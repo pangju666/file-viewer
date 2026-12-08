@@ -28,7 +28,7 @@
     "**/*.css"
   ],
   "engines": {
-    "node": ">=20.19.0"
+    "node": ">=22.12.0"
   },
   "publishConfig": {
     "access": "public"
@@ -51,13 +51,14 @@
     "prepare": "husky",
     "build": "vite build",
     "type-check": "vue-tsc --noEmit -p tsconfig.build.json",
+    "type-check:test": "vue-tsc --noEmit -p tsconfig.test.json",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "story:dev": "histoire dev --host 0.0.0.0",
     "eslint": "eslint . --fix",
     "prettier": "prettier --write ./**/*.{html,vue,js,ts,json,md}",
     "stylelint": "stylelint ./**/*.{css,less,vue,html} --fix",
-    "prepublishOnly": "pnpm run type-check && pnpm run test && pnpm run build"
+    "prepublishOnly": "pnpm run type-check && pnpm run type-check:test && pnpm run test && pnpm run build"
   },
   "peerDependencies": {
     "@babylonjs/core": "9.38.1",
@@ -70,7 +71,7 @@
     "three": "^0.186.0",
     "video.js": "^8.23.7",
     "viewerjs": "^1.15.2",
-    "vue": "^3.0.0",
+    "vue": "^3.3.0",
     "vue3-json-viewer": "^2.4.1"
   },
   "peerDependenciesMeta": {
@@ -109,19 +110,18 @@
     "@pangju666/utils": "file:.yalc/@pangju666/utils",
     "@vicons/ionicons5": "^0.13.0",
     "es-toolkit": "^1.53.2",
+    "file-type": "^22.3.0",
     "nanoid": "^6.0.2"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@histoire/plugin-vue": "1.0.0-beta.6",
-    "@vitest/browser": "^4.1.12",
-    "@vitest/browser-playwright": "^4.1.12",
-    "@vitest/coverage-v8": "^4.1.12",
-    "@vue/test-utils": "^2.6.0",
-    "@types/node": "^26.6.11",
+    "@types/node": "22.12.0",
     "@types/three": "^0.186.0",
-    "@typescript-eslint/parser": "^8.0.0",
     "@vitejs/plugin-vue": "^6.1.1",
+    "@vitest/coverage-v8": "4.1.12",
+    "@vue/language-core": "^3.4.1",
+    "@vue/test-utils": "^2.6.0",
     "@vue/tsconfig": "^0.9.1",
     "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.1.9",
@@ -133,7 +133,6 @@
     "less": "^4.9.1",
     "lint-staged": "^17.7.0",
     "naive-ui": "^2.45.3",
-    "playwright": "^1.65.2",
     "prettier": "^3.10.2",
     "stylelint": "^18.2.0",
     "stylelint-config-recommended-less": "^5.0.1",
@@ -144,8 +143,7 @@
     "typescript-eslint": "^8.74.0",
     "unplugin-dts": "^1.1.2",
     "vite": "^8.4.1",
-    "vitest": "^4.1.12",
-    "vitest-browser-vue": "^3.1.0",
+    "vitest": "4.1.12",
     "vue": "^3.5.47",
     "vue-eslint-parser": "^10.4.2",
     "vue-tsc": "^3.4.1"

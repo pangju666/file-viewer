@@ -1,8 +1,5 @@
 {
   "extends": "./tsconfig.json",
-  "compilerOptions": {
-    "types": ["node", "vite/client", "vitest/globals"]
-  },
-  "include": ["test/**/*", "types/**/*"],
+  "include": ["test/**/*", "vite.config.ts"],
   "exclude": ["node_modules", "dist", ".histoire", "coverage"]
 }
