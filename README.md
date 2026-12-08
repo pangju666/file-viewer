@@ -40,7 +40,7 @@ npm install @pangju666/file-viewer
 
 ### 全局注册
 
-在你的 `main.ts` 或 `main.js` 中注册插件：
+在你的 `main.js` 或 `main.js` 中注册插件：
 
 ```javascript
 import {createApp} from 'vue'

@@ -1,18 +1,11 @@
 {
   "extends": "@vue/tsconfig/tsconfig.json",
   "compilerOptions": {
-    "baseUrl": ".",
+    "types": ["node", "vite/client", "vitest/globals"],
     "paths": {
-      "@/*": ["src/*"]
-    },
-    "types": ["node", "vite/client"],
-    "strict": true,
-    "moduleResolution": "bundler",
-    "module": "ESNext",
-    "target": "ES2020",
-    "allowSyntheticDefaultImports": true,
-    "esModuleInterop": true
+      "@/*": ["./src/*"]
+    }
   },
-  "include": ["src/**/*", "types/**/*", "vite.config.ts"],
-  "exclude": ["node_modules", "dist", "coverage"]
+  "include": ["src/**/*", "types/**/*", "test/**/*", "vite.config.ts"],
+  "exclude": ["node_modules", "dist", ".histoire", "coverage"]
 }

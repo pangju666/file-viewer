@@ -1,0 +1,23 @@
+minimumReleaseAgeExclude:
+  - '@volar/language-core@2.4.33'
+  - '@volar/language-service@2.4.33'
+  - '@volar/source-map@2.4.33'
+  - '@volar/typescript@2.4.33'
+  - '@vue/language-core@3.4.1'
+  - lint-staged@17.7.0
+  - vue-tsc@3.4.1
+  - '@histoire/app@1.0.0-beta.6'
+  - '@histoire/cli@1.0.0-beta.6'
+  - '@histoire/controls@1.0.0-beta.6'
+  - '@histoire/dev-proxy@1.0.0-beta.6'
+  - '@histoire/plugin-kit@1.0.0-beta.6'
+  - '@histoire/plugin-vue@1.0.0-beta.6'
+  - '@histoire/protocol@1.0.0-beta.6'
+  - '@histoire/sdk@1.0.0-beta.6'
+  - '@histoire/shared@1.0.0-beta.6'
+  - '@histoire/vendors@1.0.0-beta.6'
+  - '@histoire/vue@1.0.0-beta.6'
+  - histoire@1.0.0-beta.6
+allowBuilds:
+  esbuild: true
+  msw: set this to true or false

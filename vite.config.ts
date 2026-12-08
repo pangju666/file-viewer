@@ -1,16 +1,31 @@
-import { defineConfig } from "vite";
+import { defineConfig } from "vitest/config";
 import vue from "@vitejs/plugin-vue";
-import AutoImport from "unplugin-auto-import/vite";
-import Components from "unplugin-vue-components/vite";
-import { resolve } from "node:path";
-import dts from "vite-plugin-dts";
-import { NaiveUiResolver } from "unplugin-vue-components/resolvers";
+import dts from "unplugin-dts/vite";
+import { HstVue } from "@histoire/plugin-vue";
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
+
+const pkg = createRequire(import.meta.url)("./package.json") as {
+  dependencies?: Record<string, string>;
+  peerDependencies?: Record<string, string>;
+};
+
+const path = (p: string) => fileURLToPath(new URL(p, import.meta.url));
+
+const externalPkgs = [
+  ...Object.keys(pkg.dependencies ?? {}),
+  ...Object.keys(pkg.peerDependencies ?? {}),
+];
+
+const external = (id: string) => {
+  if (/^node:/.test(id)) return true;
+  return externalPkgs.some((p) => id === p || id.startsWith(`${p}/`));
+};
 
 export default defineConfig({
   resolve: {
     alias: {
-      "~": resolve(__dirname, "./"),
-      "@": resolve(__dirname, "src"),
+      "@": path("./src"),
     },
   },
   css: {
@@ -29,37 +44,48 @@ export default defineConfig({
         },
       },
     }),
-    AutoImport({
-      dts: false,
-      imports: ["vue"],
-    }),
-    Components({
-      dts: false,
-      resolvers: [NaiveUiResolver()],
-    }),
     dts({
+      tsconfigPath: "./tsconfig.build.json",
       include: ["src"],
-      outDir: "dist/types",
+      exclude: ["src/**/*.story.vue"],
+      entryRoot: "src",
+      outDirs: "dist/types",
     }),
   ],
   build: {
+    target: "esnext",
     outDir: "dist",
     emptyOutDir: true,
     lib: {
-      entry: resolve(__dirname, "src/index.ts"),
-      fileName: (format) => `index.${format}.js`,
+      entry: path("./src/index.ts"),
+      fileName: (format) => (format === "es" ? "index.js" : "index.cjs"),
       formats: ["es", "cjs"],
+      cssFileName: "file-viewer",
     },
-    rollupOptions: {
-      external: ["vue", /^node:.*/],
-      output: {
-        exports: "named",
-        globals: {
-          vue: "Vue",
-        },
-      },
+    rolldownOptions: {
+      external,
     },
-    minify: "esbuild",
+    minify: false,
     sourcemap: true,
+  },
+  histoire: { plugins: [HstVue()] },
+  test: {
+    globals: true,
+    environment: "jsdom",
+    include: ["test/**/*.test.ts"],
+    setupFiles: ["test/setup.ts"],
+    clearMocks: true,
+    restoreMocks: true,
+    coverage: {
+      provider: "v8",
+      include: ["src/**/*.{ts,vue}"],
+      exclude: [
+        "src/**/*.story.vue",
+        "src/**/*.d.ts",
+        "src/**/index.ts",
+        "src/types/**",
+      ],
+      reporter: ["text", "html"],
+    },
   },
 });

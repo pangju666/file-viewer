@@ -27,3 +27,8 @@ pnpm-debug.log*
 .stylelintcache
 qodana.yaml
 src/assets/file
+yalc.lock
+
+coverage、
+.histoire/dist
+__screenshots__
