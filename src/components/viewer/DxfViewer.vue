@@ -12,7 +12,7 @@ import {
 } from "naive-ui";
 import { DxfViewer } from "dxf-viewer";
 import { Color } from "three";
-import { isNotBlankString } from "@pangju666/utils";
+import { isNotBlankString } from "@pangju666/utils/predicate";
 import { utf8Charset } from "@/utils/constants.ts";
 import type { DxfLayerItem, DxfPreviewOptions } from "@/types/options.ts";
 import "@/assets/css/pangju.css";
