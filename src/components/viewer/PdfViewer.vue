@@ -1,11 +1,18 @@
 <script lang="ts" setup>
-import { computed, onMounted } from "vue";
+import { computed, onMounted, watch } from "vue";
 import type { PdfUrl } from "@/types/file.ts";
-import "@/assets/css/file-viewer.css";
 import type { PdfPreviewOptions } from "@/types/options.ts";
 import { DocumentEditor } from "@onlyoffice/document-editor-vue";
-import { filenameAlphabet } from "@/utils/constants.ts";
-import { customAlphabet, nanoid } from "nanoid";
+import {
+  type Config,
+  type ErrorEvent,
+  type Lang,
+  type Region,
+} from "@onlyoffice/doceditor-types";
+import { nanoid } from "nanoid";
+import { isNotBlankString } from "@pangju666/utils/predicate";
+import { isNil, isNotNil, isPlainObject } from "es-toolkit/predicate";
+import { getFileUrl, hasFileUrl } from "@/utils/utils.ts";
 
 const props = withDefaults(
   defineProps<
@@ -17,7 +24,7 @@ const props = withDefaults(
   {
     token: undefined,
     title: undefined,
-    id: "only-office-editor",
+    id: "only-office-pdf-editor",
     region: "zh-CN",
     lang: "zh",
     mode: "pdfjs",
@@ -28,71 +35,97 @@ const props = withDefaults(
 
 const emits = defineEmits<{
   (e: "ready"): void;
-  (e: "error", errorDescription: string, errorCode?: number): void;
+  (e: "error", errorDescription?: string, errorCode?: number): void;
 }>();
 
+watch(
+  () => props.src,
+  (newVal) => {
+    if (!hasFileUrl(newVal)) {
+      emits("error", "文件地址为空");
+    }
+  },
+  { deep: true },
+);
+
 const pdfjsViewUrl = computed(() => {
-  if (typeof props.src === "string") {
-    return `${props.pdfjsViewBaseUrl}?file=${encodeURIComponent(props.src)}`;
-  } else {
-    return `${props.pdfjsViewBaseUrl}?file=${encodeURIComponent(props.src.url)}`;
+  const fileUrl = getFileUrl(props.src);
+  if (isNil(fileUrl)) {
+    return undefined;
   }
+  return `${props.pdfjsViewBaseUrl}?file=${encodeURIComponent(fileUrl)}`;
 });
 
-const onlyOfficeConfig = computed(() => ({
-  documentType: "pdf",
-  token: props.token,
-  type: "embedded",
-  document: {
-    fileType: "pdf",
-    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-    // @ts-ignore
-    key: props.src?.key ?? nanoid(),
-    title: props.title ?? `${customAlphabet(filenameAlphabet)()}.pdf`,
-    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-    // @ts-ignore
-    url: props.src?.url,
-    permissions: {
-      copy: true,
-      download: true,
-      print: true,
-      chat: false,
-      comment: false,
-    },
-  },
-  editorConfig: {
-    customization: {
-      anonymous: {
-        request: false,
+const onlyOfficeMode = computed(
+  () =>
+    props.mode === "onlyOffice" &&
+    isNotBlankString(props.onlyOfficeServerUrl) &&
+    hasFileUrl(props.src),
+);
+
+const fileKey = computed(() => {
+  if (isPlainObject(props.src) && isNotBlankString(props.src?.key)) {
+    return props.src?.key;
+  }
+  return undefined;
+});
+
+const onlyOfficeConfig = computed<Config>(() => {
+  const config: Config = {
+    documentType: "pdf",
+    token: isNotBlankString(props.token) ? props.token : undefined,
+    type: "embedded",
+    document: {
+      fileType: "pdf",
+      key: fileKey.value ?? nanoid(),
+      title: isNotBlankString(props.title) ? props.title : undefined,
+      url: getFileUrl(props.src) ?? "",
+      permissions: {
+        copy: true,
+        download: true,
+        print: true,
+        chat: false,
+        comment: false,
       },
-      close: {
-        visible: false,
+    },
+    editorConfig: {
+      customization: {
+        anonymous: {
+          request: false,
+        },
+        close: {
+          visible: false,
+        },
+      },
+      lang: props.lang as Lang,
+      region: props.region as Region,
+      mode: "view",
+    },
+    events: {
+      onAppReady: () => emits("ready"),
+      onError: (e: ErrorEvent) => {
+        if (isNotNil(e?.data)) {
+          emits("error", e.data?.errorDescription, e.data?.errorCode);
+        }
       },
     },
-    lang: props.lang,
-    region: props.region,
-    mode: "view",
-  },
-  events: {
-    onAppReady: () => emits("ready"),
-    onError: (e: unknown) => {
-      // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-      // @ts-ignore
-      if (e?.data) {
-        // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-        // @ts-ignore
-        emits("error", e.data?.errorDescription, e.data?.errorCode);
-      }
-    },
-  },
-}));
+  };
+  return config;
+});
 
 onMounted(() => {
-  if (props.mode === "onlyOffice" && !props.onlyOfficeServerUrl) {
+  if (
+    props.mode === "onlyOffice" &&
+    !isNotBlankString(props.onlyOfficeServerUrl)
+  ) {
     console.warn(
       "[PdfViewer] 未配置 OnlyOffice 服务器地址 (onlyOfficeServerUrl)。",
     );
     emits("error", "无法加载文档，预览服务不可用");
+  }
+
+  if (!hasFileUrl(props.src)) {
+    emits("error", "文件地址为空");
   }
 });
 </script>
@@ -100,13 +133,13 @@ onMounted(() => {
 <template>
   <div style="overflow: hidden">
     <document-editor
-      v-if="mode === 'onlyOffice' && onlyOfficeServerUrl && src?.url"
+      v-if="onlyOfficeMode"
       :id="id"
-      :document-server-url="onlyOfficeServerUrl"
+      :document-server-url="onlyOfficeServerUrl ?? ''"
       :config="onlyOfficeConfig"
     />
     <iframe
-      v-else-if="src"
+      v-else-if="mode === 'pdfjs' && pdfjsViewUrl"
       :src="pdfjsViewUrl"
       width="100%"
       height="100%"

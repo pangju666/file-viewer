@@ -4,6 +4,7 @@ import Viewer from "viewerjs";
 import type { JsonViewerProps } from "vue3-json-viewer";
 import type { MdPreviewProps } from "md-editor-v3";
 import type { Component } from "vue";
+import type { Lang, Region } from "@onlyoffice/doceditor-types";
 
 export type ImageViewerOptions = Omit<
   Viewer.Options,
@@ -76,8 +77,8 @@ export type OfficePreviewOptions = {
   id?: string;
   token?: string;
   mode?: "microsoft" | "onlyOffice";
-  region?: string;
-  lang?: string;
+  region?: Region;
+  lang?: Lang;
   microsoftViewBaseUrl?: string;
   onlyOfficeServerUrl?: string;
 };
@@ -86,8 +87,8 @@ export type PdfPreviewOptions = {
   id?: string;
   token?: string;
   mode?: "pdfjs" | "onlyOffice";
-  region?: string;
-  lang?: string;
+  region?: Region;
+  lang?: Lang;
   pdfjsViewBaseUrl?: string;
   onlyOfficeServerUrl?: string;
 };
