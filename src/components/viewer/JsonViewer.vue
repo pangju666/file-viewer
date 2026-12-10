@@ -1,14 +1,11 @@
 <script lang="ts" setup>
-import { watch, ref, onMounted, computed } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { JsonViewer as VueJsonViewer } from "vue3-json-viewer";
 import "vue3-json-viewer/dist/vue3-json-viewer.css";
-import {
-  getFileEncodingFromUrl,
-  getResult,
-  getSrcFromUrl,
-} from "@/utils/utils.ts";
+import { getFileEncoding, getFileUrl } from "@/utils/utils.ts";
 import type { UrlWithFileEncoding } from "@/types/file.ts";
 import type { JsonPreviewOptions } from "@/types/options.ts";
+import { isFunction, isNil, isNotNil, isPromise } from "es-toolkit/predicate";
 
 const props = withDefaults(
   defineProps<
@@ -35,10 +32,7 @@ watch(
   () => props.src,
   (newVal: UrlWithFileEncoding | string) => {
     content.value = {};
-
-    if (typeof newVal === "string" || newVal?.url) {
-      getContent(newVal);
-    }
+    getContent(newVal);
   },
   { deep: true },
 );
@@ -53,37 +47,36 @@ const bindVueJsonViewerProps = computed(() => {
 
 const content = ref<Record<string, unknown>>({});
 
-const getContent = async (src: UrlWithFileEncoding | string) => {
-  if (props.contentLoader) {
-    getResult<Record<string, unknown>>(
-      props.contentLoader(getSrcFromUrl(src), getFileEncodingFromUrl(src)),
-    )
-      .then((res) => {
-        content.value = res;
-        emits("ready");
-      })
-      .catch((error: Error) => {
-        if (error) {
-          emits("error", error);
-        }
-      });
-  } else {
-    try {
-      const response = await fetch(getSrcFromUrl(src));
-      content.value = await response.json();
+async function getContent(src: UrlWithFileEncoding | string) {
+  const fileUrl: string | null = getFileUrl(src);
+  if (isNil(fileUrl)) {
+    emits("error", new Error("文件地址为空"));
+    return;
+  }
+  const fileEncoding = getFileEncoding(src);
+  try {
+    if (isFunction(props.contentLoader)) {
+      const result = props.contentLoader(fileUrl, fileEncoding);
+      content.value = isPromise(result) ? await result : result;
       emits("ready");
-    } catch (error) {
-      if (error) {
-        emits("error", error as Error);
+    } else {
+      const response = await fetch(fileUrl);
+      if (response.ok) {
+        content.value = await response.json();
+        emits("ready");
+      } else {
+        emits("error", new Error(response.text()));
       }
     }
+  } catch (error) {
+    if (isNotNil(error)) {
+      emits("error", error instanceof Error ? error : new Error(String(error)));
+    }
   }
-};
+}
 
 onMounted(() => {
-  if (typeof props.src === "string" || props?.src?.url) {
-    getContent(props.src);
-  }
+  getContent(props.src);
 });
 </script>
 

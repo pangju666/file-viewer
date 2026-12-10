@@ -2,14 +2,10 @@
 import { MdEditor } from "md-editor-v3";
 import "md-editor-v3/lib/style.css";
 import { computed, onMounted, ref, watch } from "vue";
-import {
-  getFileEncodingFromUrl,
-  getResult,
-  getSrcFromUrl,
-} from "@/utils/utils.ts";
+import { getFileEncoding, getFileUrl } from "@/utils/utils.ts";
 import type { UrlWithFileEncoding } from "@/types/file.ts";
-import "@/assets/css/file-viewer.css";
 import type { MarkdownPreviewOptions } from "@/types/options.ts";
+import { isFunction, isNil, isNotNil, isPromise } from "es-toolkit/predicate";
 
 const props = withDefaults(
   defineProps<
@@ -34,10 +30,7 @@ watch(
   () => props.src,
   (newVal: UrlWithFileEncoding | string) => {
     content.value = "";
-
-    if (typeof newVal === "string" || newVal?.url) {
-      getContent(newVal);
-    }
+    getContent(newVal);
   },
   { deep: true },
 );
@@ -54,30 +47,33 @@ const bindMdEditorProps = computed(() => {
 const editorRef = ref();
 const content = ref<string>();
 
-const getContent = async (src: UrlWithFileEncoding | string) => {
-  if (props.contentLoader) {
-    getResult<string>(
-      props.contentLoader(getSrcFromUrl(src), getFileEncodingFromUrl(src)),
-    )
-      .then((res) => {
-        content.value = res;
-      })
-      .catch((error: Error) => {
-        if (error) {
-          emits("error", error);
-        }
-      });
-  } else {
-    try {
-      const response = await fetch(getSrcFromUrl(src));
-      content.value = await response.text();
-    } catch (error) {
-      if (error) {
-        emits("error", error as Error);
+async function getContent(src: UrlWithFileEncoding | string) {
+  const fileUrl: string | null = getFileUrl(src);
+  if (isNil(fileUrl)) {
+    emits("error", new Error("文件地址为空"));
+    return;
+  }
+  const fileEncoding = getFileEncoding(src);
+  try {
+    if (isFunction(props.contentLoader)) {
+      const result = props.contentLoader(fileUrl, fileEncoding);
+      content.value = isPromise(result) ? await result : result;
+      emits("ready");
+    } else {
+      const response = await fetch(fileUrl);
+      if (response.ok) {
+        content.value = await response.text();
+        emits("ready");
+      } else {
+        emits("error", new Error(response.text()));
       }
     }
+  } catch (error) {
+    if (isNotNil(error)) {
+      emits("error", error instanceof Error ? error : new Error(String(error)));
+    }
   }
-};
+}
 
 onMounted(() => {
   editorRef.value?.togglePreviewOnly(true);
@@ -85,9 +81,7 @@ onMounted(() => {
     editorRef.value?.toggleCatalog(true);
   }
 
-  if (typeof props.src === "string" || props?.src?.url) {
-    getContent(props.src);
-  }
+  getContent(props.src);
 });
 </script>
 

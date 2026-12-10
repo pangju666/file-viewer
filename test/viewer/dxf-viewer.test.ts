@@ -3,16 +3,7 @@ import { resolve } from "node:path";
 import { flushPromises, mount } from "@vue/test-utils";
 import { nextTick } from "vue";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  NCheckbox,
-  NEllipsis,
-  NFlex,
-  NLayout,
-  NLayoutContent,
-  NLayoutSider,
-  NProgress,
-  NScrollbar,
-} from "naive-ui";
+import { NCheckbox, NLayoutSider, NProgress } from "naive-ui";
 import DxfViewer from "@/components/viewer/DxfViewer.vue";
 import { utf8Charset } from "@/utils/constants.ts";
 import TestDxfFile2D from "../fixtures/2d.DXF?url";
@@ -118,17 +109,6 @@ vi.mock("dxf-viewer", () => {
   return { DxfViewer: DxfViewerMock };
 });
 
-const globalComponents = {
-  NCheckbox,
-  NEllipsis,
-  NFlex,
-  NLayout,
-  NLayoutContent,
-  NLayoutSider,
-  NProgress,
-  NScrollbar,
-};
-
 type MountProps = Partial<{
   src: string;
   showProgressBar: boolean;
@@ -140,7 +120,6 @@ type MountProps = Partial<{
 const mountDxf = (props: MountProps = {}) =>
   mount(DxfViewer, {
     props: { src: DXF_SRC, ...props },
-    global: { components: globalComponents },
   });
 
 const currentInstance = () => mocks.instances[mocks.instances.length - 1];
@@ -222,8 +201,8 @@ describe("DxfViewer", () => {
 
     it("fonts 原样透传给查看器", () => {
       const fonts = [
-        "/test/fixtures/fonts/HanaMinA.ttf",
-        "/test/fixtures/fonts/Roboto-LightItalic.ttf",
+        "/test/foxtires/HanaMinA.ttf",
+        "/test/foxtires/Roboto-LightItalic.ttf",
       ];
 
       mountDxf({ fonts });

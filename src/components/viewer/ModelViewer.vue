@@ -5,7 +5,6 @@ import type { UrlWithMimeType } from "@/types/file.ts";
 import type { ModelPreviewOptions } from "@/types/options.ts";
 import { isNotBlankString } from "@pangju666/utils/predicate";
 import { isNil, isNumber, isPlainObject } from "es-toolkit/predicate";
-import { isString } from "es-toolkit";
 import { type HTML3DElement } from "@babylonjs/viewer";
 
 const props = withDefaults(
@@ -29,10 +28,10 @@ const emits = defineEmits<{
 watch(
   () => props.src,
   (newVal) => {
-    if (isString(newVal) && isNotBlankString(newVal)) {
+    if (isNotBlankString(newVal)) {
       source.value = newVal;
       extension.value = undefined;
-    } else if (isPlainObject(newVal) && isNotBlankString(newVal?.url)) {
+    } else if (isNotBlankString(newVal?.url)) {
       source.value = newVal?.url;
       extension.value = getExtension(newVal?.mimeType);
     } else {
@@ -93,9 +92,9 @@ function handleModelChange(e: CustomEvent) {
 }
 
 function handleViewerReady() {
-  if (isString(props.src) && isNotBlankString(props.src)) {
+  if (isNotBlankString(props.src)) {
     source.value = props.src;
-  } else if (isPlainObject(props.src) && isNotBlankString(props.src?.url)) {
+  } else if (isNotBlankString(props.src?.url)) {
     source.value = props.src?.url;
   } else {
     emits("error", new Error("文件地址为空"));

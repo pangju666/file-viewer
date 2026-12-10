@@ -3,10 +3,10 @@ import { logEvent } from "histoire/client";
 import DxfViewer from "@/components/viewer/DxfViewer.vue";
 import TestDxfFile2D from "../test/fixtures/2d.DXF?url";
 import TestDxfFile3D from "../test/fixtures/3D.DXF?url";
-import RobotoLightItalic from "../test/fixtures/fonts/Roboto-LightItalic.ttf?url";
-import NotoSansDisplay from "../test/fixtures/fonts/NotoSansDisplay-SemiCondensedLightItalic.ttf?url";
-import HanaMinA from "../test/fixtures/fonts/HanaMinA.ttf?url";
-import NanumGothic from "../test/fixtures/fonts/NanumGothic-Regular.ttf?url";
+import RobotoLightItalic from "../test/foxtires/Roboto-LightItalic.ttf?url";
+import NotoSansDisplay from "../test/foxtires/NotoSansDisplay-SemiCondensedLightItalic.ttf?url";
+import HanaMinA from "../test/foxtires/HanaMinA.ttf?url";
+import NanumGothic from "../test/foxtires/NanumGothic-Regular.ttf?url";
 
 // 无效地址，用于演示 error 分支
 const brokenDxf = "https://example.invalid/broken.dxf";

@@ -1,0 +1,197 @@
+import { flushPromises, mount } from "@vue/test-utils";
+import { describe, expect, it, vi } from "vitest";
+import MarkdownViewer from "@/components/viewer/MarkdownViewer.vue";
+
+const stubFetch = (
+  body: string,
+  init: { status?: number; contentType?: string } = {},
+) => {
+  const fetchMock = vi.fn(
+    async () =>
+      new Response(body, {
+        status: init.status ?? 200,
+        statusText: init.status === undefined ? "OK" : "Error",
+        headers: {
+          "Content-Type": init.contentType ?? "text/markdown; charset=utf-8",
+        },
+      }),
+  );
+  vi.stubGlobal("fetch", fetchMock);
+
+  return fetchMock;
+};
+
+const srcFixture = "https://example.com/a.md";
+
+describe("MarkdownViewer", () => {
+  it("加载 Markdown 并渲染正文", async () => {
+    const fetchMock = stubFetch("# 一级标题\n\n正文段落");
+    const wrapper = mount(MarkdownViewer, { props: { src: srcFixture } });
+    await flushPromises();
+
+    expect(fetchMock).toHaveBeenCalledWith(srcFixture);
+    await vi.waitFor(() => {
+      expect(wrapper.find(".md-editor-preview").text()).toContain("一级标题");
+    });
+    expect(wrapper.emitted("ready")).toHaveLength(1);
+    expect(wrapper.emitted("error")).toBeUndefined();
+  });
+
+  it("默认进入仅预览模式，不渲染工具栏", async () => {
+    stubFetch("# 标题");
+    const wrapper = mount(MarkdownViewer, { props: { src: srcFixture } });
+    await flushPromises();
+
+    expect(wrapper.find(".md-editor").exists()).toBe(true);
+    expect(wrapper.find(".md-editor-toolbar-wrapper").exists()).toBe(false);
+  });
+
+  it("默认展示目录", async () => {
+    stubFetch("# 标题\n\n## 小节");
+    const wrapper = mount(MarkdownViewer, { props: { src: srcFixture } });
+    await flushPromises();
+    await flushPromises();
+
+    expect(wrapper.find(".md-editor-catalog").exists()).toBe(true);
+  });
+
+  it("showCatalog 为 false 时不展示目录", async () => {
+    stubFetch("# 标题");
+    const wrapper = mount(MarkdownViewer, {
+      props: { src: srcFixture, showCatalog: false },
+    });
+    await flushPromises();
+    await flushPromises();
+
+    expect(wrapper.find(".md-editor-catalog").exists()).toBe(false);
+  });
+
+  it("空地址上报错误且不发起请求", async () => {
+    const fetchMock = stubFetch("never");
+    const wrapper = mount(MarkdownViewer, { props: { src: "" } });
+    await flushPromises();
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    const [error] = wrapper.emitted("error")?.[0] ?? [];
+    expect((error as Error).message).toBe("文件地址为空");
+  });
+
+  it("响应 404 时上报错误且不渲染错误页正文", async () => {
+    stubFetch("<html>not found</html>", { status: 404 });
+    const wrapper = mount(MarkdownViewer, { props: { src: srcFixture } });
+    await flushPromises();
+
+    const [error] = wrapper.emitted("error")?.[0] ?? [];
+    expect((error as Error).message).toContain("404");
+    await vi.waitFor(() => {
+      expect(wrapper.find(".md-editor-preview").text()).not.toContain(
+        "not found",
+      );
+    });
+  });
+
+  it("contentLoader 收到文件地址与编码并使用其结果", async () => {
+    const fetchMock = stubFetch("never");
+    const contentLoader = vi.fn(() => "# 加载器内容");
+    const wrapper = mount(MarkdownViewer, {
+      props: { src: { url: srcFixture, fileEncoding: "gbk" }, contentLoader },
+    });
+    await flushPromises();
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(contentLoader).toHaveBeenCalledWith(srcFixture, "gbk");
+    await vi.waitFor(() => {
+      expect(wrapper.find(".md-editor-preview").text()).toContain("加载器内容");
+    });
+  });
+
+  it("contentLoader 抛错时上报错误", async () => {
+    const contentLoader = vi.fn(() => {
+      throw new Error("loader failed");
+    });
+    const wrapper = mount(MarkdownViewer, {
+      props: { src: srcFixture, contentLoader },
+    });
+    await flushPromises();
+
+    const [error] = wrapper.emitted("error")?.[0] ?? [];
+    expect((error as Error).message).toBe("loader failed");
+  });
+
+  it("切换地址后更新正文", async () => {
+    const fetchMock = stubFetch("# 第一篇");
+    const wrapper = mount(MarkdownViewer, { props: { src: srcFixture } });
+    await flushPromises();
+    await vi.waitFor(() => {
+      expect(wrapper.find(".md-editor-preview").text()).toContain("第一篇");
+    });
+
+    fetchMock.mockImplementation(
+      async () => new Response("# 第二篇", { status: 200 }),
+    );
+    await wrapper.setProps({ src: "https://example.com/b.md" });
+    await flushPromises();
+
+    expect(fetchMock).toHaveBeenLastCalledWith("https://example.com/b.md");
+    await vi.waitFor(() => {
+      expect(wrapper.find(".md-editor-preview").text()).toContain("第二篇");
+    });
+  });
+
+  it("切换到空地址时上报错误", async () => {
+    stubFetch("# 标题");
+    const wrapper = mount(MarkdownViewer, { props: { src: srcFixture } });
+    await flushPromises();
+
+    await wrapper.setProps({ src: "" });
+    await flushPromises();
+
+    expect(wrapper.emitted("error")).toHaveLength(1);
+  });
+});
+
+// 真实远程样本，与 story/fixtures/samples.ts 一致（都带 Access-Control-Allow-Origin: *）
+const REMOTE_MARKDOWN = {
+  markdownDemo:
+    "https://gist.githubusercontent.com/AlanDecode/7d31f3fac75b698ff1fa67240c56832b/raw/a75fc70d9e3efad92d67f009159add5c4ca2802d/Markdown-Demo.md",
+  readme:
+    "https://raw.githubusercontent.com/JeremyHeleine/Photo-Sphere-Viewer/refs/heads/master/README.md",
+};
+
+describe("MarkdownViewer 真实远程样本", () => {
+  it("加载 Markdown-Demo.md 并渲染标题与目录", async () => {
+    vi.unstubAllGlobals();
+    const wrapper = mount(MarkdownViewer, {
+      props: { src: REMOTE_MARKDOWN.markdownDemo },
+    });
+
+    await vi.waitFor(
+      () => {
+        expect(wrapper.find(".md-editor-preview").text()).toContain("二级标题");
+      },
+      { timeout: 20000, interval: 300 },
+    );
+
+    expect(wrapper.emitted("ready")).toHaveLength(1);
+    expect(wrapper.emitted("error")).toBeUndefined();
+    expect(wrapper.find(".md-editor-catalog").exists()).toBe(true);
+  }, 30000);
+
+  it("加载 README.md 并渲染英文标题", async () => {
+    vi.unstubAllGlobals();
+    const wrapper = mount(MarkdownViewer, {
+      props: { src: REMOTE_MARKDOWN.readme },
+    });
+
+    await vi.waitFor(
+      () => {
+        expect(wrapper.find(".md-editor-preview").text()).toContain(
+          "Photo Sphere Viewer",
+        );
+      },
+      { timeout: 20000, interval: 300 },
+    );
+
+    expect(wrapper.emitted("ready")).toHaveLength(1);
+  }, 30000);
+});
