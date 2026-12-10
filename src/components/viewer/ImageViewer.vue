@@ -2,8 +2,10 @@
 import Viewer from "viewerjs";
 import "viewerjs/dist/viewer.css";
 import { nextTick, onMounted, onUnmounted, ref, watch } from "vue";
-import "@/assets/css/file-viewer.css";
+import "@/assets/css/pangju.css";
 import type { ImagePreviewOptions } from "@/types/options.ts";
+import { isNotBlankString } from "@pangju666/utils/predicate";
+import { isFunction, isNil, isNotNil } from "es-toolkit/predicate";
 
 const props = withDefaults(
   defineProps<
@@ -34,15 +36,21 @@ const props = withDefaults(
 
 const emits = defineEmits<{
   (e: "ready"): void;
-  (e: "error"): void;
+  (e: "error", error: Error | undefined): void;
 }>();
 
 watch(
   () => props.src,
-  (val) => {
+  (newVal) => {
     viewer?.destroy();
+    viewer = null;
 
-    if (val && imageRef.value) {
+    if (!isNotBlankString(newVal)) {
+      emits("error", new Error("图片地址为空"));
+      return;
+    }
+
+    if (isNotNil(imageRef.value)) {
       nextTick(() => {
         initViewer();
       });
@@ -54,32 +62,40 @@ let viewer: Viewer | null = null;
 
 const imageRef = ref<HTMLImageElement>();
 
-const initViewer = () => {
-  viewer = new Viewer(imageRef.value as HTMLImageElement, {
+function initViewer() {
+  const element = imageRef.value;
+  if (isNil(element)) {
+    return;
+  }
+
+  viewer = new Viewer(element, {
     ...(props.viewerOptions ?? {}),
     inline: true,
     navbar: false,
     button: false,
-    title: (image: HTMLImageElement, imageData: unknown) =>
-      props.viewerOptions?.title ??
-      // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-      // @ts-ignore
-      `(${props.title ?? ""}${props.title ? " " : ""}${imageData.naturalWidth} × ${imageData.naturalHeight})`,
+    title: isNotNil(props.viewerOptions?.title)
+      ? props.viewerOptions?.title
+      : (_image: HTMLImageElement, imageData: Record<string, unknown>) =>
+          `(${isNotBlankString(props.title) ? `${props.title} ` : ""}${imageData.naturalWidth} × ${imageData.naturalHeight})`,
     viewed: (event: CustomEvent) => {
-      if (props.viewerOptions?.viewed) {
+      if (isFunction(props.viewerOptions?.viewed)) {
         props.viewerOptions.viewed(event);
       }
+
       emits("ready");
     },
   });
-};
+}
 
 onMounted(() => {
-  if (props.src) {
-    nextTick(() => {
-      initViewer();
-    });
+  if (!isNotBlankString(props.src)) {
+    emits("error", new Error("图片地址为空"));
+    return;
   }
+
+  nextTick(() => {
+    initViewer();
+  });
 });
 
 onUnmounted(() => {
@@ -90,6 +106,11 @@ onUnmounted(() => {
 
 <template>
   <div>
-    <img v-show="false" ref="imageRef" :src="src" @error="$emit('error')" />
+    <img
+      v-show="false"
+      ref="imageRef"
+      :src="isNotBlankString(src) ? src : undefined"
+      @error="$emit('error', undefined)"
+    />
   </div>
 </template>

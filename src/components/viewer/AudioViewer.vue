@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { computed, ref, watch } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { NImage, NIcon, NEllipsis } from "naive-ui";
 import { MusicalNotes } from "@vicons/ionicons5";
 import type { AudioPreviewOptions } from "@/types/options.ts";
@@ -31,14 +31,19 @@ const props = withDefaults(
 
 const emits = defineEmits<{
   (e: "ready"): void;
-  (e: "error", error: MediaError): void;
+  (e: "error", error: Error | MediaError): void;
 }>();
 
 watch(
   () => props.src,
-  () => {
+  (newVal) => {
     readyEmitted.value = false;
     playing.value = false;
+
+    if (!isNotBlankString(newVal)) {
+      emits("error", new Error("音频地址为空"));
+      return;
+    }
   },
 );
 
@@ -71,6 +76,12 @@ function handleError(e: Event) {
     emits("error", error);
   }
 }
+
+onMounted(() => {
+  if (!isNotBlankString(props.src)) {
+    emits("error", new Error("音频地址为空"));
+  }
+});
 </script>
 
 <template>

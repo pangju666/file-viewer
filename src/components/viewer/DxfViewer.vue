@@ -56,11 +56,12 @@ watch(
   (newVal) => {
     reset();
 
-    if (isNotBlankString(newVal)) {
-      loadDxf(newVal);
-    } else {
-      dxfViewer?.Clear();
+    if (!isNotBlankString(newVal)) {
+      emits("error", new Error("DXF文件地址为空"));
+      return;
     }
+
+    loadDxf(newVal);
   },
 );
 
@@ -131,6 +132,7 @@ function loadDxf(dxfUrl: string) {
     })
     .catch((reason) => {
       reset();
+
       emits(
         "error",
         reason instanceof Error ? reason : new Error(String(reason)),
@@ -143,6 +145,8 @@ function reset() {
   currentProgress.value = 0;
   showAll.value = true;
   layers.value = [];
+
+  dxfViewer?.Clear();
 }
 
 function handleToggleLayer(layer: DxfLayerItem, newState: boolean) {
@@ -170,9 +174,12 @@ const loading = computed(
 onMounted(() => {
   initViewer();
 
-  if (isNotBlankString(props.src)) {
-    loadDxf(props.src);
+  if (!isNotBlankString(props.src)) {
+    emits("error", new Error("DXF文件地址为空"));
+    return;
   }
+
+  loadDxf(props.src);
 });
 
 onUnmounted(() => {

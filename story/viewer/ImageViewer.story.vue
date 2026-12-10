@@ -8,7 +8,7 @@ const title = "Suzume No Tojimari";
 const brokenCover = "https://example.invalid/broken.png";
 
 const onReady = (): void => logEvent("ready", undefined);
-const onError = (error: MediaError): void => logEvent("error", error);
+const onError = (error: MediaError | Error): void => logEvent("error", error);
 </script>
 
 <template>
