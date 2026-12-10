@@ -1,5 +1,5 @@
 import type { FileItem, FileType } from "@/types/file.ts";
-import type { DxfViewerOptions } from "dxf-viewer";
+import type { DxfViewerOptions, LayerInfo } from "dxf-viewer";
 import Viewer from "viewerjs";
 import type { JsonViewerProps } from "vue3-json-viewer";
 import type { MdPreviewProps } from "md-editor-v3";
@@ -25,6 +25,8 @@ export type AudioPreviewOptions = {
   coverFallbackSrc?: string;
   coverFallbackIcon?: Component;
 };
+
+export type DxfLayerItem = LayerInfo & { isVisible: boolean };
 
 export type DxfPreviewOptions = {
   showProgressBar?: boolean;

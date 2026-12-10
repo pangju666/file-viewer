@@ -1,0 +1,424 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { flushPromises, mount } from "@vue/test-utils";
+import { nextTick } from "vue";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { NCheckbox, NLayoutSider, NProgress } from "naive-ui";
+import DxfViewer from "@/components/viewer/DxfViewer.vue";
+import { utf8Charset } from "@/utils/constants.ts";
+import TestDxfFile2D from "../fixtures/2d.DXF?url";
+import TestDxfFile3D from "../fixtures/3D.DXF?url";
+
+const DXF_SRC = TestDxfFile2D;
+
+const fixturePath = (name: string): string =>
+  resolve(process.cwd(), "test/fixtures", name);
+
+type MockInstance = {
+  container: HTMLElement;
+  options: Record<string, unknown>;
+  subscribers: Record<string, () => void>;
+};
+
+const mocks = vi.hoisted(() => {
+  const spies = {
+    load: vi.fn(),
+    destroy: vi.fn(),
+    showLayer: vi.fn(),
+    subscribe: vi.fn(),
+    clear: vi.fn(),
+  };
+
+  return {
+    spies,
+    instances: [] as MockInstance[],
+    loadImpl: undefined as undefined | ((opts: unknown) => Promise<unknown>),
+    layers: [] as Array<{
+      name: string;
+      displayName: string;
+      visible: boolean;
+    }>,
+    colorArgs: [] as string[],
+  };
+});
+
+vi.mock("three", () => ({
+  Color: class Color {
+    constructor(hex: string) {
+      mocks.colorArgs.push(hex);
+    }
+  },
+}));
+
+vi.mock("dxf-viewer", () => {
+  class DxfViewerMock {
+    container: HTMLElement;
+    options: Record<string, unknown>;
+    subscribers: Record<string, () => void> = {};
+
+    constructor(container: HTMLElement, options: Record<string, unknown>) {
+      this.container = container;
+      this.options = options;
+      mocks.instances.push(this);
+    }
+
+    Subscribe(name: string, callback: () => void) {
+      mocks.spies.subscribe(name);
+      this.subscribers[name] = callback;
+    }
+
+    Load(options: unknown) {
+      mocks.spies.load(options);
+      return mocks.loadImpl ? mocks.loadImpl(options) : Promise.resolve();
+    }
+
+    Destroy() {
+      mocks.spies.destroy();
+    }
+
+    ShowLayer(name: string, visible: boolean) {
+      mocks.spies.showLayer(name, visible);
+    }
+
+    Clear() {
+      mocks.spies.clear();
+    }
+
+    GetLayers() {
+      return mocks.layers;
+    }
+  }
+
+  return { DxfViewer: DxfViewerMock };
+});
+
+type MountProps = Partial<{
+  src: string;
+  showProgressBar: boolean;
+  showLayerList: boolean;
+  layerListWidth: number;
+  fonts: string[];
+}>;
+
+const mountDxf = (props: MountProps = {}) =>
+  mount(DxfViewer, {
+    props: { src: DXF_SRC, ...props },
+  });
+
+const currentInstance = () => mocks.instances[mocks.instances.length - 1];
+
+const triggerLoaded = async () => {
+  currentInstance()?.subscribers.loaded?.();
+  await nextTick();
+};
+
+const prepareLayers = async () => {
+  mocks.layers = [
+    { name: "0", displayName: "图层0", visible: true },
+    { name: "A", displayName: "图层A", visible: true },
+  ];
+  const wrapper = mountDxf();
+  await triggerLoaded();
+  return wrapper;
+};
+
+beforeEach(() => {
+  mocks.instances.length = 0;
+  mocks.layers = [];
+  mocks.loadImpl = undefined;
+  mocks.colorArgs.length = 0;
+  Object.values(mocks.spies).forEach((spy) => spy.mockClear());
+});
+
+describe("DxfViewer", () => {
+  describe("初始化", () => {
+    it("挂载时创建查看器实例并挂到容器上", () => {
+      const wrapper = mountDxf();
+
+      expect(mocks.instances).toHaveLength(1);
+      expect(wrapper.element.contains(currentInstance().container)).toBe(true);
+    });
+
+    it("使用默认的查看器配置", () => {
+      mountDxf();
+
+      const options = currentInstance().options;
+
+      expect(options.fileEncoding).toBe(utf8Charset);
+      expect(options.autoResize).toBe(true);
+      expect(options.colorCorrection).toBe(true);
+      expect(options.sceneOptions).toEqual({ wireframeMesh: true });
+      expect(mocks.colorArgs).toContain("#fff");
+    });
+
+    it("有 src 时自动发起加载", () => {
+      mountDxf();
+
+      expect(mocks.spies.load).toHaveBeenCalledTimes(1);
+
+      const params = mocks.spies.load.mock.calls[0][0] as {
+        url: string;
+        fonts: string[];
+        progressCbk: unknown;
+      };
+
+      expect(params.url).toBe(DXF_SRC);
+      expect(params.fonts).toEqual([]);
+      expect(typeof params.progressCbk).toBe("function");
+    });
+
+    it("本地图纸样本存在且为 ASCII DXF", () => {
+      const expectations: Array<[string, string]> = [
+        ["2d.DXF", "WALL"],
+        ["3D.DXF", "HATCH"],
+      ];
+
+      for (const [name, layer] of expectations) {
+        const text = readFileSync(fixturePath(name), "utf8");
+
+        expect(text.startsWith("0\nSECTION")).toBe(true);
+        expect(text.trimEnd().endsWith("EOF")).toBe(true);
+        expect(text).toContain(layer);
+      }
+    });
+
+    it("fonts 原样透传给查看器", () => {
+      const fonts = [
+        "/test/foxtires/HanaMinA.ttf",
+        "/test/foxtires/Roboto-LightItalic.ttf",
+      ];
+
+      mountDxf({ fonts });
+
+      const params = mocks.spies.load.mock.calls[0][0] as { fonts: string[] };
+
+      expect(params.fonts).toEqual(fonts);
+    });
+
+    it("src 为空时不发起加载", () => {
+      mountDxf({ src: "" });
+
+      expect(mocks.spies.load).not.toHaveBeenCalled();
+    });
+
+    it("src 置空时清空画布并移除图层", async () => {
+      const wrapper = await prepareLayers();
+
+      await wrapper.setProps({ src: "" });
+      await nextTick();
+
+      expect(mocks.spies.clear).toHaveBeenCalledTimes(1);
+      expect(wrapper.findAll(".layer-list-item")).toHaveLength(1);
+      expect(mocks.spies.showLayer).not.toHaveBeenCalled();
+    });
+
+    it("src 变化后重新加载并清空图层", async () => {
+      const wrapper = await prepareLayers();
+
+      expect(wrapper.findAll(".layer-list-item")).toHaveLength(3);
+
+      await wrapper.setProps({ src: TestDxfFile3D });
+      await nextTick();
+
+      expect(mocks.spies.load).toHaveBeenCalledTimes(2);
+      expect(wrapper.emitted("progress")).toBeUndefined();
+      expect(wrapper.find(".layer-list-title").exists()).toBe(true);
+    });
+  });
+
+  describe("事件", () => {
+    it("loaded 后发出 ready 并按图纸状态初始化勾选", async () => {
+      mocks.layers = [
+        { name: "0", displayName: "图层0", visible: false },
+        { name: "A", displayName: "图层A", visible: true },
+      ];
+
+      const wrapper = mountDxf();
+      await triggerLoaded();
+
+      expect(wrapper.emitted("ready")).toHaveLength(1);
+      expect(wrapper.findAll(".layer-list-item")).toHaveLength(3);
+
+      const checkboxes = wrapper.findAllComponents(NCheckbox);
+
+      expect(checkboxes.map((item) => item.props("checked"))).toEqual([
+        false,
+        false,
+        true,
+      ]);
+      // 勾选状态读自图层快照，加载阶段不改动库内部可见性
+      expect(mocks.spies.showLayer).not.toHaveBeenCalled();
+      expect(mocks.layers.map((layer) => layer.visible)).toEqual([false, true]);
+    });
+
+    it("加载失败时发出 error 并重置状态", async () => {
+      mocks.loadImpl = () => Promise.reject(new Error("parse failed"));
+
+      const wrapper = mountDxf();
+      await flushPromises();
+      await flushPromises();
+
+      const errors = wrapper.emitted("error");
+
+      expect(errors).toHaveLength(1);
+      expect((errors?.[0]?.[0] as Error).message).toBe("parse failed");
+      // 图层列表容器用 v-show 控制，失败后应被隐藏而非从 DOM 移除
+      const layerContainer = wrapper.find(".layer-list-item");
+      expect(layerContainer.attributes("style") ?? "").toContain(
+        "display: none",
+      );
+      expect(wrapper.findAllComponents(NCheckbox)).toHaveLength(1);
+    });
+
+    it("progressCbk 透传进度并同步百分比", async () => {
+      const wrapper = mountDxf();
+
+      const params = mocks.spies.load.mock.calls[0][0] as {
+        progressCbk: (
+          phase: string,
+          processedSize: number,
+          totalSize: number,
+        ) => void;
+      };
+
+      params.progressCbk("fetch", 50, 100);
+      await nextTick();
+
+      expect(wrapper.emitted("progress")?.[0]).toEqual(["fetch", 50, 100]);
+      expect(wrapper.findComponent(NProgress).props("percentage")).toBe(50);
+      expect(wrapper.text()).toContain("正在加载文件...");
+    });
+
+    it("按阶段切换状态文案", async () => {
+      const wrapper = mountDxf();
+
+      const params = mocks.spies.load.mock.calls[0][0] as {
+        progressCbk: (
+          phase: string,
+          processedSize: number,
+          totalSize: number,
+        ) => void;
+      };
+
+      const expectations: Array<[string, string]> = [
+        ["font", "正在加载字体..."],
+        ["parse", "正在解析文件..."],
+        ["prepare", "准备渲染数据..."],
+      ];
+
+      for (const [phase, text] of expectations) {
+        params.progressCbk(phase, 10, 100);
+        await nextTick();
+
+        expect(wrapper.text()).toContain(text);
+      }
+    });
+
+    it("缺少总量时保留上一次百分比且不出现 NaN", async () => {
+      const wrapper = mountDxf();
+
+      const params = mocks.spies.load.mock.calls[0][0] as {
+        progressCbk: (
+          phase: string,
+          processedSize: number,
+          totalSize: number | null,
+        ) => void;
+      };
+
+      params.progressCbk("fetch", 50, 100);
+      await nextTick();
+
+      // parse 阶段库固定传 totalSize = null
+      params.progressCbk("parse", 0, null);
+      await nextTick();
+
+      expect(wrapper.findComponent(NProgress).props("percentage")).toBe(50);
+      expect(wrapper.text()).not.toContain("NaN");
+    });
+  });
+
+  describe("展示控制", () => {
+    it("默认渲染进度条与图层侧栏", () => {
+      const wrapper = mountDxf();
+
+      expect(wrapper.find(".progress-bar").exists()).toBe(true);
+      expect(wrapper.find(".layer-list-title").exists()).toBe(true);
+    });
+
+    it("loaded 后隐藏进度条", async () => {
+      const wrapper = mountDxf();
+      await triggerLoaded();
+
+      const style = wrapper.find(".progress-bar").attributes("style") ?? "";
+
+      expect(style).toContain("display: none");
+    });
+
+    it("showProgressBar 为 false 时不渲染进度条容器", () => {
+      const wrapper = mountDxf({ showProgressBar: false });
+
+      expect(wrapper.find(".progress-bar").exists()).toBe(false);
+    });
+
+    it("showLayerList 为 false 时不渲染侧栏", () => {
+      const wrapper = mountDxf({ showLayerList: false });
+
+      expect(wrapper.find(".layer-list-title").exists()).toBe(false);
+      expect(wrapper.findComponent(NLayoutSider).exists()).toBe(false);
+    });
+
+    it("layerListWidth 传给侧栏宽度", () => {
+      const wrapper = mountDxf({ layerListWidth: 400 });
+
+      expect(wrapper.findComponent(NLayoutSider).props("width")).toBe(400);
+    });
+  });
+
+  describe("图层交互", () => {
+    it("切换单个图层时调用 ShowLayer 并同步勾选状态", async () => {
+      const wrapper = await prepareLayers();
+      const checkbox = wrapper.findAllComponents(NCheckbox)[1];
+
+      checkbox.vm.$emit("update:checked", false);
+      await nextTick();
+
+      expect(mocks.spies.showLayer).toHaveBeenCalledWith("0", false);
+
+      const checkboxes = wrapper.findAllComponents(NCheckbox);
+
+      expect(checkboxes[1].props("checked")).toBe(false);
+      // 有图层被关闭时“全部图层”不应保持勾选
+      expect(checkboxes[0].props("checked")).toBe(false);
+    });
+
+    it("全部图层开关批量切换所有图层", async () => {
+      const wrapper = await prepareLayers();
+      const checkbox = wrapper.findAllComponents(NCheckbox)[0];
+
+      checkbox.vm.$emit("update:checked", false);
+      await nextTick();
+
+      expect(mocks.spies.showLayer).toHaveBeenCalledTimes(2);
+      expect(mocks.spies.showLayer).toHaveBeenNthCalledWith(1, "0", false);
+      expect(mocks.spies.showLayer).toHaveBeenNthCalledWith(2, "A", false);
+
+      const checkboxes = wrapper.findAllComponents(NCheckbox);
+
+      expect(checkboxes.map((item) => item.props("checked"))).toEqual([
+        false,
+        false,
+        false,
+      ]);
+    });
+  });
+
+  describe("销毁", () => {
+    it("卸载时销毁查看器实例", () => {
+      const wrapper = mountDxf();
+
+      wrapper.unmount();
+
+      expect(mocks.spies.destroy).toHaveBeenCalledTimes(1);
+    });
+  });
+});

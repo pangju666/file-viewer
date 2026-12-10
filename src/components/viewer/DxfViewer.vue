@@ -1,10 +1,21 @@
 <script lang="ts" setup>
-import { onMounted, onUnmounted, watch, ref, computed } from "vue";
-import { DxfViewer, type LayerInfo } from "dxf-viewer";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
+import {
+  NCheckbox,
+  NEllipsis,
+  NFlex,
+  NLayout,
+  NLayoutContent,
+  NLayoutSider,
+  NProgress,
+  NScrollbar,
+} from "naive-ui";
+import { DxfViewer } from "dxf-viewer";
 import { Color } from "three";
+import { isNotBlankString } from "@pangju666/utils";
 import { utf8Charset } from "@/utils/constants.ts";
-import type { DxfPreviewOptions } from "@/types/options.ts";
-import "@/assets/css/file-viewer.css";
+import type { DxfLayerItem, DxfPreviewOptions } from "@/types/options.ts";
+import "@/assets/css/pangju.css";
 
 const props = withDefaults(
   defineProps<
@@ -45,8 +56,10 @@ watch(
   (newVal) => {
     reset();
 
-    if (newVal) {
+    if (isNotBlankString(newVal)) {
       loadDxf(newVal);
+    } else {
+      dxfViewer?.Clear();
     }
   },
 );
@@ -55,28 +68,30 @@ let dxfViewer: DxfViewer | null = null;
 
 const dxfContainerRef = ref<HTMLElement>();
 const showAll = ref(true);
-const layers = ref<LayerInfo[]>([]);
+const layers = ref<DxfLayerItem[]>([]);
 
-const initViewer = () => {
+function initViewer() {
   dxfViewer = new DxfViewer(
     dxfContainerRef.value as HTMLElement,
     props.dxfViewerOptions,
   );
+
   dxfViewer.Subscribe("loaded", () => {
-    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-    // @ts-ignore
-    const dxfLayers = Array.from(dxfViewer?.GetLayers(true) ?? []);
-    dxfLayers.forEach((dxfLayer: LayerInfo) => {
-      // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-      // @ts-ignore
-      dxfLayer.isVisible = true;
-    });
-    layers.value = dxfLayers;
+    layers.value = Array.from(dxfViewer?.GetLayers(true) ?? []).map(
+      (layer) => ({
+        ...layer,
+        isVisible: layer.visible,
+      }),
+    );
+    showAll.value = layers.value.every((layer) => layer.isVisible);
+
+    currentProgress.value = 100;
+    status.value = undefined;
     emits("ready");
   });
-};
+}
 
-const loadDxf = (dxfUrl: string) => {
+function loadDxf(dxfUrl: string) {
   dxfViewer
     ?.Load({
       url: dxfUrl,
@@ -86,74 +101,76 @@ const loadDxf = (dxfUrl: string) => {
         processedSize: number,
         totalSize: number,
       ) => {
-        const percentage = (processedSize / totalSize) * 100;
-        currentProgress.value = Math.min(Math.floor(percentage), 100);
+        if (Number.isFinite(totalSize) && totalSize > 0) {
+          const percentage = (processedSize / totalSize) * 100;
+          currentProgress.value = Math.min(Math.floor(percentage), 100);
+        }
+
         if (currentProgress.value === 100) {
           status.value = undefined;
-        }
-        switch (phase) {
-          case "font":
-            status.value = "正在加载字体...";
-            break;
-          case "prepare":
-            status.value = "准备渲染数据...";
-            break;
-          case "fetch":
-            status.value = "正在加载文件...";
-            break;
-          case "parse":
-            status.value = "正在解析文件...";
-            break;
+        } else {
+          switch (phase) {
+            case "font":
+              status.value = "正在加载字体...";
+              break;
+            case "prepare":
+              status.value = "准备渲染数据...";
+              break;
+            case "fetch":
+              status.value = "正在加载文件...";
+              break;
+            case "parse":
+              status.value = "正在解析文件...";
+              break;
+          }
         }
 
         emits("progress", phase, processedSize, totalSize);
       },
       //workerFactory: DxfViewer.SetupWorker()
     })
-    .catch((error) => {
-      if (error) {
-        reset();
-        emits("error", error);
-      }
+    .catch((reason) => {
+      reset();
+      emits(
+        "error",
+        reason instanceof Error ? reason : new Error(String(reason)),
+      );
     });
-};
+}
 
-const reset = () => {
+function reset() {
   status.value = undefined;
   currentProgress.value = 0;
   showAll.value = true;
   layers.value = [];
-};
+}
 
-const handleToggleLayer = (layer: LayerInfo, newState: boolean) => {
-  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-  // @ts-ignore
+function handleToggleLayer(layer: DxfLayerItem, newState: boolean) {
   layer.isVisible = newState;
-  if (dxfViewer) {
-    dxfViewer.ShowLayer(layer.name, newState);
-  }
-};
+  dxfViewer?.ShowLayer(layer.name, newState);
+  showAll.value = layers.value.every((item) => item.isVisible);
+}
 
-const handleToggleAll = (newState: boolean) => {
+function handleToggleAll(newState: boolean) {
   showAll.value = newState;
   for (const layer of layers.value) {
-    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-    // @ts-ignore
-    if (layer?.isVisible !== newState) {
+    if (layer.isVisible !== newState) {
       handleToggleLayer(layer, newState);
     }
   }
-};
+}
 
 const currentProgress = ref<number>(0);
 const status = ref<string>();
 
-const loading = computed(() => currentProgress.value === 100);
+const loading = computed(
+  () => currentProgress.value > 0 && currentProgress.value < 100,
+);
 
 onMounted(() => {
   initViewer();
 
-  if (props.src) {
+  if (isNotBlankString(props.src)) {
     loadDxf(props.src);
   }
 });
@@ -168,7 +185,7 @@ onUnmounted(() => {
   <div>
     <div v-if="showProgressBar" style="position: relative">
       <n-progress
-        v-show="loading"
+        v-show="loading || !!status"
         class="progress-bar"
         type="line"
         :percentage="currentProgress"
@@ -232,6 +249,9 @@ onUnmounted(() => {
 
 .progress-bar {
   position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
   z-index: 9999;
 }
 </style>
