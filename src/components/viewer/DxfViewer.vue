@@ -57,7 +57,7 @@ watch(
     reset();
 
     if (!isNotBlankString(newVal)) {
-      emits("error", new Error("DXF文件地址为空"));
+      emits("error", new Error("文件地址为空"));
       return;
     }
 
@@ -175,7 +175,7 @@ onMounted(() => {
   initViewer();
 
   if (!isNotBlankString(props.src)) {
-    emits("error", new Error("DXF文件地址为空"));
+    emits("error", new Error("文件地址为空"));
     return;
   }
 

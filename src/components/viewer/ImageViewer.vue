@@ -46,7 +46,7 @@ watch(
     viewer = null;
 
     if (!isNotBlankString(newVal)) {
-      emits("error", new Error("图片地址为空"));
+      emits("error", new Error("文件地址为空"));
       return;
     }
 
@@ -89,7 +89,7 @@ function initViewer() {
 
 onMounted(() => {
   if (!isNotBlankString(props.src)) {
-    emits("error", new Error("图片地址为空"));
+    emits("error", new Error("文件地址为空"));
     return;
   }
 

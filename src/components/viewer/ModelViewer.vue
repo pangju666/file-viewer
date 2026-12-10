@@ -39,7 +39,7 @@ watch(
       source.value = undefined;
       extension.value = undefined;
 
-      emits("error", undefined, "模型地址为空");
+      emits("error", undefined, "文件地址为空");
     }
   },
   { deep: true },
@@ -56,7 +56,7 @@ const viewerRef = ref<HTML3DElement>();
 const source = ref<string>();
 const extension = ref<string>();
 
-const getExtension = (mimeType?: string) => {
+function getExtension(mimeType?: string) {
   switch (mimeType) {
     case "model/gltf-binary":
       return ".glb";
@@ -69,13 +69,13 @@ const getExtension = (mimeType?: string) => {
     default:
       return undefined;
   }
-};
+}
 
-const handleModelError = (error: ErrorEvent) => {
+function handleModelError(error: ErrorEvent) {
   emits("error", error?.error, error.message);
-};
+}
 
-const handleLoadingProgressChange = () => {
+function handleLoadingProgressChange() {
   const element = viewerRef.value;
   if (isNil(element)) {
     return;
@@ -84,23 +84,23 @@ const handleLoadingProgressChange = () => {
   if (isNumber(element.loadingProgress)) {
     emits("progress", element.loadingProgress);
   }
-};
+}
 
-const handleModelChange = (e: CustomEvent) => {
+function handleModelChange(e: CustomEvent) {
   if (e.detail) {
     emits("ready");
   }
-};
+}
 
-const handleViewerReady = () => {
+function handleViewerReady() {
   if (isString(props.src) && isNotBlankString(props.src)) {
     source.value = props.src;
   } else if (isPlainObject(props.src) && isNotBlankString(props.src?.url)) {
     source.value = props.src?.url;
   } else {
-    emits("error", new Error("模型地址为空"));
+    emits("error", new Error("文件地址为空"));
   }
-};
+}
 
 onMounted(() => {
   if (isPlainObject(props.src) && isNotBlankString(props.src?.mimeType)) {

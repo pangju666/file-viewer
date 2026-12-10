@@ -1,6 +1,8 @@
 import { utf8Charset } from "@/utils/constants";
 import type { UrlWithFileEncoding, UrlWithMimeType } from "@/types/file.ts";
 import { isString } from "es-toolkit";
+import { isNotNil, isPlainObject } from "es-toolkit/predicate";
+import { isNotBlankString } from "@pangju666/utils/predicate";
 
 export async function getResult<T>(
   value: T | Promise<T> | (() => T) | (() => Promise<T>),
@@ -24,23 +26,29 @@ export async function getResult<T>(
   return value as T;
 }
 
-export function getSrcFromUrl(
+export function getFileUrl(
   src: UrlWithFileEncoding | UrlWithMimeType | string,
-) {
-  if (isString(src)) {
+): string | null {
+  if (isString(src) && isNotBlankString(src)) {
     return src;
+  } else if (isPlainObject(src) && isNotBlankString(src?.url)) {
+    return src?.url;
+  } else {
+    return null;
   }
-  return src.url;
 }
 
-export function getFileEncodingFromUrl(
+export function hasFileUrl(
+  src: UrlWithFileEncoding | UrlWithMimeType | string,
+): boolean {
+  return isNotNil(getFileUrl(src));
+}
+
+export function getFileEncoding(
   src: UrlWithFileEncoding | string,
   defaultEncoding = utf8Charset,
 ) {
-  if (isString(src)) {
-    return utf8Charset;
-  }
-  if (src.fileEncoding) {
+  if (isPlainObject(src) && isNotBlankString(src?.fileEncoding)) {
     return src.fileEncoding;
   }
   return defaultEncoding;

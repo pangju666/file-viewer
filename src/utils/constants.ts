@@ -61,6 +61,3 @@ export const mimeTypeWithCharsetRegex = /charset\s*=\s*"?([^"\s;]+)"?/i;
 export const undefinedSourceMessage = "未定义文件链接";
 
 export const undefinedMimeTypeMessage = "未定义文件MIME类型";
-
-export const filenameAlphabet =
-  "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";

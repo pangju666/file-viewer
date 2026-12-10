@@ -41,7 +41,7 @@ watch(
     playing.value = false;
 
     if (!isNotBlankString(newVal)) {
-      emits("error", new Error("音频地址为空"));
+      emits("error", new Error("文件地址为空"));
       return;
     }
   },
@@ -79,7 +79,7 @@ function handleError(e: Event) {
 
 onMounted(() => {
   if (!isNotBlankString(props.src)) {
-    emits("error", new Error("音频地址为空"));
+    emits("error", new Error("文件地址为空"));
   }
 });
 </script>
