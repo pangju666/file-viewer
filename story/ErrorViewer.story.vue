@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import ErrorViewer from "./ErrorViewer.vue";
+import ErrorViewer from "@/components/viewer/ErrorViewer.vue";
 
 const filename = "季度经营分析-对外版.pptx";
 const mimeType =

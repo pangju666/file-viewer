@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { logEvent } from "histoire/client";
-import AudioViewer from "./AudioViewer.vue";
+import AudioViewer from "@/components/viewer/AudioViewer.vue";
 
 const audioSrc = "https://disk.sample.cat/samples/wav/suzume_no_tojimari.wav";
 const title = "Suzume No Tojimari";

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { logEvent } from "histoire/client";
-import UnknownViewer from "./UnknownViewer.vue";
+import UnknownViewer from "@/components/viewer/UnknownViewer.vue";
 
 const filename = "季度经营分析-对外版.7z";
 const mimeType = "application/x-7z-compressed";
