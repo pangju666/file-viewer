@@ -1,42 +1,59 @@
 <script lang="ts" setup>
-import "@/assets/css/file-viewer.css";
+import { NResult, NEllipsis } from "naive-ui";
+import "@/assets/css/pangju.css";
+import { computed } from "vue";
+import { isNotBlankString } from "@pangju666/utils/predicate";
+import type { ErrorPreviewOptions } from "@/types/options.ts";
 
-withDefaults(
-  defineProps<{
-    reason?: string;
-    filename?: string;
-    src?: string;
-    mimeType?: string;
-  }>(),
+const props = withDefaults(
+  defineProps<
+    ErrorPreviewOptions & {
+      filename?: string;
+      src?: string;
+      mimeType?: string;
+    }
+  >(),
   {
     reason: "文件预览失败",
     filename: undefined,
     src: undefined,
     mimeType: undefined,
+    status: "error",
   },
 );
+
+const safeHref = computed(() => {
+  const value = props.src ?? "";
+  return /^(?:https?|blob):/i.test(value) ? value : undefined;
+});
 </script>
 
 <template>
   <div class="pangju-flex-center">
-    <n-result status="500" size="huge" :title="reason" class="error-viewer">
+    <n-result :status="status" size="huge" :title="reason" class="error-viewer">
       <div class="descriptions">
-        <div v-show="filename" class="description-item">
+        <div v-if="isNotBlankString(filename)" class="description-item">
           <div class="title">文件名称：</div>
           <n-ellipsis>
             {{ filename }}
           </n-ellipsis>
         </div>
-        <div v-show="mimeType" class="description-item">
-          <div class="title">文件类型：</div>
+        <div v-if="isNotBlankString(mimeType)" class="description-item">
+          <div class="title">MIME类型：</div>
           <n-ellipsis>{{ mimeType }}</n-ellipsis>
         </div>
-        <div v-show="src" class="description-item">
+        <div v-if="src" class="description-item">
           <div class="title">文件链接：</div>
-          <n-ellipsis class="pangju-w-100">
-            <a :href="src" target="_blank">
+          <n-ellipsis>
+            <a
+              v-if="safeHref"
+              :href="safeHref"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               {{ src }}
             </a>
+            <span v-else>{{ src }}</span>
           </n-ellipsis>
         </div>
       </div>
@@ -58,8 +75,14 @@ withDefaults(
       display: flex;
       margin-bottom: 15px;
 
+      .n-ellipsis {
+        flex: 1;
+        min-width: 0;
+      }
+
       .title {
-        width: 80px;
+        flex: 0 0 92px;
+        margin-right: 8px;
         font-weight: bold;
         word-break: keep-all;
       }

@@ -96,6 +96,18 @@ export type VideoPreviewOptions = {
   playerOptions?: Record<string, unknown>;
 };
 
+export type ErrorPreviewOptions = {
+  reason?: string;
+  status?:
+    "info" | "success" | "warning" | "error" | "404" | "403" | "500" | "418";
+};
+
+export type UnknownPreviewOptions = {
+  title?: string;
+  status?:
+    "info" | "success" | "warning" | "error" | "404" | "403" | "500" | "418";
+};
+
 export type FileListProps = {
   title?: string;
   data?:
