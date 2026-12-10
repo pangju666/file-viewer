@@ -18,9 +18,11 @@ export type MarkdownViewerOptions = Omit<
 >;
 
 export type AudioPreviewOptions = {
+  preload?: "metadata" | "auto" | "none";
   autoplay?: boolean;
   controls?: boolean;
   coverHeight?: number;
+  coverSize?: number;
   coverObjectFit?: "fill" | "contain" | "cover" | "none" | "scale-down";
   coverFallbackSrc?: string;
   coverFallbackIcon?: Component;

@@ -1,8 +1,11 @@
 <script lang="ts" setup>
-import { ref } from "vue";
+import { computed, ref, watch } from "vue";
+import { NImage, NIcon, NEllipsis } from "naive-ui";
 import { MusicalNotes } from "@vicons/ionicons5";
 import type { AudioPreviewOptions } from "@/types/options.ts";
-import "@/assets/css/file-viewer.css";
+import "@/assets/css/pangju.css";
+import { isNotNil } from "es-toolkit/predicate";
+import { isNotBlankString } from "@pangju666/utils/predicate";
 
 const props = withDefaults(
   defineProps<
@@ -14,13 +17,15 @@ const props = withDefaults(
   >(),
   {
     title: undefined,
-    cover: "cover",
+    cover: undefined,
     coverHeight: 180,
+    coverSize: undefined,
     coverObjectFit: "cover",
     coverFallbackSrc: undefined,
     coverFallbackIcon: MusicalNotes,
     autoplay: false,
     controls: true,
+    preload: "metadata",
   },
 );
 
@@ -29,56 +34,95 @@ const emits = defineEmits<{
   (e: "error", error: MediaError): void;
 }>();
 
-const coverAnimationClasses = ref<string[]>([]);
+watch(
+  () => props.src,
+  () => {
+    readyEmitted.value = false;
+    playing.value = false;
+  },
+);
 
-const addCoverAnimation = () => {
-  coverAnimationClasses.value = ["cover-animation"];
+const hasCover = computed(() => isNotBlankString(props.cover));
+const coverDimension = computed(() => props.coverSize ?? props.coverHeight);
+
+const playing = ref(false);
+const readyEmitted = ref(false);
+
+function handleAudioCanplay() {
+  if (readyEmitted.value) {
+    return;
+  }
+  readyEmitted.value = true;
+
+  emits("ready");
+}
+
+const handleAudioPlay = () => {
+  playing.value = true;
 };
 
-const removeCoverAnimation = () => {
-  coverAnimationClasses.value = [];
+const handleAudioPause = () => {
+  playing.value = false;
 };
 
-const handleError = (e: Event) => {
-  const error: MediaError | null = (e.target as HTMLAudioElement)?.error;
-  if (error) {
+function handleError(e: Event) {
+  const error: MediaError | null = (e.currentTarget as HTMLAudioElement)?.error;
+  if (isNotNil(error)) {
     emits("error", error);
   }
-};
+}
 </script>
 
 <template>
   <div class="audio-viewer">
     <n-image
+      v-if="hasCover"
       :src="cover"
-      :style="{ marginBottom: `${props.coverHeight / 2}px` }"
+      :style="{
+        marginBottom: `${coverDimension / 2}px`,
+        animationPlayState: playing ? 'running' : 'paused',
+      }"
       :object-fit="coverObjectFit"
-      :height="coverHeight"
+      :height="coverDimension"
+      :width="coverDimension"
       preview-disabled
-      class="cover"
-      :class="coverAnimationClasses"
+      class="cover cover-animation"
     >
       <template #error>
         <img
           v-if="coverFallbackSrc"
           :src="coverFallbackSrc"
-          :height="coverHeight"
+          :height="coverDimension"
+          :width="coverDimension"
           :style="{ objectFit: coverObjectFit }"
         />
-        <n-icon v-else :size="coverHeight" :component="coverFallbackIcon" />
+        <n-icon
+          v-else
+          :size="coverDimension / 2"
+          :component="coverFallbackIcon"
+        />
       </template>
     </n-image>
-    <n-ellipsis class="pangju-mb-10">
+    <n-icon
+      v-else
+      :size="coverDimension / 2"
+      :style="{
+        marginBottom: `${coverDimension / 2}px`,
+      }"
+      :component="coverFallbackIcon"
+    />
+    <n-ellipsis v-if="isNotBlankString(title)" class="pangju-mb-10">
       <span class="title">{{ title }}</span>
     </n-ellipsis>
     <audio
-      :src="src"
+      :src="isNotBlankString(src) ? src : undefined"
       :controls="controls"
       :autoplay="autoplay"
       class="pangju-w-100"
-      @play="addCoverAnimation"
-      @pause="removeCoverAnimation"
-      @canplay="$emit('ready')"
+      :preload="preload"
+      @play="handleAudioPlay"
+      @pause="handleAudioPause"
+      @canplay="handleAudioCanplay"
       @error="handleError"
     />
   </div>
@@ -106,10 +150,10 @@ const handleError = (e: Event) => {
   }
 
   .cover-animation {
-    animation: cover-rotate 5s linear infinite;
+    animation: pangju-audio-viewer-cover-rotate 5s linear infinite;
   }
 
-  @keyframes cover-rotate {
+  @keyframes pangju-audio-viewer-cover-rotate {
     0% {
       transform: rotate(0deg);
     }
