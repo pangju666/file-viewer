@@ -3,7 +3,16 @@ import { resolve } from "node:path";
 import { flushPromises, mount } from "@vue/test-utils";
 import { nextTick } from "vue";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NCheckbox, NLayoutSider, NProgress } from "naive-ui";
+import {
+  NCheckbox,
+  NEllipsis,
+  NFlex,
+  NLayout,
+  NLayoutContent,
+  NLayoutSider,
+  NProgress,
+  NScrollbar,
+} from "naive-ui";
 import DxfViewer from "@/components/viewer/DxfViewer.vue";
 import { utf8Charset } from "@/utils/constants.ts";
 import TestDxfFile2D from "../fixtures/2d.DXF?url";
@@ -11,6 +20,23 @@ import TestDxfFile3D from "../fixtures/3D.DXF?url";
 
 const DXF_SRC = TestDxfFile2D;
 
+// 远程矢量图样本，与 story/DxfViewer.story.vue 里的 remoteSamples 保持一致
+const remoteSamples = [
+  {
+    name: "DEMO",
+    filename: "demo.dxf",
+    source:
+      "https://raw.githubusercontent.com/gdsestimating/three-dxf/refs/heads/master/sample/data/demo.dxf",
+  },
+  {
+    name: "Api Cw750 Details",
+    filename: "api-cw750-details.dxf",
+    source:
+      "https://raw.githubusercontent.com/gdsestimating/dxf-parser/refs/heads/master/samples/data/api-cw750-details.dxf",
+  },
+];
+
+// vitest 会把 import.meta.url 改写成站点内路径，这里直接按工作目录定位样本
 const fixturePath = (name: string): string =>
   resolve(process.cwd(), "test/fixtures", name);
 
@@ -92,6 +118,17 @@ vi.mock("dxf-viewer", () => {
   return { DxfViewer: DxfViewerMock };
 });
 
+const globalComponents = {
+  NCheckbox,
+  NEllipsis,
+  NFlex,
+  NLayout,
+  NLayoutContent,
+  NLayoutSider,
+  NProgress,
+  NScrollbar,
+};
+
 type MountProps = Partial<{
   src: string;
   showProgressBar: boolean;
@@ -103,6 +140,7 @@ type MountProps = Partial<{
 const mountDxf = (props: MountProps = {}) =>
   mount(DxfViewer, {
     props: { src: DXF_SRC, ...props },
+    global: { components: globalComponents },
   });
 
 const currentInstance = () => mocks.instances[mocks.instances.length - 1];
@@ -184,8 +222,8 @@ describe("DxfViewer", () => {
 
     it("fonts 原样透传给查看器", () => {
       const fonts = [
-        "/test/foxtires/HanaMinA.ttf",
-        "/test/foxtires/Roboto-LightItalic.ttf",
+        "/test/fixtures/fonts/HanaMinA.ttf",
+        "/test/fixtures/fonts/Roboto-LightItalic.ttf",
       ];
 
       mountDxf({ fonts });
@@ -419,6 +457,53 @@ describe("DxfViewer", () => {
       wrapper.unmount();
 
       expect(mocks.spies.destroy).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("远程图纸", () => {
+    it.each(remoteSamples)("$name 地址透传给 Load", ({ source }) => {
+      mountDxf({ src: source });
+
+      expect(mocks.spies.load).toHaveBeenCalledTimes(1);
+
+      const params = mocks.spies.load.mock.calls[0][0] as {
+        url: string;
+        fonts: string[];
+      };
+
+      expect(params.url).toBe(source);
+      expect(params.fonts).toEqual([]);
+    });
+
+    it.each(remoteSamples)("$name 挂载后不立即触发 ready", ({ source }) => {
+      const wrapper = mountDxf({ src: source });
+
+      expect(wrapper.emitted("ready")).toBeUndefined();
+    });
+
+    it("切换远程图纸时复用同一个查看器实例", async () => {
+      const wrapper = mountDxf({ src: remoteSamples[0].source });
+
+      await wrapper.setProps({ src: remoteSamples[1].source });
+
+      expect(mocks.instances).toHaveLength(1);
+      expect(mocks.spies.load).toHaveBeenCalledTimes(2);
+
+      const second = mocks.spies.load.mock.calls[1][0] as { url: string };
+
+      expect(second.url).toBe(remoteSamples[1].source);
+    });
+
+    it("远程图纸地址为空时发出 error 且不加载", async () => {
+      const wrapper = mountDxf({ src: remoteSamples[0].source });
+
+      await wrapper.setProps({ src: "" });
+
+      const errors = wrapper.emitted("error") as Error[][];
+
+      expect(errors).toHaveLength(1);
+      expect(errors[0][0].message).toBe("DXF文件地址为空");
+      expect(mocks.spies.load).toHaveBeenCalledTimes(1);
     });
   });
 });

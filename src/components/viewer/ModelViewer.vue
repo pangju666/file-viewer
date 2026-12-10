@@ -1,10 +1,12 @@
 <script lang="ts" setup>
 import { computed, onMounted, ref, watch } from "vue";
 import "@babylonjs/viewer";
-import "@/assets/css/file-viewer.css";
 import type { UrlWithMimeType } from "@/types/file.ts";
 import type { ModelPreviewOptions } from "@/types/options.ts";
-import { getSrcFromUrl } from "@/utils/utils.ts";
+import { isNotBlankString } from "@pangju666/utils/predicate";
+import { isNil, isNumber, isPlainObject } from "es-toolkit/predicate";
+import { isString } from "es-toolkit";
+import { type HTML3DElement } from "@babylonjs/viewer";
 
 const props = withDefaults(
   defineProps<
@@ -27,17 +29,17 @@ const emits = defineEmits<{
 watch(
   () => props.src,
   (newVal) => {
-    if (typeof newVal === "string" || newVal?.url) {
-      source.value = getSrcFromUrl(newVal);
-
-      if (typeof newVal === "string") {
-        extension.value = undefined;
-      } else {
-        extension.value = getExtension(newVal?.mimeType);
-      }
+    if (isString(newVal) && isNotBlankString(newVal)) {
+      source.value = newVal;
+      extension.value = undefined;
+    } else if (isPlainObject(newVal) && isNotBlankString(newVal?.url)) {
+      source.value = newVal?.url;
+      extension.value = getExtension(newVal?.mimeType);
     } else {
       source.value = undefined;
       extension.value = undefined;
+
+      emits("error", undefined, "模型地址为空");
     }
   },
   { deep: true },
@@ -49,7 +51,7 @@ const bindBabylonViewerAttributes = computed(() => {
   return options;
 });
 
-const viewerRef = ref<HTMLElement>();
+const viewerRef = ref<HTML3DElement>();
 
 const source = ref<string>();
 const extension = ref<string>();
@@ -69,42 +71,39 @@ const getExtension = (mimeType?: string) => {
   }
 };
 
-const handleError = (error: ErrorEvent) => {
-  if (error) {
-    emits("error", error?.error, error?.message);
+const handleModelError = (error: ErrorEvent) => {
+  emits("error", error?.error, error.message);
+};
+
+const handleLoadingProgressChange = () => {
+  const element = viewerRef.value;
+  if (isNil(element)) {
+    return;
+  }
+
+  if (isNumber(element.loadingProgress)) {
+    emits("progress", element.loadingProgress);
   }
 };
 
-const handleProgressChange = () => {
-  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-  // @ts-ignore
-  if (typeof viewerRef.value?.loadingProgress === "number") {
-    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-    // @ts-ignore
-    emits("progress", viewerRef.value.loadingProgress);
-  }
-};
-
-const handleModelChange = (e: Event) => {
-  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-  // @ts-ignore
-  if (e?.detail) {
+const handleModelChange = (e: CustomEvent) => {
+  if (e.detail) {
     emits("ready");
   }
 };
 
 const handleViewerReady = () => {
-  if (props.src) {
-    source.value = getSrcFromUrl(props.src);
+  if (isString(props.src) && isNotBlankString(props.src)) {
+    source.value = props.src;
+  } else if (isPlainObject(props.src) && isNotBlankString(props.src?.url)) {
+    source.value = props.src?.url;
+  } else {
+    emits("error", new Error("模型地址为空"));
   }
 };
 
 onMounted(() => {
-  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-  // @ts-ignore
-  if (props.src?.mimeType) {
-    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-    // @ts-ignore
+  if (isPlainObject(props.src) && isNotBlankString(props.src?.mimeType)) {
     extension.value = getExtension(props.src.mimeType);
   }
 });
@@ -116,8 +115,8 @@ onMounted(() => {
     v-bind="bindBabylonViewerAttributes"
     :source="source"
     :extension="extension"
-    @loadingprogresschange="handleProgressChange"
-    @modelerror="handleError"
+    @loadingprogresschange="handleLoadingProgressChange"
+    @modelerror="handleModelError"
     @viewerready="handleViewerReady"
     @modelchange="handleModelChange"
   >
