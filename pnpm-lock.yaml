@@ -19,13 +19,16 @@ importers:
         version: 9.38.1(@babylonjs/core@9.38.1)(@babylonjs/loaders@9.38.1(@babylonjs/core@9.38.1)(babylonjs-gltf2interface@9.38.1))
       '@onlyoffice/document-editor-vue':
         specifier: ^1.7.0
-        version: 1.7.0(@onlyoffice/doceditor-types@10.0.5)(vue@3.5.47(typescript@5.9.3))
+        version: 1.7.0(@onlyoffice/doceditor-types@9.4.3)(vue@3.5.47(typescript@5.9.3))
       '@pangju666/utils':
         specifier: file:.yalc/@pangju666/utils
         version: file:.yalc/@pangju666/utils(supports-color@7.2.0)
       '@vicons/ionicons5':
         specifier: ^0.13.0
         version: 0.13.0
+      '@videojs/html':
+        specifier: 10.8.0
+        version: 10.8.0
       dxf-viewer:
         specifier: ^1.0.51
         version: 1.0.51
@@ -60,6 +63,9 @@ importers:
       '@histoire/plugin-vue':
         specifier: 1.0.0-beta.6
         version: 1.0.0-beta.6(histoire@1.0.0-beta.6(@noble/hashes@2.5.0)(@types/node@22.12.0)(hono@4.13.23)(less@4.9.1(supports-color@7.2.0))(supports-color@7.2.0)(typescript@5.9.3)(vite@8.4.1(@types/node@22.12.0)(esbuild@0.27.7)(jiti@2.7.0)(less@4.9.1(supports-color@7.2.0))(yaml@2.9.1))(vitest@4.1.12)(vue@3.5.47(typescript@5.9.3))(yaml@2.9.1))(typescript@5.9.3)(vite@8.4.1(@types/node@22.12.0)(esbuild@0.27.7)(jiti@2.7.0)(less@4.9.1(supports-color@7.2.0))(yaml@2.9.1))(vue@3.5.47(typescript@5.9.3))
+      '@onlyoffice/doceditor-types':
+        specifier: ^9.3.1
+        version: 9.4.3
       '@types/node':
         specifier: 22.12.0
         version: 22.12.0
@@ -829,6 +835,9 @@ packages:
   '@lit-labs/ssr-dom-shim@1.6.0':
     resolution: {integrity: sha512-VHb0ALPMTlgKjM6yIxxoQNnpKyUKLD04VzeQdsiXkMqkvYlAHxq9glGLmgbb889/1GsohSOAjvQYoiBppXFqrQ==}
 
+  '@lit/context@1.1.6':
+    resolution: {integrity: sha512-M26qDE6UkQbZA2mQ3RjJ3Gzd8TxP+/0obMgE5HfkfLhEEyYE3Bui4A5XHiGPjy0MUGAyxB3QgVuw2ciS0kHn6A==}
+
   '@lit/reactive-element@2.1.2':
     resolution: {integrity: sha512-pbCDiVMnne1lYUIaYNN5wrwQXDtHaYtg7YEFPeW+hws6U47WeFvISGUWekPGKWOP1ygrs0ef0o1VJMk1exos5A==}
 
@@ -881,8 +890,8 @@ packages:
   '@one-ini/wasm@0.2.1':
     resolution: {integrity: sha512-TUqERXGNTifZ9y2g3wPxQrw3HpHv/02DsW3D90T9x0hhonrL1ZqpSmNrU2XkoIq0fP1N6gZfVQzy2Fw1ZvGBNg==}
 
-  '@onlyoffice/doceditor-types@10.0.5':
-    resolution: {integrity: sha512-bJhf6l7+25OWTO4vP6a8UO7MXBuLFcQjavVKi4nh6hUxS0fGXop1eUHR26hDfoEz2VSv6j3uqdem6l5x+nNDeQ==}
+  '@onlyoffice/doceditor-types@9.4.3':
+    resolution: {integrity: sha512-hI9JzMbZVE6R37PbmAiVBTa3VNeMi1k64HT0BoNuvbA7z92sI6euGNrtEpCWLjVse6/9mP3itp0ry4x6HLD+mw==}
 
   '@onlyoffice/document-editor-vue@1.7.0':
     resolution: {integrity: sha512-jVa9CmWVW14+ObnpWIQ0Y8zba6pG/nHfKUh3Oeal1W0x7QSLIOYs7NdxLEs79LVv91GqwJdVX3aZ3CPJy6TZcA==}
@@ -1196,6 +1205,16 @@ packages:
   '@standard-schema/spec@1.1.0':
     resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
 
+  '@svta/cml-error-codes@0.1.2':
+    resolution: {integrity: sha512-q1xL8W9JR0Yj7h2kAyRWqb7iT7UlOb/rXMDSVpY5EcXUR5w0zHfl22YG4+dYVqtV9XpoIxhp+nXSqZkTo3TSTg==}
+    engines: {node: '>=20'}
+    peerDependencies:
+      '@svta/cml-utils': ^1.6.2
+
+  '@svta/cml-utils@1.9.0':
+    resolution: {integrity: sha512-8X7rEyDr1OMm7m69M8LAkoqzvztu3Ys2P/WMIwx9DtRASoYA2qjrr8Oix1ZlL3l8Mqim2pmZGem9+ugydfVjHg==}
+    engines: {node: '>=20'}
+
   '@tokenizer/inflate@0.6.1':
     resolution: {integrity: sha512-EuqSyHdOXN61cc5/rsW6uUn1TJZJGZr56jlkUbsLwVJ6uHgvwQyFkYfOCf+zzPFAYjftPk1WeJnEhpLVvzbm1A==}
     engines: {node: '>=18'}
@@ -1359,11 +1378,105 @@ packages:
   '@vicons/ionicons5@0.13.0':
     resolution: {integrity: sha512-zvZKBPjEXKN7AXNo2Na2uy+nvuv6SP4KAMQxpKL2vfHMj0fSvuw7JZcOPCjQC3e7ayssKnaoFVAhbYcW6v41qQ==}
 
+  '@videojs/core@10.8.0':
+    resolution: {integrity: sha512-vDl4XjxAffyvWvHoQrENUGSgbEJXGArS5DovFjnoGnwORnXmQ6L4XURWbL6DeBJ/nqEnIbxdV+6Ehafx7IeekA==}
+
+  '@videojs/element@10.8.0':
+    resolution: {integrity: sha512-sozHYEwsHwU9sPkz2YjH13Bt/M+cb+JdCiiiFl4jzz8Ymbv7r+va+7XfjcIieeZaT7ZrIxGQ2y2pGoSWL5pfoA==}
+
+  '@videojs/html@10.8.0':
+    resolution: {integrity: sha512-3ommmcEznlEQQS/dibY8u7+MzxzfpKcbXwfyTjCWFtSFHm8/uxRugZAgwrdyohFcVPzQ3fqkR1MtDnLUqafgmw==}
+    peerDependencies:
+      '@videojs/cloudflare-video': 10.8.0
+      '@videojs/dailymotion-video': 10.8.0
+      '@videojs/dash-video': 10.8.0
+      '@videojs/google-analytics': 10.8.0
+      '@videojs/google-cast': 10.8.0
+      '@videojs/hlsjs-video': 10.8.0
+      '@videojs/hyperframes-video': 10.8.0
+      '@videojs/mixcloud-audio': 10.8.0
+      '@videojs/mux-audio': 10.8.0
+      '@videojs/mux-data': 10.8.0
+      '@videojs/mux-video': 10.8.0
+      '@videojs/playerjs-video': 10.8.0
+      '@videojs/shaka-video': 10.8.0
+      '@videojs/soundcloud-audio': 10.8.0
+      '@videojs/spotify-audio': 10.8.0
+      '@videojs/tiktok-video': 10.8.0
+      '@videojs/twitch-video': 10.8.0
+      '@videojs/vimeo-video': 10.8.0
+      '@videojs/wistia-video': 10.8.0
+      '@videojs/youtube-video': 10.8.0
+    peerDependenciesMeta:
+      '@videojs/cloudflare-video':
+        optional: true
+      '@videojs/dailymotion-video':
+        optional: true
+      '@videojs/dash-video':
+        optional: true
+      '@videojs/google-analytics':
+        optional: true
+      '@videojs/google-cast':
+        optional: true
+      '@videojs/hlsjs-video':
+        optional: true
+      '@videojs/hyperframes-video':
+        optional: true
+      '@videojs/mixcloud-audio':
+        optional: true
+      '@videojs/mux-audio':
+        optional: true
+      '@videojs/mux-data':
+        optional: true
+      '@videojs/mux-video':
+        optional: true
+      '@videojs/playerjs-video':
+        optional: true
+      '@videojs/shaka-video':
+        optional: true
+      '@videojs/soundcloud-audio':
+        optional: true
+      '@videojs/spotify-audio':
+        optional: true
+      '@videojs/tiktok-video':
+        optional: true
+      '@videojs/twitch-video':
+        optional: true
+      '@videojs/vimeo-video':
+        optional: true
+      '@videojs/wistia-video':
+        optional: true
+      '@videojs/youtube-video':
+        optional: true
+
   '@videojs/http-streaming@3.17.6':
     resolution: {integrity: sha512-uVHa5+aYboZgQwwrp5772YkBu9IHHCvx+JJRF5acNStqI8nlY6Q+MKV9TZ53EY/bYcLJeQRa5anfdnK1LxybGA==}
     engines: {node: ^22.13.0 || >=24}
     peerDependencies:
       video.js: ^8.19.0
+
+  '@videojs/media@10.8.0':
+    resolution: {integrity: sha512-wyqpHdvEO69A9itq4+sZKZmjvtw5fTTPIFu8cQAHoENF+Oan/QaquzKMw6ss20vO/v6J6zoIKpypvlPWDs0xRA==}
+
+  '@videojs/native-hls-video@10.8.0':
+    resolution: {integrity: sha512-uuv23rEbP7ZJdNZqbp74XpLdWn51pK9U32epX1ZpJOaXPK2dksBAbivmFpPJy0GJJLXAYEd+8uSDx2NDVjVy9g==}
+
+  '@videojs/spf@10.8.0':
+    resolution: {integrity: sha512-p1ZD1a4bo+opxfogmRGzfATom0CnpY5kqQPCjT51z0OvIqW7zXzxagPmVOZwNLdqIDKYxJD/j0OIll4moe0Drg==}
+
+  '@videojs/store@10.8.0':
+    resolution: {integrity: sha512-QNn3hfTDnLUt7Yz3BspVYAASas4+f5YR/yjwhbXre3535X6vrnAEd8lhmz5n64bMPGq2iHyjzOsm5rHzDJBEoA==}
+    peerDependencies:
+      '@videojs/element': 10.8.0
+      react: ^18.0.0 || ^19.0.0
+    peerDependenciesMeta:
+      '@videojs/element':
+        optional: true
+      react:
+        optional: true
+
+  '@videojs/utils@10.8.0':
+    resolution: {integrity: sha512-eacbF/cqgYYWSpXbn5oDcoDN5kkWPGpWQ1YjxSJzbPJlzI+OhiZX2rzeSE8Gm93LqEMqQfFah4Q8kqeMGRp9Pg==}
 
   '@videojs/vhs-utils@4.1.3':
     resolution: {integrity: sha512-hnb5RRi8HgPnnK5fEVHuJo/LoqsAY3xUjBS5dywhXXFC/qRcGRXgRy6qGXfx8ms3rvPMJq1jMVdeplhujxmm3A==}
@@ -2986,6 +3099,9 @@ packages:
     resolution: {integrity: sha512-bzyZ1e88w9O1iNJbKnOlvYTrWPDl46O1bG0D3XInv+9tkPrxrN8jUUTiFlDkkmKWgn1M6CfIA13SuGqOa9Korw==}
     engines: {node: '>=14'}
 
+  signal-polyfill@0.2.3:
+    resolution: {integrity: sha512-9lnybFqkhtuH5xJ0IoRMs+k0HhiNEHAqcedRL2gKGI9bLyPWqlhrNSXTi8PRTwx5XiMktQh954gR5q3dBimwXA==}
+
   sirv@3.0.2:
     resolution: {integrity: sha512-2wcC/oGxHis/BoHkkPwldgiPSYcpZK3JU28WoMVv55yHJgcZ8rlXvuG9iZggz+sU1d4bRgIGASwyWqjxu3FM0g==}
     engines: {node: '>=18'}
@@ -3335,6 +3451,9 @@ packages:
 
   vfile@6.0.3:
     resolution: {integrity: sha512-KzIbH/9tXat2u30jf+smMwFCsno4wHVdNmzFyL+T/L3UGqqk6JKfVqOFOZEpZSHADH1k40ab6NUIXZq422ov3Q==}
+
+  video.js@10.8.0:
+    resolution: {integrity: sha512-5By/V+9yl3Km5YPLcb8qVZQWtEK77H7BfEYbc2D7y67mYB7EJ2bYhIiGyG/jiEXRviLVCOjzsH32T3uIkEJgeQ==}
 
   video.js@8.24.2:
     resolution: {integrity: sha512-Ya8gFnxWxr/m8YYdOOjOqsAVLtbZ4/RI6Vpqn4KoAFdKBjl8vy5KXF/n7Z4GqPtArBG05/Z71WX6/gZS3HWLbg==}
@@ -4439,6 +4558,10 @@ snapshots:
 
   '@lit-labs/ssr-dom-shim@1.6.0': {}
 
+  '@lit/context@1.1.6':
+    dependencies:
+      '@lit/reactive-element': 2.1.2
+
   '@lit/reactive-element@2.1.2':
     dependencies:
       '@lit-labs/ssr-dom-shim': 1.6.0
@@ -4490,11 +4613,11 @@ snapshots:
 
   '@one-ini/wasm@0.2.1': {}
 
-  '@onlyoffice/doceditor-types@10.0.5': {}
+  '@onlyoffice/doceditor-types@9.4.3': {}
 
-  '@onlyoffice/document-editor-vue@1.7.0(@onlyoffice/doceditor-types@10.0.5)(vue@3.5.47(typescript@5.9.3))':
+  '@onlyoffice/document-editor-vue@1.7.0(@onlyoffice/doceditor-types@9.4.3)(vue@3.5.47(typescript@5.9.3))':
     dependencies:
-      '@onlyoffice/doceditor-types': 10.0.5
+      '@onlyoffice/doceditor-types': 9.4.3
       lodash: 4.18.1
       vue: 3.5.47(typescript@5.9.3)
 
@@ -4699,6 +4822,12 @@ snapshots:
 
   '@standard-schema/spec@1.1.0': {}
 
+  '@svta/cml-error-codes@0.1.2(@svta/cml-utils@1.9.0)':
+    dependencies:
+      '@svta/cml-utils': 1.9.0
+
+  '@svta/cml-utils@1.9.0': {}
+
   '@tokenizer/inflate@0.6.1(supports-color@7.2.0)':
     dependencies:
       debug: 4.4.3(supports-color@7.2.0)
@@ -4896,6 +5025,33 @@ snapshots:
 
   '@vicons/ionicons5@0.13.0': {}
 
+  '@videojs/core@10.8.0(@videojs/element@10.8.0)':
+    dependencies:
+      '@videojs/media': 10.8.0
+      '@videojs/store': 10.8.0(@videojs/element@10.8.0)
+      '@videojs/utils': 10.8.0
+      video.js: 10.8.0
+    transitivePeerDependencies:
+      - '@videojs/element'
+      - react
+
+  '@videojs/element@10.8.0':
+    dependencies:
+      '@lit/context': 1.1.6
+      '@videojs/utils': 10.8.0
+
+  '@videojs/html@10.8.0':
+    dependencies:
+      '@videojs/core': 10.8.0(@videojs/element@10.8.0)
+      '@videojs/element': 10.8.0
+      '@videojs/media': 10.8.0
+      '@videojs/native-hls-video': 10.8.0
+      '@videojs/spf': 10.8.0
+      '@videojs/store': 10.8.0(@videojs/element@10.8.0)
+      '@videojs/utils': 10.8.0
+    transitivePeerDependencies:
+      - react
+
   '@videojs/http-streaming@3.17.6(video.js@8.24.2)':
     dependencies:
       '@babel/runtime': 7.29.17
@@ -4906,6 +5062,32 @@ snapshots:
       mpd-parser: 1.4.1
       mux.js: 7.1.1
       video.js: 8.24.2
+
+  '@videojs/media@10.8.0':
+    dependencies:
+      '@videojs/utils': 10.8.0
+
+  '@videojs/native-hls-video@10.8.0':
+    dependencies:
+      '@videojs/media': 10.8.0
+      '@videojs/spf': 10.8.0
+      '@videojs/utils': 10.8.0
+
+  '@videojs/spf@10.8.0':
+    dependencies:
+      '@svta/cml-error-codes': 0.1.2(@svta/cml-utils@1.9.0)
+      '@svta/cml-utils': 1.9.0
+      '@videojs/media': 10.8.0
+      '@videojs/utils': 10.8.0
+      signal-polyfill: 0.2.3
+
+  '@videojs/store@10.8.0(@videojs/element@10.8.0)':
+    dependencies:
+      '@videojs/utils': 10.8.0
+    optionalDependencies:
+      '@videojs/element': 10.8.0
+
+  '@videojs/utils@10.8.0': {}
 
   '@videojs/vhs-utils@4.1.3':
     dependencies:
@@ -6740,6 +6922,8 @@ snapshots:
 
   signal-exit@4.1.0: {}
 
+  signal-polyfill@0.2.3: {}
+
   sirv@3.0.2:
     dependencies:
       '@polka/url': 1.0.0-next.29
@@ -7057,6 +7241,8 @@ snapshots:
     dependencies:
       '@types/unist': 3.0.3
       vfile-message: 4.0.4
+
+  video.js@10.8.0: {}
 
   video.js@8.24.2:
     dependencies:

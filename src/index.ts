@@ -1,4 +1,4 @@
-import type { App, Plugin } from "vue";
+import type { App } from "vue";
 import DxfViewer from "@/components/viewer/DxfViewer.vue";
 import JsonViewer from "@/components/viewer/JsonViewer.vue";
 import ImageViewer from "@/components/viewer/ImageViewer.vue";
@@ -33,7 +33,7 @@ export {
   VideoViewer,
 };
 
-const install = (app: App): void => {
+export default (app: App): void => {
   app.component("AudioViewer", AudioViewer);
   app.component("DxfViewer", DxfViewer);
   app.component("ErrorViewer", ErrorViewer);
@@ -50,8 +50,6 @@ const install = (app: App): void => {
   app.component("FilePreview", FilePreview);
   app.component("FileViewer", FileViewer);
 };
-
-export default install as Plugin;
 
 export type {
   FileSource,
@@ -80,12 +78,11 @@ export type {
   TextPreviewOptions,
   FileListProps,
   FilePreviewProps,
+  ErrorPreviewOptions,
+  UnknownPreviewOptions,
 } from "./types/options.ts";
 
 export {
-  undefinedSourceMessage,
-  undefinedMimeTypeMessage,
-  filenameAlphabet,
   supportedOfficeMimeTypes,
   dxfMimeType,
   supportedModelTypes,
@@ -94,16 +91,7 @@ export {
   pdfMimeType,
   supportedAudioMimeTypes,
   jsonMimeType,
-  mimeTypeWithCharsetRegex,
   utf8Charset,
   markdownMimType,
   textMimeTypePrefix,
 } from "./utils/constants.ts";
-
-export {
-  getResult,
-  getSrcFromUrl,
-  getFileEncodingFromUrl,
-  downloadFile,
-  formatFileSize,
-} from "./utils/utils.ts";

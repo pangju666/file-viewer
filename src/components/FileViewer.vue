@@ -1,18 +1,15 @@
 <script lang="ts" setup>
-/* eslint-disable @typescript-eslint/no-unused-vars */
-import { type Component, computed, ref } from "vue";
+import { computed, ref } from "vue";
+import { NSplit, NSpin } from "naive-ui";
 import FileList from "@/components/FileList.vue";
-import type { FileItem, FileType } from "@/types/file.ts";
+import type { FileItem } from "@/types/file.ts";
 import FilePreview from "@/components/FilePreview.vue";
+import { isNotBlankString } from "@pangju666/utils/predicate";
 import type { FileListProps, FilePreviewProps } from "@/types/options.ts";
-import { getResult } from "@/utils/utils.ts";
-import {
-  type AnyWebReadableStream,
-  fileTypeFromBlob,
-  fileTypeFromStream,
-} from "file-type";
-import "@/assets/css/file-viewer.css";
-import { Image } from "@vicons/ionicons5";
+import { type AnyWebReadableStream, fileTypeFromStream } from "file-type";
+import "@/assets/css/pangju.css";
+import { isBlob, isFunction, isPromise } from "es-toolkit/predicate";
+import { getMimeType } from "@pangju666/utils";
 
 const props = withDefaults(
   defineProps<
@@ -88,9 +85,6 @@ const emits = defineEmits<{
 
 const previewProps = computed(() => {
   const {
-    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-    // @ts-ignore
-    file,
     minSplitSize,
     maxSplitSize,
     defaultSplitSize,
@@ -99,7 +93,6 @@ const previewProps = computed(() => {
     showLoading,
     loadingText,
     loadingSize,
-    /* File List 属性 */
     title,
     data,
     showDescriptions,
@@ -140,7 +133,6 @@ const listProps = computed(() => {
     showLoading,
     loadingText,
     loadingSize,
-    /* File Preview 属性 */
     enableImage,
     enableVideo,
     enableAudio,
@@ -161,32 +153,56 @@ const listProps = computed(() => {
 const loading = ref(false);
 const currentFile = ref<FileItem>();
 
-const changeFile = async (file: FileItem) => {
+function handleLoadingStart(): void {
+  loading.value = true;
+  emits("loading-start");
+}
+
+function handleLoadingEnd(): void {
+  loading.value = false;
+  emits("loading-end");
+}
+
+function handleLoadingError(): void {
+  loading.value = false;
+  emits("loading-error");
+}
+
+async function changeFile(file: FileItem) {
   currentFile.value = undefined;
 
-  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-  // @ts-ignore
-  if (!file?.mimeType && !file?.source?.type && props.autoDetectType) {
-    if (props.detectFileType) {
-      file.mimeType = await getResult(props.detectFileType(file));
-    } else {
-      if (file?.source instanceof Blob) {
-        const fileType = await fileTypeFromBlob(file?.source);
-        file.mimeType = fileType?.mime as string;
-      } else if (typeof file?.source === "string") {
+  if (!isNotBlankString(file?.mimeType) && props.autoDetectType) {
+    try {
+      if (isFunction(props.detectFileType)) {
+        const result = props.detectFileType(file);
+        file.mimeType = isPromise(result) ? await result : result;
+      } else if (isBlob(file?.source)) {
+        const mimeType = await getMimeType(file.source);
+        file.mimeType = isNotBlankString(mimeType)
+          ? mimeType
+          : "application/octet-stream";
+      } else if (isNotBlankString(file?.source)) {
         const response = await fetch(file.source);
-        const fileType = await fileTypeFromStream(
-          response.body as AnyWebReadableStream<Uint8Array>,
-        );
-        file.mimeType = fileType?.mime as string;
+        if (response.ok) {
+          const fileType = await fileTypeFromStream(
+            response.body as AnyWebReadableStream<Uint8Array>,
+          );
+          file.mimeType = fileType?.mime ?? "application/octet-stream";
+        } else {
+          const reason = await response.text();
+          console.error(`文件类型检测失败：HTTP ${response.status}`, reason);
+        }
+      } else {
+        console.error("文件来源为空，无法检测 MIME 类型");
       }
+    } catch (e) {
+      console.error("文件类型检测失败:", e);
     }
   }
 
   currentFile.value = file;
-
   emits("click-file", file);
-};
+}
 
 defineExpose({
   changeFile,
@@ -216,9 +232,9 @@ defineExpose({
             v-bind="previewProps"
             :file="currentFile"
             class="pangju-wh-100"
-            @loading-start="loading = true"
-            @loading-end="loading = false"
-            @loading-error="loading = false"
+            @loading-start="handleLoadingStart"
+            @loading-end="handleLoadingEnd"
+            @loading-error="handleLoadingError"
           />
         </n-spin>
         <slot v-else name="preview" :current-file="currentFile">
@@ -227,9 +243,9 @@ defineExpose({
             v-bind="previewProps"
             :file="currentFile"
             class="pangju-wh-100"
-            @loading-start="$emit('loading-start')"
-            @loading-end="$emit('loading-end')"
-            @loading-error="$emit('loading-error')"
+            @loading-start="handleLoadingStart"
+            @loading-end="handleLoadingEnd"
+            @loading-error="handleLoadingError"
           />
         </slot>
       </template>

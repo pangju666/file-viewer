@@ -65,6 +65,7 @@
     "@babylonjs/loaders": "9.38.1",
     "@babylonjs/viewer": "^9.38.1",
     "@onlyoffice/document-editor-vue": "^1.7.0",
+    "@videojs/html": "10.8.0",
     "dxf-viewer": "^1.0.51",
     "md-editor-v3": "^7.1.2",
     "naive-ui": "^2.45.3",
@@ -85,6 +86,9 @@
       "optional": true
     },
     "@onlyoffice/document-editor-vue": {
+      "optional": true
+    },
+    "@videojs/html": {
       "optional": true
     },
     "dxf-viewer": {
@@ -116,6 +120,7 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@histoire/plugin-vue": "1.0.0-beta.6",
+    "@onlyoffice/doceditor-types": "^9.3.1",
     "@types/node": "22.12.0",
     "@types/three": "^0.186.0",
     "@vitejs/plugin-vue": "^6.1.1",

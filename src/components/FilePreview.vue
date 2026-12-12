@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ref, watch, computed, onMounted } from "vue";
+import { ref, watch, computed, onMounted, onUnmounted } from "vue";
 import {
   supportedImageMimeTypes,
   supportedModelTypes,
@@ -11,12 +11,14 @@ import {
   supportedAudioMimeTypes,
   jsonMimeType,
   utf8Charset,
-  mimeTypeWithCharsetRegex,
-  undefinedSourceMessage,
-  undefinedMimeTypeMessage,
 } from "@/utils/constants.ts";
-import type { FileItem } from "@/types/file.ts";
-import { isTargetMimeType, isTextMimeType } from "@/utils/utils.ts";
+import type {
+  FileItem,
+  OnlyOfficeUrl,
+  UrlWithFileEncoding,
+  UrlWithMimeType,
+} from "@/types/file.ts";
+import { getMimeType } from "@pangju666/utils";
 import DxfViewer from "@/components/viewer/DxfViewer.vue";
 import JsonViewer from "@/components/viewer/JsonViewer.vue";
 import ImageViewer from "@/components/viewer/ImageViewer.vue";
@@ -31,7 +33,33 @@ import ErrorViewer from "@/components/viewer/ErrorViewer.vue";
 import OfficeViewer from "@/components/viewer/OfficeViewer.vue";
 import type { FilePreviewProps } from "@/types/options.ts";
 import { nanoid } from "nanoid";
-import "@/assets/css/file-viewer.css";
+import "@/assets/css/pangju.css";
+import { isFile, isFunction, isNil, isBlob } from "es-toolkit/predicate";
+import { isNotBlankString } from "@pangju666/utils/predicate";
+
+const MIME_TYPE_WITH_CHARSET_REGEX = /charset\s*=\s*"?([^"\s;]+)"?/i;
+
+const UNDEFINED_SOURCE_MESSAGE = "未定义文件链接" as const;
+
+const UNDEFINED_MIME_TYPE_MESSAGE = "未定义文件MIME类型" as const;
+
+type MediaErrorMessages = {
+  network: string;
+  decode: string;
+  srcNotSupported: string;
+};
+
+const AUDIO_ERROR_MESSAGES: MediaErrorMessages = {
+  network: "音频加载失败，请检查网络后重试",
+  decode: "音频文件损坏或格式不支持",
+  srcNotSupported: "无效的音频链接或格式不支持",
+};
+
+const VIDEO_ERROR_MESSAGES: MediaErrorMessages = {
+  network: "视频加载失败，请检查网络后重试",
+  decode: "视频文件损坏或格式不支持",
+  srcNotSupported: "无效的视频链接或格式不支持",
+};
 
 const props = withDefaults(
   defineProps<
@@ -64,25 +92,7 @@ const emits = defineEmits<{
 watch(
   () => props.file,
   (newVal, oldVal) => {
-    fileUrl.value = undefined;
-
-    if (newVal?.source && newVal?.mimeType) {
-      hasError.value = false;
-      errorReason.value = undefined;
-      viewerError.value = undefined;
-    } else {
-      hasError.value = true;
-      if (!newVal?.source) {
-        errorReason.value = undefinedSourceMessage;
-      } else if (!newVal?.mimeType) {
-        errorReason.value = undefinedMimeTypeMessage;
-      }
-
-      emits("loading-error");
-      return;
-    }
-
-    if (oldVal?.source instanceof Blob && fileUrl.value) {
+    if (isBlob(oldVal?.source) && isNotBlankString(fileUrl.value)) {
       try {
         URL.revokeObjectURL(fileUrl.value);
       } catch (e) {
@@ -90,256 +100,254 @@ watch(
       }
     }
 
-    if (typeof newVal?.source === "string") {
-      isBlob.value = false;
-      fileUrl.value = newVal.source;
-    } else if (newVal.source instanceof Blob) {
-      isBlob.value = true;
-      fileUrl.value = URL.createObjectURL(newVal.source);
-    }
-
-    emits("loading-start");
+    fileUrl.value = undefined;
+    mimeType.value = undefined;
+    loadFile(newVal);
   },
 );
 
-const isBlob = ref(false);
+const isBlobSource = ref(false);
 const fileUrl = ref<string>();
-
-const fileMimeType = computed(
-  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-  // @ts-ignore
-  () => props.file?.mimeType ?? props.file?.source?.type ?? undefined,
-);
+const mimeType = ref<string>();
 
 const fileEncoding = computed(() => {
   if (!props.file?.mimeType) {
     return utf8Charset;
   }
-  const match = props.file.mimeType.match(mimeTypeWithCharsetRegex);
-  return match ? (match[1] ?? utf8Charset) : utf8Charset;
+  const match = props.file.mimeType.match(MIME_TYPE_WITH_CHARSET_REGEX);
+  return match ? match[1] : utf8Charset;
 });
 
-const filename = computed(
-  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-  // @ts-ignore
-  () => props.file?.name ?? props.file?.source?.name ?? undefined,
+const filename = computed(() => {
+  if (isNotBlankString(props.file?.name)) {
+    return props.file?.name;
+  } else if (
+    isFile(props.file?.source) &&
+    isNotBlankString(props.file?.source.name)
+  ) {
+    return props.file?.source.name;
+  }
+  return undefined;
+});
+
+const previewFlag = computed(
+  () =>
+    isNotBlankString(fileUrl.value) &&
+    isNotBlankString(mimeType.value) &&
+    !hasError.value,
 );
 
-const fileUrlWithMimeType = computed(() => ({
-  url: fileUrl.value,
-  mimeType: fileMimeType.value,
-}));
+const fileUrlWithMimeType = computed(
+  () =>
+    ({
+      url: fileUrl.value,
+      mimeType: mimeType.value,
+    }) as UrlWithMimeType,
+);
 
-const fileUrlWithFileEncoding = computed(() => ({
-  url: fileUrl.value,
-  fileEncoding: fileEncoding.value,
-}));
+const fileUrlWithFileEncoding = computed(
+  () =>
+    ({
+      url: fileUrl.value,
+      fileEncoding: fileEncoding.value,
+    }) as UrlWithFileEncoding,
+);
 
-const onlyOfficeUrl = computed(() => ({
-  url: fileUrl.value,
-  mimeType: fileMimeType.value,
-  key: props.file?.id ?? nanoid(),
-}));
+const onlyOfficeUrl = computed(
+  () =>
+    ({
+      url: fileUrl.value,
+      mimeType: mimeType.value,
+      key: props.file?.id ?? nanoid(),
+    }) as OnlyOfficeUrl,
+);
 
-const audioViewerProps = computed(() => {
-  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-  // @ts-ignore
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { src, cover, title, ...options } = props.viewerProps?.audio ?? {};
-  return options;
+const customViewerFlag = computed(() => {
+  const matcher = props.customViewerMatcher;
+
+  if (isFunction(matcher)) {
+    return matcher(props.file);
+  }
+
+  if (Array.isArray(matcher)) {
+    return isAnyMimeType(mimeType.value ?? "", matcher);
+  }
+
+  return false;
 });
 
-const dxfViewerProps = computed(() => {
-  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-  // @ts-ignore
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { src, ...options } = props.viewerProps?.dxf ?? {};
-  return options;
-});
+const audioViewerProps = computed(() => props.viewerProps?.audio ?? {});
 
-const imageViewerProps = computed(() => {
-  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-  // @ts-ignore
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { src, title, ...options } = props.viewerProps?.image ?? {};
-  return options;
-});
+const dxfViewerProps = computed(() => props.viewerProps?.dxf ?? {});
 
-const jsonViewerProps = computed(() => {
-  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-  // @ts-ignore
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { src, ...options } = props.viewerProps?.json ?? {};
-  return options;
-});
+const imageViewerProps = computed(() => props.viewerProps?.image ?? {});
 
-const textViewerProps = computed(() => {
-  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-  // @ts-ignore
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { src, ...options } = props.viewerProps?.text ?? {};
-  return options;
-});
+const jsonViewerProps = computed(() => props.viewerProps?.json ?? {});
 
-const markdownViewerProps = computed(() => {
-  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-  // @ts-ignore
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { src, ...options } = props.viewerProps?.markdown ?? {};
-  return options;
-});
+const textViewerProps = computed(() => props.viewerProps?.text ?? {});
 
-const modelViewerProps = computed(() => {
-  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-  // @ts-ignore
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { src, ...options } = props.viewerProps?.model ?? {};
-  return options;
-});
+const markdownViewerProps = computed(() => props.viewerProps?.markdown ?? {});
 
-const officeViewerProps = computed(() => {
-  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-  // @ts-ignore
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { src, title, ...options } = props.viewerProps?.office ?? {};
-  return options;
-});
+const modelViewerProps = computed(() => props.viewerProps?.model ?? {});
 
-const pdfViewerProps = computed(() => {
-  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-  // @ts-ignore
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { src, ...options } = props.viewerProps?.pdf ?? {};
-  return options;
-});
+const officeViewerProps = computed(() => props.viewerProps?.office ?? {});
 
-const videoViewerProps = computed(() => {
-  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-  // @ts-ignore
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { src, poster, ...options } = props.viewerProps?.audio ?? {};
-  return options;
-});
+const pdfViewerProps = computed(() => props.viewerProps?.pdf ?? {});
+
+const videoViewerProps = computed(() => props.viewerProps?.video ?? {});
 
 const hasError = ref(false);
 const errorReason = ref<string | undefined>(undefined);
 const viewerError = ref<unknown>();
 
-const handleViewerReady = () => {
+function handleViewerReady() {
   emits("loading-end");
-};
+}
 
-const setError = (reason?: string, error?: unknown) => {
+function setError(reason?: string, error?: unknown) {
   errorReason.value = reason;
   viewerError.value = error;
   hasError.value = true;
 
   emits("loading-error");
-};
+}
 
-const handleViewerError = (e?: unknown) => {
+function handleViewerError(e?: unknown) {
   errorReason.value = undefined;
   viewerError.value = e;
   hasError.value = true;
 
   emits("loading-error");
-};
+}
 
-const handleAudioViewerError = (error: MediaError) => {
+function handleMediaViewerError(
+  error: MediaError | Error,
+  messages: MediaErrorMessages,
+) {
   handleViewerError();
 
-  switch (error?.code) {
-    case MediaError.MEDIA_ERR_ABORTED:
-      // 音频加载被用户主动中断
-      break;
+  if (!("code" in error) || isNil(error.code)) {
+    return;
+  }
+
+  switch (error.code) {
     case MediaError.MEDIA_ERR_NETWORK:
-      // 网络错误：音频下载过程中断
-      errorReason.value = "音频加载失败，请检查网络后重试";
+      errorReason.value = messages.network;
       break;
     case MediaError.MEDIA_ERR_DECODE:
-      // 解码错误：音频文件损坏或格式不兼容
-      errorReason.value = "音频文件损坏或格式不支持";
+      errorReason.value = messages.decode;
       break;
     case MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED:
-      // 源不支持：无效的音频地址或格式
-      errorReason.value = "无效的音频链接或格式不支持";
+      errorReason.value = messages.srcNotSupported;
       break;
     default:
       break;
   }
-};
+}
 
-const handleVideoViewerError = (error: MediaError) => {
+function handleAudioViewerError(error: MediaError | Error) {
+  handleMediaViewerError(error, AUDIO_ERROR_MESSAGES);
+}
+
+function handleVideoViewerError(error: MediaError | Error) {
+  handleMediaViewerError(error, VIDEO_ERROR_MESSAGES);
+}
+
+function handleDocumentViewerError(errorDescription?: string) {
   handleViewerError();
+  errorReason.value = errorDescription;
+}
 
-  switch (error?.code) {
-    case MediaError.MEDIA_ERR_ABORTED:
-      // 视频加载被用户主动中断
-      break;
-    case MediaError.MEDIA_ERR_NETWORK:
-      // 网络错误：视频下载过程中断
-      errorReason.value = "视频加载失败，请检查网络后重试";
-      break;
-    case MediaError.MEDIA_ERR_DECODE:
-      // 解码错误：视频文件损坏或格式不兼容
-      errorReason.value = "视频文件损坏或格式不支持";
-      break;
-    case MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED:
-      // 源不支持：无效的视频地址或格式
-      errorReason.value = "无效的视频链接或格式不支持";
-      break;
-    default:
-      break;
+function isMimeType(mimeType: string, expectedMimeType: string): boolean {
+  const baseMimeType = mimeType.split(";")[0].trim().toLowerCase();
+  const baseExpectedMimeType = expectedMimeType.trim().toLowerCase();
+
+  if (baseMimeType === "" || baseExpectedMimeType === "") {
+    return false;
   }
-};
 
-const handleOfficeViewerError = (errorDescription: string) => {
-  handleViewerError();
-  errorReason.value = errorDescription;
-};
+  const [mediaType, subtype] = baseExpectedMimeType.split("/");
+  if (subtype === "*") {
+    return baseMimeType.startsWith(`${mediaType}/`);
+  }
 
-const handlePdfViewerError = (errorDescription: string) => {
-  handleViewerError();
-  errorReason.value = errorDescription;
-};
+  return baseMimeType === baseExpectedMimeType;
+}
 
-const matchCustomViewer = (file: FileItem) => {
-  if (props.customViewerMatcher) {
-    if (typeof props.customViewerMatcher == "function") {
-      return props.customViewerMatcher(file);
-    } else if (
-      Array.isArray(props.customViewerMatcher) &&
-      props.customViewerMatcher.length > 0
-    ) {
-      return props.customViewerMatcher.includes(fileMimeType.value);
+function isAnyMimeType(
+  mimeType: string,
+  expectedMimeTypes: readonly string[],
+): boolean {
+  return expectedMimeTypes.some((expected) => isMimeType(mimeType, expected));
+}
+
+async function loadFile(file: FileItem) {
+  hasError.value = false;
+  errorReason.value = undefined;
+  viewerError.value = undefined;
+
+  if (isNotBlankString(file?.source)) {
+    isBlobSource.value = false;
+    fileUrl.value = file.source;
+
+    if (!isNotBlankString(file?.mimeType)) {
+      hasError.value = true;
+      errorReason.value = UNDEFINED_MIME_TYPE_MESSAGE;
+      emits("loading-error");
+      return;
     }
+
+    mimeType.value = file.mimeType;
+    emits("loading-start");
+    return;
   }
-  return false;
-};
+
+  if (isBlob(file?.source)) {
+    isBlobSource.value = true;
+
+    try {
+      fileUrl.value = URL.createObjectURL(file.source);
+    } catch (e) {
+      viewerError.value = e;
+      hasError.value = true;
+      errorReason.value = "本地文件读取失败";
+      emits("loading-error");
+      return;
+    }
+
+    try {
+      mimeType.value = isNotBlankString(file?.mimeType)
+        ? file.mimeType
+        : await getMimeType(file.source);
+    } catch (e) {
+      viewerError.value = e;
+      hasError.value = true;
+      errorReason.value = "读取文件MIME类型失败";
+      emits("loading-error");
+      return;
+    }
+
+    emits("loading-start");
+    return;
+  }
+
+  hasError.value = true;
+  errorReason.value = UNDEFINED_SOURCE_MESSAGE;
+  emits("loading-error");
+}
 
 onMounted(() => {
-  if (!props.file?.source) {
-    hasError.value = true;
-    errorReason.value = undefinedSourceMessage;
+  loadFile(props.file);
+});
 
-    emits("loading-error");
-    return;
-  } else if (!props.file?.mimeType) {
-    hasError.value = true;
-    errorReason.value = undefinedMimeTypeMessage;
-
-    emits("loading-error");
-    return;
+onUnmounted(() => {
+  if (isBlobSource.value && isNotBlankString(fileUrl.value)) {
+    try {
+      URL.revokeObjectURL(fileUrl.value);
+    } catch (e) {
+      console.warn("释放 Object URL 失败:", e);
+    }
   }
-
-  if (typeof props.file?.source === "string") {
-    isBlob.value = false;
-    fileUrl.value = props.file.source;
-  } else if (props.file instanceof Blob) {
-    isBlob.value = true;
-    fileUrl.value = URL.createObjectURL(props.file.source);
-  }
-  emits("loading-start");
 });
 
 defineExpose({
@@ -355,7 +363,7 @@ defineExpose({
       :reason="errorReason"
       :filename="filename"
       :file-url="fileUrl"
-      :mime-type="fileMimeType"
+      :mime-type="mimeType"
       :file-encoding="fileEncoding"
       :error="viewerError"
     >
@@ -364,33 +372,40 @@ defineExpose({
         :reason="errorReason"
         :filename="filename"
         :src="fileUrl"
-        :mime-type="fileMimeType"
+        :mime-type="mimeType"
       />
     </slot>
-    <div v-if="fileUrl && !hasError" class="pangju-wh-100">
+    <div v-if="previewFlag" class="pangju-wh-100">
       <slot
-        v-if="matchCustomViewer(file)"
+        v-if="customViewerFlag"
         name="custom"
         :filename="filename"
         :file-url="fileUrl"
-        :mime-type="fileMimeType"
+        :mime-type="mimeType"
         :file-encoding="fileEncoding"
       >
+        <unknown-viewer
+          class="pangju-wh-100"
+          :filename="filename"
+          :src="fileUrl"
+          :mime-type="mimeType"
+          @ready="handleViewerReady"
+        />
       </slot>
       <slot
         v-else-if="
-          supportedAudioMimeTypes.includes(fileMimeType) && enableAudio
+          isAnyMimeType(mimeType ?? '', supportedAudioMimeTypes) && enableAudio
         "
         name="audio"
         :filename="filename"
         :file-url="fileUrl"
-        :mime-type="fileMimeType"
+        :mime-type="mimeType"
         :file-encoding="fileEncoding"
       >
         <audio-viewer
           v-bind="audioViewerProps"
           class="pangju-wh-100"
-          :src="fileUrl"
+          :src="fileUrl as string"
           :title="filename"
           :cover="file?.cover"
           @ready="handleViewerReady"
@@ -399,18 +414,18 @@ defineExpose({
       </slot>
       <slot
         v-else-if="
-          supportedImageMimeTypes.includes(fileMimeType) && enableImage
+          isAnyMimeType(mimeType ?? '', supportedImageMimeTypes) && enableImage
         "
         name="image"
         :filename="filename"
         :file-url="fileUrl"
-        :mime-type="fileMimeType"
+        :mime-type="mimeType"
         :file-encoding="fileEncoding"
       >
         <image-viewer
           v-bind="imageViewerProps"
           class="pangju-wh-100"
-          :src="fileUrl"
+          :src="fileUrl as string"
           :title="filename"
           @ready="handleViewerReady"
           @error="handleViewerError"
@@ -418,17 +433,17 @@ defineExpose({
       </slot>
       <slot
         v-else-if="
-          supportedVideoMimeTypes.includes(fileMimeType) && enableVideo
+          isAnyMimeType(mimeType ?? '', supportedVideoMimeTypes) && enableVideo
         "
         name="video"
         :filename="filename"
         :file-url="fileUrl"
-        :mime-type="fileMimeType"
+        :mime-type="mimeType"
         :file-encoding="fileEncoding"
       >
         <video-viewer
           v-bind="videoViewerProps"
-          :src="fileUrlWithMimeType"
+          :src="fileUrl as string"
           :poster="file.cover"
           class="pangju-wh-100"
           @ready="handleViewerReady"
@@ -436,11 +451,13 @@ defineExpose({
         />
       </slot>
       <slot
-        v-else-if="supportedModelTypes.includes(fileMimeType) && enableModel"
+        v-else-if="
+          isAnyMimeType(mimeType ?? '', supportedModelTypes) && enableModel
+        "
         name="model"
         :filename="filename"
         :file-url="fileUrl"
-        :mime-type="fileMimeType"
+        :mime-type="mimeType"
         :file-encoding="fileEncoding"
       >
         <model-viewer
@@ -453,20 +470,21 @@ defineExpose({
       </slot>
       <slot
         v-else-if="
-          supportedOfficeMimeTypes.includes(fileMimeType) && enableOffice
+          isAnyMimeType(mimeType ?? '', supportedOfficeMimeTypes) &&
+          enableOffice
         "
         name="office"
         :filename="filename"
         :file-url="fileUrl"
-        :mime-type="fileMimeType"
+        :mime-type="mimeType"
         :file-encoding="fileEncoding"
       >
         <unknown-viewer
-          v-if="isBlob"
+          v-if="isBlobSource"
           class="pangju-wh-100"
           :filename="filename"
           :src="fileUrl"
-          :mime-type="fileMimeType"
+          :mime-type="mimeType"
           @ready="handleViewerReady"
         />
         <office-viewer
@@ -476,17 +494,17 @@ defineExpose({
           :title="filename"
           class="pangju-wh-100"
           @ready="handleViewerReady"
-          @error="handleOfficeViewerError"
+          @error="handleDocumentViewerError"
         />
       </slot>
       <slot
         v-else-if="
-          isTargetMimeType(markdownMimType, fileMimeType) && enableMarkdown
+          isMimeType(mimeType ?? '', markdownMimType) && enableMarkdown
         "
         name="markdown"
         :filename="filename"
         :file-url="fileUrl"
-        :mime-type="fileMimeType"
+        :mime-type="mimeType"
         :file-encoding="fileEncoding"
       >
         <markdown-viewer
@@ -498,35 +516,35 @@ defineExpose({
         />
       </slot>
       <slot
-        v-else-if="isTargetMimeType(dxfMimeType, fileMimeType) && enableDxf"
+        v-else-if="isMimeType(mimeType ?? '', dxfMimeType) && enableDxf"
         name="dxf"
         :filename="filename"
         :file-url="fileUrl"
-        :mime-type="fileMimeType"
+        :mime-type="mimeType"
         :file-encoding="fileEncoding"
       >
         <dxf-viewer
           v-bind="dxfViewerProps"
-          :src="fileUrl"
+          :src="fileUrl as string"
           class="pangju-wh-100"
           @ready="handleViewerReady"
           @error="handleViewerError"
         />
       </slot>
       <slot
-        v-else-if="pdfMimeType === fileMimeType && enablePdf"
+        v-else-if="isMimeType(mimeType ?? '', pdfMimeType) && enablePdf"
         name="pdf"
-        :tile="filename"
+        :filename="filename"
         :file-url="fileUrl"
-        :mime-type="fileMimeType"
+        :mime-type="mimeType"
         :file-encoding="fileEncoding"
       >
         <unknown-viewer
-          v-if="isBlob"
+          v-if="isBlobSource"
           class="pangju-wh-100"
           :filename="filename"
           :src="fileUrl"
-          :mime-type="fileMimeType"
+          :mime-type="mimeType"
           @ready="handleViewerReady"
         />
         <pdf-viewer
@@ -536,15 +554,15 @@ defineExpose({
           :title="filename"
           class="pangju-wh-100"
           @ready="handleViewerReady"
-          @error="handlePdfViewerError"
+          @error="handleDocumentViewerError"
         />
       </slot>
       <slot
-        v-else-if="isTargetMimeType(jsonMimeType, fileMimeType) && enableJson"
+        v-else-if="isMimeType(mimeType ?? '', jsonMimeType) && enableJson"
         name="json"
         :filename="filename"
         :file-url="fileUrl"
-        :mime-type="fileMimeType"
+        :mime-type="mimeType"
         :file-encoding="fileEncoding"
       >
         <json-viewer
@@ -556,11 +574,11 @@ defineExpose({
         />
       </slot>
       <slot
-        v-else-if="isTextMimeType(fileMimeType) && enableText"
+        v-else-if="isMimeType(mimeType ?? '', 'text/*') && enableText"
         name="text"
         :filename="filename"
         :file-url="fileUrl"
-        :mime-type="fileMimeType"
+        :mime-type="mimeType"
         :file-encoding="fileEncoding"
       >
         <text-viewer
@@ -576,14 +594,14 @@ defineExpose({
         name="unknown"
         :filename="filename"
         :file-url="fileUrl"
-        :mime-type="fileMimeType"
+        :mime-type="mimeType"
         :file-encoding="fileEncoding"
       >
         <unknown-viewer
           class="pangju-wh-100"
           :filename="filename"
           :src="fileUrl"
-          :mime-type="fileMimeType"
+          :mime-type="mimeType"
           @ready="handleViewerReady"
         />
       </slot>

@@ -24,4 +24,14 @@ export default defineConfig([
       parserOptions: { parser: tseslint.parser },
     },
   },
+  {
+    rules: {
+      "@typescript-eslint/no-unused-vars": [
+        "error",
+        {
+          ignoreRestSiblings: true,
+        },
+      ],
+    },
+  },
 ]);

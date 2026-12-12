@@ -22,7 +22,7 @@ export type AudioPreviewOptions = {
   preload?: "metadata" | "auto" | "none";
   autoplay?: boolean;
   controls?: boolean;
-  coverHeight?: number;
+  crossorigin?: "anonymous" | "use-credentials" | "";
   coverSize?: number;
   coverObjectFit?: "fill" | "contain" | "cover" | "none" | "scale-down";
   coverFallbackSrc?: string;
@@ -93,8 +93,22 @@ export type PdfPreviewOptions = {
   onlyOfficeServerUrl?: string;
 };
 
+export type VideoSubtitleTrack = {
+  src: string;
+  kind?: "subtitles" | "captions" | "descriptions" | "chapters" | "metadata";
+  srclang?: string;
+  label?: string;
+  default?: boolean;
+};
+
 export type VideoPreviewOptions = {
-  playerOptions?: Record<string, unknown>;
+  autoplay?: boolean;
+  preload?: "none" | "metadata" | "auto";
+  crossorigin?: "anonymous" | "use-credentials" | "";
+  width?: number | string;
+  height?: number | string;
+  language?: string;
+  subtitles?: VideoSubtitleTrack | VideoSubtitleTrack[];
 };
 
 export type ErrorPreviewOptions = {
