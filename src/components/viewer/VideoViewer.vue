@@ -1,119 +1,139 @@
 <script lang="ts" setup>
-import { onMounted, onUnmounted, ref, watch } from "vue";
-import videojs from "video.js";
-import "video.js/dist/video-js.css";
-import zhCN from "video.js/dist/lang/zh-CN.json";
-import type { UrlWithMimeType } from "@/types/file.ts";
-import "@/assets/css/file-viewer.css";
-import type { VideoPreviewOptions } from "@/types/options.ts";
-
-videojs.addLanguage("zh-CN", zhCN);
+import { computed, onMounted, ref, watch } from "vue";
+import "@videojs/html/video/player";
+import "@videojs/html/video/neutral-skin";
+import "@videojs/html/i18n";
+import type {
+  VideoPreviewOptions,
+  VideoSubtitleTrack,
+} from "@/types/options.ts";
+import { hasFileUrl } from "@/utils/utils.ts";
+import { isNotBlankString } from "@pangju666/utils/predicate";
+import { isNil } from "es-toolkit/predicate";
 
 const props = withDefaults(
   defineProps<
     VideoPreviewOptions & {
-      src: UrlWithMimeType | string;
+      src: string;
       poster?: string;
     }
   >(),
   {
-    playerOptions: () => ({
-      language: "zh-CN",
-      autoplay: false,
-      controls: true,
-    }),
+    language: "zh-CN",
+    autoplay: false,
+    subtitles: undefined,
     poster: undefined,
   },
 );
 
 const emits = defineEmits<{
   (e: "ready"): void;
-  (e: "error", error: MediaError): void;
+  (e: "error", error: Error | MediaError): void;
 }>();
-
-let videoPlayer: unknown = null;
-const videoPlayRef = ref<HTMLVideoElement | null>(null);
-
-const normalizeSource = (src: UrlWithMimeType | string) => {
-  if (typeof src === "string") {
-    return { src: src };
-  }
-  return { src: src.url, type: src.mimeType };
-};
-
-const initPlayer = () => {
-  videoPlayer = videojs(videoPlayRef.value as HTMLVideoElement, {
-    ...props.playerOptions,
-    sources: [normalizeSource(props.src)],
-  });
-
-  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-  // @ts-ignore
-  videoPlayer?.on("canplay", () => {
-    emits("ready");
-  });
-
-  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-  // @ts-ignore
-  videoPlayer?.on("error", () => {
-    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-    // @ts-ignore
-    const error = videoPlayer?.error();
-    if (error) {
-      emits("error", error);
-    }
-  });
-};
 
 watch(
   () => props.src,
   (newVal) => {
-    if (typeof newVal === "string" || newVal?.url) {
-      if (!videoPlayer) {
-        initPlayer();
-      } else {
-        // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-        // @ts-ignore
-        videoPlayer?.src(normalizeSource(newVal));
-        // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-        // @ts-ignore
-        videoPlayer?.load();
-      }
+    readyEmitted.value = false;
+
+    if (!hasFileUrl(newVal)) {
+      emits("error", new Error("文件地址为空"));
     }
   },
-  { deep: true },
 );
 
-onMounted(() => {
-  if (!videoPlayRef.value) {
+const readyEmitted = ref(false);
+
+const subtitleTracks = computed<VideoSubtitleTrack[]>(() => {
+  if (isNil(props.subtitles)) {
+    return [];
+  }
+
+  const value = props.subtitles;
+  const tracks = Array.isArray(value) ? value : [value];
+  let defaultTaken = false;
+
+  return tracks
+    .filter((track) => isNotBlankString(track.src))
+    .map((track) => {
+      const isDefault = track.default === true && !defaultTaken;
+
+      if (isDefault) {
+        defaultTaken = true;
+      }
+
+      return {
+        ...track,
+        kind: track.kind ?? "subtitles",
+        default: isDefault,
+      };
+    });
+});
+
+const handleCanPlay = () => {
+  if (readyEmitted.value) {
     return;
   }
 
-  if (typeof props.src === "string" || props?.src?.url) {
-    initPlayer();
+  readyEmitted.value = true;
+  emits("ready");
+};
+
+const handleVideoError = (event: Event) => {
+  const mediaError = (event.currentTarget as HTMLVideoElement | null)?.error;
+
+  emits("error", mediaError ?? new Error("视频资源加载失败"));
+};
+
+onMounted(() => {
+  if (!hasFileUrl(props.src)) {
+    emits("error", new Error("文件地址为空"));
   }
-
-  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-  // @ts-ignore
-  /*videoPlayer?.on("progress", () => {
-    emits("progress");
-  });*/
-});
-
-onUnmounted(() => {
-  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-  // @ts-ignore
-  videoPlayer?.dispose();
-  videoPlayer = null;
 });
 </script>
 
 <template>
   <div>
-    <video
-      ref="videoPlayRef"
-      class="video-js pangju-wh-100"
-      :poster="poster"
-    ></video>
+    <media-i18n :lang="props.language">
+      <video-player>
+        <video-neutral-skin class="video-skin">
+          <video
+            :src="isNotBlankString(src) ? src : undefined"
+            :poster="poster"
+            :autoplay="autoplay"
+            :preload="preload"
+            :crossorigin="crossorigin"
+            :width="width"
+            :height="height"
+            playsinline
+            @canplay="handleCanPlay"
+            @error="handleVideoError"
+          >
+            <track
+              v-for="track in subtitleTracks"
+              :key="`${track.src}-${track.kind}`"
+              :kind="track.kind"
+              :src="track.src"
+              :srclang="track.srclang"
+              :label="track.label"
+              :default="track.default"
+            />
+          </video>
+        </video-neutral-skin>
+      </video-player>
+    </media-i18n>
   </div>
 </template>
+
+<style lang="less" scoped>
+.video-skin {
+  display: block;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: 16 / 9;
+}
+
+.video-skin:not(:defined) {
+  visibility: hidden;
+}
+</style>

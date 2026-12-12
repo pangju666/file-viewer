@@ -18,14 +18,14 @@ const props = withDefaults(
   {
     title: undefined,
     cover: undefined,
-    coverHeight: 180,
-    coverSize: undefined,
+    coverSize: 180,
     coverObjectFit: "cover",
     coverFallbackSrc: undefined,
     coverFallbackIcon: MusicalNotes,
     autoplay: false,
     controls: true,
     preload: "metadata",
+    crossorigin: "",
   },
 );
 
@@ -48,7 +48,6 @@ watch(
 );
 
 const hasCover = computed(() => isNotBlankString(props.cover));
-const coverDimension = computed(() => props.coverSize ?? props.coverHeight);
 
 const playing = ref(false);
 const readyEmitted = ref(false);
@@ -90,12 +89,12 @@ onMounted(() => {
       v-if="hasCover"
       :src="cover"
       :style="{
-        marginBottom: `${coverDimension / 2}px`,
+        marginBottom: `${coverSize / 2}px`,
         animationPlayState: playing ? 'running' : 'paused',
       }"
       :object-fit="coverObjectFit"
-      :height="coverDimension"
-      :width="coverDimension"
+      :height="coverSize"
+      :width="coverSize"
       preview-disabled
       class="cover cover-animation"
     >
@@ -103,22 +102,18 @@ onMounted(() => {
         <img
           v-if="coverFallbackSrc"
           :src="coverFallbackSrc"
-          :height="coverDimension"
-          :width="coverDimension"
+          :height="coverSize"
+          :width="coverSize"
           :style="{ objectFit: coverObjectFit }"
         />
-        <n-icon
-          v-else
-          :size="coverDimension / 2"
-          :component="coverFallbackIcon"
-        />
+        <n-icon v-else :size="coverSize / 2" :component="coverFallbackIcon" />
       </template>
     </n-image>
     <n-icon
       v-else
-      :size="coverDimension / 2"
+      :size="coverSize / 2"
       :style="{
-        marginBottom: `${coverDimension / 2}px`,
+        marginBottom: `${coverSize / 2}px`,
       }"
       :component="coverFallbackIcon"
     />
@@ -129,6 +124,7 @@ onMounted(() => {
       :src="isNotBlankString(src) ? src : undefined"
       :controls="controls"
       :autoplay="autoplay"
+      :crossorigin="crossorigin"
       class="pangju-w-100"
       :preload="preload"
       @play="handleAudioPlay"
