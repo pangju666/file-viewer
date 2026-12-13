@@ -1,23 +1,98 @@
 import { flushPromises, mount } from "@vue/test-utils";
-import { h } from "vue";
+import { h, nextTick } from "vue";
 import { describe, expect, it } from "vitest";
+// 预热 videojs 模块：组件内 onMounted 动态 import 命中缓存后即可注册自定义元素
+import "@videojs/html/i18n";
+import "@videojs/html/audio/player";
+import "@videojs/html/audio/skin";
+import "@videojs/html/media/hls-audio";
 import AudioViewer from "@/components/viewer/AudioViewer.vue";
+import { m3u8MimeType } from "@/utils/constants.ts";
 
 const AUDIO_SRC = "https://example.com/song.mp3";
 const COVER_SRC = "https://example.com/cover.png";
 
-type Wrapper = ReturnType<typeof mountAudio>;
+// 与 story/viewer/AudioViewer.story.vue 保持一致的真实样本
+const audioFixtures = [
+  {
+    name: "Suzume No Tojimari",
+    filename: "suzume_no_tojimari.mp3",
+    mimeType: "audio/mpeg",
+    source: "https://disk.sample.cat/samples/mp3/suzume_no_tojimari.mp3",
+    cover: "https://07akioni.oss-cn-beijing.aliyuncs.com/07akioni.jpeg",
+  },
+  {
+    name: "sample-audio-60s-192kbps",
+    filename: "sample-audio-60s-192kbps.m4a",
+    mimeType: "audio/mp4",
+    source:
+      "https://pnb-freetoolsforweb.s3.us-east-2.amazonaws.com/samples/audio/m4a/sample-audio-60s-192kbps.m4a",
+    cover: "https://07akioni.oss-cn-beijing.aliyuncs.com/07akioni.jpeg",
+  },
+  {
+    name: "sample-audio-60s-128kbps",
+    filename: "sample-audio-60s-192kbps.aac",
+    mimeType: "audio/aac",
+    source:
+      "https://pnb-freetoolsforweb.s3.us-east-2.amazonaws.com/samples/audio/aac/sample-audio-60s-128kbps.aac",
+    cover: "https://07akioni.oss-cn-beijing.aliyuncs.com/07akioni.jpeg",
+  },
+  {
+    name: "Suzume No Tojimari",
+    filename: "suzume_no_tojimari.wav",
+    mimeType: "audio/wav",
+    source: "https://disk.sample.cat/samples/wav/suzume_no_tojimari.wav",
+    cover: "https://07akioni.oss-cn-beijing.aliyuncs.com/07akioni.jpeg",
+  },
+  {
+    name: "Suzume No Tojimari",
+    filename: "suzume_no_tojimari.ogg",
+    mimeType: "audio/ogg",
+    source: "https://disk.sample.cat/samples/ogg-audio/suzume_no_tojimari.ogg",
+    cover: "https://07akioni.oss-cn-beijing.aliyuncs.com/07akioni.jpeg",
+  },
+  {
+    name: "Suzume No Tojimari",
+    filename: "suzume_no_tojimari.flac",
+    mimeType: "audio/flac",
+    source: "https://disk.sample.cat/samples/flac/suzume_no_tojimari.flac",
+    cover: "https://07akioni.oss-cn-beijing.aliyuncs.com/07akioni.jpeg",
+  },
+  {
+    name: "sample-audio-60s-96kbps",
+    filename: "sample-audio-60s-96kbps.opus",
+    mimeType: "audio/opus",
+    source:
+      "https://pnb-freetoolsforweb.s3.us-east-2.amazonaws.com/samples/audio/opus/sample-audio-60s-96kbps.opus",
+    cover: "https://07akioni.oss-cn-beijing.aliyuncs.com/07akioni.jpeg",
+  },
+  {
+    name: "示例 M3U8",
+    filename: "BV3YZtogl89mg9VcNBhhnHm02Y34zI1nlMuMQfAbl3dM.m3u8",
+    mimeType: "application/x-mpegurl",
+    source:
+      "https://stream.mux.com/BV3YZtogl89mg9VcNBhhnHm02Y34zI1nlMuMQfAbl3dM.m3u8",
+    cover: "https://07akioni.oss-cn-beijing.aliyuncs.com/07akioni.jpeg",
+  },
+];
 
-const mountAudio = (props: Record<string, unknown> = {}) =>
-  mount(AudioViewer, {
-    props: {
-      src: AUDIO_SRC,
-      ...props,
-    },
+type Wrapper = Awaited<ReturnType<typeof mountAudio>>;
+
+const mountAudio = async (props: Record<string, unknown> = {}) => {
+  const wrapper = mount(AudioViewer, {
+    props: { src: AUDIO_SRC, ...props },
   });
+  await flushPromises();
+  await nextTick();
+  return wrapper;
+};
 
-const mountWithCover = (props: Record<string, unknown> = {}) =>
+const mountWithCover = async (props: Record<string, unknown> = {}) =>
   mountAudio({ cover: COVER_SRC, ...props });
+
+const findAudio = (wrapper: Wrapper) => wrapper.find("audio");
+
+const findHlsAudio = (wrapper: Wrapper) => wrapper.find("hls-audio");
 
 /** 触发封面图片的 error 事件，让 NImage 切换到 #error 插槽 */
 const triggerCoverError = async (wrapper: Wrapper): Promise<void> => {
@@ -26,92 +101,116 @@ const triggerCoverError = async (wrapper: Wrapper): Promise<void> => {
   await flushPromises();
 };
 
-describe("AudioViewer", () => {
-  describe("音频元素", () => {
-    it("渲染 audio 并绑定 src", () => {
-      const wrapper = mountAudio();
+const firstError = (wrapper: Wrapper): unknown[] => {
+  const events = wrapper.emitted("error") as unknown[][] | undefined;
+  return events?.[0] ?? [];
+};
 
-      expect(wrapper.find("audio").exists()).toBe(true);
-      expect(wrapper.find("audio").attributes("src")).toBe(AUDIO_SRC);
+const readyCount = (wrapper: Wrapper): number =>
+  (wrapper.emitted("ready") as unknown[][] | undefined)?.length ?? 0;
+
+describe("AudioViewer", () => {
+  describe("结构与媒体地址", () => {
+    it("渲染 media-i18n > audio-player > audio-skin > audio", async () => {
+      const wrapper = await mountAudio();
+      const i18n = wrapper.find("media-i18n");
+
+      expect(i18n.exists()).toBe(true);
+      expect(
+        i18n
+          .find("audio-player")
+          .find("audio-skin")
+          .find("audio")
+          .exists(),
+      ).toBe(true);
     });
 
-    it("空白 src 不写入属性，避免解析成文档地址", () => {
-      const audio = mountAudio({ src: "   " }).find("audio");
+    it("字符串地址直接写入 audio 的 src", async () => {
+      const wrapper = await mountAudio();
+
+      expect(findAudio(wrapper).attributes("src")).toBe(AUDIO_SRC);
+    });
+
+    it("空白 src 不写入属性，避免解析成文档地址", async () => {
+      const audio = (await mountAudio({ src: "   " })).find("audio");
 
       expect(audio.exists()).toBe(true);
       expect(audio.attributes("src")).toBeUndefined();
     });
+  });
 
-    it("默认开启控件、不自动播放", () => {
-      const audio = mountAudio().find("audio");
-
-      expect(audio.attributes("controls")).toBeDefined();
-      expect(audio.attributes("autoplay")).toBeUndefined();
-    });
-
-    it("可通过 props 关闭控件、开启自动播放", () => {
-      const audio = mountAudio({ controls: false, autoplay: true }).find(
-        "audio",
-      );
-
-      expect(audio.attributes("controls")).toBeUndefined();
-      expect(audio.attributes("autoplay")).toBeDefined();
-    });
-
-    it("preload 默认 metadata，可覆盖", () => {
-      expect(mountAudio().find("audio").attributes("preload")).toBe("metadata");
+  describe("媒体属性", () => {
+    it("默认不自动播放，可通过 props 开启", async () => {
       expect(
-        mountAudio({ preload: "none" }).find("audio").attributes("preload"),
+        findAudio(await mountAudio()).attributes("autoplay"),
+      ).toBeUndefined();
+      expect(
+        findAudio(await mountAudio({ autoplay: true })).attributes("autoplay"),
+      ).toBeDefined();
+    });
+
+    it("preload 默认 metadata，可覆盖", async () => {
+      expect((await mountAudio()).find("audio").attributes("preload")).toBe(
+        "metadata",
+      );
+      expect(
+        (await mountAudio({ preload: "none" }))
+          .find("audio")
+          .attributes("preload"),
       ).toBe("none");
+    });
+
+    it("crossorigin 透传到音频元素", async () => {
+      const wrapper = await mountAudio({ crossorigin: "anonymous" });
+
+      expect(findAudio(wrapper).attributes("crossorigin")).toBe("anonymous");
+    });
+
+    it("loop 默认关闭，开启后落到音频元素", async () => {
+      const wrapper = await mountAudio();
+
+      expect(findAudio(wrapper).attributes("loop")).toBeUndefined();
+      expect(
+        (await mountAudio({ loop: true })).find("audio").attributes("loop"),
+      ).toBeDefined();
+    });
+
+    it("muted 通过 DOM property 透传", async () => {
+      const wrapper = await mountAudio({ muted: true });
+
+      expect((findAudio(wrapper).element as HTMLAudioElement).muted).toBe(true);
     });
   });
 
   describe("标题", () => {
-    it("渲染标题", () => {
+    it("渲染标题", async () => {
       expect(
-        mountAudio({ title: "Suzume No Tojimari" }).find(".title").text(),
+        (await mountAudio({ title: "Suzume No Tojimari" }))
+          .find(".title")
+          .text(),
       ).toBe("Suzume No Tojimari");
     });
 
-    it("未传或空白标题时不渲染", () => {
-      expect(mountAudio().find(".title").exists()).toBe(false);
-      expect(mountAudio({ title: "   " }).find(".title").exists()).toBe(false);
+    it("未传或空白标题时不渲染", async () => {
+      expect((await mountAudio()).find(".title").exists()).toBe(false);
+      expect((await mountAudio({ title: "   " })).find(".title").exists()).toBe(
+        false,
+      );
     });
   });
 
   describe("封面尺寸", () => {
-    it("默认无封面时渲染占位图标，边长取 coverHeight 的一半", () => {
-      const icon = mountAudio().find(".n-icon");
+    it("默认无封面时占位图标边长等于 coverSize", async () => {
+      const wrapper = await mountAudio();
+      const cover = wrapper.find(".cover");
+      const icon = wrapper.find(".n-icon");
 
-      expect(mountAudio().find(".n-image").exists()).toBe(false);
-      expect(icon.attributes("style")).toContain("font-size: 90px");
-      expect(icon.attributes("style")).toContain("margin-bottom: 90px");
+      expect(cover.exists()).toBe(true);
+      expect(icon.attributes("style")).toContain("font-size: 180px");
     });
 
-    it("占位图标随 coverHeight 变化", () => {
-      const wrapper = mountAudio({ coverHeight: 240 });
-      const style = wrapper.find(".n-icon").attributes("style");
-
-      expect(style).toContain("font-size: 120px");
-      expect(style).toContain("margin-bottom: 120px");
-    });
-
-    it("coverSize 优先于 coverHeight", () => {
-      const wrapper = mountAudio({ coverHeight: 120, coverSize: 300 });
-
-      expect(wrapper.find(".n-icon").attributes("style")).toContain(
-        "font-size: 150px",
-      );
-
-      const cover = mountWithCover({ coverHeight: 120, coverSize: 300 });
-      const img = cover.find(".n-image img");
-
-      expect(img.attributes("width")).toBe("300");
-      expect(img.attributes("height")).toBe("300");
-    });
-
-    it("有封面时渲染图片，宽高同为封面对角尺寸", () => {
-      const wrapper = mountWithCover();
+    it("有封面时渲染图片，宽高同为封面尺寸", async () => {
+      const wrapper = await mountWithCover();
 
       expect(wrapper.find(".n-image").exists()).toBe(true);
       expect(wrapper.find(".n-image img").attributes("src")).toBe(COVER_SRC);
@@ -119,25 +218,18 @@ describe("AudioViewer", () => {
       expect(wrapper.find(".n-image img").attributes("height")).toBe("180");
     });
 
-    it("封面下边距为封面尺寸的一半", () => {
-      expect(mountWithCover().find(".cover").attributes("style")).toContain(
-        "margin-bottom: 90px",
-      );
-      expect(
-        mountWithCover({ coverSize: 240 }).find(".cover").attributes("style"),
-      ).toContain("margin-bottom: 120px");
-    });
-
-    it("coverObjectFit 透传给封面图片", () => {
-      const wrapper = mountWithCover({ coverObjectFit: "contain" });
+    it("coverObjectFit 透传给封面图片", async () => {
+      const wrapper = await mountWithCover({ coverObjectFit: "contain" });
 
       expect(wrapper.find(".n-image img").attributes("style")).toContain(
         "object-fit: contain",
       );
     });
 
-    it("封面禁用大图预览", () => {
-      expect(mountWithCover().find(".n-image").classes()).toContain(
+    it("封面禁用大图预览", async () => {
+      const wrapper = await mountWithCover();
+
+      expect(wrapper.find(".n-image").classes()).toContain(
         "n-image--preview-disabled",
       );
     });
@@ -145,18 +237,18 @@ describe("AudioViewer", () => {
 
   describe("封面兜底", () => {
     it("加载失败且未配置兜底图时显示默认图标", async () => {
-      const wrapper = mountWithCover({ coverSize: 200 });
+      const wrapper = await mountWithCover({ coverSize: 200 });
 
       await triggerCoverError(wrapper);
 
       const icon = wrapper.find(".n-image .n-icon");
       expect(icon.exists()).toBe(true);
-      expect(icon.attributes("style")).toContain("font-size: 100px");
+      expect(icon.attributes("style")).toContain("font-size: 200px");
       expect(icon.find("svg").exists()).toBe(true);
     });
 
     it("加载失败时优先使用 coverFallbackSrc，且按正方形渲染", async () => {
-      const wrapper = mountWithCover({
+      const wrapper = await mountWithCover({
         coverSize: 260,
         coverFallbackSrc: "https://example.com/fallback.png",
         coverObjectFit: "contain",
@@ -174,8 +266,10 @@ describe("AudioViewer", () => {
     });
 
     it("支持自定义兜底图标组件", async () => {
-      const CustomIcon = { render: () => h("span", { class: "custom-icon" }) };
-      const wrapper = mountWithCover({ coverFallbackIcon: CustomIcon });
+      const CustomIcon = {
+        render: () => h("span", { class: "custom-icon" }),
+      };
+      const wrapper = await mountWithCover({ coverFallbackIcon: CustomIcon });
 
       await triggerCoverError(wrapper);
 
@@ -183,40 +277,56 @@ describe("AudioViewer", () => {
     });
   });
 
+  describe("封面占位", () => {
+    it("支持自定义占位图标组件", async () => {
+      const CustomPlaceholder = {
+        render: () => h("span", { class: "custom-placeholder-icon" }),
+      };
+      const wrapper = await mountWithCover({
+        coverPlaceholderIcon: CustomPlaceholder,
+      });
+
+      expect(
+        wrapper.find(".n-image .custom-placeholder-icon").exists(),
+      ).toBe(true);
+    });
+  });
+
   describe("事件", () => {
     it("音频可播放时触发 ready", async () => {
-      const wrapper = mountAudio();
+      const wrapper = await mountAudio();
 
-      await wrapper.find("audio").trigger("canplay");
+      await findAudio(wrapper).trigger("canplay");
 
-      expect(wrapper.emitted("ready")).toHaveLength(1);
+      expect(readyCount(wrapper)).toBe(1);
     });
 
     it("重复 canplay 只触发一次 ready", async () => {
-      const wrapper = mountAudio();
+      const wrapper = await mountAudio();
+      const audio = findAudio(wrapper);
 
-      await wrapper.find("audio").trigger("canplay");
-      await wrapper.find("audio").trigger("canplay");
-      await wrapper.find("audio").trigger("canplay");
+      await audio.trigger("canplay");
+      await audio.trigger("canplay");
+      await audio.trigger("canplay");
 
-      expect(wrapper.emitted("ready")).toHaveLength(1);
+      expect(readyCount(wrapper)).toBe(1);
     });
 
     it("切换 src 后 ready 可再次触发", async () => {
-      const wrapper = mountAudio();
+      const wrapper = await mountAudio();
 
-      await wrapper.find("audio").trigger("canplay");
-      expect(wrapper.emitted("ready")).toHaveLength(1);
+      await findAudio(wrapper).trigger("canplay");
+      expect(readyCount(wrapper)).toBe(1);
 
       await wrapper.setProps({ src: "https://example.com/other.mp3" });
-      await wrapper.find("audio").trigger("canplay");
+      await findAudio(wrapper).trigger("canplay");
 
-      expect(wrapper.emitted("ready")).toHaveLength(2);
+      expect(readyCount(wrapper)).toBe(2);
     });
 
     it("音频报错时透传 MediaError", async () => {
-      const wrapper = mountAudio();
-      const audio = wrapper.find("audio").element as HTMLAudioElement;
+      const wrapper = await mountAudio();
+      const audio = findAudio(wrapper).element as HTMLAudioElement;
       const mediaError = {
         code: 4,
         message: "MEDIA_ERR_SRC_NOT_SUPPORTED",
@@ -226,46 +336,71 @@ describe("AudioViewer", () => {
         configurable: true,
       });
 
-      await wrapper.find("audio").trigger("error");
+      await findAudio(wrapper).trigger("error");
 
       expect(wrapper.emitted("error")).toEqual([[mediaError]]);
     });
 
     it("音频元素没有 error 对象时不触发 error", async () => {
-      const wrapper = mountAudio();
+      const wrapper = await mountAudio();
 
-      await wrapper.find("audio").trigger("error");
+      await findAudio(wrapper).trigger("error");
 
       expect(wrapper.emitted("error")).toBeUndefined();
     });
   });
 
+  describe("HLS（m3u8）", () => {
+    it("mimeType 为 m3u8 时渲染 hls-audio 并写入 src，且不渲染普通 audio", async () => {
+      const wrapper = await mountAudio({ mimeType: m3u8MimeType });
+      const hls = findHlsAudio(wrapper);
+
+      expect(hls.exists()).toBe(true);
+      expect(hls.attributes("src")).toBe(AUDIO_SRC);
+      expect(findAudio(wrapper).exists()).toBe(false);
+    });
+
+    it("非 m3u8 时不渲染 hls-audio", async () => {
+      const wrapper = await mountAudio();
+
+      expect(findHlsAudio(wrapper).exists()).toBe(false);
+    });
+
+    it("m3u8 下 canplay 仍触发 ready", async () => {
+      const wrapper = await mountAudio({ mimeType: m3u8MimeType });
+
+      await findHlsAudio(wrapper).trigger("canplay");
+
+      expect(readyCount(wrapper)).toBe(1);
+    });
+  });
+
   describe("播放状态", () => {
     it("封面动画常挂，靠 animation-play-state 启停", async () => {
-      const wrapper = mountWithCover();
+      const wrapper = await mountWithCover();
       const cover = () => wrapper.find(".cover");
       const audio = () => wrapper.find("audio");
 
-      expect(cover().classes()).toContain("cover-animation");
+      expect(cover().classes()).toContain("cover");
       expect(cover().attributes("style")).toContain(
         "animation-play-state: paused",
       );
 
       await audio().trigger("play");
-      expect(cover().classes()).toContain("cover-animation");
+      expect(cover().classes()).toContain("cover");
       expect(cover().attributes("style")).toContain(
         "animation-play-state: running",
       );
 
       await audio().trigger("pause");
-      expect(cover().classes()).toContain("cover-animation");
+      expect(cover().classes()).toContain("cover");
       expect(cover().attributes("style")).toContain(
         "animation-play-state: paused",
       );
     });
 
     it("切换 src 后回到暂停态", async () => {
-      const wrapper = mountWithCover();
+      const wrapper = await mountWithCover();
 
       await wrapper.find("audio").trigger("play");
       expect(wrapper.find(".cover").attributes("style")).toContain("running");
@@ -274,5 +409,44 @@ describe("AudioViewer", () => {
 
       expect(wrapper.find(".cover").attributes("style")).toContain("paused");
     });
+  });
+
+  describe("空地址", () => {
+    it("挂载时空地址上报音频地址为空", async () => {
+      const wrapper = await mountAudio({ src: "" });
+
+      expect(firstError(wrapper)[0]).toBeInstanceOf(Error);
+      expect((firstError(wrapper)[0] as Error).message).toBe("音频地址为空");
+    });
+
+    it("有效地址切成空地址时报错并清空 src", async () => {
+      const wrapper = await mountAudio();
+
+      await wrapper.setProps({ src: "" });
+
+      expect(findAudio(wrapper).attributes("src")).toBeUndefined();
+      expect(wrapper.emitted("error")).toHaveLength(1);
+    });
+  });
+
+  describe("真实样本渲染", () => {
+    it.each(audioFixtures)(
+      "$filename：src、标题与封面都落到对应节点",
+      async ({ name, source, cover, mimeType }) => {
+        const wrapper = await mountAudio({
+          src: source,
+          title: name,
+          cover,
+          mimeType,
+        });
+        const target =
+          mimeType === m3u8MimeType ? findHlsAudio(wrapper) : findAudio(wrapper);
+
+        expect(target.exists()).toBe(true);
+        expect(target.attributes("src")).toBe(source);
+        expect(wrapper.find(".title").text()).toBe(name);
+        expect(wrapper.find(".n-image img").attributes("src")).toBe(cover);
+      },
+    );
   });
 });

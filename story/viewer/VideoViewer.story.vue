@@ -5,25 +5,51 @@ import VideoViewer from "@/components/viewer/VideoViewer.vue";
 // 真实可播样本，与 test/viewer/video-viewer.test.ts 里的 videoFixtures 保持一致
 const videoFixtures = [
   {
-    name: "Mux Demo",
-    filename: "highest.mp4",
+    name: "Full HD 1920x1080 (Seawater, drone view video, 30 FPS)",
+    filename: "1416529-hd_1920_1080_30fps.mov",
+    mimeType: "video/quicktime",
+    source:
+      "https://disk.sample.cat/samples/mov/1416529-hd_1920_1080_30fps.mov",
+    poster: "https://07akioni.oss-cn-beijing.aliyuncs.com/07akioni.jpeg",
+  },
+  {
+    name: "Full HD 1920x1080 (Seawater, drone view video, 30 FPS)",
+    filename: "1416529-hd_1920_1080_30fps.mp4",
     mimeType: "video/mp4",
     source:
-      "https://stream.mux.com/BV3YZtogl89mg9VcNBhhnHm02Y34zI1nlMuMQfAbl3dM/highest.mp4",
+      "https://disk.sample.cat/samples/mp4/1416529-hd_1920_1080_30fps.mp4",
     poster: "https://07akioni.oss-cn-beijing.aliyuncs.com/07akioni.jpeg",
   },
   {
-    name: "Oceans",
-    filename: "oceans.mp4",
-    mimeType: "video/mp4",
-    source: "https://vjs.zencdn.net/v/oceans.mp4",
+    name: "Full HD 1920x1080 (Seawater, drone view video, 30 FPS)",
+    filename: "1416529-hd_1920_1080_30fps.ogg",
+    mimeType: "video/ogg",
+    source:
+      "https://disk.sample.cat/samples/ogg/1416529-hd_1920_1080_30fps.ogg",
     poster: "https://07akioni.oss-cn-beijing.aliyuncs.com/07akioni.jpeg",
   },
   {
-    name: "Sintel Trailer",
-    filename: "trailer.mp4",
-    mimeType: "video/mp4",
-    source: "https://media.w3.org/2010/05/sintel/trailer.mp4",
+    name: "Full HD 1920x1080 (Seawater, drone view video, 30 FPS)",
+    filename: "1416529-hd_1920_1080_30fps.wmv",
+    mimeType: "video/x-ms-wmv",
+    source:
+      "https://disk.sample.cat/samples/wmv/1416529-hd_1920_1080_30fps.wmv",
+    poster: "https://07akioni.oss-cn-beijing.aliyuncs.com/07akioni.jpeg",
+  },
+  {
+    name: "Full HD 1920x1080 (Seawater, drone view video, 30 FPS)",
+    filename: "1416529-hd_1920_1080_30fps.webm",
+    mimeType: "video/webm",
+    source:
+      "https://disk.sample.cat/samples/webm/1416529-hd_1920_1080_30fps.webm",
+    poster: "https://07akioni.oss-cn-beijing.aliyuncs.com/07akioni.jpeg",
+  },
+  {
+    name: "示例 M3U8",
+    filename: "BV3YZtogl89mg9VcNBhhnHm02Y34zI1nlMuMQfAbl3dM.m3u8",
+    mimeType: "application/x-mpegurl",
+    source:
+      "https://stream.mux.com/BV3YZtogl89mg9VcNBhhnHm02Y34zI1nlMuMQfAbl3dM.m3u8",
     poster: "https://07akioni.oss-cn-beijing.aliyuncs.com/07akioni.jpeg",
   },
 ];
@@ -43,22 +69,14 @@ const onError = (error: Error | MediaError): void => logEvent("error", error);
     <Variant
       v-for="item in videoFixtures"
       :key="item.filename"
-      :title="`${item.name}（${item.filename}）`"
+      :title="`${item.filename} · ${item.mimeType}`"
     >
       <div style="height: 420px">
         <video-viewer
+          class="pangju-wh-100"
           :src="item.source"
           :poster="item.poster"
-          @ready="onReady"
-          @error="onError"
-        />
-      </div>
-    </Variant>
-
-    <Variant title="对象地址（UrlWithMimeType）">
-      <div style="height: 420px">
-        <video-viewer
-          :src="videoFixtures[0].source"
+          :title="item.name"
           @ready="onReady"
           @error="onError"
         />
@@ -67,19 +85,30 @@ const onError = (error: Error | MediaError): void => logEvent("error", error);
 
     <Variant title="空地址（error 事件）">
       <div style="height: 420px">
-        <video-viewer src="" @ready="onReady" @error="onError" />
+        <video-viewer
+          class="pangju-wh-100"
+          src=""
+          @ready="onReady"
+          @error="onError"
+        />
       </div>
     </Variant>
 
     <Variant title="地址不可用（error 事件）">
       <div style="height: 420px">
-        <video-viewer :src="brokenVideo" @ready="onReady" @error="onError" />
+        <video-viewer
+          class="pangju-wh-100"
+          :src="brokenVideo"
+          @ready="onReady"
+          @error="onError"
+        />
       </div>
     </Variant>
 
     <Variant title="自动播放（autoplay）">
       <div style="height: 420px">
         <video-viewer
+          class="pangju-wh-100"
           :src="videoFixtures[0].source"
           :autoplay="true"
           @ready="onReady"
@@ -91,6 +120,7 @@ const onError = (error: Error | MediaError): void => logEvent("error", error);
     <Variant title="字幕（captions，默认开启）">
       <div style="height: 420px">
         <video-viewer
+          class="pangju-wh-100"
           :src="videoFixtures[1].source"
           :poster="videoFixtures[1].poster"
           crossorigin="anonymous"
@@ -110,6 +140,7 @@ const onError = (error: Error | MediaError): void => logEvent("error", error);
     <Variant title="播放属性（preload / width）">
       <div style="height: 420px">
         <video-viewer
+          class="pangju-wh-100"
           :src="videoFixtures[1].source"
           :poster="videoFixtures[1].poster"
           preload="metadata"
@@ -120,9 +151,23 @@ const onError = (error: Error | MediaError): void => logEvent("error", error);
       </div>
     </Variant>
 
+    <Variant title="标题（content-title）">
+      <div style="height: 420px">
+        <video-viewer
+          class="pangju-wh-100"
+          :src="videoFixtures[0].source"
+          :poster="videoFixtures[0].poster"
+          :title="videoFixtures[0].name"
+          @ready="onReady"
+          @error="onError"
+        />
+      </div>
+    </Variant>
+
     <Variant title="播放器语言（language）">
       <div style="height: 420px">
         <video-viewer
+          class="pangju-wh-100"
           :src="videoFixtures[0].source"
           :poster="videoFixtures[0].poster"
           language="en"

@@ -1,16 +1,18 @@
 <script lang="ts" setup>
-import { computed, onMounted, ref, watch } from "vue";
+import { onMounted, ref, watch } from "vue";
 import { NImage, NIcon, NEllipsis } from "naive-ui";
-import { MusicalNotes } from "@vicons/ionicons5";
+import { MusicalNote } from "@vicons/ionicons5";
 import type { AudioPreviewOptions } from "@/types/options.ts";
 import "@/assets/css/pangju.css";
 import { isNotNil } from "es-toolkit/predicate";
 import { isNotBlankString } from "@pangju666/utils/predicate";
+import { m3u8MimeType } from "@/utils/constants.ts";
 
 const props = withDefaults(
   defineProps<
     AudioPreviewOptions & {
       src: string;
+      mimeType?: string;
       title?: string;
       cover?: string;
     }
@@ -18,14 +20,19 @@ const props = withDefaults(
   {
     title: undefined,
     cover: undefined,
+    mimeType: undefined,
     coverSize: 180,
     coverObjectFit: "cover",
     coverFallbackSrc: undefined,
-    coverFallbackIcon: MusicalNotes,
+    coverFallbackIcon: MusicalNote,
+    coverPlaceholderIcon: MusicalNote,
+    language: "zh-CN",
+    /* audio 标签原生属性 */
     autoplay: false,
-    controls: true,
+    crossorigin: "anonymous",
+    loop: false,
+    muted: false,
     preload: "metadata",
-    crossorigin: "",
   },
 );
 
@@ -41,13 +48,35 @@ watch(
     playing.value = false;
 
     if (!isNotBlankString(newVal)) {
-      emits("error", new Error("文件地址为空"));
+      emits("error", new Error("音频地址为空"));
       return;
     }
   },
 );
 
-const hasCover = computed(() => isNotBlankString(props.cover));
+const useVideoJs = ref<boolean | undefined>(undefined);
+
+onMounted(async () => {
+  try {
+    await import("@videojs/html/i18n");
+    await import("@videojs/html/audio/player");
+    await import("@videojs/html/audio/skin");
+    if (props.mimeType === m3u8MimeType) {
+      await import("@videojs/html/media/hls-audio");
+    }
+
+    useVideoJs.value = true;
+  } catch (e) {
+    useVideoJs.value = false;
+
+    const error = e instanceof Error ? e : new Error(String(e));
+    console.error("音频播放器模块加载失败", error);
+  }
+
+  if (!isNotBlankString(props.src)) {
+    emits("error", new Error("音频地址为空"));
+  }
+});
 
 const playing = ref(false);
 const readyEmitted = ref(false);
@@ -69,69 +98,92 @@ const handleAudioPause = () => {
   playing.value = false;
 };
 
-function handleError(e: Event) {
+function handleAudioError(e: Event) {
   const error: MediaError | null = (e.currentTarget as HTMLAudioElement)?.error;
   if (isNotNil(error)) {
     emits("error", error);
   }
 }
-
-onMounted(() => {
-  if (!isNotBlankString(props.src)) {
-    emits("error", new Error("文件地址为空"));
-  }
-});
 </script>
 
 <template>
   <div class="audio-viewer">
     <n-image
-      v-if="hasCover"
-      :src="cover"
+      :src="isNotBlankString(cover) ? cover : undefined"
       :style="{
-        marginBottom: `${coverSize / 2}px`,
         animationPlayState: playing ? 'running' : 'paused',
       }"
       :object-fit="coverObjectFit"
       :height="coverSize"
       :width="coverSize"
       preview-disabled
-      class="cover cover-animation"
+      class="cover"
     >
       <template #error>
         <img
-          v-if="coverFallbackSrc"
+          v-if="isNotBlankString(coverFallbackSrc)"
           :src="coverFallbackSrc"
           :height="coverSize"
           :width="coverSize"
           :style="{ objectFit: coverObjectFit }"
         />
-        <n-icon v-else :size="coverSize / 2" :component="coverFallbackIcon" />
+        <n-icon v-else :size="coverSize" :component="coverFallbackIcon" />
+      </template>
+      <template #placeholder>
+        <n-icon :size="coverSize" :component="coverPlaceholderIcon" />
       </template>
     </n-image>
-    <n-icon
-      v-else
-      :size="coverSize / 2"
-      :style="{
-        marginBottom: `${coverSize / 2}px`,
-      }"
-      :component="coverFallbackIcon"
-    />
-    <n-ellipsis v-if="isNotBlankString(title)" class="pangju-mb-10">
+    <n-ellipsis v-if="isNotBlankString(title)" style="margin-bottom: 20px">
       <span class="title">{{ title }}</span>
     </n-ellipsis>
+    <media-i18n v-if="useVideoJs === true" :lang="props.language">
+      <audio-player class="pangju-w-100">
+        <audio-skin class="html-audio-skin">
+          <hls-audio
+            v-if="mimeType === m3u8MimeType"
+            :src="isNotBlankString(src) ? src : undefined"
+            :autoplay="autoplay"
+            :preload="preload"
+            :crossorigin="crossorigin"
+            :muted="muted"
+            :loop="loop"
+            @play="handleAudioPlay"
+            @pause="handleAudioPause"
+            @canplay="handleAudioCanplay"
+            @error="handleAudioError"
+          >
+          </hls-audio>
+          <audio
+            v-else
+            :src="isNotBlankString(src) ? src : undefined"
+            :autoplay="autoplay"
+            :preload="preload"
+            :crossorigin="crossorigin"
+            :muted="muted"
+            :loop="loop"
+            @play="handleAudioPlay"
+            @pause="handleAudioPause"
+            @canplay="handleAudioCanplay"
+            @error="handleAudioError"
+          ></audio>
+        </audio-skin>
+      </audio-player>
+    </media-i18n>
     <audio
+      v-else-if="useVideoJs === false"
       :src="isNotBlankString(src) ? src : undefined"
-      :controls="controls"
       :autoplay="autoplay"
-      :crossorigin="crossorigin"
       class="pangju-w-100"
+      controls
       :preload="preload"
+      :crossorigin="crossorigin"
+      :muted="muted"
+      :loop="loop"
       @play="handleAudioPlay"
       @pause="handleAudioPause"
       @canplay="handleAudioCanplay"
-      @error="handleError"
-    />
+      @error="handleAudioError"
+    ></audio>
   </div>
 </template>
 
@@ -140,7 +192,6 @@ onMounted(() => {
   display: flex;
   justify-content: center;
   align-items: center;
-  padding: 5%;
   flex-direction: column;
 
   .title {
@@ -153,11 +204,14 @@ onMounted(() => {
 
   .cover {
     display: block;
+    margin-bottom: 30px;
     border-radius: 999px;
+    animation: pangju-audio-viewer-cover-rotate 5s linear infinite;
   }
 
-  .cover-animation {
-    animation: pangju-audio-viewer-cover-rotate 5s linear infinite;
+  .html-audio-skin {
+    display: block;
+    width: 100%;
   }
 
   @keyframes pangju-audio-viewer-cover-rotate {

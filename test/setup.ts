@@ -24,3 +24,20 @@ globalThis.matchMedia ??= ((query: string) => ({
 // 文件预览离不开 blob URL
 globalThis.URL.createObjectURL ??= vi.fn(() => "blob:mock");
 globalThis.URL.revokeObjectURL ??= vi.fn();
+
+// hls-video / hls-audio（spf）在连接后会尝试创建 MediaSource，jsdom 未实现该 API
+class MediaSourceStub extends Blob {
+  readyState = "closed";
+  addSourceBuffer(): unknown {
+    return {};
+  }
+  removeSourceBuffer(): void {}
+  addEventListener(): void {}
+  removeEventListener(): void {}
+  endOfStream(): void {}
+  static isTypeSupported(): boolean {
+    return true;
+  }
+}
+globalThis.MediaSource ??=
+  MediaSourceStub as unknown as typeof MediaSource;

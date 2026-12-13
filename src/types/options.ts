@@ -19,14 +19,18 @@ export type MarkdownViewerOptions = Omit<
 >;
 
 export type AudioPreviewOptions = {
-  preload?: "metadata" | "auto" | "none";
-  autoplay?: boolean;
-  controls?: boolean;
-  crossorigin?: "anonymous" | "use-credentials" | "";
   coverSize?: number;
   coverObjectFit?: "fill" | "contain" | "cover" | "none" | "scale-down";
   coverFallbackSrc?: string;
   coverFallbackIcon?: Component;
+  coverPlaceholderIcon?: Component;
+  language?: string;
+  /* audio 标签原生属性 */
+  preload?: "metadata" | "auto" | "none";
+  autoplay?: boolean;
+  loop?: boolean;
+  muted?: boolean;
+  crossorigin?: "anonymous" | "use-credentials" | "";
 };
 
 export type DxfLayerItem = LayerInfo & { isVisible: boolean };
@@ -36,7 +40,8 @@ export type DxfPreviewOptions = {
   showLayerList?: boolean;
   layerListWidth?: number | string;
   fonts?: string[];
-  dxfViewerOptions?: DxfViewerOptions;
+  fileEncoding?: string;
+  dxfViewerOptions?: Omit<DxfViewerOptions, "fileEncoding">;
 };
 
 export type ImagePreviewOptions = {
@@ -45,7 +50,7 @@ export type ImagePreviewOptions = {
 
 export type JsonPreviewOptions = {
   contentLoader?: (
-    url: string,
+    source: string,
     fileEncoding: string,
   ) => Record<string, unknown> | Promise<Record<string, unknown>>;
   jsonViewerProps?: JsonViewerOptions;
@@ -102,12 +107,15 @@ export type VideoSubtitleTrack = {
 };
 
 export type VideoPreviewOptions = {
+  language?: string;
+  /* video 标签原生属性 */
   autoplay?: boolean;
   preload?: "none" | "metadata" | "auto";
+  loop?: boolean;
+  muted?: boolean;
   crossorigin?: "anonymous" | "use-credentials" | "";
   width?: number | string;
   height?: number | string;
-  language?: string;
   subtitles?: VideoSubtitleTrack | VideoSubtitleTrack[];
 };
 

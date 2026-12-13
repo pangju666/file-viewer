@@ -23,7 +23,15 @@ const external = (id: string) => {
   return externalPkgs.some((p) => id === p || id.startsWith(`${p}/`));
 };
 
-const videoJsElements = new Set(["video-player", "video-skin", "audio-skin"]);
+const videoJsElements = new Set([
+  "video-player",
+  "video-neutral-skin",
+  "audio-player",
+  "audio-skin",
+  "media-i18n",
+  "hls-audio",
+  "hls-video",
+]);
 
 export default defineConfig({
   resolve: {

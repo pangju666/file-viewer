@@ -1,12 +1,16 @@
-import { mount } from "@vue/test-utils";
+import { flushPromises, mount } from "@vue/test-utils";
 import { describe, expect, it } from "vitest";
 import { nextTick } from "vue";
-
+// 预热 videojs 模块：组件内 onMounted 动态 import 命中缓存后即可注册自定义元素
+import "@videojs/html/i18n";
+import "@videojs/html/video/player";
+import "@videojs/html/video/neutral-skin";
+import "@videojs/html/media/hls-video";
 import VideoViewer from "@/components/viewer/VideoViewer.vue";
+import { m3u8MimeType } from "@/utils/constants.ts";
 
 const VIDEO =
   "https://stream.mux.com/BV3YZtogl89mg9VcNBhhnHm02Y34zI1nlMuMQfAbl3dM/highest.mp4";
-const POSTER = "https://07akioni.oss-cn-beijing.aliyuncs.com/07akioni.jpeg";
 // 与 story/VideoViewer.story.vue 里的字幕样本保持一致
 const VTT = "https://vjs.zencdn.net/v/oceans.vtt";
 const VTT_ZH = "https://example.com/oceans.zh.vtt";
@@ -14,25 +18,46 @@ const VTT_ZH = "https://example.com/oceans.zh.vtt";
 // 与 story/VideoViewer.story.vue 里的 videoFixtures 保持一致
 const videoFixtures = [
   {
-    name: "Mux Demo",
-    filename: "highest.mp4",
+    name: "Full HD 1920x1080 (Seawater, drone view video, 30 FPS)",
+    filename: "1416529-hd_1920_1080_30fps.mov",
+    mimeType: "video/quicktime",
+    source: "https://disk.sample.cat/samples/mov/1416529-hd_1920_1080_30fps.mov",
+    poster: "https://07akioni.oss-cn-beijing.aliyuncs.com/07akioni.jpeg",
+  },
+  {
+    name: "Full HD 1920x1080 (Seawater, drone view video, 30 FPS)",
+    filename: "1416529-hd_1920_1080_30fps.mp4",
     mimeType: "video/mp4",
+    source: "https://disk.sample.cat/samples/mp4/1416529-hd_1920_1080_30fps.mp4",
+    poster: "https://07akioni.oss-cn-beijing.aliyuncs.com/07akioni.jpeg",
+  },
+  {
+    name: "Full HD 1920x1080 (Seawater, drone view video, 30 FPS)",
+    filename: "1416529-hd_1920_1080_30fps.ogg",
+    mimeType: "video/ogg",
+    source: "https://disk.sample.cat/samples/ogg/1416529-hd_1920_1080_30fps.ogg",
+    poster: "https://07akioni.oss-cn-beijing.aliyuncs.com/07akioni.jpeg",
+  },
+  {
+    name: "Full HD 1920x1080 (Seawater, drone view video, 30 FPS)",
+    filename: "1416529-hd_1920_1080_30fps.wmv",
+    mimeType: "video/x-ms-wmv",
+    source: "https://disk.sample.cat/samples/wmv/1416529-hd_1920_1080_30fps.wmv",
+    poster: "https://07akioni.oss-cn-beijing.aliyuncs.com/07akioni.jpeg",
+  },
+  {
+    name: "Full HD 1920x1080 (Seawater, drone view video, 30 FPS)",
+    filename: "1416529-hd_1920_1080_30fps.webm",
+    mimeType: "video/webm",
+    source: "https://disk.sample.cat/samples/webm/1416529-hd_1920_1080_30fps.webm",
+    poster: "https://07akioni.oss-cn-beijing.aliyuncs.com/07akioni.jpeg",
+  },
+  {
+    name: "示例 M3U8",
+    filename: "BV3YZtogl89mg9VcNBhhnHm02Y34zI1nlMuMQfAbl3dM.m3u8",
+    mimeType: "application/x-mpegurl",
     source:
-      "https://stream.mux.com/BV3YZtogl89mg9VcNBhhnHm02Y34zI1nlMuMQfAbl3dM/highest.mp4",
-    poster: "https://07akioni.oss-cn-beijing.aliyuncs.com/07akioni.jpeg",
-  },
-  {
-    name: "Oceans",
-    filename: "oceans.mp4",
-    mimeType: "video/mp4",
-    source: "https://vjs.zencdn.net/v/oceans.mp4",
-    poster: "https://07akioni.oss-cn-beijing.aliyuncs.com/07akioni.jpeg",
-  },
-  {
-    name: "Sintel Trailer",
-    filename: "trailer.mp4",
-    mimeType: "video/mp4",
-    source: "https://media.w3.org/2010/05/sintel/trailer.mp4",
+      "https://stream.mux.com/BV3YZtogl89mg9VcNBhhnHm02Y34zI1nlMuMQfAbl3dM.m3u8",
     poster: "https://07akioni.oss-cn-beijing.aliyuncs.com/07akioni.jpeg",
   },
 ];
@@ -41,11 +66,14 @@ type Wrapper = ReturnType<typeof mount>;
 
 const mountVideo = async (props: Record<string, unknown> = {}) => {
   const wrapper = mount(VideoViewer, { props: { src: VIDEO, ...props } });
+  await flushPromises();
   await nextTick();
   return wrapper;
 };
 
 const findVideo = (wrapper: Wrapper) => wrapper.find("video");
+
+const findHlsVideo = (wrapper: Wrapper) => wrapper.find("hls-video");
 
 const setMediaError = (wrapper: Wrapper, value: MediaError | null) => {
   Object.defineProperty(findVideo(wrapper).element, "error", {
@@ -66,19 +94,23 @@ const readyCount = (wrapper: Wrapper): number => {
 
 describe("VideoViewer", () => {
   describe("结构", () => {
-    it("渲染 video-player > video-skin > video", async () => {
+    it("渲染 video-player > video-neutral-skin > video", async () => {
       const wrapper = await mountVideo();
 
       expect(
-        wrapper.find("video-player").find("video-skin").find("video").exists(),
+        wrapper
+          .find("video-player")
+          .find("video-neutral-skin")
+          .find("video")
+          .exists(),
       ).toBe(true);
     });
 
-    it("video-player 与 video-skin 已注册为自定义元素", async () => {
+    it("video-player 与 video-neutral-skin 已注册为自定义元素", async () => {
       await mountVideo();
 
       expect(customElements.get("video-player")).toBeTruthy();
-      expect(customElements.get("video-skin")).toBeTruthy();
+      expect(customElements.get("video-neutral-skin")).toBeTruthy();
     });
 
     it("视频元素带 playsinline，避免移动端全屏接管", async () => {
@@ -87,10 +119,12 @@ describe("VideoViewer", () => {
       expect(findVideo(wrapper).attributes("playsinline")).toBeDefined();
     });
 
-    it("布局落在 video-skin 上，video-player 不占盒子", async () => {
+    it("布局落在 video-neutral-skin 上，video-player 不占盒子", async () => {
       const wrapper = await mountVideo();
 
-      expect(wrapper.find("video-skin").classes()).toContain("video-skin");
+      expect(
+        wrapper.find("video-neutral-skin").classes(),
+      ).toContain("html-video-skin");
     });
 
     it("根节点是 div，外部 class 有落点", async () => {
@@ -99,6 +133,7 @@ describe("VideoViewer", () => {
         attrs: { class: "pangju-wh-100" },
       });
 
+      await flushPromises();
       await nextTick();
 
       expect(wrapper.element.tagName).toBe("DIV");
@@ -114,14 +149,6 @@ describe("VideoViewer", () => {
       expect(findVideo(wrapper).attributes("src")).toBe(VIDEO);
     });
 
-    it("UrlWithMimeType 取 url 写入，不会渲染成 [object Object]", async () => {
-      const wrapper = await mountVideo({
-        src: { url: VIDEO, mimeType: "video/mp4" },
-      });
-
-      expect(findVideo(wrapper).attributes("src")).toBe(VIDEO);
-    });
-
     it("空字符串不写入 src，并报空地址", async () => {
       const wrapper = await mountVideo({ src: "" });
 
@@ -133,17 +160,8 @@ describe("VideoViewer", () => {
       expect((error as Error).message).toBe("文件地址为空");
     });
 
-    it("空白字符串按空地址处理", async () => {
+    it("空白字符串按空地址处理，不写入 src", async () => {
       const wrapper = await mountVideo({ src: "   " });
-
-      expect(findVideo(wrapper).attributes("src")).toBeUndefined();
-      expect(firstError(wrapper)).toHaveLength(1);
-    });
-
-    it("对象地址的 url 为空时报空地址", async () => {
-      const wrapper = await mountVideo({
-        src: { url: "", mimeType: "video/mp4" },
-      });
 
       expect(findVideo(wrapper).attributes("src")).toBeUndefined();
       expect(firstError(wrapper)).toHaveLength(1);
@@ -169,14 +187,42 @@ describe("VideoViewer", () => {
     });
 
     it.each(videoFixtures)(
-      "$name：src 与 poster 都落到媒体元素上",
-      async ({ source, poster }) => {
-        const wrapper = await mountVideo({ src: source, poster });
+      "$filename：src 落到媒体元素上",
+      async ({ source, mimeType }) => {
+        const wrapper = await mountVideo({ src: source, mimeType });
+        const target =
+          mimeType === m3u8MimeType ? findHlsVideo(wrapper) : findVideo(wrapper);
 
-        expect(findVideo(wrapper).attributes("src")).toBe(source);
-        expect(findVideo(wrapper).attributes("poster")).toBe(poster);
+        expect(target.exists()).toBe(true);
+        expect(target.attributes("src")).toBe(source);
       },
     );
+  });
+
+  describe("HLS（m3u8）", () => {
+    it("mimeType 为 m3u8 时渲染 hls-video 并写入 src，且不渲染普通 video", async () => {
+      const wrapper = await mountVideo({ mimeType: m3u8MimeType });
+      const hls = findHlsVideo(wrapper);
+
+      expect(hls.exists()).toBe(true);
+      expect(hls.attributes("src")).toBe(VIDEO);
+      expect(hls.findAll("track")).toHaveLength(0);
+      expect(findVideo(wrapper).exists()).toBe(false);
+    });
+
+    it("非 m3u8 时不渲染 hls-video", async () => {
+      const wrapper = await mountVideo();
+
+      expect(findHlsVideo(wrapper).exists()).toBe(false);
+    });
+
+    it("m3u8 下 canplay 仍触发 ready", async () => {
+      const wrapper = await mountVideo({ mimeType: m3u8MimeType });
+
+      await findHlsVideo(wrapper).trigger("canplay");
+
+      expect(readyCount(wrapper)).toBe(1);
+    });
   });
 
   describe("ready", () => {
@@ -248,13 +294,7 @@ describe("VideoViewer", () => {
     });
   });
 
-  describe("poster 与 autoplay", () => {
-    it("poster 透传到媒体元素", async () => {
-      const wrapper = await mountVideo({ poster: POSTER });
-
-      expect(findVideo(wrapper).attributes("poster")).toBe(POSTER);
-    });
-
+  describe("autoplay", () => {
     it("默认不开启 autoplay", async () => {
       const wrapper = await mountVideo();
 
@@ -269,11 +309,10 @@ describe("VideoViewer", () => {
   });
 
   describe("字幕", () => {
-    it("未传 subtitles 时不渲染 track，也不设置 crossorigin", async () => {
+    it("未传 subtitles 时不渲染 track", async () => {
       const wrapper = await mountVideo();
 
       expect(wrapper.findAll("track")).toHaveLength(0);
-      expect(findVideo(wrapper).attributes("crossorigin")).toBeUndefined();
     });
 
     it("单条字幕默认 kind 为 subtitles", async () => {
@@ -373,13 +412,14 @@ describe("VideoViewer", () => {
   });
 
   describe("媒体属性", () => {
-    it("默认不设置 preload / crossorigin / width / height", async () => {
+    it("默认 preload 为 metadata、crossorigin 为 anonymous，width/height 不设置", async () => {
       const wrapper = await mountVideo();
       const video = findVideo(wrapper);
 
-      for (const name of ["preload", "crossorigin", "width", "height"]) {
-        expect(video.attributes(name)).toBeUndefined();
-      }
+      expect(video.attributes("preload")).toBe("metadata");
+      expect(video.attributes("crossorigin")).toBe("anonymous");
+      expect(video.attributes("width")).toBeUndefined();
+      expect(video.attributes("height")).toBeUndefined();
     });
 
     it("preload / width / height 落到媒体元素", async () => {
