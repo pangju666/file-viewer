@@ -1,3 +1,15 @@
+import type { LayerInfo } from "dxf-viewer";
+
+export type DxfLayerItem = LayerInfo & { isVisible: boolean };
+
+export type VideoSubtitleTrack = {
+  src: string;
+  kind?: "subtitles" | "captions" | "descriptions" | "chapters" | "metadata";
+  srclang?: string;
+  label?: string;
+  default?: boolean;
+};
+
 export type FileSource = string | File | Blob;
 
 export type FileType =

@@ -42,6 +42,7 @@
 - feat(DxfViewer): 新增`progressBarHeight`属性，表示加载进度条高度
 - feat(DxfViewer): 新增`showAllLayers`属性，表示强制显示全部图层
 - feat(DxfViewer): 新增`fileEncoding`属性，表示文件编码，默认为`utf-8`
+- feat(DxfViewer): 新增`workerFactory`属性，用来向`dxf-viewer`的`Load`函数传递参数
 
 - perf(OfficeViewer): 优化内部实现，去除默认文件名
 - perf(PdfViewer): 优化内部实现，去除默认文件名

@@ -1,10 +1,8 @@
 <script lang="ts" setup>
 import { computed, onMounted, ref, watch } from "vue";
 import "@/assets/css/pangju.css";
-import type {
-  VideoPreviewOptions,
-  VideoSubtitleTrack,
-} from "@/types/options.ts";
+import type { VideoPreviewOptions } from "@/types/options.ts";
+import type { VideoSubtitleTrack } from "@/types/file.ts";
 import { hasFileUrl } from "@/utils/utils.ts";
 import { isNotBlankString } from "@pangju666/utils/predicate";
 import { isNil } from "es-toolkit/predicate";

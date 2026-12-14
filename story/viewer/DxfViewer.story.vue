@@ -2,7 +2,7 @@
 import { logEvent } from "histoire/client";
 import DxfViewer from "@/components/viewer/DxfViewer.vue";
 import TestDxfFile2D from "../../test/fixtures/2d.DXF?url";
-import TestDxfFile3D from "../../test/fixtures/3D.DXF?url";
+import TestDxfFile3D from "../../test/fixtures/3d.DXF?url";
 import RobotoLightItalic from "../../test/foxtires/Roboto-LightItalic.ttf";
 import NotoSansDisplay from "../../test/foxtires/NotoSansDisplay-SemiCondensedLightItalic.ttf";
 import HanaMinA from "../../test/foxtires/HanaMinA.ttf";
@@ -98,6 +98,18 @@ const onProgress = (
         :src="TestDxfFile2D"
         :fonts="fonts"
         :layer-list-width="400"
+        style="height: 480px"
+        @ready="onReady"
+        @error="onError"
+        @progress="onProgress"
+      />
+    </Variant>
+
+    <Variant title="自定义进度条高度">
+      <dxf-viewer
+        :src="TestDxfFile2D"
+        :fonts="fonts"
+        :progress-bar-height="6"
         style="height: 480px"
         @ready="onReady"
         @error="onError"

@@ -7,7 +7,7 @@ import { NCheckbox, NLayoutSider, NProgress } from "naive-ui";
 import DxfViewer from "@/components/viewer/DxfViewer.vue";
 import { utf8Charset } from "@/utils/constants.ts";
 import TestDxfFile2D from "../fixtures/2d.DXF?url";
-import TestDxfFile3D from "../fixtures/3D.DXF?url";
+import TestDxfFile3D from "../fixtures/3d.DXF?url";
 
 const DXF_SRC = TestDxfFile2D;
 
@@ -115,7 +115,9 @@ type MountProps = Partial<{
   showLayerList: boolean;
   showAllLayers: boolean;
   layerListWidth: number;
+  progressBarHeight: number;
   fonts: string[];
+  workerFactory: (() => Worker) | null;
 }>;
 
 // 组件在 onMounted 内动态 import("dxf-viewer")，挂载后需冲干净微任务再创建实例
@@ -181,15 +183,17 @@ describe("DxfViewer", () => {
         url: string;
         fonts: string[];
         progressCbk: unknown;
+        workerFactory: (() => Worker) | null;
       };
 
       expect(params.url).toBe(DXF_SRC);
       expect(params.fonts).toEqual([]);
       expect(typeof params.progressCbk).toBe("function");
+      expect(params.workerFactory).toBeNull();
     });
 
     it("本地图纸样本为合法 DXF", () => {
-      const names = ["2d.DXF", "3D.DXF"];
+      const names = ["2d.DXF", "3d.DXF"];
 
       for (const name of names) {
         // 样本带前导空格与 CRLF，去掉回车并忽略行首空白后再校验结构
@@ -212,6 +216,18 @@ describe("DxfViewer", () => {
       const params = mocks.spies.load.mock.calls[0][0] as { fonts: string[] };
 
       expect(params.fonts).toEqual(fonts);
+    });
+
+    it("workerFactory 原样透传给查看器", async () => {
+      const workerFactory = vi.fn(() => null as unknown as Worker);
+
+      await mountDxf({ workerFactory });
+
+      const params = mocks.spies.load.mock.calls[0][0] as {
+        workerFactory: () => Worker;
+      };
+
+      expect(params.workerFactory).toBe(workerFactory);
     });
 
     it("src 为空时不发起加载", async () => {
@@ -285,10 +301,10 @@ describe("DxfViewer", () => {
 
       const checkboxes = wrapper.findAllComponents(NCheckbox);
 
-      // “全部图层”固定勾选；图层项勾选仍读图纸快照
+      // 强制可见后，“全部图层”与被打开的图层项都同步为勾选
       expect(checkboxes.map((item) => item.props("checked"))).toEqual([
         true,
-        false,
+        true,
         true,
       ]);
     });
@@ -429,6 +445,12 @@ describe("DxfViewer", () => {
       const wrapper = await mountDxf({ layerListWidth: 400 });
 
       expect(wrapper.findComponent(NLayoutSider).props("width")).toBe(400);
+    });
+
+    it("progressBarHeight 传给进度条高度", async () => {
+      const wrapper = await mountDxf({ progressBarHeight: 6 });
+
+      expect(wrapper.findComponent(NProgress).props("height")).toBe(6);
     });
   });
 

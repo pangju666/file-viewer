@@ -12,7 +12,8 @@ import {
 } from "naive-ui";
 import { isNotBlankString } from "@pangju666/utils/predicate";
 import { utf8Charset } from "@/utils/constants.ts";
-import type { DxfLayerItem, DxfPreviewOptions } from "@/types/options.ts";
+import type { DxfPreviewOptions } from "@/types/options.ts";
+import type { DxfLayerItem } from "@/types/file.ts";
 import "@/assets/css/pangju.css";
 import type { DxfViewer } from "dxf-viewer";
 import type { Color } from "three";
@@ -32,6 +33,7 @@ const props = withDefaults(
     fileEncoding: utf8Charset,
     progressBarHeight: undefined,
     fonts: () => [],
+    workerFactory: null,
     dxfViewerOptions: undefined,
   },
 );
@@ -158,6 +160,7 @@ function loadDxf(dxfUrl: string) {
     ?.Load({
       url: dxfUrl,
       fonts: props.fonts,
+      workerFactory: props.workerFactory,
       progressCbk: (
         phase: "font" | "fetch" | "parse" | "prepare",
         processedSize: number,
@@ -189,7 +192,6 @@ function loadDxf(dxfUrl: string) {
 
         emits("progress", phase, processedSize, totalSize);
       },
-      //workerFactory: DxfViewer.SetupWorker()
     })
     .catch((reason) => {
       reset();

@@ -1,6 +1,6 @@
-import type { FileItem, FileType } from "@/types/file.ts";
-import type { DxfViewerOptions, LayerInfo } from "dxf-viewer";
-import Viewer from "viewerjs";
+import type { FileItem, FileType, VideoSubtitleTrack } from "@/types/file.ts";
+import type { DxfViewerOptions } from "dxf-viewer";
+import type Viewer from "viewerjs";
 import type { JsonViewerProps } from "vue3-json-viewer";
 import type { MdPreviewProps } from "md-editor-v3";
 import type { Component } from "vue";
@@ -33,8 +33,6 @@ export type AudioPreviewOptions = {
   crossorigin?: "anonymous" | "use-credentials" | "";
 };
 
-export type DxfLayerItem = LayerInfo & { isVisible: boolean };
-
 export type DxfPreviewOptions = {
   showProgressBar?: boolean;
   showLayerList?: boolean;
@@ -43,6 +41,7 @@ export type DxfPreviewOptions = {
   progressBarHeight?: number;
   fonts?: string[];
   fileEncoding?: string;
+  workerFactory?: (() => Worker) | null;
   dxfViewerOptions?: Omit<DxfViewerOptions, "fileEncoding">;
 };
 
@@ -98,14 +97,6 @@ export type PdfPreviewOptions = {
   lang?: Lang;
   pdfjsViewBaseUrl?: string;
   onlyOfficeServerUrl?: string;
-};
-
-export type VideoSubtitleTrack = {
-  src: string;
-  kind?: "subtitles" | "captions" | "descriptions" | "chapters" | "metadata";
-  srclang?: string;
-  label?: string;
-  default?: boolean;
 };
 
 export type VideoPreviewOptions = {
