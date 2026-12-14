@@ -38,7 +38,9 @@ export type DxfLayerItem = LayerInfo & { isVisible: boolean };
 export type DxfPreviewOptions = {
   showProgressBar?: boolean;
   showLayerList?: boolean;
+  showAllLayers?: boolean;
   layerListWidth?: number | string;
+  progressBarHeight?: number;
   fonts?: string[];
   fileEncoding?: string;
   dxfViewerOptions?: Omit<DxfViewerOptions, "fileEncoding">;

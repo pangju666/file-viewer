@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { logEvent } from "histoire/client";
 import DxfViewer from "@/components/viewer/DxfViewer.vue";
-import TestDxfFile2D from "../test/fixtures/2d.DXF?url";
-import TestDxfFile3D from "../test/fixtures/3D.DXF?url";
-import RobotoLightItalic from "../test/foxtires/Roboto-LightItalic.ttf?url";
-import NotoSansDisplay from "../test/foxtires/NotoSansDisplay-SemiCondensedLightItalic.ttf?url";
-import HanaMinA from "../test/foxtires/HanaMinA.ttf?url";
-import NanumGothic from "../test/foxtires/NanumGothic-Regular.ttf?url";
+import TestDxfFile2D from "../../test/fixtures/2d.DXF?url";
+import TestDxfFile3D from "../../test/fixtures/3D.DXF?url";
+import RobotoLightItalic from "../../test/foxtires/Roboto-LightItalic.ttf";
+import NotoSansDisplay from "../../test/foxtires/NotoSansDisplay-SemiCondensedLightItalic.ttf";
+import HanaMinA from "../../test/foxtires/HanaMinA.ttf";
+import NanumGothic from "../../test/foxtires/NanumGothic-Regular.ttf";
 
 // 无效地址，用于演示 error 分支
 const brokenDxf = "https://example.invalid/broken.dxf";
@@ -71,7 +71,7 @@ const onProgress = (
 
     <Variant title="仅图纸（隐藏图层列表）">
       <dxf-viewer
-        :src="TestDxfFile2D"
+        :src="remoteSamples[1].source"
         :fonts="fonts"
         :show-layer-list="false"
         style="height: 480px"
@@ -83,7 +83,7 @@ const onProgress = (
 
     <Variant title="隐藏进度条">
       <dxf-viewer
-        :src="TestDxfFile2D"
+        :src="remoteSamples[0].source"
         :fonts="fonts"
         :show-progress-bar="false"
         style="height: 480px"
@@ -105,6 +105,18 @@ const onProgress = (
       />
     </Variant>
 
+    <Variant title="强制显示全部图层">
+      <dxf-viewer
+        :src="remoteSamples[1].source"
+        :fonts="fonts"
+        :show-all-layers="true"
+        style="height: 480px"
+        @ready="onReady"
+        @error="onError"
+        @progress="onProgress"
+      />
+    </Variant>
+
     <Variant
       v-for="sample in remoteSamples"
       :key="sample.filename"
@@ -112,7 +124,8 @@ const onProgress = (
     >
       <dxf-viewer
         :src="sample.source"
-        style="height: 480px"
+        :fonts="fonts"
+        style="height: 300px"
         @ready="onReady"
         @error="onError"
         @progress="onProgress"

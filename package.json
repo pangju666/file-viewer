@@ -68,9 +68,7 @@
     "@videojs/html": "10.8.0",
     "dxf-viewer": "^1.0.51",
     "md-editor-v3": "^7.1.2",
-    "naive-ui": "^2.45.3",
     "three": "^0.186.0",
-    "video.js": "^8.23.7",
     "viewerjs": "^1.15.2",
     "vue": "^3.5.16",
     "vue3-json-viewer": "^2.4.1"
@@ -100,9 +98,6 @@
     "three": {
       "optional": true
     },
-    "video.js": {
-      "optional": true
-    },
     "viewerjs": {
       "optional": true
     },
@@ -114,8 +109,8 @@
     "@pangju666/utils": "file:.yalc/@pangju666/utils",
     "@vicons/ionicons5": "^0.13.0",
     "es-toolkit": "^1.53.2",
-    "nanoid": "^6.0.2",
-    "naive-ui": "^2.45.3"
+    "naive-ui": "^2.45.3",
+    "nanoid": "^6.0.2"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

@@ -1,11 +1,11 @@
 <script lang="ts" setup>
-import Viewer from "viewerjs";
-import "viewerjs/dist/viewer.css";
 import { nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import "@/assets/css/pangju.css";
 import type { ImagePreviewOptions } from "@/types/options.ts";
 import { isNotBlankString } from "@pangju666/utils/predicate";
 import { isFunction, isNil, isNotNil } from "es-toolkit/predicate";
+import { NImagePreview } from "naive-ui";
+import type Viewer from "viewerjs";
 
 const props = withDefaults(
   defineProps<
@@ -50,7 +50,7 @@ watch(
       return;
     }
 
-    if (isNotNil(imageRef.value)) {
+    if (isNotNil(ViewerClass)) {
       nextTick(() => {
         initViewer();
       });
@@ -58,17 +58,25 @@ watch(
   },
 );
 
+const useViewerJs = ref<boolean | undefined>(undefined);
+
+let ViewerClass: typeof Viewer | undefined;
+
 let viewer: Viewer | null = null;
 
 const imageRef = ref<HTMLImageElement>();
 
 function initViewer() {
+  if (isNil(ViewerClass)) {
+    return;
+  }
+
   const element = imageRef.value;
   if (isNil(element)) {
     return;
   }
 
-  viewer = new Viewer(element, {
+  viewer = new ViewerClass(element, {
     ...(props.viewerOptions ?? {}),
     inline: true,
     navbar: false,
@@ -87,15 +95,29 @@ function initViewer() {
   });
 }
 
-onMounted(() => {
+onMounted(async () => {
+  try {
+    ViewerClass = (await import("viewerjs")).default;
+    await import("viewerjs/dist/viewer.css");
+
+    useViewerJs.value = true;
+  } catch (e) {
+    useViewerJs.value = false;
+
+    const error = e instanceof Error ? e : new Error(String(e));
+    console.warn("viewerjs 模块加载失败", error);
+  }
+
   if (!isNotBlankString(props.src)) {
     emits("error", new Error("文件地址为空"));
     return;
   }
 
-  nextTick(() => {
-    initViewer();
-  });
+  if (isNotNil(ViewerClass)) {
+    nextTick(() => {
+      initViewer();
+    });
+  }
 });
 
 onUnmounted(() => {
@@ -107,8 +129,15 @@ onUnmounted(() => {
 <template>
   <div>
     <img
-      v-show="false"
+      v-if="useViewerJs === true"
       ref="imageRef"
+      style="display: none"
+      :src="isNotBlankString(src) ? src : undefined"
+      @error="$emit('error', undefined)"
+    />
+    <n-image-preview
+      v-else-if="useViewerJs === false"
+      default-show
       :src="isNotBlankString(src) ? src : undefined"
       @error="$emit('error', undefined)"
     />

@@ -70,7 +70,7 @@ onMounted(async () => {
     useVideoJs.value = false;
 
     const error = e instanceof Error ? e : new Error(String(e));
-    console.error("音频播放器模块加载失败", error);
+    console.warn("@videojs/html 模块加载失败", error);
   }
 
   if (!isNotBlankString(props.src)) {

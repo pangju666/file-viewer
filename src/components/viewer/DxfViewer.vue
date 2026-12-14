@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { computed, onMounted, onUnmounted, ref, watch } from "vue";
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import {
   NCheckbox,
   NEllipsis,
@@ -10,12 +10,13 @@ import {
   NProgress,
   NScrollbar,
 } from "naive-ui";
-import { DxfViewer } from "dxf-viewer";
-import { Color } from "three";
 import { isNotBlankString } from "@pangju666/utils/predicate";
 import { utf8Charset } from "@/utils/constants.ts";
 import type { DxfLayerItem, DxfPreviewOptions } from "@/types/options.ts";
 import "@/assets/css/pangju.css";
+import type { DxfViewer } from "dxf-viewer";
+import type { Color } from "three";
+import { isNil, isNotNil } from "es-toolkit/predicate";
 
 const props = withDefaults(
   defineProps<
@@ -26,17 +27,12 @@ const props = withDefaults(
   {
     showProgressBar: true,
     showLayerList: true,
+    showAllLayers: false,
     layerListWidth: 300,
+    fileEncoding: utf8Charset,
+    progressBarHeight: undefined,
     fonts: () => [],
-    dxfViewerOptions: () => ({
-      fileEncoding: utf8Charset,
-      clearColor: new Color("#fff"),
-      autoResize: true,
-      colorCorrection: true,
-      sceneOptions: {
-        wireframeMesh: true,
-      },
-    }),
+    dxfViewerOptions: undefined,
   },
 );
 
@@ -54,10 +50,14 @@ const emits = defineEmits<{
 watch(
   () => props.src,
   (newVal) => {
+    if (isNil(DxfViewerClass)) {
+      return;
+    }
+
     reset();
 
     if (!isNotBlankString(newVal)) {
-      emits("error", new Error("文件地址为空"));
+      emits("error", new Error("DXF文件地址为空"));
       return;
     }
 
@@ -65,29 +65,90 @@ watch(
   },
 );
 
+watch(
+  () => props.fileEncoding,
+  (newVal) => {
+    dxfViewer?.Destroy();
+    dxfViewer = null;
+
+    if (!isNotBlankString(props.src)) {
+      emits("error", new Error("DXF文件地址为空"));
+      return;
+    }
+
+    if (isNotNil(DxfViewerClass) && isNotNil(dxfContainerRef.value)) {
+      nextTick(() => {
+        initViewer(newVal);
+
+        loadDxf(props.src);
+      });
+    }
+  },
+);
+
+const hasDxfViewer = ref<boolean>(false);
+
+let ThreeColorClass: typeof Color | undefined;
+let DxfViewerClass: typeof DxfViewer | undefined;
+
 let dxfViewer: DxfViewer | null = null;
 
 const dxfContainerRef = ref<HTMLElement>();
 const showAll = ref(true);
 const layers = ref<DxfLayerItem[]>([]);
 
-function initViewer() {
-  dxfViewer = new DxfViewer(
-    dxfContainerRef.value as HTMLElement,
-    props.dxfViewerOptions,
-  );
+function initViewer(fileEncoding: string) {
+  if (isNil(DxfViewerClass)) {
+    return;
+  }
+
+  dxfViewer = new DxfViewerClass(dxfContainerRef.value as HTMLElement, {
+    ...(props.dxfViewerOptions ?? {
+      clearColor: isNotNil(ThreeColorClass)
+        ? new ThreeColorClass("#fff")
+        : undefined,
+      autoResize: true,
+      colorCorrection: true,
+      sceneOptions: {
+        wireframeMesh: true,
+      },
+    }),
+    fileEncoding,
+  });
 
   dxfViewer.Subscribe("loaded", () => {
-    layers.value = Array.from(dxfViewer?.GetLayers(true) ?? []).map(
-      (layer) => ({
-        ...layer,
-        isVisible: layer.visible,
-      }),
-    );
-    showAll.value = layers.value.every((layer) => layer.isVisible);
+    if (props.showAllLayers) {
+      layers.value = Array.from(dxfViewer?.GetLayers(true) ?? []).map(
+        (layerInfo) => {
+          const layer = {
+            ...layerInfo,
+            isVisible: layerInfo.visible,
+          };
+
+          if (!layer.isVisible) {
+            dxfViewer?.ShowLayer(layer.name, true);
+            layer.isVisible = true;
+          }
+
+          return layer;
+        },
+      );
+
+      showAll.value = true;
+    } else {
+      layers.value = Array.from(dxfViewer?.GetLayers(true) ?? []).map(
+        (layerInfo) => ({
+          ...layerInfo,
+          isVisible: layerInfo.visible,
+        }),
+      );
+
+      showAll.value = layers.value.every((layer) => layer.isVisible);
+    }
 
     currentProgress.value = 100;
     status.value = undefined;
+
     emits("ready");
   });
 }
@@ -171,15 +232,36 @@ const loading = computed(
   () => currentProgress.value > 0 && currentProgress.value < 100,
 );
 
-onMounted(() => {
-  initViewer();
-
-  if (!isNotBlankString(props.src)) {
-    emits("error", new Error("文件地址为空"));
-    return;
+onMounted(async () => {
+  try {
+    ThreeColorClass = (await import("three")).Color;
+  } catch (e) {
+    const error = e instanceof Error ? e : new Error(String(e));
+    console.error("three 模块加载失败", error);
   }
 
-  loadDxf(props.src);
+  try {
+    DxfViewerClass = (await import("dxf-viewer")).DxfViewer;
+    hasDxfViewer.value = true;
+  } catch (e) {
+    hasDxfViewer.value = false;
+
+    const error = e instanceof Error ? e : new Error(String(e));
+    console.error("dxf-viewer 模块加载失败", error);
+  }
+
+  if (isNotNil(DxfViewerClass)) {
+    if (!isNotBlankString(props.src)) {
+      emits("error", new Error("DXF文件地址为空"));
+      return;
+    }
+
+    nextTick(() => {
+      initViewer(props.fileEncoding);
+
+      loadDxf(props.src);
+    });
+  }
 });
 
 onUnmounted(() => {
@@ -189,7 +271,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div>
+  <div v-if="hasDxfViewer">
     <div v-if="showProgressBar" style="position: relative">
       <n-progress
         v-show="loading || !!status"
@@ -197,6 +279,8 @@ onUnmounted(() => {
         type="line"
         :percentage="currentProgress"
         indicator-placement="inside"
+        :height="progressBarHeight"
+        :border-radius="0"
         processing
       >
         {{ status }}
@@ -206,14 +290,14 @@ onUnmounted(() => {
       <n-layout-sider v-if="showLayerList" :width="layerListWidth" bordered>
         <div class="pangju-wh-100">
           <div class="layer-list-title">图 层</div>
-          <n-scrollbar style="max-height: calc(100% - 18px - 16px - 16px)">
-            <div v-show="layers.length > 0" class="layer-list-item">
-              <n-checkbox
-                v-model:checked="showAll"
-                label="全部图层"
-                @update:checked="handleToggleAll"
-              />
-            </div>
+          <div v-show="layers.length > 0" class="show-all-layer">
+            <n-checkbox
+              v-model:checked="showAll"
+              label="全部图层"
+              @update:checked="handleToggleAll"
+            />
+          </div>
+          <n-scrollbar style="height: calc(100% - 18px - 32px - 20px - 4px)">
             <n-flex vertical align="start">
               <div
                 v-for="layer in layers"
@@ -233,7 +317,7 @@ onUnmounted(() => {
           </n-scrollbar>
         </div>
       </n-layout-sider>
-      <n-layout-content>
+      <n-layout-content class="pangju-wh-100">
         <div ref="dxfContainerRef" class="pangju-wh-100"></div>
       </n-layout-content>
     </n-layout>
@@ -247,6 +331,12 @@ onUnmounted(() => {
   color: #757575;
   font-weight: bold;
   line-height: 18px;
+}
+
+.show-all-layer {
+  display: flex;
+  padding: 2px 16px;
+  height: 20px;
 }
 
 .layer-list-item {

@@ -18,7 +18,7 @@
 - feat(AudioViewer): 新增`language`属性，用来指定`@videojs/html`的国际化属性
 - feat(AudioViewer): 新增支持`m3u8`格式的音频
 - feat(AudioViewer): 新增`coverPlaceholderIcon`属性，表示封面加载时的占位图标
-- feat(AudioViewer): 新增`mimeType`属性，用来判断是否为`m3u8`属性
+- feat(AudioViewer): 新增`mimeType`属性，用来判断是否为`m3u8`音频
 - refactor(VideoViewer): `src`属性类型改为`string`，不再支持`UrlWithMimeType`类型
 - refactor(VideoViewer): 使用`@videojs/html`重写视频预览组件
 - refactor(VideoViewer): 删除`playerOptions`属性
@@ -30,14 +30,18 @@
 - feat(VideoViewer): 新增`crossorigin`属性，用来向`video`标签传入`crossorigin`属性
 - feat(VideoViewer): 新增`autoplay`属性，用来向`video`标签传入`autoplay`属性
 - feat(VideoViewer): 新增`subtitles`属性，用来定义视频字幕
-- feat(VideoViewer): 新增`mimeType`属性，用来判断是否为`m3u8`属性
+- feat(VideoViewer): 新增`mimeType`属性，用来判断是否为`m3u8`视频
 - feat(VideoViewer): 新增`title`属性，用来定义视频标题
-
-
+- perf(ImageViewer): 当`viewerjs`包存在时，使用`viewerjs`来预览图像，未导入该包时使用`navie-ui`的`NImagePreview`组件
 - perf(ImageViewer): 优化内部实现
-
-
-- perf(DxfViewer): 优化内部实现
+- fix(DxfViewer): 修复图层列表高度和滚动条高度不一致问题
+- perf(DxfViewer): 当`dxf-viewer`包不存在时，不渲染任何内容
+- perf(DxfViewer): 当`three`包不存在时，不设置画布背景颜色，使用`dxf-viewer`的默认配置
+- perf(DxfViewer): 去除`dxfViewerOptions`中的`fileEncoding`属性
+- perf(DxfViewer): 去除进度条的圆角
+- feat(DxfViewer): 新增`progressBarHeight`属性，表示加载进度条高度
+- feat(DxfViewer): 新增`showAllLayers`属性，表示强制显示全部图层
+- feat(DxfViewer): 新增`fileEncoding`属性，表示文件编码，默认为`utf-8`
 
 - perf(OfficeViewer): 优化内部实现，去除默认文件名
 - perf(PdfViewer): 优化内部实现，去除默认文件名

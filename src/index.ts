@@ -92,6 +92,8 @@ export {
   supportedAudioMimeTypes,
   jsonMimeType,
   utf8Charset,
+  m3u8MimeType,
   markdownMimType,
   textMimeTypePrefix,
+  mimeTypeExtensionMap,
 } from "./utils/constants.ts";

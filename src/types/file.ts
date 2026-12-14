@@ -17,8 +17,10 @@ export type FileTag =
 export type FileItem = {
   source: FileSource;
   mimeType?: string;
+  encoding?: string;
   id?: string;
   name?: string;
+  originalName?: string;
   type?: FileType;
   cover?: string;
   size?: number;

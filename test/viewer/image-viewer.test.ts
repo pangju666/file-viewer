@@ -1,116 +1,130 @@
 import { flushPromises, mount } from "@vue/test-utils";
-import { describe, expect, it } from "vitest";
-import UnknownViewer from "@/components/viewer/UnknownViewer.vue";
+import { nextTick } from "vue";
+import { describe, expect, it, vi } from "vitest";
+import { NImagePreview } from "naive-ui";
+// 预热 viewerjs 模块：组件内 onMounted 动态 import 命中缓存后即可注册实例
+import "viewerjs";
+import "viewerjs/dist/viewer.css";
+import ImageViewer from "@/components/viewer/ImageViewer.vue";
 
-const FILENAME = "季度经营分析-对外版.7z";
-const MIME_TYPE = "application/x-7z-compressed";
-const SRC = "blob:https://disk.sample.cat/0b9d2f1c-uuid";
+// 与 story/ImageViewer.story.vue 里的图片样本保持一致
+const IMAGE = "https://07akioni.oss-cn-beijing.aliyuncs.com/07akioni.jpeg";
+const OTHER_IMAGE = "https://07akioni.oss-cn-beijing.aliyuncs.com/other.jpeg";
 
-type Wrapper = ReturnType<typeof mountUnknown>;
+const mocks = vi.hoisted(() => ({
+  instances: [] as Array<{
+    el: HTMLElement;
+    opts: Record<string, unknown>;
+  }>,
+  destroy: vi.fn(),
+}));
 
-const mountUnknown = (props: Record<string, unknown> = {}) =>
-  mount(UnknownViewer, { props });
+// 组件在 onMounted 内动态 import("viewerjs")，这里用 mock 构造器拦截
+vi.mock("viewerjs", () => ({
+  default: class MockViewer {
+    el: HTMLElement;
+    opts: Record<string, unknown>;
 
-/** 组件在 onMounted 里 nextTick 后发首次 ready，断言前先冲干净微任务 */
-const mountReady = async (props: Record<string, unknown> = {}) => {
-  const wrapper = mountUnknown(props);
+    constructor(el: HTMLElement, opts: Record<string, unknown>) {
+      this.el = el;
+      this.opts = opts;
+      mocks.instances.push(this);
+    }
 
+    destroy() {
+      mocks.destroy();
+    }
+  },
+}));
+
+type Wrapper = ReturnType<typeof mount>;
+
+// 组件在 onMounted 内动态 import，挂载后需冲干净微任务再断言
+const mountImage = async (props: Record<string, unknown> = {}) => {
+  const wrapper = mount(ImageViewer, { props: { src: IMAGE, ...props } });
   await flushPromises();
-
+  await nextTick();
   return wrapper;
 };
+
+const lastInstance = () => mocks.instances[mocks.instances.length - 1];
 
 const readyCount = (wrapper: Wrapper): number =>
   wrapper.emitted("ready")?.length ?? 0;
 
-describe("UnknownViewer", () => {
+const firstError = (wrapper: Wrapper): unknown[] => {
+  const events = wrapper.emitted("error") as unknown[][] | undefined;
+  return events?.[0] ?? [];
+};
+
+describe("ImageViewer", () => {
   describe("渲染", () => {
-    it("默认标题为「不支持预览该文件」", () => {
-      expect(mountUnknown().find(".n-result-header__title").text()).toBe(
-        "不支持预览该文件",
-      );
+    it("viewerjs 可用时渲染隐藏 img，不出现兜底预览", async () => {
+      const wrapper = await mountImage();
+
+      expect(wrapper.find("img").exists()).toBe(true);
+      expect(wrapper.findComponent(NImagePreview).exists()).toBe(false);
     });
 
-    it("title 覆盖默认标题", () => {
-      expect(
-        mountUnknown({ title: "该文件已加密，暂不支持预览" })
-          .find(".n-result-header__title")
-          .text(),
-      ).toBe("该文件已加密，暂不支持预览");
+    it("src 透传到 img", async () => {
+      const wrapper = await mountImage();
+
+      expect(wrapper.find("img").attributes("src")).toBe(IMAGE);
     });
 
-    it("默认使用 warning 状态", () => {
-      expect(mountUnknown().find(".n-result").attributes("style")).toContain(
-        "--n-icon-color",
-      );
-      expect(mountUnknown().find(".n-result").attributes("style")).not.toBe(
-        mountUnknown({ status: "error" }).find(".n-result").attributes("style"),
-      );
-    });
+    it("构造查看器时传入 img 元素并使用默认内联选项", async () => {
+      const wrapper = await mountImage();
+      const instance = lastInstance();
 
-    it("未传文件信息时不渲染描述项", () => {
-      expect(mountUnknown().findAll(".description-item")).toHaveLength(0);
-    });
-
-    it("filename、mimeType、src 透传给描述项", () => {
-      const titles = mountUnknown({
-        filename: FILENAME,
-        mimeType: MIME_TYPE,
-        src: SRC,
-      })
-        .findAll(".description-item .title")
-        .map((title) => title.text());
-
-      expect(titles).toEqual(["文件名称：", "MIME类型：", "文件链接："]);
-    });
-
-    it("链接沿用 ErrorViewer 的协议白名单", () => {
-      const anchor = mountUnknown({ src: SRC }).find(".description-item a");
-
-      expect(anchor.attributes("href")).toBe(SRC);
-      expect(anchor.attributes("rel")).toBe("noopener noreferrer");
-      expect(
-        mountUnknown({ src: "javascript:alert('xss')" })
-          .find(".description-item a")
-          .exists(),
-      ).toBe(false);
+      expect(instance.el).toBe(wrapper.find("img").element);
+      expect(instance.opts.inline).toBe(true);
+      expect(instance.opts.navbar).toBe(false);
+      expect(instance.opts.button).toBe(false);
     });
   });
 
-  describe("ready 事件", () => {
-    it("挂载后触发一次 ready", async () => {
-      expect(readyCount(await mountReady())).toBe(1);
-    });
+  describe("ready", () => {
+    it("viewed 回调触发一次 ready", async () => {
+      const wrapper = await mountImage();
+      const { opts } = lastInstance();
 
-    it("filename、mimeType、src 各自变化时各触发一次", async () => {
-      const wrapper = await mountReady();
-
-      await wrapper.setProps({ filename: FILENAME });
-      expect(readyCount(wrapper)).toBe(2);
-
-      await wrapper.setProps({ mimeType: MIME_TYPE });
-      expect(readyCount(wrapper)).toBe(3);
-
-      await wrapper.setProps({ src: SRC });
-      expect(readyCount(wrapper)).toBe(4);
-    });
-
-    it("同值重复设置不触发", async () => {
-      const wrapper = await mountReady();
-
-      await wrapper.setProps({ filename: FILENAME });
-      await wrapper.setProps({ filename: FILENAME });
-
-      expect(readyCount(wrapper)).toBe(2);
-    });
-
-    it("title 与 status 变化不触发 ready", async () => {
-      const wrapper = await mountReady();
-
-      await wrapper.setProps({ title: "换个标题" });
-      await wrapper.setProps({ status: "info" });
+      (opts.viewed as (event: CustomEvent) => void)(new CustomEvent("viewed"));
 
       expect(readyCount(wrapper)).toBe(1);
+    });
+  });
+
+  describe("error", () => {
+    it("src 为空时发出 error", async () => {
+      const wrapper = await mountImage({ src: "" });
+      const [error] = firstError(wrapper);
+
+      expect(error).toBeInstanceOf(Error);
+      expect((error as Error).message).toBe("文件地址为空");
+    });
+
+    it("img 加载失败时透传 undefined 错误", async () => {
+      const wrapper = await mountImage();
+
+      await wrapper.find("img").trigger("error");
+
+      expect(wrapper.emitted("error")).toHaveLength(1);
+      expect(firstError(wrapper)[0]).toBeUndefined();
+    });
+  });
+
+  describe("src 变化", () => {
+    it("切换地址时销毁旧实例并重新构造查看器", async () => {
+      const wrapper = await mountImage();
+      const instancesBefore = mocks.instances.length;
+
+      await wrapper.setProps({ src: OTHER_IMAGE });
+      await flushPromises();
+      await nextTick();
+
+      expect(mocks.destroy).toHaveBeenCalled();
+      expect(mocks.instances.length).toBe(instancesBefore + 1);
+      expect(lastInstance().opts).toBeDefined();
     });
   });
 });

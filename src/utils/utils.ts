@@ -1,7 +1,8 @@
-import { utf8Charset } from "@/utils/constants";
+import { mimeTypeExtensionMap, utf8Charset } from "@/utils/constants";
 import type { UrlWithFileEncoding, UrlWithMimeType } from "@/types/file.ts";
 import { isNotNil, isString } from "es-toolkit/predicate";
 import { isNotBlankString } from "@pangju666/utils/predicate";
+import { OCTET_STREAM_MIME_TYPE } from "@pangju666/utils/file";
 
 export function getFileUrl(
   src: UrlWithFileEncoding | UrlWithMimeType | string,
@@ -32,4 +33,17 @@ export function getFileEncoding(
     return src.fileEncoding;
   }
   return defaultEncoding;
+}
+
+export function getExt(mimeType?: string): string {
+  if (!isNotBlankString(mimeType) || mimeType === OCTET_STREAM_MIME_TYPE) {
+    return "";
+  }
+
+  const mime = mimeType.split(";", 1)[0].trim().toLowerCase();
+  if (mime === OCTET_STREAM_MIME_TYPE) {
+    return "";
+  }
+
+  return mimeTypeExtensionMap[mime] ?? "";
 }

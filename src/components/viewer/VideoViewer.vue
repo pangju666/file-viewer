@@ -107,8 +107,9 @@ onMounted(async () => {
     useVideoJs.value = true;
   } catch (e) {
     useVideoJs.value = false;
+
     const error = e instanceof Error ? e : new Error(String(e));
-    console.error("视频播放器模块加载失败", error);
+    console.warn("@videojs/html 模块加载失败", error);
   }
 
   if (!hasFileUrl(props.src)) {
