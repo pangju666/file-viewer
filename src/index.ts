@@ -15,6 +15,10 @@ import FileViewer from "@/components/FileViewer.vue";
 import FilePreview from "@/components/FilePreview.vue";
 import FileList from "@/components/FileList.vue";
 
+export * from "./types/common.ts";
+export * from "./types/options.ts";
+export * from "./utils/constants.ts";
+
 export {
   FileList,
   FilePreview,
@@ -50,50 +54,3 @@ export default (app: App): void => {
   app.component("FilePreview", FilePreview);
   app.component("FileViewer", FileViewer);
 };
-
-export type {
-  FileSource,
-  FileType,
-  FileTag,
-  FileItem,
-  UrlWithFileEncoding,
-  OnlyOfficeUrl,
-  PdfUrl,
-  UrlWithMimeType,
-} from "./types/file";
-
-export type {
-  ImageViewerOptions,
-  JsonViewerOptions,
-  MarkdownViewerOptions,
-  AudioPreviewOptions,
-  DxfPreviewOptions,
-  ImagePreviewOptions,
-  JsonPreviewOptions,
-  MarkdownPreviewOptions,
-  ModelPreviewOptions,
-  OfficePreviewOptions,
-  PdfPreviewOptions,
-  VideoPreviewOptions,
-  TextPreviewOptions,
-  FileListProps,
-  FilePreviewProps,
-  ErrorPreviewOptions,
-  UnknownPreviewOptions,
-} from "./types/options.ts";
-
-export {
-  supportedOfficeMimeTypes,
-  dxfMimeType,
-  supportedModelTypes,
-  supportedVideoMimeTypes,
-  supportedImageMimeTypes,
-  pdfMimeType,
-  supportedAudioMimeTypes,
-  jsonMimeType,
-  utf8Charset,
-  m3u8MimeType,
-  markdownMimType,
-  textMimeTypePrefix,
-  mimeTypeExtensionMap,
-} from "./utils/constants.ts";

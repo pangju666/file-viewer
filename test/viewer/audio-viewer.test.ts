@@ -352,7 +352,9 @@ describe("AudioViewer", () => {
 
   describe("HLS（m3u8）", () => {
     it("mimeType 为 m3u8 时渲染 hls-audio 并写入 src，且不渲染普通 audio", async () => {
-      const wrapper = await mountAudio({ mimeType: m3u8MimeType });
+      const wrapper = await mountAudio({
+        src: { url: AUDIO_SRC, mimeType: m3u8MimeType },
+      });
       const hls = findHlsAudio(wrapper);
 
       expect(hls.exists()).toBe(true);
@@ -367,7 +369,9 @@ describe("AudioViewer", () => {
     });
 
     it("m3u8 下 canplay 仍触发 ready", async () => {
-      const wrapper = await mountAudio({ mimeType: m3u8MimeType });
+      const wrapper = await mountAudio({
+        src: { url: AUDIO_SRC, mimeType: m3u8MimeType },
+      });
 
       await findHlsAudio(wrapper).trigger("canplay");
 
@@ -412,11 +416,11 @@ describe("AudioViewer", () => {
   });
 
   describe("空地址", () => {
-    it("挂载时空地址上报音频地址为空", async () => {
+    it("挂载时空地址上报文件地址为空", async () => {
       const wrapper = await mountAudio({ src: "" });
 
       expect(firstError(wrapper)[0]).toBeInstanceOf(Error);
-      expect((firstError(wrapper)[0] as Error).message).toBe("音频地址为空");
+      expect((firstError(wrapper)[0] as Error).message).toBe("文件地址为空");
     });
 
     it("有效地址切成空地址时报错并清空 src", async () => {
@@ -434,10 +438,9 @@ describe("AudioViewer", () => {
       "$filename：src、标题与封面都落到对应节点",
       async ({ name, source, cover, mimeType }) => {
         const wrapper = await mountAudio({
-          src: source,
+          src: { url: source, mimeType },
           title: name,
           cover,
-          mimeType,
         });
         const target =
           mimeType === m3u8MimeType ? findHlsAudio(wrapper) : findAudio(wrapper);

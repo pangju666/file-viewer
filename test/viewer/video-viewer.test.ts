@@ -189,7 +189,9 @@ describe("VideoViewer", () => {
     it.each(videoFixtures)(
       "$filename：src 落到媒体元素上",
       async ({ source, mimeType }) => {
-        const wrapper = await mountVideo({ src: source, mimeType });
+        const wrapper = await mountVideo({
+          src: { url: source, mimeType },
+        });
         const target =
           mimeType === m3u8MimeType ? findHlsVideo(wrapper) : findVideo(wrapper);
 
@@ -201,7 +203,9 @@ describe("VideoViewer", () => {
 
   describe("HLS（m3u8）", () => {
     it("mimeType 为 m3u8 时渲染 hls-video 并写入 src，且不渲染普通 video", async () => {
-      const wrapper = await mountVideo({ mimeType: m3u8MimeType });
+      const wrapper = await mountVideo({
+        src: { url: VIDEO, mimeType: m3u8MimeType },
+      });
       const hls = findHlsVideo(wrapper);
 
       expect(hls.exists()).toBe(true);
@@ -217,7 +221,9 @@ describe("VideoViewer", () => {
     });
 
     it("m3u8 下 canplay 仍触发 ready", async () => {
-      const wrapper = await mountVideo({ mimeType: m3u8MimeType });
+      const wrapper = await mountVideo({
+        src: { url: VIDEO, mimeType: m3u8MimeType },
+      });
 
       await findHlsVideo(wrapper).trigger("canplay");
 

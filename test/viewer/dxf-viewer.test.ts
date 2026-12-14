@@ -236,14 +236,14 @@ describe("DxfViewer", () => {
       expect(mocks.spies.load).not.toHaveBeenCalled();
     });
 
-    it("src 置空时清空画布并移除图层", async () => {
+    it("src 置空时不重置画布，保留已有图层", async () => {
       const wrapper = await prepareLayers();
 
       await wrapper.setProps({ src: "" });
       await nextTick();
 
-      expect(mocks.spies.clear).toHaveBeenCalledTimes(1);
-      expect(wrapper.findAll(".layer-list-item")).toHaveLength(0);
+      expect(mocks.spies.clear).not.toHaveBeenCalled();
+      expect(wrapper.findAll(".layer-list-item")).toHaveLength(2);
       expect(mocks.spies.showLayer).not.toHaveBeenCalled();
     });
 
@@ -544,7 +544,7 @@ describe("DxfViewer", () => {
       const errors = wrapper.emitted("error") as Error[][];
 
       expect(errors).toHaveLength(1);
-      expect(errors[0][0].message).toBe("DXF文件地址为空");
+      expect(errors[0][0].message).toBe("文件地址为空");
       expect(mocks.spies.load).toHaveBeenCalledTimes(1);
     });
   });

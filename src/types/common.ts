@@ -1,5 +1,14 @@
 import type { LayerInfo } from "dxf-viewer";
 
+export type ResetFlag =
+  | "source"
+  | "environment"
+  | "camera"
+  | "animation"
+  | "post-processing"
+  | "material-variant"
+  | "shadow";
+
 export type DxfLayerItem = LayerInfo & { isVisible: boolean };
 
 export type VideoSubtitleTrack = {
@@ -57,4 +66,8 @@ export type OnlyOfficeUrl = UrlWithMimeType & {
 export type PdfUrl = {
   url: string;
   key?: string;
+};
+
+export type ModelUrl = UrlWithMimeType & {
+  extension?: string;
 };

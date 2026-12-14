@@ -23,7 +23,7 @@ const external = (id: string) => {
   return externalPkgs.some((p) => id === p || id.startsWith(`${p}/`));
 };
 
-const videoJsElements = new Set([
+const customElements = new Set([
   "video-player",
   "video-neutral-skin",
   "audio-player",
@@ -31,6 +31,7 @@ const videoJsElements = new Set([
   "media-i18n",
   "hls-audio",
   "hls-video",
+  "babylon-viewer",
 ]);
 
 export default defineConfig({
@@ -51,8 +52,7 @@ export default defineConfig({
     vue({
       template: {
         compilerOptions: {
-          isCustomElement: (tag) =>
-            videoJsElements.has(tag) || tag.startsWith("babylon-"),
+          isCustomElement: (tag) => customElements.has(tag),
         },
       },
     }),

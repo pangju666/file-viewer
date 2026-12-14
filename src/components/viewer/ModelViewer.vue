@@ -1,21 +1,22 @@
 <script lang="ts" setup>
 import { computed, onMounted, ref, watch } from "vue";
-import "@babylonjs/viewer";
-import type { UrlWithMimeType } from "@/types/file.ts";
+import type { ModelUrl } from "@/types/common.ts";
 import type { ModelPreviewOptions } from "@/types/options.ts";
-import { isNotBlankString } from "@pangju666/utils/predicate";
-import { isNil, isNumber, isPlainObject } from "es-toolkit/predicate";
+import { isNil, isNotNil, isNumber, isPlainObject } from "es-toolkit/predicate";
 import { type HTML3DElement } from "@babylonjs/viewer";
+import { getExtension, getFileUrl } from "@/utils/utils.ts";
+import { isNotBlankString } from "@pangju666/utils/predicate";
 
 const props = withDefaults(
   defineProps<
     ModelPreviewOptions & {
-      src: UrlWithMimeType | string;
+      src: ModelUrl | string;
     }
   >(),
   {
     showProgressBar: true,
-    babylonViewerAttributes: undefined,
+    showToolBar: true,
+    viewerAttributes: undefined,
   },
 );
 
@@ -28,46 +29,62 @@ const emits = defineEmits<{
 watch(
   () => props.src,
   (newVal) => {
-    if (isNotBlankString(newVal)) {
-      source.value = newVal;
-      extension.value = undefined;
-    } else if (isNotBlankString(newVal?.url)) {
-      source.value = newVal?.url;
-      extension.value = getExtension(newVal?.mimeType);
-    } else {
-      source.value = undefined;
-      extension.value = undefined;
+    if (!hasBabylonJs.value) {
+      return;
+    }
 
-      emits("error", undefined, "文件地址为空");
+    const fileUrl = getFileUrl(props.src);
+    if (isNil(fileUrl)) {
+      emits("error", new Error("文件地址为空"));
+    } else {
+      const modelExtension = getModelExtension(newVal);
+      if (
+        isNotNil(modelExtension) &&
+        modelExtension !== ".glb" &&
+        modelExtension !== ".gltf" &&
+        isBabylonJsLite.value
+      ) {
+        console.error("缺少 @babylonjs/core 和 @babylonjs/loaders 模块");
+      }
+
+      source.value = fileUrl;
+      extension.value = modelExtension;
     }
   },
   { deep: true },
 );
 
-const bindBabylonViewerAttributes = computed(() => {
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { source, extension, ...options } = props.babylonViewerAttributes ?? {};
-  return options;
-});
+const hasBabylonJs = ref(false);
+const isBabylonJsLite = ref(false);
 
 const viewerRef = ref<HTML3DElement>();
 
 const source = ref<string>();
 const extension = ref<string>();
 
-function getExtension(mimeType?: string) {
-  switch (mimeType) {
-    case "model/gltf-binary":
-      return ".glb";
-    case "model/gltf+json":
-      return ".gltf";
-    case "model/obj":
-      return ".obj";
-    case "model/x.stl-binary":
-      return ".stl";
-    default:
-      return undefined;
+const engine = computed(() =>
+  isBabylonJsLite.value
+    ? "WebGPU"
+    : (props.viewerAttributes?.engine ?? undefined),
+);
+
+const babylonViewerAttributes = computed(() => {
+  const { engine, ...attributes } = props.viewerAttributes ?? {};
+  return attributes;
+});
+
+function getModelExtension(source: ModelUrl | string) {
+  if (isPlainObject(source)) {
+    const extension = getExtension(source?.mimeType);
+    if (isNotNil(extension)) {
+      return "." + extension;
+    } else if (isNotBlankString(source?.extension)) {
+      return source?.extension?.startsWith(".")
+        ? source?.extension
+        : "." + source?.extension;
+    }
   }
+  return undefined;
 }
 
 function handleModelError(error: ErrorEvent) {
@@ -80,7 +97,10 @@ function handleLoadingProgressChange() {
     return;
   }
 
-  if (isNumber(element.loadingProgress)) {
+  if (
+    isNumber(element.loadingProgress) &&
+    Number.isFinite(element.loadingProgress)
+  ) {
     emits("progress", element.loadingProgress);
   }
 }
@@ -92,34 +112,76 @@ function handleModelChange(e: CustomEvent) {
 }
 
 function handleViewerReady() {
-  if (isNotBlankString(props.src)) {
-    source.value = props.src;
-  } else if (isNotBlankString(props.src?.url)) {
-    source.value = props.src?.url;
-  } else {
+  const fileUrl = getFileUrl(props.src);
+  if (isNil(fileUrl)) {
     emits("error", new Error("文件地址为空"));
+  } else {
+    source.value = fileUrl;
   }
 }
 
-onMounted(() => {
-  if (isPlainObject(props.src) && isNotBlankString(props.src?.mimeType)) {
-    extension.value = getExtension(props.src.mimeType);
+onMounted(async () => {
+  try {
+    await import("@babylonjs/core");
+    await import("@babylonjs/loaders");
+
+    isBabylonJsLite.value = false;
+  } catch {
+    try {
+      await import("@babylonjs/lite");
+
+      isBabylonJsLite.value = true;
+    } catch (e) {
+      const error = e instanceof Error ? e : new Error(String(e));
+      console.error(
+        "缺少 @babylonjs/core + @babylonjs/loaders 或 @babylonjs/lite 模块",
+        error,
+      );
+    }
+  }
+
+  extension.value = getModelExtension(props.src);
+  if (
+    isNotNil(extension.value) &&
+    extension.value !== ".glb" &&
+    extension.value !== ".gltf" &&
+    isBabylonJsLite.value
+  ) {
+    console.error("缺少 @babylonjs/core 和 @babylonjs/loaders 模块");
+  }
+
+  try {
+    await import("@babylonjs/viewer");
+
+    hasBabylonJs.value = true;
+  } catch (e) {
+    hasBabylonJs.value = false;
+
+    const error = e instanceof Error ? e : new Error(String(e));
+    console.error("@babylonjs/viewer 模块加载失败", error);
   }
 });
 </script>
 
 <template>
-  <babylon-viewer
-    ref="viewerRef"
-    v-bind="bindBabylonViewerAttributes"
-    :source="source"
-    :extension="extension"
-    @loadingprogresschange="handleLoadingProgressChange"
-    @modelerror="handleModelError"
-    @viewerready="handleViewerReady"
-    @modelchange="handleModelChange"
-  >
-    <!-- eslint-disable-next-line vue/no-deprecated-slot-attribute -->
-    <div v-if="!showProgressBar" slot="progress-bar"></div>
-  </babylon-viewer>
+  <div>
+    <babylon-viewer
+      v-if="hasBabylonJs"
+      ref="viewerRef"
+      class="pangju-wh-100"
+      v-bind="babylonViewerAttributes"
+      :engine="engine"
+      :source="source"
+      :extension="extension"
+      @loadingprogresschange="handleLoadingProgressChange"
+      @modelerror="handleModelError"
+      @viewerready="handleViewerReady"
+      @modelchange="handleModelChange"
+    >
+      <!-- eslint-disable-next-line vue/no-deprecated-slot-attribute -->
+      <div v-if="!showProgressBar" slot="progress-bar"></div>
+      <!-- eslint-disable-next-line vue/no-deprecated-slot-attribute -->
+      <div v-if="!showToolBar" slot="tool-bar"></div>
+    </babylon-viewer>
+  </div>
 </template>

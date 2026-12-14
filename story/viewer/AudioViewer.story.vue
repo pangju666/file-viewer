@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { logEvent } from "histoire/client";
 import AudioViewer from "@/components/viewer/AudioViewer.vue";
+import { m3u8MimeType } from "@/utils/constants.ts";
 
 const COVER = "https://07akioni.oss-cn-beijing.aliyuncs.com/07akioni.jpeg";
 
@@ -83,7 +84,11 @@ const onError = (error: Error | MediaError): void => logEvent("error", error);
       :title="`${item.filename} · ${item.mimeType}`"
     >
       <audio-viewer
-        :src="item.source"
+        :src="
+          item.mimeType === m3u8MimeType
+            ? { url: item.source, mimeType: item.mimeType }
+            : item.source
+        "
         :title="item.name"
         :cover="item.cover"
         @ready="onReady"

@@ -10,19 +10,18 @@ import {
   NProgress,
   NScrollbar,
 } from "naive-ui";
-import { isNotBlankString } from "@pangju666/utils/predicate";
-import { utf8Charset } from "@/utils/constants.ts";
 import type { DxfPreviewOptions } from "@/types/options.ts";
-import type { DxfLayerItem } from "@/types/file.ts";
+import type { DxfLayerItem, UrlWithFileEncoding } from "@/types/common.ts";
 import "@/assets/css/pangju.css";
 import type { DxfViewer } from "dxf-viewer";
 import type { Color } from "three";
 import { isNil, isNotNil } from "es-toolkit/predicate";
+import { getFileEncoding, getFileUrl } from "@/utils/utils.ts";
 
 const props = withDefaults(
   defineProps<
     DxfPreviewOptions & {
-      src: string;
+      src: UrlWithFileEncoding | string;
     }
   >(),
   {
@@ -30,11 +29,10 @@ const props = withDefaults(
     showLayerList: true,
     showAllLayers: false,
     layerListWidth: 300,
-    fileEncoding: utf8Charset,
     progressBarHeight: undefined,
     fonts: () => [],
     workerFactory: null,
-    dxfViewerOptions: undefined,
+    viewerOptions: undefined,
   },
 );
 
@@ -51,41 +49,37 @@ const emits = defineEmits<{
 
 watch(
   () => props.src,
-  (newVal) => {
+  (newVal, oldVal) => {
     if (isNil(DxfViewerClass)) {
       return;
     }
 
-    reset();
-
-    if (!isNotBlankString(newVal)) {
-      emits("error", new Error("DXF文件地址为空"));
+    const fileUrl = getFileUrl(newVal);
+    if (isNil(fileUrl)) {
+      emits("error", new Error("文件地址为空"));
       return;
     }
 
-    loadDxf(newVal);
-  },
-);
+    const oldFileEncoding = getFileEncoding(oldVal);
+    const newFileEncoding = getFileEncoding(newVal);
+    if (oldFileEncoding !== newFileEncoding) {
+      dxfViewer?.Destroy();
+      dxfViewer = null;
 
-watch(
-  () => props.fileEncoding,
-  (newVal) => {
-    dxfViewer?.Destroy();
-    dxfViewer = null;
+      if (isNotNil(dxfContainerRef.value)) {
+        nextTick(() => {
+          initViewer(newFileEncoding);
 
-    if (!isNotBlankString(props.src)) {
-      emits("error", new Error("DXF文件地址为空"));
-      return;
-    }
+          loadDxf(fileUrl);
+        });
+      }
+    } else {
+      clearDxf();
 
-    if (isNotNil(DxfViewerClass) && isNotNil(dxfContainerRef.value)) {
-      nextTick(() => {
-        initViewer(newVal);
-
-        loadDxf(props.src);
-      });
+      loadDxf(fileUrl);
     }
   },
+  { deep: true },
 );
 
 const hasDxfViewer = ref<boolean>(false);
@@ -99,13 +93,20 @@ const dxfContainerRef = ref<HTMLElement>();
 const showAll = ref(true);
 const layers = ref<DxfLayerItem[]>([]);
 
+const currentProgress = ref<number>(0);
+const status = ref<string>();
+
+const loading = computed(
+  () => currentProgress.value > 0 && currentProgress.value < 100,
+);
+
 function initViewer(fileEncoding: string) {
   if (isNil(DxfViewerClass)) {
     return;
   }
 
   dxfViewer = new DxfViewerClass(dxfContainerRef.value as HTMLElement, {
-    ...(props.dxfViewerOptions ?? {
+    ...(props.viewerOptions ?? {
       clearColor: isNotNil(ThreeColorClass)
         ? new ThreeColorClass("#fff")
         : undefined,
@@ -194,7 +195,7 @@ function loadDxf(dxfUrl: string) {
       },
     })
     .catch((reason) => {
-      reset();
+      clearDxf();
 
       emits(
         "error",
@@ -203,7 +204,7 @@ function loadDxf(dxfUrl: string) {
     });
 }
 
-function reset() {
+function clearDxf() {
   status.value = undefined;
   currentProgress.value = 0;
   showAll.value = true;
@@ -227,19 +228,12 @@ function handleToggleAll(newState: boolean) {
   }
 }
 
-const currentProgress = ref<number>(0);
-const status = ref<string>();
-
-const loading = computed(
-  () => currentProgress.value > 0 && currentProgress.value < 100,
-);
-
 onMounted(async () => {
   try {
     ThreeColorClass = (await import("three")).Color;
   } catch (e) {
     const error = e instanceof Error ? e : new Error(String(e));
-    console.error("three 模块加载失败", error);
+    console.warn("three 模块加载失败", error);
   }
 
   try {
@@ -253,15 +247,17 @@ onMounted(async () => {
   }
 
   if (isNotNil(DxfViewerClass)) {
-    if (!isNotBlankString(props.src)) {
-      emits("error", new Error("DXF文件地址为空"));
+    const fileUrl = getFileUrl(props.src);
+
+    if (isNil(fileUrl)) {
+      emits("error", new Error("文件地址为空"));
       return;
     }
 
     nextTick(() => {
-      initViewer(props.fileEncoding);
+      initViewer(getFileEncoding(props.src));
 
-      loadDxf(props.src);
+      loadDxf(fileUrl);
     });
   }
 });

@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { logEvent } from "histoire/client";
 import VideoViewer from "@/components/viewer/VideoViewer.vue";
+import { m3u8MimeType } from "@/utils/constants.ts";
 
 // 真实可播样本，与 test/viewer/video-viewer.test.ts 里的 videoFixtures 保持一致
 const videoFixtures = [
@@ -74,7 +75,11 @@ const onError = (error: Error | MediaError): void => logEvent("error", error);
       <div style="height: 420px">
         <video-viewer
           class="pangju-wh-100"
-          :src="item.source"
+          :src="
+            item.mimeType === m3u8MimeType
+              ? { url: item.source, mimeType: item.mimeType }
+              : item.source
+          "
           :poster="item.poster"
           :title="item.name"
           @ready="onReady"

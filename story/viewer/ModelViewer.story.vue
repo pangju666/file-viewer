@@ -81,13 +81,27 @@ const onError = (error?: Error, errorMessage?: string): void =>
       />
     </Variant>
 
-    <Variant title="透传 babylonViewerAttributes（自动环绕）">
+    <Variant title="隐藏工具栏（showToolBar = false）">
       <model-viewer
         :src="{
           url: modelFixtures[0].source,
           mimeType: modelFixtures[0].mimeType,
         }"
-        :babylon-viewer-attributes="{ cameraAutoOrbit: true }"
+        :show-tool-bar="false"
+        style="display: block; width: 100%; height: 520px"
+        @ready="onReady"
+        @progress="onProgress"
+        @error="onError"
+      />
+    </Variant>
+
+    <Variant title="透传 viewerAttributes（自动环绕 + WebGL）">
+      <model-viewer
+        :src="{
+          url: modelFixtures[0].source,
+          mimeType: modelFixtures[0].mimeType,
+        }"
+        :viewer-attributes="{ engine: 'WebGL', cameraAutoOrbit: true }"
         style="display: block; width: 100%; height: 520px"
         @ready="onReady"
         @progress="onProgress"

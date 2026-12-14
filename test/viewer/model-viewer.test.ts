@@ -1,8 +1,12 @@
-import { mount } from "@vue/test-utils";
+import { flushPromises, mount } from "@vue/test-utils";
 import { nextTick } from "vue";
 import { describe, expect, it, vi } from "vitest";
 
-// 组件的 <babylon-viewer> 是 Web Component，测试里未注册，按普通元素渲染
+// 组件的 <babylon-viewer> 是 Web Component，测试里未注册，按普通元素渲染；
+// onMounted 会动态导入 babylonjs 相关模块，这里一并 mock 掉避免在 jsdom 下加载失败
+vi.mock("@babylonjs/core", () => ({}));
+vi.mock("@babylonjs/loaders", () => ({}));
+vi.mock("@babylonjs/lite", () => ({}));
 vi.mock("@babylonjs/viewer", () => ({}));
 
 import ModelViewer from "@/components/viewer/ModelViewer.vue";
@@ -50,6 +54,8 @@ type Wrapper = ReturnType<typeof mount>;
 
 const mountModel = async (props: Record<string, unknown> = {}) => {
   const wrapper = mount(ModelViewer, { props: { src: GLB, ...props } });
+  // 等 onMounted 内的动态 import 冲完微任务，hasBabylonJs 才会置 true
+  await flushPromises();
   await nextTick();
   return wrapper;
 };
@@ -104,7 +110,7 @@ describe("ModelViewer", () => {
 
       const [error] = firstError(wrapper);
       expect(error).toBeInstanceOf(Error);
-      expect((error as Error).message).toBe("模型地址为空");
+      expect((error as Error).message).toBe("文件地址为空");
     });
 
     it("重复触发 viewerready 每次都重设 source", async () => {
@@ -141,6 +147,16 @@ describe("ModelViewer", () => {
       ).toBeUndefined();
     });
 
+    it("mimeType 无映射时回退到对象上的 extension 字段", async () => {
+      const wrapper = await mountModel({
+        src: { url: GLB, mimeType: "model/unknown", extension: "fbx" },
+      });
+
+      expect(
+        wrapper.find("babylon-viewer").attributes("extension"),
+      ).toBe(".fbx");
+    });
+
     it("字符串地址不设置 extension", async () => {
       const wrapper = await mountModel();
 
@@ -173,34 +189,26 @@ describe("ModelViewer", () => {
       ).toBeUndefined();
     });
 
-    it("切换到空地址时抛 errorMessage", async () => {
+    it("切换到空地址时抛 Error", async () => {
       const wrapper = await mountModel();
 
       await wrapper.setProps({ src: "" });
       await nextTick();
 
-      expect(firstError(wrapper)).toEqual([undefined, "模型地址为空"]);
+      const [error] = firstError(wrapper);
+      expect(error).toBeInstanceOf(Error);
+      expect((error as Error).message).toBe("文件地址为空");
     });
 
-    it("切换到纯空白地址时同样抛 errorMessage", async () => {
+    it("切换到纯空白地址时同样抛 Error", async () => {
       const wrapper = await mountModel();
 
       await wrapper.setProps({ src: "   " });
       await nextTick();
 
-      expect(firstError(wrapper)).toEqual([undefined, "模型地址为空"]);
-    });
-
-    it("空地址时 source 被清空", async () => {
-      const wrapper = await mountModel();
-
-      await dispatch(wrapper, new Event("viewerready"));
-      await wrapper.setProps({ src: "" });
-      await nextTick();
-
-      expect(
-        wrapper.find("babylon-viewer").attributes("source"),
-      ).toBeUndefined();
+      const [error] = firstError(wrapper);
+      expect(error).toBeInstanceOf(Error);
+      expect((error as Error).message).toBe("文件地址为空");
     });
 
     it("对象地址切换 url 与 mimeType 时同步更新", async () => {
@@ -305,10 +313,10 @@ describe("ModelViewer", () => {
     });
   });
 
-  describe("babylonViewerAttributes", () => {
+  describe("viewerAttributes", () => {
     it("自定义属性透传到元素", async () => {
       const wrapper = await mountModel({
-        babylonViewerAttributes: { cameraAutoOrbit: true },
+        viewerAttributes: { cameraAutoOrbit: true },
       });
 
       // 元素未注册时 Vue 只能落到 attribute，DOM 属性名会被小写化
@@ -317,17 +325,33 @@ describe("ModelViewer", () => {
       );
     });
 
-    it("source 与 extension 不通过自定义属性透传", async () => {
+    it("viewerAttributes.engine 绑定到元素 engine 属性", async () => {
       const wrapper = await mountModel({
-        babylonViewerAttributes: {
-          source: "https://example.com/a.glb",
-          extension: ".obj",
-        },
+        viewerAttributes: { engine: "WebGL" },
       });
 
-      const attributes = wrapper.find("babylon-viewer").attributes();
-      expect(attributes.source).toBeUndefined();
-      expect(attributes.extension).toBeUndefined();
+      expect(wrapper.find("babylon-viewer").attributes("engine")).toBe(
+        "WebGL",
+      );
+    });
+
+    it("engine 与其他属性共存时，engine 单独绑定且其余属性照常透传", async () => {
+      const wrapper = await mountModel({
+        viewerAttributes: { engine: "WebGPU", cameraAutoOrbit: true },
+      });
+
+      const element = wrapper.find("babylon-viewer");
+
+      expect(element.attributes("engine")).toBe("WebGPU");
+      expect(element.attributes("cameraautoorbit")).toBe("true");
+    });
+
+    it("未配置 engine 时不写 engine 属性", async () => {
+      const wrapper = await mountModel();
+
+      expect(
+        wrapper.find("babylon-viewer").attributes("engine"),
+      ).toBeUndefined();
     });
   });
 
@@ -342,6 +366,20 @@ describe("ModelViewer", () => {
       const wrapper = await mountModel({ showProgressBar: false });
 
       expect(wrapper.find("[slot='progress-bar']").exists()).toBe(true);
+    });
+  });
+
+  describe("showToolBar", () => {
+    it("默认渲染元素自带工具栏，不插入 slot 覆盖", async () => {
+      const wrapper = await mountModel();
+
+      expect(wrapper.find("[slot='tool-bar']").exists()).toBe(false);
+    });
+
+    it("关闭工具栏时插入空的 tool-bar slot", async () => {
+      const wrapper = await mountModel({ showToolBar: false });
+
+      expect(wrapper.find("[slot='tool-bar']").exists()).toBe(true);
     });
   });
 
@@ -388,7 +426,7 @@ describe("ModelViewer", () => {
 
         const [error] = firstError(wrapper);
         expect(error).toBeInstanceOf(Error);
-        expect((error as Error).message).toBe("模型地址为空");
+        expect((error as Error).message).toBe("文件地址为空");
       },
     );
   });

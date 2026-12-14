@@ -1,10 +1,16 @@
-import type { FileItem, FileType, VideoSubtitleTrack } from "@/types/file.ts";
+import type {
+  FileItem,
+  FileType,
+  ResetFlag,
+  VideoSubtitleTrack,
+} from "@/types/common.ts";
 import type { DxfViewerOptions } from "dxf-viewer";
 import type Viewer from "viewerjs";
 import type { JsonViewerProps } from "vue3-json-viewer";
-import type { MdPreviewProps } from "md-editor-v3";
+import type { EditorProps } from "md-editor-v3";
 import type { Component } from "vue";
 import type { Lang, Region } from "@onlyoffice/doceditor-types";
+import type { HotSpot, ShadowQuality } from "@babylonjs/viewer";
 
 export type ImageViewerOptions = Omit<
   Viewer.Options,
@@ -12,11 +18,6 @@ export type ImageViewerOptions = Omit<
 >;
 
 export type JsonViewerOptions = Omit<JsonViewerProps, "value">;
-
-export type MarkdownViewerOptions = Omit<
-  MdPreviewProps,
-  "id" | "modelValue" | "editorId"
->;
 
 export type AudioPreviewOptions = {
   coverSize?: number;
@@ -40,9 +41,8 @@ export type DxfPreviewOptions = {
   layerListWidth?: number | string;
   progressBarHeight?: number;
   fonts?: string[];
-  fileEncoding?: string;
   workerFactory?: (() => Worker) | null;
-  dxfViewerOptions?: Omit<DxfViewerOptions, "fileEncoding">;
+  viewerOptions?: Omit<DxfViewerOptions, "fileEncoding">;
 };
 
 export type ImagePreviewOptions = {
@@ -60,7 +60,10 @@ export type JsonPreviewOptions = {
 export type MarkdownPreviewOptions = {
   showCatalog?: boolean;
   catalogWidth?: number;
-  mdPreviewProps?: MarkdownViewerOptions;
+  viewerProps?: Omit<
+    EditorProps,
+    "id" | "modelValue" | "editorId" | "toolbars" | "footers"
+  >;
   contentLoader?: (
     url: string,
     fileEncoding: string,
@@ -76,7 +79,37 @@ export type TextPreviewOptions = {
 
 export type ModelPreviewOptions = {
   showProgressBar?: boolean;
-  babylonViewerAttributes?: Record<string, unknown>;
+  showToolBar?: boolean;
+  /* babylon-viewer 标签原生属性 */
+  viewerAttributes?: {
+    engine?: "auto" | "WebGL" | "WebGPU";
+    renderWhenIdle?: boolean;
+    clearColor?: string;
+    environment?: string | "auto";
+    environmentLighting?: string | "auto";
+    environmentSkybox?: string | "auto";
+    environmentRotation?: number;
+    environmentIntensity?: number;
+    environmentVisible?: boolean;
+    skyboxBlur?: number;
+    shadowQuality?: ShadowQuality;
+    toneMapping?: "neutral" | "standard" | "aces" | "none";
+    contrast?: number;
+    exposure?: number;
+    ssao?: "auto" | "enabled" | "disabled";
+    cameraAutoOrbit?: boolean;
+    cameraAutoOrbitSpeed?: number;
+    cameraAutoOrbitDelay?: number;
+    cameraOrbit?: [alpha: number, beta: number, radius: number];
+    cameraTarget?: [x: number, y: number, z: number];
+    selectedAnimation?: number;
+    animationSpeed?: number;
+    animationAutoPlay?: boolean;
+    materialVariant?: string[];
+    hotspots?: Record<string, HotSpot>;
+    camerasAsHotspots?: boolean;
+    resetMode?: "auto" | "reframe" | [ResetFlag, ...flags: ResetFlag[]];
+  };
 };
 
 export type OfficePreviewOptions = {

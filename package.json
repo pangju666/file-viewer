@@ -61,8 +61,6 @@
     "prepublishOnly": "pnpm run type-check && pnpm run type-check:test && pnpm run test && pnpm run build"
   },
   "peerDependencies": {
-    "@babylonjs/core": "9.38.1",
-    "@babylonjs/loaders": "9.38.1",
     "@babylonjs/viewer": "^9.38.1",
     "@onlyoffice/document-editor-vue": "^1.7.0",
     "@videojs/html": "10.8.0",
@@ -74,12 +72,6 @@
     "vue3-json-viewer": "^2.4.1"
   },
   "peerDependenciesMeta": {
-    "@babylonjs/core": {
-      "optional": true
-    },
-    "@babylonjs/loaders": {
-      "optional": true
-    },
     "@babylonjs/viewer": {
       "optional": true
     },
@@ -113,6 +105,9 @@
     "nanoid": "^6.0.2"
   },
   "devDependencies": {
+    "@babylonjs/core": "^9.38.1",
+    "@babylonjs/lite": "^1.23.0",
+    "@babylonjs/loaders": "^9.38.1",
     "@eslint/js": "^10.0.1",
     "@histoire/plugin-vue": "1.0.0-beta.6",
     "@onlyoffice/doceditor-types": "^9.3.1",

@@ -2,17 +2,16 @@
 import { computed, onMounted, ref, watch } from "vue";
 import "@/assets/css/pangju.css";
 import type { VideoPreviewOptions } from "@/types/options.ts";
-import type { VideoSubtitleTrack } from "@/types/file.ts";
-import { hasFileUrl } from "@/utils/utils.ts";
+import type { UrlWithMimeType, VideoSubtitleTrack } from "@/types/common.ts";
+import { getFileUrl, hasFileUrl } from "@/utils/utils.ts";
 import { isNotBlankString } from "@pangju666/utils/predicate";
-import { isNil } from "es-toolkit/predicate";
+import { isNil, isPlainObject } from "es-toolkit/predicate";
 import { m3u8MimeType } from "@/utils/constants.ts";
 
 const props = withDefaults(
   defineProps<
     VideoPreviewOptions & {
-      src: string;
-      mimeType?: string;
+      src: UrlWithMimeType | string;
       poster?: string;
       title?: string;
     }
@@ -22,7 +21,6 @@ const props = withDefaults(
     subtitles: undefined,
     poster: undefined,
     title: undefined,
-    mimeType: undefined,
     /* video 标签原生属性 */
     autoplay: false,
     loop: false,
@@ -46,7 +44,30 @@ watch(
       emits("error", new Error("文件地址为空"));
     }
   },
+  { deep: true },
 );
+
+onMounted(async () => {
+  try {
+    await import("@videojs/html/i18n");
+    await import("@videojs/html/video/player");
+    await import("@videojs/html/video/neutral-skin");
+    if (isPlainObject(props.src) && props.src?.mimeType === m3u8MimeType) {
+      await import("@videojs/html/media/hls-video");
+    }
+
+    useVideoJs.value = true;
+  } catch (e) {
+    useVideoJs.value = false;
+
+    const error = e instanceof Error ? e : new Error(String(e));
+    console.warn("@videojs/html 模块加载失败", error);
+  }
+
+  if (!hasFileUrl(props.src)) {
+    emits("error", new Error("文件地址为空"));
+  }
+});
 
 const useVideoJs = ref<boolean | undefined>(undefined);
 
@@ -78,6 +99,12 @@ const subtitleTracks = computed<VideoSubtitleTrack[]>(() => {
     });
 });
 
+const isM3u8 = computed(() => {
+  return isPlainObject(props.src) && props.src?.mimeType === m3u8MimeType;
+});
+
+const videoSource = computed(() => getFileUrl(props.src));
+
 const handleCanPlay = () => {
   if (readyEmitted.value) {
     return;
@@ -92,28 +119,6 @@ const handleVideoError = (event: Event) => {
 
   emits("error", mediaError ?? new Error("视频资源加载失败"));
 };
-
-onMounted(async () => {
-  try {
-    await import("@videojs/html/i18n");
-    await import("@videojs/html/video/player");
-    await import("@videojs/html/video/neutral-skin");
-    if (props.mimeType === m3u8MimeType) {
-      await import("@videojs/html/media/hls-video");
-    }
-
-    useVideoJs.value = true;
-  } catch (e) {
-    useVideoJs.value = false;
-
-    const error = e instanceof Error ? e : new Error(String(e));
-    console.warn("@videojs/html 模块加载失败", error);
-  }
-
-  if (!hasFileUrl(props.src)) {
-    emits("error", new Error("文件地址为空"));
-  }
-});
 </script>
 
 <template>
@@ -125,8 +130,8 @@ onMounted(async () => {
       >
         <video-neutral-skin class="html-video-skin">
           <hls-video
-            v-if="mimeType === m3u8MimeType"
-            :src="isNotBlankString(src) ? src : undefined"
+            v-if="isM3u8"
+            :src="videoSource"
             :autoplay="autoplay"
             :preload="preload"
             :loop="loop"
@@ -150,7 +155,7 @@ onMounted(async () => {
           </hls-video>
           <video
             v-else
-            :src="isNotBlankString(src) ? src : undefined"
+            :src="videoSource"
             :autoplay="autoplay"
             :preload="preload"
             :loop="loop"
@@ -177,7 +182,7 @@ onMounted(async () => {
     </media-i18n>
     <video
       v-else-if="useVideoJs === false"
-      :src="isNotBlankString(src) ? src : undefined"
+      :src="videoSource"
       :poster="isNotBlankString(poster) ? poster : undefined"
       :autoplay="autoplay"
       :preload="preload"

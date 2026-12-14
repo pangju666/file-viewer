@@ -50,6 +50,8 @@ export const supportedModelTypes = [
   "model/gltf+json",
   "model/obj",
   "model/x.stl-binary",
+  "model/vnd.usda",
+  "model/vnd.usdz+zip",
 ];
 
 export const textMimeTypePrefix = "text/";
@@ -65,6 +67,8 @@ export const mimeTypeExtensionMap: Readonly<Record<string, string>> = {
   "model/gltf+json": "gltf",
   "model/obj": "obj",
   "model/x.stl-binary": "stl",
+  "model/vnd.usda": "usd",
+  "model/vnd.usdz+zip": "usdz",
   "video/mp4": "mp4",
   "video/webm": "webm",
   [m3u8MimeType]: "m3u8",

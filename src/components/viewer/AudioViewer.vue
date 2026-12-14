@@ -1,18 +1,19 @@
 <script lang="ts" setup>
-import { onMounted, ref, watch } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { NImage, NIcon, NEllipsis } from "naive-ui";
 import { MusicalNote } from "@vicons/ionicons5";
 import type { AudioPreviewOptions } from "@/types/options.ts";
 import "@/assets/css/pangju.css";
-import { isNotNil } from "es-toolkit/predicate";
+import { isNotNil, isPlainObject } from "es-toolkit/predicate";
 import { isNotBlankString } from "@pangju666/utils/predicate";
 import { m3u8MimeType } from "@/utils/constants.ts";
+import type { UrlWithMimeType } from "@/types/common.ts";
+import { getFileUrl, hasFileUrl } from "@/utils/utils.ts";
 
 const props = withDefaults(
   defineProps<
     AudioPreviewOptions & {
-      src: string;
-      mimeType?: string;
+      src: UrlWithMimeType | string;
       title?: string;
       cover?: string;
     }
@@ -20,7 +21,6 @@ const props = withDefaults(
   {
     title: undefined,
     cover: undefined,
-    mimeType: undefined,
     coverSize: 180,
     coverObjectFit: "cover",
     coverFallbackSrc: undefined,
@@ -47,11 +47,12 @@ watch(
     readyEmitted.value = false;
     playing.value = false;
 
-    if (!isNotBlankString(newVal)) {
-      emits("error", new Error("音频地址为空"));
+    if (!hasFileUrl(newVal)) {
+      emits("error", new Error("文件地址为空"));
       return;
     }
   },
+  { deep: true },
 );
 
 const useVideoJs = ref<boolean | undefined>(undefined);
@@ -61,7 +62,7 @@ onMounted(async () => {
     await import("@videojs/html/i18n");
     await import("@videojs/html/audio/player");
     await import("@videojs/html/audio/skin");
-    if (props.mimeType === m3u8MimeType) {
+    if (isPlainObject(props.src) && props.src?.mimeType === m3u8MimeType) {
       await import("@videojs/html/media/hls-audio");
     }
 
@@ -73,13 +74,19 @@ onMounted(async () => {
     console.warn("@videojs/html 模块加载失败", error);
   }
 
-  if (!isNotBlankString(props.src)) {
-    emits("error", new Error("音频地址为空"));
+  if (!hasFileUrl(props.src)) {
+    emits("error", new Error("文件地址为空"));
   }
 });
 
 const playing = ref(false);
 const readyEmitted = ref(false);
+
+const isM3u8 = computed(() => {
+  return isPlainObject(props.src) && props.src?.mimeType === m3u8MimeType;
+});
+
+const audioSource = computed(() => getFileUrl(props.src));
 
 function handleAudioCanplay() {
   if (readyEmitted.value) {
@@ -140,8 +147,8 @@ function handleAudioError(e: Event) {
       <audio-player class="pangju-w-100">
         <audio-skin class="html-audio-skin">
           <hls-audio
-            v-if="mimeType === m3u8MimeType"
-            :src="isNotBlankString(src) ? src : undefined"
+            v-if="isM3u8"
+            :src="audioSource"
             :autoplay="autoplay"
             :preload="preload"
             :crossorigin="crossorigin"
@@ -155,7 +162,7 @@ function handleAudioError(e: Event) {
           </hls-audio>
           <audio
             v-else
-            :src="isNotBlankString(src) ? src : undefined"
+            :src="audioSource"
             :autoplay="autoplay"
             :preload="preload"
             :crossorigin="crossorigin"
@@ -171,7 +178,7 @@ function handleAudioError(e: Event) {
     </media-i18n>
     <audio
       v-else-if="useVideoJs === false"
-      :src="isNotBlankString(src) ? src : undefined"
+      :src="audioSource"
       :autoplay="autoplay"
       class="pangju-w-100"
       controls
