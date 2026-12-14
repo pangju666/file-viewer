@@ -6,6 +6,7 @@ import { isNil, isNotNil, isNumber, isPlainObject } from "es-toolkit/predicate";
 import { type HTML3DElement } from "@babylonjs/viewer";
 import { getExtension, getFileUrl } from "@/utils/utils.ts";
 import { isNotBlankString } from "@pangju666/utils/predicate";
+import "@/assets/css/pangju.css";
 
 const props = withDefaults(
   defineProps<

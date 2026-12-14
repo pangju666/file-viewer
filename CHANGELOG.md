@@ -49,11 +49,17 @@
 - perf(ModelViewer): 如果模型类型不为`glb`或`gltf`且`@babylonjs/core`和`@babylonjs/loaders`包加载失败时，不渲染任何内容
 - perf(ModelViewer): 当`@babylonjs/core`和`@babylonjs/loaders`包加载失败时，`viewerAttributes.engine`属性强制为`WebGPU`
 
+- fix(MarkdownViewer): 修复使用`fetch`执行下载文件操作时没有判断响应状态码的问题
+- refactor(MarkdownViewer): `mdPreviewProps`属性更名为`viewerProps`
+
 - fix(JsonViewer): 修复使用`fetch`执行下载文件操作时没有判断响应状态码的问题
+- refactor(MarkdownViewer): `jsonViewerProps`属性更名为`viewerProps`
+
+
 
 - fix(TextViewer): 修复使用`fetch`执行下载文件操作时没有判断响应状态码的问题
 
-- fix(MarkdownViewer): 修复使用`fetch`执行下载文件操作时没有判断响应状态码的问题
+
 
 
 - perf(OfficeViewer): 优化内部实现，去除默认文件名

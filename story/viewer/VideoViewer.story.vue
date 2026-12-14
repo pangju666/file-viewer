@@ -80,6 +80,8 @@ const onError = (error: Error | MediaError): void => logEvent("error", error);
               ? { url: item.source, mimeType: item.mimeType }
               : item.source
           "
+          :width="500"
+          :height="500"
           :poster="item.poster"
           :title="item.name"
           @ready="onReady"

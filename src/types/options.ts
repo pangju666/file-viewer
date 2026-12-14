@@ -7,17 +7,10 @@ import type {
 import type { DxfViewerOptions } from "dxf-viewer";
 import type Viewer from "viewerjs";
 import type { JsonViewerProps } from "vue3-json-viewer";
-import type { EditorProps } from "md-editor-v3";
+import type { MdPreviewProps } from "md-editor-v3";
 import type { Component } from "vue";
 import type { Lang, Region } from "@onlyoffice/doceditor-types";
 import type { HotSpot, ShadowQuality } from "@babylonjs/viewer";
-
-export type ImageViewerOptions = Omit<
-  Viewer.Options,
-  "inline" | "navbar" | "button"
->;
-
-export type JsonViewerOptions = Omit<JsonViewerProps, "value">;
 
 export type AudioPreviewOptions = {
   coverSize?: number;
@@ -46,26 +39,23 @@ export type DxfPreviewOptions = {
 };
 
 export type ImagePreviewOptions = {
-  viewerOptions?: ImageViewerOptions;
+  viewerOptions?: Omit<Viewer.Options, "inline" | "navbar" | "button">;
 };
 
 export type JsonPreviewOptions = {
   contentLoader?: (
-    source: string,
+    source: string | Blob,
     fileEncoding: string,
   ) => Record<string, unknown> | Promise<Record<string, unknown>>;
-  jsonViewerProps?: JsonViewerOptions;
+  viewerProps?: Omit<JsonViewerProps, "value">;
 };
 
 export type MarkdownPreviewOptions = {
   showCatalog?: boolean;
   catalogWidth?: number;
-  viewerProps?: Omit<
-    EditorProps,
-    "id" | "modelValue" | "editorId" | "toolbars" | "footers"
-  >;
+  viewerProps?: Omit<MdPreviewProps, "id" | "modelValue" | "editorId">;
   contentLoader?: (
-    url: string,
+    url: string | Blob,
     fileEncoding: string,
   ) => string | Promise<string>;
 };

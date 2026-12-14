@@ -68,6 +68,8 @@ export type PdfUrl = {
   key?: string;
 };
 
-export type ModelUrl = UrlWithMimeType & {
+export type ModelUrl = {
+  url: string;
+  mimeType?: string;
   extension?: string;
 };

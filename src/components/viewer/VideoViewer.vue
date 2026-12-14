@@ -212,11 +212,6 @@ const handleVideoError = (event: Event) => {
 
 <style lang="less" scoped>
 .video-viewer {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  height: 100%;
-
   .html-video-skin {
     display: block;
     width: 100%;

@@ -29,6 +29,28 @@ const modelFixtures = [
     source:
       "https://modelviewer.dev/shared-assets/models/reflective-sphere.gltf",
   },
+  {
+    name: "sample-point-cloud-100k-binary",
+    filename: "sample-point-cloud-100k-binary.ply",
+    extension: "ply",
+    source:
+      "https://pnb-freetoolsforweb.s3.us-east-2.amazonaws.com/samples/3d/ply/sample-point-cloud-100k-binary.ply",
+  },
+  {
+    name: "sample-model-ascii-usda",
+    filename: "sample-model-ascii-usda.usdz",
+    mimeType: "model/vnd.usdz+zip",
+    extension: "usdz",
+    source:
+      "https://pnb-freetoolsforweb.s3.us-east-2.amazonaws.com/samples/3d/usdz/sample-model-ascii-usda.usdz",
+  },
+  {
+    name: "sample-model-ascii",
+    filename: "sample-model-ascii.fbx",
+    extension: "fbx",
+    source:
+      "https://pnb-freetoolsforweb.s3.us-east-2.amazonaws.com/samples/3d/fbx/sample-model-ascii.fbx",
+  },
 ];
 
 const missingSrc =
@@ -46,10 +68,14 @@ const onError = (error?: Error, errorMessage?: string): void =>
     <Variant
       v-for="model in modelFixtures"
       :key="model.filename"
-      :title="`${model.name}（${model.filename}，${model.mimeType}）`"
+      :title="`${model.name}（${model.filename}，${model?.mimeType ?? model?.extension}）`"
     >
       <model-viewer
-        :src="{ url: model.source, mimeType: model.mimeType }"
+        :src="{
+          url: model.source,
+          mimeType: model.mimeType,
+          extension: model?.extension,
+        }"
         style="display: block; width: 100%; height: 520px"
         @ready="onReady"
         @progress="onProgress"
@@ -71,7 +97,7 @@ const onError = (error?: Error, errorMessage?: string): void =>
       <model-viewer
         :src="{
           url: modelFixtures[0].source,
-          mimeType: modelFixtures[0].mimeType,
+          mimeType: modelFixtures[0]?.mimeType,
         }"
         :show-progress-bar="false"
         style="display: block; width: 100%; height: 520px"
