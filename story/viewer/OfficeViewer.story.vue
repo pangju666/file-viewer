@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { logEvent } from "histoire/client";
 import OfficeViewer from "@/components/viewer/OfficeViewer.vue";
-import type { FileItem } from "@/types/file.ts";
+import type { FileItem } from "@/types/common.ts";
 import { ref } from "vue";
 
 // 真实可访问样本（带 Access-Control-Allow-Origin: *）
@@ -81,7 +81,7 @@ const onError = (errorDescription?: string, errorCode?: number): void =>
     <Variant title="自定义 microsoftViewBaseUrl（op/view.aspx）">
       <div style="width: 900px; height: 620px">
         <office-viewer
-          :src="officeFixtures[0].source"
+          :src="officeFixtures[0].source as string"
           microsoft-view-base-url="https://view.officeapps.live.com/op/view.aspx"
           @ready="onReady"
           @error="onError"

@@ -48,24 +48,18 @@
 - perf(ModelViewer): 当`@babylonjs/core`和`@babylonjs/loaders`包加载失败时，尝试加载`@babylonjs/lite`包（仅支持`glb`、`gltf`类型和`WebGPU`引擎）
 - perf(ModelViewer): 如果模型类型不为`glb`或`gltf`且`@babylonjs/core`和`@babylonjs/loaders`包加载失败时，不渲染任何内容
 - perf(ModelViewer): 当`@babylonjs/core`和`@babylonjs/loaders`包加载失败时，`viewerAttributes.engine`属性强制为`WebGPU`
-
+- fix(MarkdownViewer): 修复目录遮盖文档内容问题
 - fix(MarkdownViewer): 修复使用`fetch`执行下载文件操作时没有判断响应状态码的问题
 - refactor(MarkdownViewer): `mdPreviewProps`属性更名为`viewerProps`
-
+- refactor(MarkdownViewer): `src`属性类型改为`UrlWithFileEncoding | string | Blob`类型，支持传入`Blob`
 - fix(JsonViewer): 修复使用`fetch`执行下载文件操作时没有判断响应状态码的问题
-- refactor(MarkdownViewer): `jsonViewerProps`属性更名为`viewerProps`
-
-
-
+- refactor(JsonViewer): `jsonViewerProps`属性更名为`viewerProps`
+- refactor(JsonViewer): `src`属性类型改为`UrlWithFileEncoding | string | Blob`类型，支持传入`Blob`
 - fix(TextViewer): 修复使用`fetch`执行下载文件操作时没有判断响应状态码的问题
-
-
-
-
-- perf(OfficeViewer): 优化内部实现，去除默认文件名
-- perf(PdfViewer): 优化内部实现，去除默认文件名
+- refactor(TextViewer): `src`属性类型改为`UrlWithFileEncoding | string | Blob`类型，支持传入`Blob`
+- perf(OfficeViewer): 去除默认文件名
+- perf(PdfViewer): 去除默认文件名
 - perf(PdfViewer): `id`属性默认值修改为`only-office-pdf-editor`
-
 - feat(ErrorViewer): 新增`status`属性，用来向`navie-ui`的`NResult`组件传入`status`属性，之前该属性固定为`500`，现在默认为`error`
 - fix(ErrorViewer): 修复之前`src`属性如果传入脚本代码会被执行的漏洞
 - fix(UnknownViewer): 修复之前`src`属性如果传入脚本代码会被执行的漏洞

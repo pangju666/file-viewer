@@ -1,14 +1,21 @@
 <script lang="ts" setup>
 import { onMounted, ref, watch } from "vue";
 import { getFileEncoding, getFileUrl } from "@/utils/utils.ts";
-import type { UrlWithFileEncoding } from "@/types/file.ts";
+import type { UrlWithFileEncoding } from "@/types/common.ts";
 import type { TextPreviewOptions } from "@/types/options.ts";
-import { isFunction, isNil, isNotNil, isPromise } from "es-toolkit/predicate";
+import {
+  isBlob,
+  isFunction,
+  isNil,
+  isNotNil,
+  isPromise,
+} from "es-toolkit/predicate";
+import { utf8Charset } from "@/utils/constants.ts";
 
 const props = withDefaults(
   defineProps<
     TextPreviewOptions & {
-      src: UrlWithFileEncoding | string;
+      src: UrlWithFileEncoding | string | Blob;
     }
   >(),
   {
@@ -23,7 +30,7 @@ const emits = defineEmits<{
 
 watch(
   () => props.src,
-  (newVal: UrlWithFileEncoding | string) => {
+  (newVal: UrlWithFileEncoding | string | Blob) => {
     content.value = "";
     getContent(newVal);
   },
@@ -32,25 +39,42 @@ watch(
 
 const content = ref<string>();
 
-async function getContent(src: UrlWithFileEncoding | string) {
-  const fileUrl: string | null = getFileUrl(src);
+async function getContent(src: UrlWithFileEncoding | string | Blob) {
+  if (isBlob(src)) {
+    if (isFunction(props.contentLoader)) {
+      const result = props.contentLoader(src, utf8Charset);
+      content.value = isPromise(result) ? await result : result;
+    } else {
+      content.value = (await src.text()) ?? "";
+    }
+
+    emits("ready");
+    return;
+  }
+
+  const fileUrl: string | undefined = getFileUrl(src);
   if (isNil(fileUrl)) {
     emits("error", new Error("文件地址为空"));
     return;
   }
+
   const fileEncoding = getFileEncoding(src);
+
   try {
     if (isFunction(props.contentLoader)) {
       const result = props.contentLoader(fileUrl, fileEncoding);
-      content.value = isPromise(result) ? await result : result;
+      content.value = (isPromise(result) ? await result : result) ?? "";
       emits("ready");
     } else {
       const response = await fetch(fileUrl);
       if (response.ok) {
-        content.value = await response.text();
+        content.value = (await response.text()) ?? "";
         emits("ready");
       } else {
-        emits("error", new Error(response.text()));
+        emits(
+          "error",
+          new Error(`文件加载失败：${response.status} ${response.statusText}`),
+        );
       }
     }
   } catch (error) {

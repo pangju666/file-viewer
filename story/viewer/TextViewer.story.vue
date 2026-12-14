@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { logEvent } from "histoire/client";
+import { isBlob } from "es-toolkit/predicate";
 import TextViewer from "@/components/viewer/TextViewer.vue";
 
 // 真实可访问样本（gist / GitHub raw，带 Access-Control-Allow-Origin: *）
@@ -27,15 +28,22 @@ const onReady = (): void => logEvent("ready", undefined);
 const onError = (error: Error): void => logEvent("error", error);
 
 // 自定义加载器：把行首补上行号，验证 contentLoader 走通
-const numberedLoader = async (url: string): Promise<string> => {
-  const response = await fetch(url);
-  const text = await response.text();
+const numberedLoader = async (source: string | Blob): Promise<string> => {
+  const text = isBlob(source) ? await source.text() : await (await fetch(source)).text();
 
   return text
     .split("\n")
     .map((line, index) => `${String(index + 1).padStart(3, " ")} | ${line}`)
     .join("\n");
 };
+
+// 本地 Blob 内容，直接传入无需发起网络请求
+const localTextBlob = new Blob(
+  [
+    "# 纯文本预览\n\n这是一段直接通过 `Blob` 传入的文本，**无需发起网络请求**即可预览。",
+  ],
+  { type: "text/plain; charset=utf-8" },
+);
 </script>
 
 <template>
@@ -57,6 +65,12 @@ const numberedLoader = async (url: string): Promise<string> => {
           @ready="onReady"
           @error="onError"
         />
+      </div>
+    </Variant>
+
+    <Variant title="本地 Blob 内容（不发起请求）">
+      <div style="width: 760px; height: 420px">
+        <text-viewer :src="localTextBlob" @ready="onReady" @error="onError" />
       </div>
     </Variant>
 

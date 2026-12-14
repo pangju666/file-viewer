@@ -1,20 +1,26 @@
 <script lang="ts" setup>
 import { computed, onMounted, ref, watch } from "vue";
-import { JsonViewer as VueJsonViewer } from "vue3-json-viewer";
-import "vue3-json-viewer/dist/vue3-json-viewer.css";
 import { getFileEncoding, getFileUrl } from "@/utils/utils.ts";
-import type { UrlWithFileEncoding } from "@/types/file.ts";
+import type { UrlWithFileEncoding } from "@/types/common.ts";
 import type { JsonPreviewOptions } from "@/types/options.ts";
-import { isFunction, isNil, isNotNil, isPromise } from "es-toolkit/predicate";
+import {
+  isBlob,
+  isFunction,
+  isNil,
+  isNotNil,
+  isPromise,
+} from "es-toolkit/predicate";
+import { utf8Charset } from "@/utils/constants.ts";
+import { omit } from "es-toolkit/object";
 
 const props = withDefaults(
   defineProps<
     JsonPreviewOptions & {
-      src: UrlWithFileEncoding | string;
+      src: UrlWithFileEncoding | string | Blob;
     }
   >(),
   {
-    jsonViewerProps: () => ({
+    viewerProps: () => ({
       copyable: true,
       expanded: true,
       expandDepth: 10,
@@ -30,42 +36,57 @@ const emits = defineEmits<{
 
 watch(
   () => props.src,
-  (newVal: UrlWithFileEncoding | string) => {
-    content.value = {};
+  (newVal: UrlWithFileEncoding | string | Blob) => {
+    content.value = "";
     getContent(newVal);
   },
   { deep: true },
 );
 
-const bindVueJsonViewerProps = computed(() => {
-  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-  // @ts-ignore
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { value, ...options } = props.jsonViewerProps ?? {};
-  return options;
-});
+const VueJsonViewer = ref<unknown>();
 
-const content = ref<Record<string, unknown>>({});
+const vueJsonViewerProps = computed(() =>
+  omit(props.viewerProps ?? {}, ["value" as never]),
+);
 
-async function getContent(src: UrlWithFileEncoding | string) {
-  const fileUrl: string | null = getFileUrl(src);
-  if (isNil(fileUrl)) {
-    emits("error", new Error("文件地址为空"));
-    return;
-  }
-  const fileEncoding = getFileEncoding(src);
+const content = ref<string>();
+
+async function getContent(src: UrlWithFileEncoding | string | Blob) {
   try {
+    if (isBlob(src)) {
+      if (isFunction(props.contentLoader)) {
+        const result = props.contentLoader(src, utf8Charset);
+        content.value = isPromise(result) ? await result : result;
+      } else {
+        content.value = (await src.text()) ?? "";
+      }
+
+      emits("ready");
+      return;
+    }
+
+    const fileUrl: string | undefined = getFileUrl(src);
+    if (isNil(fileUrl)) {
+      emits("error", new Error("文件地址为空"));
+      return;
+    }
+
+    const fileEncoding = getFileEncoding(src);
+
     if (isFunction(props.contentLoader)) {
       const result = props.contentLoader(fileUrl, fileEncoding);
-      content.value = isPromise(result) ? await result : result;
+      content.value = (isPromise(result) ? await result : result) ?? "";
       emits("ready");
     } else {
       const response = await fetch(fileUrl);
       if (response.ok) {
-        content.value = await response.json();
+        content.value = (await response.text()) ?? "";
         emits("ready");
       } else {
-        emits("error", new Error(response.text()));
+        emits(
+          "error",
+          new Error(`文件加载失败：${response.status} ${response.statusText}`),
+        );
       }
     }
   } catch (error) {
@@ -75,14 +96,27 @@ async function getContent(src: UrlWithFileEncoding | string) {
   }
 }
 
-onMounted(() => {
+onMounted(async () => {
+  try {
+    VueJsonViewer.value = (await import("vue3-json-viewer")).JsonViewer;
+    import("vue3-json-viewer/dist/vue3-json-viewer.css");
+  } catch (e) {
+    const error = e instanceof Error ? e : new Error(String(e));
+    console.error("vue3-json-viewer 模块加载失败", error);
+  }
+
   getContent(props.src);
 });
 </script>
 
 <template>
   <div class="json-viewer">
-    <vue-json-viewer v-bind="bindVueJsonViewerProps" :value="content" />
+    <component
+      :is="VueJsonViewer"
+      v-if="VueJsonViewer"
+      v-bind="vueJsonViewerProps"
+      :value="content"
+    ></component>
   </div>
 </template>
 

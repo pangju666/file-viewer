@@ -56,6 +56,8 @@ export const supportedModelTypes = [
 
 export const textMimeTypePrefix = "text/";
 
+export const markdownExtensions = ["md", "markdown", "markdn", "mdown"];
+
 export const utf8Charset = "utf-8";
 
 export const mimeTypeExtensionMap: Readonly<Record<string, string>> = {

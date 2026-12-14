@@ -1,6 +1,7 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { describe, expect, it, vi } from "vitest";
 import TextViewer from "@/components/viewer/TextViewer.vue";
+import { utf8Charset } from "@/utils/constants.ts";
 
 type FetchInit = {
   status?: number;
@@ -172,6 +173,29 @@ describe("TextViewer", () => {
 
     expect(wrapper.emitted("error")).toHaveLength(1);
     expect(wrapper.find("pre").text()).toBe("");
+  });
+
+  it("Blob 入参直接读取文本，不发起请求", async () => {
+    const fetchMock = stubFetch("never");
+    const blob = new Blob(["hello blob"], { type: "text/plain" });
+    const wrapper = mount(TextViewer, { props: { src: blob } });
+    await flushPromises();
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(wrapper.find("pre").text()).toBe("hello blob");
+    expect(wrapper.emitted("ready")).toHaveLength(1);
+  });
+
+  it("Blob 入参时 contentLoader 收到 Blob 与 utf8 编码", async () => {
+    const contentLoader = vi.fn(() => "loader blob text");
+    const blob = new Blob(["x"], { type: "text/plain" });
+    const wrapper = mount(TextViewer, {
+      props: { src: blob, contentLoader },
+    });
+    await flushPromises();
+
+    expect(contentLoader).toHaveBeenCalledWith(blob, utf8Charset);
+    expect(wrapper.find("pre").text()).toBe("loader blob text");
   });
 });
 

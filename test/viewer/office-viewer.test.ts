@@ -1,9 +1,23 @@
-import { mount } from "@vue/test-utils";
+import { flushPromises, mount } from "@vue/test-utils";
+import { nextTick } from "vue";
 import { describe, expect, it, vi } from "vitest";
-import { defineComponent, nextTick } from "vue";
+
+// 组件在 onlyOffice 模式下动态 import("@onlyoffice/document-editor-vue")，
+// 这里 mock 掉该模块，返回一个只承接 props 的壳组件，避免在 jsdom 下加载真实 DocsAPI。
+vi.mock("@onlyoffice/document-editor-vue", () => ({
+  DocumentEditor: {
+    name: "DocumentEditor",
+    props: {
+      id: { type: String, required: true },
+      documentServerUrl: { type: String, required: true },
+      config: { type: Object, required: true },
+    },
+    template: `<div class="doc-editor-stub"></div>`,
+  },
+}));
 
 import OfficeViewer from "@/components/viewer/OfficeViewer.vue";
-import type { OnlyOfficeUrl } from "@/types/file.ts";
+import type { OnlyOfficeUrl } from "@/types/common.ts";
 
 // 与 story/OfficeViewer.story.vue 里的 officeFixtures 保持一致
 const officeFixtures = [
@@ -113,30 +127,24 @@ type ConfigShape = {
   };
 };
 
-// 静态 import 的 DocumentEditor 在挂载时会加载 DocsAPI 脚本，单测里替换成只承接 props 的壳
-const DocumentEditorStub = defineComponent({
-  name: "DocumentEditor",
-  props: {
-    id: { type: String, required: true },
-    documentServerUrl: { type: String, required: true },
-    config: { type: Object, required: true },
-  },
-  template: `<div class="doc-editor-stub"></div>`,
-});
-
 type OfficeProps = { src: OnlyOfficeUrl | string } & Record<string, unknown>;
 
-const mountOffice = (props: OfficeProps) =>
-  mount(OfficeViewer, {
-    props,
-    global: { stubs: { DocumentEditor: DocumentEditorStub } },
-  });
+const mountOffice = async (props: OfficeProps) => {
+  const wrapper = mount(OfficeViewer, { props });
+  // 等 onMounted 内的动态 import 冲完微任务，DocumentEditor 才会被赋值并渲染
+  await flushPromises();
+  await nextTick();
+  return wrapper;
+};
 
-const getIframeSrc = (wrapper: ReturnType<typeof mountOffice>) =>
+const findEditor = (wrapper: Awaited<ReturnType<typeof mountOffice>>) =>
+  wrapper.findComponent({ name: "DocumentEditor" });
+
+const getIframeSrc = (wrapper: Awaited<ReturnType<typeof mountOffice>>) =>
   wrapper.find("iframe").attributes("src");
 
-const getConfig = (wrapper: ReturnType<typeof mountOffice>) =>
-  wrapper.findComponent(DocumentEditorStub).props("config") as ConfigShape;
+const getConfig = (wrapper: Awaited<ReturnType<typeof mountOffice>>) =>
+  findEditor(wrapper).props("config") as ConfigShape;
 
 const onlyOfficeProps = (src: OfficeProps["src"]) => ({
   src,
@@ -148,45 +156,48 @@ const expectViewerUrl = (src: string, base = DEFAULT_BASE) =>
   `${base}?src=${encodeURIComponent(src)}`;
 
 describe("OfficeViewer（microsoft 模式）", () => {
-  it("默认模式下渲染 Office 在线预览，并把地址拼进 src 参数", () => {
-    const wrapper = mountOffice({ src: SRC });
+  it("默认模式下渲染 Office 在线预览，并把地址拼进 src 参数", async () => {
+    const wrapper = await mountOffice({ src: SRC });
 
     expect(wrapper.find("iframe").exists()).toBe(true);
     expect(getIframeSrc(wrapper)).toBe(expectViewerUrl(SRC));
-    expect(wrapper.find(".doc-editor-stub").exists()).toBe(false);
+    expect(findEditor(wrapper).exists()).toBe(false);
     expect(wrapper.emitted("error")).toBeUndefined();
   });
 
-  it.each(officeFixtures)("渲染 $filename 的预览地址", ({ source }) => {
-    const wrapper = mountOffice({ src: source });
+  it.each(officeFixtures)("渲染 $filename 的预览地址", async ({ source }) => {
+    const wrapper = await mountOffice({ src: source });
 
     expect(getIframeSrc(wrapper)).toBe(expectViewerUrl(source));
   });
 
-  it("对象地址取 url 字段", () => {
-    const wrapper = mountOffice({
+  it("对象地址取 url 字段", async () => {
+    const wrapper = await mountOffice({
       src: { url: SRC, mimeType: "application/msword" },
     });
 
     expect(getIframeSrc(wrapper)).toBe(expectViewerUrl(SRC));
   });
 
-  it("自定义 microsoftViewBaseUrl 生效", () => {
+  it("自定义 microsoftViewBaseUrl 生效", async () => {
     const base = "https://view.officeapps.live.com/op/view.aspx";
-    const wrapper = mountOffice({ src: SRC, microsoftViewBaseUrl: base });
+    const wrapper = await mountOffice({
+      src: SRC,
+      microsoftViewBaseUrl: base,
+    });
 
     expect(getIframeSrc(wrapper)).toBe(expectViewerUrl(SRC, base));
   });
 
-  it("地址中的空格、中文与查询符被完整编码", () => {
+  it("地址中的空格、中文与查询符被完整编码", async () => {
     const tricky = "https://example.com/季度 报告.docx?q=a&b=1#page=2";
-    const wrapper = mountOffice({ src: tricky });
+    const wrapper = await mountOffice({ src: tricky });
 
     expect(getIframeSrc(wrapper)).toBe(expectViewerUrl(tricky));
   });
 
   it("iframe load 后抛出 ready", async () => {
-    const wrapper = mountOffice({ src: SRC });
+    const wrapper = await mountOffice({ src: SRC });
 
     await wrapper.find("iframe").trigger("load");
 
@@ -195,25 +206,23 @@ describe("OfficeViewer（microsoft 模式）", () => {
 });
 
 describe("OfficeViewer（onlyOffice 模式）", () => {
-  it("配置服务器地址后渲染 DocumentEditor 而不是 iframe", () => {
-    const wrapper = mountOffice(onlyOfficeProps(SRC));
+  it("配置服务器地址后渲染 DocumentEditor 而不是 iframe", async () => {
+    const wrapper = await mountOffice(onlyOfficeProps(SRC));
 
-    expect(wrapper.findComponent(DocumentEditorStub).exists()).toBe(true);
+    expect(findEditor(wrapper).exists()).toBe(true);
     expect(wrapper.find("iframe").exists()).toBe(false);
-    expect(
-      wrapper.findComponent(DocumentEditorStub).props("documentServerUrl"),
-    ).toBe(ONLY_OFFICE_SERVER);
+    expect(findEditor(wrapper).props("documentServerUrl")).toBe(
+      ONLY_OFFICE_SERVER,
+    );
   });
 
-  it("透传 id 与文档基础配置", () => {
-    const wrapper = mountOffice({
+  it("透传 id 与文档基础配置", async () => {
+    const wrapper = await mountOffice({
       ...onlyOfficeProps(SRC),
       id: "office-editor-test",
     });
 
-    expect(wrapper.findComponent(DocumentEditorStub).props("id")).toBe(
-      "office-editor-test",
-    );
+    expect(findEditor(wrapper).props("id")).toBe("office-editor-test");
 
     const config = getConfig(wrapper);
     expect(config.type).toBe("embedded");
@@ -227,18 +236,18 @@ describe("OfficeViewer（onlyOffice 模式）", () => {
     });
   });
 
-  it("默认 id 为 only-office-editor", () => {
-    const wrapper = mountOffice(onlyOfficeProps(SRC));
+  it("默认 id 为 only-office-editor", async () => {
+    const wrapper = await mountOffice(onlyOfficeProps(SRC));
 
-    expect(wrapper.findComponent(DocumentEditorStub).props("id")).toBe(
-      "only-office-editor",
-    );
+    expect(findEditor(wrapper).props("id")).toBe("only-office-editor");
   });
 
   it.each(mimeTypeCases)(
     "mimeType $mimeType 映射为 $documentType / $fileType",
-    ({ mimeType, documentType, fileType }) => {
-      const wrapper = mountOffice(onlyOfficeProps({ url: SRC, mimeType }));
+    async ({ mimeType, documentType, fileType }) => {
+      const wrapper = await mountOffice(
+        onlyOfficeProps({ url: SRC, mimeType }),
+      );
 
       const config = getConfig(wrapper);
       expect(config.documentType).toBe(documentType);
@@ -246,16 +255,16 @@ describe("OfficeViewer（onlyOffice 模式）", () => {
     },
   );
 
-  it("字符串地址缺少 mimeType 时不写 documentType 与 fileType", () => {
-    const wrapper = mountOffice(onlyOfficeProps(SRC));
+  it("字符串地址缺少 mimeType 时不写 documentType 与 fileType", async () => {
+    const wrapper = await mountOffice(onlyOfficeProps(SRC));
 
     const config = getConfig(wrapper);
     expect(config.documentType).toBeUndefined();
     expect(config.document.fileType).toBeUndefined();
   });
 
-  it("未知 mimeType 时不写 documentType 与 fileType", () => {
-    const wrapper = mountOffice(
+  it("未知 mimeType 时不写 documentType 与 fileType", async () => {
+    const wrapper = await mountOffice(
       onlyOfficeProps({ url: SRC, mimeType: "application/pdf" }),
     );
 
@@ -264,8 +273,8 @@ describe("OfficeViewer（onlyOffice 模式）", () => {
     expect(config.document.fileType).toBeUndefined();
   });
 
-  it("editorConfig 默认使用 zh / zh-CN 且处于只读模式", () => {
-    const wrapper = mountOffice(onlyOfficeProps(SRC));
+  it("editorConfig 默认使用 zh / zh-CN 且处于只读模式", async () => {
+    const wrapper = await mountOffice(onlyOfficeProps(SRC));
 
     expect(getConfig(wrapper).editorConfig).toMatchObject({
       lang: "zh",
@@ -274,8 +283,8 @@ describe("OfficeViewer（onlyOffice 模式）", () => {
     });
   });
 
-  it("自定义 lang 与 region 透传到 editorConfig", () => {
-    const wrapper = mountOffice({
+  it("自定义 lang 与 region 透传到 editorConfig", async () => {
+    const wrapper = await mountOffice({
       ...onlyOfficeProps(SRC),
       lang: "en",
       region: "en-US",
@@ -287,8 +296,8 @@ describe("OfficeViewer（onlyOffice 模式）", () => {
     });
   });
 
-  it("对象地址上的 key 作为文档 key", () => {
-    const wrapper = mountOffice(
+  it("对象地址上的 key 作为文档 key", async () => {
+    const wrapper = await mountOffice(
       onlyOfficeProps({
         url: SRC,
         mimeType: "application/msword",
@@ -299,16 +308,16 @@ describe("OfficeViewer（onlyOffice 模式）", () => {
     expect(getConfig(wrapper).document.key).toBe("office-key-001");
   });
 
-  it("未提供 key 时自动生成非空文档 key", () => {
-    const wrapper = mountOffice(onlyOfficeProps(SRC));
+  it("未提供 key 时自动生成非空文档 key", async () => {
+    const wrapper = await mountOffice(onlyOfficeProps(SRC));
 
     const { key } = getConfig(wrapper).document;
     expect(typeof key).toBe("string");
     expect(key.length).toBeGreaterThanOrEqual(10);
   });
 
-  it("title 与非空 token 透传到配置", () => {
-    const wrapper = mountOffice({
+  it("title 与非空 token 透传到配置", async () => {
+    const wrapper = await mountOffice({
       ...onlyOfficeProps(SRC),
       title: "季度报告.docx",
       token: "jwt-token",
@@ -319,8 +328,8 @@ describe("OfficeViewer（onlyOffice 模式）", () => {
     expect(config.token).toBe("jwt-token");
   });
 
-  it("title 与 token 为空时不写入配置", () => {
-    const wrapper = mountOffice({
+  it("title 与 token 为空时不写入配置", async () => {
+    const wrapper = await mountOffice({
       ...onlyOfficeProps(SRC),
       title: "   ",
       token: "",
@@ -331,16 +340,16 @@ describe("OfficeViewer（onlyOffice 模式）", () => {
     expect(config.token).toBeUndefined();
   });
 
-  it("onAppReady 触发 ready 事件", () => {
-    const wrapper = mountOffice(onlyOfficeProps(SRC));
+  it("onAppReady 触发 ready 事件", async () => {
+    const wrapper = await mountOffice(onlyOfficeProps(SRC));
 
     getConfig(wrapper).events.onAppReady();
 
     expect(wrapper.emitted("ready")).toHaveLength(1);
   });
 
-  it("onError 带回 errorDescription 与 errorCode", () => {
-    const wrapper = mountOffice(onlyOfficeProps(SRC));
+  it("onError 带回 errorDescription 与 errorCode", async () => {
+    const wrapper = await mountOffice(onlyOfficeProps(SRC));
 
     getConfig(wrapper).events.onError({
       data: { errorDescription: "下载失败", errorCode: 3 },
@@ -349,8 +358,8 @@ describe("OfficeViewer（onlyOffice 模式）", () => {
     expect(wrapper.emitted("error")).toEqual([["下载失败", 3]]);
   });
 
-  it("onError 缺少 data 时不抛错误事件", () => {
-    const wrapper = mountOffice(onlyOfficeProps(SRC));
+  it("onError 缺少 data 时不抛错误事件", async () => {
+    const wrapper = await mountOffice(onlyOfficeProps(SRC));
 
     getConfig(wrapper).events.onError({});
 
@@ -359,10 +368,10 @@ describe("OfficeViewer（onlyOffice 模式）", () => {
 });
 
 describe("OfficeViewer（地址与模式边界）", () => {
-  it("缺少服务器地址时告警且不渲染任何预览", () => {
+  it("缺少服务器地址时告警且不渲染任何预览", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
 
-    const wrapper = mountOffice({ src: SRC, mode: "onlyOffice" });
+    const wrapper = await mountOffice({ src: SRC, mode: "onlyOffice" });
 
     expect(warn).toHaveBeenCalledWith(
       "[OfficeViewer] 未配置 OnlyOffice 服务器地址 (onlyOfficeServerUrl)。",
@@ -370,16 +379,16 @@ describe("OfficeViewer（地址与模式边界）", () => {
     expect(wrapper.emitted("error")).toEqual([
       ["无法加载文档，预览服务不可用"],
     ]);
-    expect(wrapper.findComponent(DocumentEditorStub).exists()).toBe(false);
+    expect(findEditor(wrapper).exists()).toBe(false);
     expect(wrapper.find("iframe").exists()).toBe(false);
 
     warn.mockRestore();
   });
 
-  it("缺少服务器地址且地址为空时先后抛出两条错误", () => {
+  it("缺少服务器地址且地址为空时先后抛出两条错误", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
 
-    const wrapper = mountOffice({ src: "", mode: "onlyOffice" });
+    const wrapper = await mountOffice({ src: "", mode: "onlyOffice" });
 
     expect(wrapper.emitted("error")).toEqual([
       ["无法加载文档，预览服务不可用"],
@@ -389,16 +398,16 @@ describe("OfficeViewer（地址与模式边界）", () => {
     warn.mockRestore();
   });
 
-  it("地址为空时不渲染 DocumentEditor", () => {
-    const wrapper = mountOffice(onlyOfficeProps(""));
+  it("地址为空时不渲染 DocumentEditor", async () => {
+    const wrapper = await mountOffice(onlyOfficeProps(""));
 
-    expect(wrapper.findComponent(DocumentEditorStub).exists()).toBe(false);
+    expect(findEditor(wrapper).exists()).toBe(false);
     expect(wrapper.find("iframe").exists()).toBe(false);
     expect(wrapper.emitted("error")).toEqual([["文件地址为空"]]);
   });
 
-  it.each(["", "   "])("字符串地址 %j 上报空地址错误", (src) => {
-    const wrapper = mountOffice({ src });
+  it.each(["", "   "])("字符串地址 %j 上报空地址错误", async (src) => {
+    const wrapper = await mountOffice({ src });
 
     expect(wrapper.find("iframe").exists()).toBe(false);
     expect(wrapper.emitted("error")).toEqual([["文件地址为空"]]);
@@ -407,15 +416,15 @@ describe("OfficeViewer（地址与模式边界）", () => {
   it.each([
     { url: "", mimeType: "application/msword" },
     { url: "   ", mimeType: "application/msword" },
-  ])("对象地址 %o 上报空地址错误", (src) => {
-    const wrapper = mountOffice({ src });
+  ])("对象地址 %o 上报空地址错误", async (src) => {
+    const wrapper = await mountOffice({ src });
 
     expect(wrapper.find("iframe").exists()).toBe(false);
     expect(wrapper.emitted("error")).toEqual([["文件地址为空"]]);
   });
 
   it("地址从有效切到空时补发错误", async () => {
-    const wrapper = mountOffice({ src: SRC });
+    const wrapper = await mountOffice({ src: SRC });
     expect(wrapper.emitted("error")).toBeUndefined();
 
     await wrapper.setProps({ src: "" });
@@ -425,7 +434,7 @@ describe("OfficeViewer（地址与模式边界）", () => {
   });
 
   it("地址从空切到有效时渲染并更新 iframe", async () => {
-    const wrapper = mountOffice({ src: "" });
+    const wrapper = await mountOffice({ src: "" });
     expect(wrapper.find("iframe").exists()).toBe(false);
 
     await wrapper.setProps({ src: officeFixtures[3].source });
@@ -437,7 +446,7 @@ describe("OfficeViewer（地址与模式边界）", () => {
   });
 
   it("切换有效地址后 iframe 指向新的文件", async () => {
-    const wrapper = mountOffice({ src: officeFixtures[0].source });
+    const wrapper = await mountOffice({ src: officeFixtures[0].source });
 
     await wrapper.setProps({ src: officeFixtures[1].source });
     await nextTick();

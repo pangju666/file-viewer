@@ -38,9 +38,6 @@ importers:
       nanoid:
         specifier: ^6.0.2
         version: 6.0.2
-      three:
-        specifier: ^0.186.0
-        version: 0.186.1
       viewerjs:
         specifier: ^1.15.2
         version: 1.15.2
@@ -132,6 +129,9 @@ importers:
       stylelint-order:
         specifier: ^9.0.0
         version: 9.0.0(stylelint@18.2.0)
+      three:
+        specifier: ^0.186.0
+        version: 0.186.1
       typescript:
         specifier: ^5.9.3
         version: 5.9.3

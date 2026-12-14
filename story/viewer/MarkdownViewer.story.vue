@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { logEvent } from "histoire/client";
 import MarkdownViewer from "@/components/viewer/MarkdownViewer.vue";
+import { isBlob } from "es-toolkit/predicate";
 
 // 真实可访问样本（gist / GitHub raw，带 Access-Control-Allow-Origin: *）
 const markdownFixtures = [
@@ -23,15 +24,32 @@ const markdownFixtures = [
 // 无效地址，用于演示 error 分支
 const brokenMarkdown = "https://example.invalid/broken.md";
 
+// 本地 Blob 内容，直接传入无需发起网络请求
+const localMarkdownBlob = new Blob(
+  [
+    "# 本地 Blob 内容\n\n这是一段直接通过 `Blob` 传入的 Markdown，**无需发起网络请求**即可预览。",
+  ],
+  { type: "text/markdown; charset=utf-8" },
+);
+
 const onReady = (): void => logEvent("ready", undefined);
 const onError = (error: Error): void => logEvent("error", error);
 
 // 自定义加载器：追加一段前言，验证 contentLoader 走通
-const prefixedLoader = async (url: string): Promise<string> => {
-  const response = await fetch(url);
-  const text = await response.text();
+const prefixedLoader = async (
+  url: string | Blob,
+  fileEncoding: string,
+): Promise<string> => {
+  let text;
 
-  return `> 由 contentLoader 注入的前言\n\n${text}`;
+  if (isBlob(url)) {
+    text = await url.text();
+  } else {
+    const response = await fetch(url);
+    text = await response.text();
+  }
+
+  return `> 由 contentLoader 注入的前言（编码：${fileEncoding}）\n\n${text}`;
 };
 </script>
 
@@ -73,6 +91,16 @@ const prefixedLoader = async (url: string): Promise<string> => {
       <div style="width: 900px; height: 640px">
         <markdown-viewer
           :src="{ url: markdownFixtures[1].source, fileEncoding: 'utf-8' }"
+          @ready="onReady"
+          @error="onError"
+        />
+      </div>
+    </Variant>
+
+    <Variant title="本地 Blob 内容（不发起请求）">
+      <div style="width: 900px; height: 640px">
+        <markdown-viewer
+          :src="localMarkdownBlob"
           @ready="onReady"
           @error="onError"
         />

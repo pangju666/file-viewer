@@ -66,7 +66,7 @@ const onError = (errorDescription?: string, errorCode?: number): void =>
       </div>
     </Variant>
 
-    <Variant title="onlyOffice 模式未配置服务器（告警并回落 pdf.js）">
+    <Variant title="onlyOffice 模式未配置服务器（告警且不渲染预览）">
       <div style="width: 900px; height: 680px">
         <pdf-viewer
           :src="pdfFixtures[0].source"

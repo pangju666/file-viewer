@@ -1,6 +1,7 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { describe, expect, it, vi } from "vitest";
 import MarkdownViewer from "@/components/viewer/MarkdownViewer.vue";
+import { utf8Charset } from "@/utils/constants.ts";
 
 const stubFetch = (
   body: string,
@@ -23,11 +24,22 @@ const stubFetch = (
 
 const srcFixture = "https://example.com/a.md";
 
+// 等 onMounted 内动态 import("md-editor-v3") 完成、编辑器挂载
+const mountMarkdown = async (props: Record<string, unknown> = {}) => {
+  const wrapper = mount(MarkdownViewer, { props: { src: srcFixture, ...props } });
+  await vi.waitFor(
+    () => {
+      expect(wrapper.find(".md-editor").exists()).toBe(true);
+    },
+    { timeout: 5000, interval: 100 },
+  );
+  return wrapper;
+};
+
 describe("MarkdownViewer", () => {
   it("加载 Markdown 并渲染正文", async () => {
     const fetchMock = stubFetch("# 一级标题\n\n正文段落");
-    const wrapper = mount(MarkdownViewer, { props: { src: srcFixture } });
-    await flushPromises();
+    const wrapper = await mountMarkdown({ src: srcFixture });
 
     expect(fetchMock).toHaveBeenCalledWith(srcFixture);
     await vi.waitFor(() => {
@@ -39,8 +51,7 @@ describe("MarkdownViewer", () => {
 
   it("默认进入仅预览模式，不渲染工具栏", async () => {
     stubFetch("# 标题");
-    const wrapper = mount(MarkdownViewer, { props: { src: srcFixture } });
-    await flushPromises();
+    const wrapper = await mountMarkdown({ src: srcFixture });
 
     expect(wrapper.find(".md-editor").exists()).toBe(true);
     expect(wrapper.find(".md-editor-toolbar-wrapper").exists()).toBe(false);
@@ -48,19 +59,18 @@ describe("MarkdownViewer", () => {
 
   it("默认展示目录", async () => {
     stubFetch("# 标题\n\n## 小节");
-    const wrapper = mount(MarkdownViewer, { props: { src: srcFixture } });
-    await flushPromises();
-    await flushPromises();
-
-    expect(wrapper.find(".md-editor-catalog").exists()).toBe(true);
+    const wrapper = await mountMarkdown({ src: srcFixture });
+    await vi.waitFor(() => {
+      expect(wrapper.find(".md-editor-catalog").exists()).toBe(true);
+    });
   });
 
   it("showCatalog 为 false 时不展示目录", async () => {
     stubFetch("# 标题");
-    const wrapper = mount(MarkdownViewer, {
-      props: { src: srcFixture, showCatalog: false },
+    const wrapper = await mountMarkdown({
+      src: srcFixture,
+      showCatalog: false,
     });
-    await flushPromises();
     await flushPromises();
 
     expect(wrapper.find(".md-editor-catalog").exists()).toBe(false);
@@ -69,7 +79,9 @@ describe("MarkdownViewer", () => {
   it("空地址上报错误且不发起请求", async () => {
     const fetchMock = stubFetch("never");
     const wrapper = mount(MarkdownViewer, { props: { src: "" } });
-    await flushPromises();
+    await vi.waitFor(() => {
+      expect(wrapper.emitted("error")).toHaveLength(1);
+    });
 
     expect(fetchMock).not.toHaveBeenCalled();
     const [error] = wrapper.emitted("error")?.[0] ?? [];
@@ -78,8 +90,7 @@ describe("MarkdownViewer", () => {
 
   it("响应 404 时上报错误且不渲染错误页正文", async () => {
     stubFetch("<html>not found</html>", { status: 404 });
-    const wrapper = mount(MarkdownViewer, { props: { src: srcFixture } });
-    await flushPromises();
+    const wrapper = await mountMarkdown({ src: srcFixture });
 
     const [error] = wrapper.emitted("error")?.[0] ?? [];
     expect((error as Error).message).toContain("404");
@@ -93,10 +104,10 @@ describe("MarkdownViewer", () => {
   it("contentLoader 收到文件地址与编码并使用其结果", async () => {
     const fetchMock = stubFetch("never");
     const contentLoader = vi.fn(() => "# 加载器内容");
-    const wrapper = mount(MarkdownViewer, {
-      props: { src: { url: srcFixture, fileEncoding: "gbk" }, contentLoader },
+    const wrapper = await mountMarkdown({
+      src: { url: srcFixture, fileEncoding: "gbk" },
+      contentLoader,
     });
-    await flushPromises();
 
     expect(fetchMock).not.toHaveBeenCalled();
     expect(contentLoader).toHaveBeenCalledWith(srcFixture, "gbk");
@@ -112,7 +123,9 @@ describe("MarkdownViewer", () => {
     const wrapper = mount(MarkdownViewer, {
       props: { src: srcFixture, contentLoader },
     });
-    await flushPromises();
+    await vi.waitFor(() => {
+      expect(wrapper.emitted("error")).toHaveLength(1);
+    });
 
     const [error] = wrapper.emitted("error")?.[0] ?? [];
     expect((error as Error).message).toBe("loader failed");
@@ -120,8 +133,7 @@ describe("MarkdownViewer", () => {
 
   it("切换地址后更新正文", async () => {
     const fetchMock = stubFetch("# 第一篇");
-    const wrapper = mount(MarkdownViewer, { props: { src: srcFixture } });
-    await flushPromises();
+    const wrapper = await mountMarkdown({ src: srcFixture });
     await vi.waitFor(() => {
       expect(wrapper.find(".md-editor-preview").text()).toContain("第一篇");
     });
@@ -140,13 +152,35 @@ describe("MarkdownViewer", () => {
 
   it("切换到空地址时上报错误", async () => {
     stubFetch("# 标题");
-    const wrapper = mount(MarkdownViewer, { props: { src: srcFixture } });
-    await flushPromises();
+    const wrapper = await mountMarkdown({ src: srcFixture });
 
     await wrapper.setProps({ src: "" });
     await flushPromises();
 
     expect(wrapper.emitted("error")).toHaveLength(1);
+  });
+
+  it("Blob 入参直接读取文本，不发起请求", async () => {
+    const fetchMock = stubFetch("never");
+    const blob = new Blob(["# Blob 标题"], { type: "text/markdown" });
+    const wrapper = await mountMarkdown({ src: blob });
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    await vi.waitFor(() => {
+      expect(wrapper.find(".md-editor-preview").text()).toContain("Blob 标题");
+    });
+    expect(wrapper.emitted("ready")).toHaveLength(1);
+  });
+
+  it("Blob 入参时 contentLoader 收到 Blob 与 utf8 编码", async () => {
+    const contentLoader = vi.fn(() => "# loader blob");
+    const blob = new Blob(["x"], { type: "text/markdown" });
+    const wrapper = await mountMarkdown({ src: blob, contentLoader });
+
+    expect(contentLoader).toHaveBeenCalledWith(blob, utf8Charset);
+    await vi.waitFor(() => {
+      expect(wrapper.find(".md-editor-preview").text()).toContain("loader blob");
+    });
   });
 });
 

@@ -46,7 +46,7 @@ export type JsonPreviewOptions = {
   contentLoader?: (
     source: string | Blob,
     fileEncoding: string,
-  ) => Record<string, unknown> | Promise<Record<string, unknown>>;
+  ) => string | Promise<string>;
   viewerProps?: Omit<JsonViewerProps, "value">;
 };
 
@@ -62,7 +62,7 @@ export type MarkdownPreviewOptions = {
 
 export type TextPreviewOptions = {
   contentLoader?: (
-    url: string,
+    url: string | Blob,
     fileEncoding: string,
   ) => string | Promise<string>;
 };
@@ -187,7 +187,7 @@ export type FileListProps = {
   customDownload?: (fileItem: FileItem) => void;
 };
 
-export type FilePreviewProps = {
+export type FilePreviewOptions = {
   enableImage?: boolean;
   enableVideo?: boolean;
   enableAudio?: boolean;

@@ -1,8 +1,7 @@
 <script lang="ts" setup>
-import { computed, onMounted, watch } from "vue";
-import type { OnlyOfficeUrl } from "@/types/file.ts";
+import { computed, onMounted, ref, watch } from "vue";
+import type { OnlyOfficeUrl } from "@/types/common.ts";
 import type { OfficePreviewOptions } from "@/types/options.ts";
-import { DocumentEditor } from "@onlyoffice/document-editor-vue";
 import {
   type Config,
   type ErrorEvent,
@@ -48,6 +47,8 @@ watch(
   },
   { deep: true },
 );
+
+const DocumentEditor = ref<unknown>();
 
 const microsoftViewUrl = computed(() => {
   const fileUrl = getFileUrl(props.src);
@@ -148,15 +149,23 @@ const onlyOfficeConfig = computed<Config>(() => ({
   },
 }));
 
-onMounted(() => {
-  if (
-    props.mode === "onlyOffice" &&
-    !isNotBlankString(props.onlyOfficeServerUrl)
-  ) {
-    console.warn(
-      "[OfficeViewer] 未配置 OnlyOffice 服务器地址 (onlyOfficeServerUrl)。",
-    );
-    emits("error", "无法加载文档，预览服务不可用");
+onMounted(async () => {
+  if (props.mode === "onlyOffice") {
+    if (!isNotBlankString(props.onlyOfficeServerUrl)) {
+      console.warn(
+        "[OfficeViewer] 未配置 OnlyOffice 服务器地址 (onlyOfficeServerUrl)。",
+      );
+      emits("error", "无法加载文档，预览服务不可用");
+    }
+
+    try {
+      DocumentEditor.value = (
+        await import("@onlyoffice/document-editor-vue")
+      ).DocumentEditor;
+    } catch (e) {
+      const error = e instanceof Error ? e : new Error(String(e));
+      console.error("@onlyoffice/document-editor-vue 模块加载失败", error);
+    }
   }
 
   if (!hasFileUrl(props.src)) {
@@ -167,8 +176,9 @@ onMounted(() => {
 
 <template>
   <div style="overflow: hidden">
-    <document-editor
-      v-if="onlyOfficeMode"
+    <component
+      :is="DocumentEditor"
+      v-if="onlyOfficeMode && DocumentEditor"
       :id="id"
       :document-server-url="onlyOfficeServerUrl ?? ''"
       :config="onlyOfficeConfig"

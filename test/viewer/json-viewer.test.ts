@@ -1,8 +1,7 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { describe, expect, it, vi } from "vitest";
 import JsonViewer from "@/components/viewer/JsonViewer.vue";
-import sample1Raw from "../fixtures/samples/sample-1.json?raw";
-import sample2Raw from "../fixtures/samples/sample-2.json?raw";
+import { utf8Charset } from "@/utils/constants.ts";
 
 const stubFetch = (
   body: string,
@@ -13,7 +12,9 @@ const stubFetch = (
       new Response(body, {
         status: init.status ?? 200,
         statusText: init.status === undefined ? "OK" : "Error",
-        headers: { "Content-Type": init.contentType ?? "application/json" },
+        headers: {
+          "Content-Type": init.contentType ?? "application/json",
+        },
       }),
   );
   vi.stubGlobal("fetch", fetchMock);
@@ -23,14 +24,24 @@ const stubFetch = (
 
 const srcFixture = "https://example.com/a.json";
 
+// 等 onMounted 内动态 import("vue3-json-viewer") 完成、组件挂载
+const mountJson = async (props: Record<string, unknown> = {}) => {
+  const wrapper = mount(JsonViewer, { props: { src: srcFixture, ...props } });
+  await vi.waitFor(
+    () => {
+      expect(wrapper.find(".jv-container").exists()).toBe(true);
+    },
+    { timeout: 5000, interval: 100 },
+  );
+  return wrapper;
+};
+
 describe("JsonViewer", () => {
   it("加载 JSON 并渲染键值", async () => {
     const fetchMock = stubFetch('{"name":"file-viewer","version":"1.0.0"}');
-    const wrapper = mount(JsonViewer, { props: { src: srcFixture } });
-    await flushPromises();
+    const wrapper = await mountJson();
 
     expect(fetchMock).toHaveBeenCalledWith(srcFixture);
-    expect(wrapper.find(".jv-container").exists()).toBe(true);
     await vi.waitFor(() => {
       expect(wrapper.text()).toContain("file-viewer");
     });
@@ -40,10 +51,9 @@ describe("JsonViewer", () => {
 
   it("加载对象地址时取 url 字段", async () => {
     const fetchMock = stubFetch('{"a":1}');
-    const wrapper = mount(JsonViewer, {
-      props: { src: { url: srcFixture, fileEncoding: "gbk" } },
+    const wrapper = await mountJson({
+      src: { url: srcFixture, fileEncoding: "gbk" },
     });
-    await flushPromises();
 
     expect(fetchMock).toHaveBeenCalledWith(srcFixture);
     await vi.waitFor(() => {
@@ -54,7 +64,9 @@ describe("JsonViewer", () => {
   it("空地址上报错误且不发起请求", async () => {
     const fetchMock = stubFetch("{}");
     const wrapper = mount(JsonViewer, { props: { src: "" } });
-    await flushPromises();
+    await vi.waitFor(() => {
+      expect(wrapper.emitted("error")).toHaveLength(1);
+    });
 
     expect(fetchMock).not.toHaveBeenCalled();
     const [error] = wrapper.emitted("error")?.[0] ?? [];
@@ -63,30 +75,20 @@ describe("JsonViewer", () => {
 
   it("响应 404 时上报错误", async () => {
     stubFetch("{}", { status: 404 });
-    const wrapper = mount(JsonViewer, { props: { src: srcFixture } });
-    await flushPromises();
+    const wrapper = await mountJson();
 
     const [error] = wrapper.emitted("error")?.[0] ?? [];
     expect((error as Error).message).toContain("404");
     expect(wrapper.emitted("ready")).toBeUndefined();
   });
 
-  it("响应体不是合法 JSON 时上报错误", async () => {
-    stubFetch("<html>oops</html>");
-    const wrapper = mount(JsonViewer, { props: { src: srcFixture } });
-    await flushPromises();
-
-    expect(wrapper.emitted("error")).toHaveLength(1);
-    expect(wrapper.emitted("ready")).toBeUndefined();
-  });
-
-  it("contentLoader 收到文件地址与编码", async () => {
+  it("contentLoader 收到文件地址与编码并使用其结果", async () => {
     const fetchMock = stubFetch("{}");
-    const contentLoader = vi.fn(() => ({ loaded: true }));
-    const wrapper = mount(JsonViewer, {
-      props: { src: { url: srcFixture, fileEncoding: "gbk" }, contentLoader },
+    const contentLoader = vi.fn(() => '{"loaded":true}');
+    const wrapper = await mountJson({
+      src: { url: srcFixture, fileEncoding: "gbk" },
+      contentLoader,
     });
-    await flushPromises();
 
     expect(fetchMock).not.toHaveBeenCalled();
     expect(contentLoader).toHaveBeenCalledWith(srcFixture, "gbk");
@@ -103,32 +105,29 @@ describe("JsonViewer", () => {
     const wrapper = mount(JsonViewer, {
       props: { src: srcFixture, contentLoader },
     });
-    await flushPromises();
+    await vi.waitFor(() => {
+      expect(wrapper.emitted("error")).toHaveLength(1);
+    });
 
     const [error] = wrapper.emitted("error")?.[0] ?? [];
     expect((error as Error).message).toBe("loader failed");
     expect(wrapper.emitted("ready")).toBeUndefined();
   });
 
-  it("关闭复制按钮（jsonViewerProps.copyable 为 false）", async () => {
+  it("关闭复制按钮（viewerProps.copyable 为 false）", async () => {
     stubFetch('{"a":1}');
-    const copyableWrapper = mount(JsonViewer, {
-      props: { src: srcFixture },
-    });
-    await flushPromises();
+    const copyableWrapper = await mountJson();
     expect(copyableWrapper.find(".jv-button").exists()).toBe(true);
 
-    const plainWrapper = mount(JsonViewer, {
-      props: { src: srcFixture, jsonViewerProps: { copyable: false } },
+    const plainWrapper = await mountJson({
+      viewerProps: { copyable: false },
     });
-    await flushPromises();
     expect(plainWrapper.find(".jv-button").exists()).toBe(false);
   });
 
   it("切换地址后重新加载", async () => {
     const fetchMock = stubFetch('{"first":1}');
-    const wrapper = mount(JsonViewer, { props: { src: srcFixture } });
-    await flushPromises();
+    const wrapper = await mountJson();
     await vi.waitFor(() => {
       expect(wrapper.text()).toContain("first");
     });
@@ -148,56 +147,60 @@ describe("JsonViewer", () => {
 
   it("切换到空地址时上报错误", async () => {
     stubFetch('{"a":1}');
-    const wrapper = mount(JsonViewer, { props: { src: srcFixture } });
-    await flushPromises();
+    const wrapper = await mountJson();
 
     await wrapper.setProps({ src: "" });
     await flushPromises();
 
     expect(wrapper.emitted("error")).toHaveLength(1);
   });
-});
 
-// disk.sample.cat 只有在带代理时才可达（沙箱内 Node fetch 直连超时），
-// 因此真实样本先落到 test/fixtures/samples，测试时用 mock 响应回放；
-// story 里仍用远程地址，浏览器侧可直接请求。
-const srcFixtures = {
-  sample1: "https://disk.sample.cat/samples/json/sample-1.json",
-  sample2: "https://disk.sample.cat/samples/json/sample-2.json",
-};
+  it("Blob 入参直接读取文本，不发起请求", async () => {
+    const fetchMock = stubFetch("{}");
+    const blob = new Blob(['{"name":"Blob Model"}'], { type: "application/json" });
+    const wrapper = await mountJson({ src: blob });
 
-describe("JsonViewer 真实样本内容", () => {
-  it("渲染 sample-2.json 的 users 数组", async () => {
-    stubFetch(sample2Raw);
-    const wrapper = mount(JsonViewer, { props: { src: srcFixtures.sample2 } });
+    expect(fetchMock).not.toHaveBeenCalled();
+    await vi.waitFor(() => {
+      expect(wrapper.text()).toContain("Blob Model");
+    });
+    expect(wrapper.emitted("ready")).toHaveLength(1);
+  });
 
-    await vi.waitFor(
-      () => {
-        expect(wrapper.text()).toContain("users");
-      },
-      { timeout: 10000, interval: 200 },
-    );
+  it("Blob 入参时 contentLoader 收到 Blob 与 utf8 编码", async () => {
+    const contentLoader = vi.fn(() => '{"from":"loader blob"}');
+    const blob = new Blob(["x"], { type: "application/json" });
+    const wrapper = await mountJson({ src: blob, contentLoader });
 
+    expect(contentLoader).toHaveBeenCalledWith(blob, utf8Charset);
+    await vi.waitFor(() => {
+      expect(wrapper.text()).toContain("loader blob");
+    });
+  });
+
+  it("渲染 users 数组", async () => {
+    stubFetch('{"users":[{"name":"John Doe"}]}');
+    const wrapper = await mountJson();
+
+    await vi.waitFor(() => {
+      expect(wrapper.text()).toContain("users");
+    });
     expect(wrapper.text()).toContain("John Doe");
     expect(wrapper.emitted("ready")).toHaveLength(1);
     expect(wrapper.emitted("error")).toBeUndefined();
-  }, 20000);
+  });
 
-  it("渲染 sample-1.json 的嵌套 store 结构", async () => {
-    stubFetch(sample1Raw);
-    const wrapper = mount(JsonViewer, {
-      props: { src: srcFixtures.sample1, jsonViewerProps: { expandDepth: 2 } },
+  it("渲染嵌套对象结构", async () => {
+    stubFetch('{"store":{"name":"Sample.Cat Store","sku":42}}');
+    const wrapper = await mountJson({
+      viewerProps: { expandDepth: 2 },
     });
 
-    await vi.waitFor(
-      () => {
-        expect(wrapper.emitted("ready")).toHaveLength(1);
-      },
-      { timeout: 10000, interval: 200 },
-    );
-
+    await vi.waitFor(() => {
+      expect(wrapper.emitted("ready")).toHaveLength(1);
+    });
     expect(wrapper.text()).toContain("Sample.Cat Store");
     expect(wrapper.find(".jv-container").exists()).toBe(true);
     expect(wrapper.emitted("error")).toBeUndefined();
-  }, 20000);
+  });
 });

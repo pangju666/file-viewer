@@ -1,20 +1,20 @@
 <script lang="ts" setup>
-import { MdEditor } from "md-editor-v3";
-import "md-editor-v3/lib/style.css";
-import { computed, onMounted, ref, watch } from "vue";
+import { computed, nextTick, onMounted, ref, watch } from "vue";
+import { isBlob, isFunction, isNil, isPromise } from "es-toolkit/predicate";
 import { getFileEncoding, getFileUrl } from "@/utils/utils.ts";
-import type { UrlWithFileEncoding } from "@/types/file.ts";
+import type { UrlWithFileEncoding } from "@/types/common.ts";
 import type { MarkdownPreviewOptions } from "@/types/options.ts";
-import { isFunction, isNil, isNotNil, isPromise } from "es-toolkit/predicate";
+import { omit } from "es-toolkit/object";
+import { utf8Charset } from "@/utils/constants.ts";
 
 const props = withDefaults(
   defineProps<
     MarkdownPreviewOptions & {
-      src: UrlWithFileEncoding | string;
+      src: UrlWithFileEncoding | string | Blob;
     }
   >(),
   {
-    mdPreviewProps: undefined,
+    viewerProps: undefined,
     showCatalog: true,
     catalogWidth: 350,
     contentLoader: undefined,
@@ -28,79 +28,132 @@ const emits = defineEmits<{
 
 watch(
   () => props.src,
-  (newVal: UrlWithFileEncoding | string) => {
+  (newVal: UrlWithFileEncoding | string | Blob) => {
     content.value = "";
     getContent(newVal);
   },
   { deep: true },
 );
 
-const bindMdEditorProps = computed(() => {
-  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-  // @ts-ignore
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { toolbars, modelValue, footers, ...options } =
-    props.mdPreviewProps ?? {};
-  return options;
-});
+const MdEditor = ref<unknown>();
 
 const editorRef = ref();
 const content = ref<string>();
 
-async function getContent(src: UrlWithFileEncoding | string) {
-  const fileUrl: string | null = getFileUrl(src);
-  if (isNil(fileUrl)) {
-    emits("error", new Error("文件地址为空"));
-    return;
-  }
-  const fileEncoding = getFileEncoding(src);
+const mdEditorProps = computed(() =>
+  omit(props.viewerProps ?? {}, [
+    "modelValue" as never,
+    "pageFullscreen" as never,
+    "preview" as never,
+    "htmlPreview" as never,
+    "toolbarsExclude" as never,
+    "floatingToolbars" as never,
+    "noPrettier" as never,
+    "tabWidth" as never,
+    "tableShape" as never,
+    "placeholder" as never,
+    "scrollAuto" as never,
+    "noUploadImg" as never,
+    "autoFocus" as never,
+    "disabled" as never,
+    "readOnly" as never,
+    "maxLength" as never,
+    "autoDetectCode" as never,
+    "completions" as never,
+    "showToolbarName" as never,
+    "inputBoxWidth" as never,
+    "transformImgUrl" as never,
+    "catalogLayout" as never,
+    "catalogMaxDepth" as never,
+  ]),
+);
+
+const catalogWidthValue = computed(() => `${props.catalogWidth}px`);
+
+async function getContent(src: UrlWithFileEncoding | string | Blob) {
   try {
+    if (isBlob(src)) {
+      if (isFunction(props.contentLoader)) {
+        const result = props.contentLoader(src, utf8Charset);
+        content.value = isPromise(result) ? await result : result;
+      } else {
+        content.value = (await src.text()) ?? "";
+      }
+
+      emits("ready");
+      return;
+    }
+
+    const fileUrl: string | undefined = getFileUrl(src);
+    if (isNil(fileUrl)) {
+      emits("error", new Error("文件地址为空"));
+      return;
+    }
+
+    const fileEncoding = getFileEncoding(src);
+
     if (isFunction(props.contentLoader)) {
       const result = props.contentLoader(fileUrl, fileEncoding);
-      content.value = isPromise(result) ? await result : result;
+      content.value = (isPromise(result) ? await result : result) ?? "";
       emits("ready");
     } else {
       const response = await fetch(fileUrl);
+
       if (response.ok) {
-        content.value = await response.text();
+        content.value = (await response.text()) ?? "";
         emits("ready");
       } else {
-        emits("error", new Error(response.text()));
+        emits(
+          "error",
+          new Error(`文件加载失败：${response.status} ${response.statusText}`),
+        );
       }
     }
   } catch (error) {
-    if (isNotNil(error)) {
-      emits("error", error instanceof Error ? error : new Error(String(error)));
-    }
+    emits("error", error instanceof Error ? error : new Error(String(error)));
   }
 }
 
-onMounted(() => {
-  editorRef.value?.togglePreviewOnly(true);
-  if (props.showCatalog) {
-    editorRef.value?.toggleCatalog(true);
+onMounted(async () => {
+  try {
+    MdEditor.value = (await import("md-editor-v3")).MdEditor;
+    import("md-editor-v3/lib/style.css");
+  } catch (e) {
+    const error = e instanceof Error ? e : new Error(String(e));
+    console.error("md-editor-v3 模块加载失败", error);
   }
+
+  nextTick(() => {
+    editorRef.value?.togglePreviewOnly(true);
+    if (props.showCatalog) {
+      editorRef.value?.toggleCatalog(true);
+    }
+  });
 
   getContent(props.src);
 });
 </script>
 
 <template>
-  <div>
-    <md-editor
-      v-bind="bindMdEditorProps"
+  <div class="markdown-viewer">
+    <component
+      :is="MdEditor"
+      v-if="MdEditor"
+      v-bind="mdEditorProps"
       ref="editorRef"
       style="width: 100%; height: 100%"
       :model-value="content"
+      catalog-layout="flat"
       :toolbars="[]"
       :footers="[]"
-      @remount="$emit('ready')"
-    ></md-editor>
+    ></component>
   </div>
 </template>
 
 <style>
-.md-editor-catalog-editor {
-  width: v-bind(catalogWidth) px;
+.markdown-viewer {
+  .md-editor-catalog-editor {
+    width: v-bind(catalogWidthValue);
+  }
 }
 </style>

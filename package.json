@@ -66,7 +66,6 @@
     "@videojs/html": "10.8.0",
     "dxf-viewer": "^1.0.51",
     "md-editor-v3": "^7.1.2",
-    "three": "^0.186.0",
     "viewerjs": "^1.15.2",
     "vue": "^3.5.16",
     "vue3-json-viewer": "^2.4.1"
@@ -85,9 +84,6 @@
       "optional": true
     },
     "md-editor-v3": {
-      "optional": true
-    },
-    "three": {
       "optional": true
     },
     "viewerjs": {
@@ -134,6 +130,7 @@
     "stylelint-config-standard": "^41.1.0",
     "stylelint-config-standard-vue": "^2.0.0",
     "stylelint-order": "^9.0.0",
+    "three": "^0.186.0",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.74.0",
     "unplugin-dts": "^1.1.2",
