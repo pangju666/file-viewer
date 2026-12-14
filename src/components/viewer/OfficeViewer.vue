@@ -2,11 +2,11 @@
 import { computed, onMounted, ref, watch } from "vue";
 import type { OnlyOfficeUrl } from "@/types/common.ts";
 import type { OfficePreviewOptions } from "@/types/options.ts";
-import {
-  type Config,
-  type ErrorEvent,
-  type Lang,
-  type Region,
+import type {
+  Config,
+  ErrorEvent,
+  Lang,
+  Region,
 } from "@onlyoffice/doceditor-types";
 import { nanoid } from "nanoid";
 import { getFileUrl, hasFileUrl } from "@/utils/utils.ts";

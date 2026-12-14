@@ -8,7 +8,7 @@ import { isNotNil, isPlainObject } from "es-toolkit/predicate";
 import { isNotBlankString } from "@pangju666/utils/predicate";
 import { m3u8MimeType } from "@/utils/constants.ts";
 import type { UrlWithMimeType } from "@/types/common.ts";
-import { getFileUrl, hasFileUrl } from "@/utils/utils.ts";
+import { getFileUrl, hasFileUrl, isMimeType } from "@/utils/utils.ts";
 
 const props = withDefaults(
   defineProps<
@@ -62,16 +62,17 @@ onMounted(async () => {
     await import("@videojs/html/i18n");
     await import("@videojs/html/audio/player");
     await import("@videojs/html/audio/skin");
-    if (isPlainObject(props.src) && props.src?.mimeType === m3u8MimeType) {
+    if (
+      isPlainObject(props.src) &&
+      isMimeType(props.src?.mimeType, m3u8MimeType)
+    ) {
       await import("@videojs/html/media/hls-audio");
     }
 
     useVideoJs.value = true;
-  } catch (e) {
+  } catch {
     useVideoJs.value = false;
-
-    const error = e instanceof Error ? e : new Error(String(e));
-    console.warn("@videojs/html 模块加载失败", error);
+    console.warn("@videojs/html 模块加载失败");
   }
 
   if (!hasFileUrl(props.src)) {

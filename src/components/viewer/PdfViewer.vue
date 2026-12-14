@@ -2,11 +2,11 @@
 import { computed, onMounted, ref, watch } from "vue";
 import type { PdfUrl } from "@/types/common.ts";
 import type { PdfPreviewOptions } from "@/types/options.ts";
-import {
-  type Config,
-  type ErrorEvent,
-  type Lang,
-  type Region,
+import type {
+  Config,
+  ErrorEvent,
+  Lang,
+  Region,
 } from "@onlyoffice/doceditor-types";
 import { nanoid } from "nanoid";
 import { isNotBlankString } from "@pangju666/utils/predicate";
@@ -72,7 +72,7 @@ const fileKey = computed(() => {
 });
 
 const onlyOfficeConfig = computed<Config>(() => {
-  const config: Config = {
+  return {
     documentType: "pdf",
     token: isNotBlankString(props.token) ? props.token : undefined,
     type: "embedded",
@@ -111,7 +111,6 @@ const onlyOfficeConfig = computed<Config>(() => {
       },
     },
   };
-  return config;
 });
 
 onMounted(async () => {

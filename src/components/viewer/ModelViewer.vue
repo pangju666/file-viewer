@@ -4,7 +4,7 @@ import type { ModelUrl } from "@/types/common.ts";
 import type { ModelPreviewOptions } from "@/types/options.ts";
 import { isNil, isNotNil, isNumber, isPlainObject } from "es-toolkit/predicate";
 import { type HTML3DElement } from "@babylonjs/viewer";
-import { getExtension, getFileUrl } from "@/utils/utils.ts";
+import { getExtensionByMimeType, getFileUrl } from "@/utils/utils.ts";
 import { isNotBlankString } from "@pangju666/utils/predicate";
 import "@/assets/css/pangju.css";
 
@@ -76,7 +76,7 @@ const babylonViewerAttributes = computed(() => {
 
 function getModelExtension(source: ModelUrl | string) {
   if (isPlainObject(source)) {
-    const extension = getExtension(source?.mimeType);
+    const extension = getExtensionByMimeType(source?.mimeType);
     if (isNotNil(extension)) {
       return "." + extension;
     } else if (isNotBlankString(source?.extension)) {

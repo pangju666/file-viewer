@@ -101,11 +101,9 @@ onMounted(async () => {
     await import("viewerjs/dist/viewer.css");
 
     useViewerJs.value = true;
-  } catch (e) {
+  } catch {
     useViewerJs.value = false;
-
-    const error = e instanceof Error ? e : new Error(String(e));
-    console.warn("viewerjs 模块加载失败", error);
+    console.warn("viewerjs 模块加载失败");
   }
 
   if (!isNotBlankString(props.src)) {

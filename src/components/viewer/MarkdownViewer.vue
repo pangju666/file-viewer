@@ -1,11 +1,20 @@
 <script lang="ts" setup>
 import { computed, nextTick, onMounted, ref, watch } from "vue";
-import { isBlob, isFunction, isNil, isPromise } from "es-toolkit/predicate";
+import {
+  isBlob,
+  isFunction,
+  isNil,
+  isNumber,
+  isPromise,
+} from "es-toolkit/predicate";
 import { getFileEncoding, getFileUrl } from "@/utils/utils.ts";
 import type { UrlWithFileEncoding } from "@/types/common.ts";
 import type { MarkdownPreviewOptions } from "@/types/options.ts";
 import { omit } from "es-toolkit/object";
 import { utf8Charset } from "@/utils/constants.ts";
+import { isNotBlankString } from "@pangju666/utils/predicate";
+
+const DEFAULT_CATALOG_WIDTH = 350 as const;
 
 const props = withDefaults(
   defineProps<
@@ -16,7 +25,7 @@ const props = withDefaults(
   {
     viewerProps: undefined,
     showCatalog: true,
-    catalogWidth: 350,
+    catalogWidth: DEFAULT_CATALOG_WIDTH,
     contentLoader: undefined,
   },
 );
@@ -68,7 +77,15 @@ const mdEditorProps = computed(() =>
   ]),
 );
 
-const catalogWidthValue = computed(() => `${props.catalogWidth}px`);
+const catalogWidthValue = computed(() => {
+  if (isNumber(props.catalogWidth)) {
+    return `${props.catalogWidth}px`;
+  } else if (isNotBlankString(props.catalogWidth)) {
+    return props.catalogWidth;
+  } else {
+    return `${DEFAULT_CATALOG_WIDTH}px`;
+  }
+});
 
 async function getContent(src: UrlWithFileEncoding | string | Blob) {
   try {
