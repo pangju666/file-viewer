@@ -5,22 +5,39 @@ import { HstVue } from "@histoire/plugin-vue";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 
-const pkg = createRequire(import.meta.url)("./package.json") as {
+const packageConfig = createRequire(import.meta.url)("./package.json") as {
   dependencies?: Record<string, string>;
   peerDependencies?: Record<string, string>;
 };
 
 const path = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 
-const externalPkgs = [
-  ...Object.keys(pkg.dependencies ?? {}),
-  ...Object.keys(pkg.peerDependencies ?? {}),
+const optionalRuntimePackages = [
+  "@babylonjs/viewer",
+  "@babylonjs/core",
+  "@babylonjs/loaders",
+  "@babylonjs/lite",
+  "three",
+  "@onlyoffice/document-editor-vue",
+  "md-editor-v3",
+  "vue3-json-viewer",
+  "dxf-viewer",
+  "viewerjs",
+  "@videojs/html",
+];
+
+const externalPackages = [
+  ...Object.keys(packageConfig.dependencies ?? {}),
+  ...Object.keys(packageConfig.peerDependencies ?? {}),
+  ...optionalRuntimePackages,
 ];
 
 const external = (id: string) => {
   if (/^node:/.test(id)) return true;
+  if (externalPackages.some((p) => id === p || id.startsWith(`${p}/`)))
+    return true;
   if (/\.css$/.test(id)) return false;
-  return externalPkgs.some((p) => id === p || id.startsWith(`${p}/`));
+  return false;
 };
 
 const customElements = new Set([
@@ -56,14 +73,18 @@ export default defineConfig({
         },
       },
     }),
-    dts({
-      tsconfigPath: "./tsconfig.build.json",
-      include: ["src"],
-      exclude: ["src/**/*.story.vue"],
-      processor: "vue",
-      entryRoot: "src",
-      outDirs: "dist/types",
-    }),
+    ...(process.env.HISTOIRE === "true"
+      ? []
+      : [
+          dts({
+            tsconfigPath: "./tsconfig.build.json",
+            include: ["src"],
+            exclude: ["src/**/*.story.vue"],
+            processor: "vue",
+            entryRoot: "src",
+            outDirs: "dist/types",
+          }),
+        ]),
   ],
   build: {
     target: "esnext",
@@ -79,13 +100,23 @@ export default defineConfig({
       external,
       output: {
         exports: "named",
+        dynamicImportInCjs: false,
+        codeSplitting: false,
       },
     },
     minify: false,
-    sourcemap: true,
+    sourcemap: false,
   },
   histoire: {
     plugins: [HstVue()],
+    routerMode: "hash",
+    theme: {
+      title: "file-viewer 示例",
+    },
+    viteNodeInlineDeps: [/naive-ui/, /vueuc/, /@vicons\/ionicons5/],
+    vite: {
+      base: "/file-viewer",
+    },
   },
   test: {
     globals: true,

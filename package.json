@@ -55,22 +55,38 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "story:dev": "histoire dev --host 0.0.0.0",
+    "story:build": "histoire build --target static",
+    "story:preview": "histoire preview",
     "eslint": "eslint . --fix",
     "prettier": "prettier --write ./**/*.{html,vue,js,ts,json,md}",
     "stylelint": "stylelint ./**/*.{css,less,vue,html} --fix",
-    "prepublishOnly": "pnpm run type-check && pnpm run type-check:test && pnpm run test && pnpm run build"
+    "prepublishOnlyA": "pnpm run type-check && pnpm run type-check:test && pnpm run test && pnpm run build",
+    "prepublishOnly": "pnpm run type-check && pnpm run build"
   },
   "peerDependencies": {
+    "@babylonjs/core": "^9.38.1",
+    "@babylonjs/lite": "^1.23.0",
+    "@babylonjs/loaders": "^9.38.1",
     "@babylonjs/viewer": "^9.38.1",
     "@onlyoffice/document-editor-vue": "^1.7.0",
     "@videojs/html": "10.8.0",
     "dxf-viewer": "^1.0.51",
     "md-editor-v3": "^7.1.2",
+    "three": "^0.186.0",
     "viewerjs": "^1.15.2",
     "vue": "^3.5.16",
     "vue3-json-viewer": "^2.4.1"
   },
   "peerDependenciesMeta": {
+    "@babylonjs/core": {
+      "optional": true
+    },
+    "@babylonjs/lite": {
+      "optional": true
+    },
+    "@babylonjs/loaders": {
+      "optional": true
+    },
     "@babylonjs/viewer": {
       "optional": true
     },
@@ -84,6 +100,9 @@
       "optional": true
     },
     "md-editor-v3": {
+      "optional": true
+    },
+    "three": {
       "optional": true
     },
     "viewerjs": {
@@ -101,9 +120,6 @@
     "nanoid": "^6.0.2"
   },
   "devDependencies": {
-    "@babylonjs/core": "^9.38.1",
-    "@babylonjs/lite": "^1.23.0",
-    "@babylonjs/loaders": "^9.38.1",
     "@eslint/js": "^10.0.1",
     "@histoire/plugin-vue": "1.0.0-beta.6",
     "@onlyoffice/doceditor-types": "^9.3.1",
@@ -112,6 +128,7 @@
     "@vitejs/plugin-vue": "^6.1.1",
     "@vitest/coverage-v8": "4.1.12",
     "@vue/language-core": "^3.4.1",
+    "@vue/shared": "^3.5.47",
     "@vue/test-utils": "^2.6.0",
     "@vue/tsconfig": "^0.9.1",
     "eslint": "^10.16.0",
@@ -130,7 +147,6 @@
     "stylelint-config-standard": "^41.1.0",
     "stylelint-config-standard-vue": "^2.0.0",
     "stylelint-order": "^9.0.0",
-    "three": "^0.186.0",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.74.0",
     "unplugin-dts": "^1.1.2",

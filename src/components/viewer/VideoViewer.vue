@@ -60,7 +60,7 @@ onMounted(async () => {
     }
 
     useVideoJs.value = true;
-  } catch (e) {
+  } catch {
     useVideoJs.value = false;
     console.warn("@videojs/html 模块加载失败");
   }
