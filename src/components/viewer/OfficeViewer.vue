@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { computed, onMounted, ref, watch } from "vue";
-import type { OnlyOfficeUrl } from "@/types/common.ts";
+import type { OfficeUrl } from "@/types/common.ts";
 import type { OfficePreviewOptions } from "@/types/options.ts";
 import type {
   Config,
@@ -16,7 +16,7 @@ import { isNotBlankString } from "@pangju666/utils/predicate";
 const props = withDefaults(
   defineProps<
     OfficePreviewOptions & {
-      src: OnlyOfficeUrl | string;
+      src: OfficeUrl | string;
       title?: string;
     }
   >(),

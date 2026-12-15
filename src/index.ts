@@ -18,6 +18,7 @@ import FileList from "@/components/FileList.vue";
 export * from "./types/common.ts";
 export * from "./types/options.ts";
 export * from "./utils/constants.ts";
+export * from "./utils/utils.ts";
 
 export {
   FileList,

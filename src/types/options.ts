@@ -1,7 +1,8 @@
 import type {
+  BabylonViewerAttributes,
+  Data,
   FileItem,
   FileType,
-  ResetFlag,
   VideoSubtitleTrack,
 } from "@/types/common.ts";
 import type { DxfViewerOptions } from "dxf-viewer";
@@ -10,205 +11,457 @@ import type { JsonViewerProps } from "vue3-json-viewer";
 import type { MdPreviewProps } from "md-editor-v3";
 import type { Component } from "vue";
 import type { Lang, Region } from "@onlyoffice/doceditor-types";
-import type { HotSpot, ShadowQuality } from "@babylonjs/viewer";
 
+/**
+ * 音频预览配置，对应 `AudioViewer` 组件的属性。
+ */
 export type AudioPreviewOptions = {
+  /** 封面尺寸（正方形边长，单位 px），默认值 `180` */
   coverSize?: number;
+  /** 封面图片填充方式，默认值 `"cover"` */
   coverObjectFit?: "fill" | "contain" | "cover" | "none" | "scale-down";
+  /** 封面加载失败时的兜底图片地址，默认无兜底图 */
   coverFallbackSrc?: string;
+  /**
+   * 封面无图或兜底时展示的图标组件，默认`ionicons5`的`MusicalNote`
+   *
+   * @see https://xicons.org/#/
+   */
   coverFallbackIcon?: Component;
+  /** 封面加载中的占位图标组件，默认`ionicons5`的`MusicalNote`
+   *
+   * @see https://xicons.org/#/
+   */
   coverPlaceholderIcon?: Component;
+  /** 播放器界面语言（{@link https://r12a.github.io/app-subtags/ BCP 47} 语言标签），默认值 `"zh-CN"` */
   language?: string;
-  /* audio 标签原生属性 */
+  /* HTML `<audio>` 标签原生属性，透传给原生 `<audio>` 元素 */
+  /** 原生属性：浏览器预加载策略，默认值 `"metadata"` */
   preload?: "metadata" | "auto" | "none";
+  /** 原生属性：是否自动播放，默认 `false` */
   autoplay?: boolean;
+  /** 原生属性：是否循环播放，默认 `false` */
   loop?: boolean;
+  /** 原生属性：是否静音，默认 `false` */
   muted?: boolean;
+  /** 原生属性：跨域请求方式，默认 `"anonymous"` */
   crossorigin?: "anonymous" | "use-credentials" | "";
 };
 
+/**
+ * DXF 图纸预览配置，对应 `DxfViewer` 组件的属性。
+ */
 export type DxfPreviewOptions = {
+  /** 是否显示加载进度条，默认 `true` */
   showProgressBar?: boolean;
+  /** 是否显示图层列表面板，默认 `true` */
   showLayerList?: boolean;
+  /** 图层列表默认是否勾选全部图层，默认 `false` */
   showAllLayers?: boolean;
+  /** 图层列表宽度（px 或合法 CSS 长度），默认值 `300` */
   layerListWidth?: number | string;
+  /** 进度条高度（单位 px），默认未设置 */
   progressBarHeight?: number;
+  /**
+   * 自定义字体文件地址列表，默认空数组
+   *
+   * @see https://github.com/vagran/dxf-viewer/blob/master/docs/api.md#DxfViewer+Load
+   */
   fonts?: string[];
+  /**
+   * 自定义 Web Worker 工厂，默认 `null`（使用默认 Worker）
+   *
+   * @see https://github.com/vagran/dxf-viewer/blob/master/docs/api.md#DxfViewer+Load
+   */
   workerFactory?: (() => Worker) | null;
+  /**
+   * 透传给 `dxf-viewer` 的选项（剔除 `fileEncoding`）。
+   *
+   * 未传入时使用内置默认配置；一旦传入，将整体覆盖该默认配置。内置默认：
+   * - `autoResize`：自适应尺寸，`true`；
+   * - `colorCorrection`：色彩校正，`true`；
+   * - `sceneOptions.wireframeMesh`：线框网格，`true`；
+   * - `clearColor`：背景色，`three` 加载后默认为白色（`THREE.Color("#fff")`）；three 包未导入时不设置。
+   *
+   * @see https://github.com/vagran/dxf-viewer/blob/master/docs/api.md#DxfViewer.DefaultOptions
+   */
   viewerOptions?: Omit<DxfViewerOptions, "fileEncoding">;
 };
 
+/**
+ * 图片预览配置，对应 `ImageViewer` 组件的属性。
+ */
 export type ImagePreviewOptions = {
+  /**
+   * 透传给 `viewerjs` 的选项（剔除内联、导航栏、按钮相关配置）。
+   *
+   * @see https://github.com/fengyuanchen/viewerjs#options
+   */
   viewerOptions?: Omit<Viewer.Options, "inline" | "navbar" | "button">;
 };
 
+/**
+ * JSON 预览配置，对应 `JsonViewer` 组件的属性。
+ */
 export type JsonPreviewOptions = {
+  /**
+   * 自定义内容加载器：根据来源与文件编码读取并返回 `JSON` 文本，可异步；
+   * 返回值作为展示内容。默认 `undefined`（使用内置加载逻辑）。
+   *
+   * 当来源为 `Blob` 时，第二个参数 `fileEncoding` 固定为 UTF-8。
+   */
   contentLoader?: (
     source: string | Blob,
     fileEncoding: string,
   ) => string | Promise<string>;
+  /**
+   * 透传给 `vue3-json-viewer` 的属性（剔除受控的 `value`）。
+   *
+   * 未传入时使用内置默认；一旦传入，将整体覆盖该默认配置。内置默认：
+   * - `copyable`：可复制，`true`；
+   * - `expanded`：默认展开，`true`；
+   * - `expandDepth`：展开深度，`10`。
+   *
+   * @see https://vjv-doc-qiuquanwu.vercel.app/#typescript%E6%94%AF%E6%8C%81
+   */
   viewerProps?: Omit<JsonViewerProps, "value">;
 };
 
+/**
+ * Markdown 预览配置，对应 `MarkdownViewer` 组件的属性。
+ */
 export type MarkdownPreviewOptions = {
+  /** 是否展示文章目录，默认 `true` */
   showCatalog?: boolean;
-  catalogWidth?: number;
+  /** 目录宽度（px 或合法 CSS 长度），默认值 `350` */
+  catalogWidth?: number | string;
+  /**
+   * 透传给 `md-editor-v3` 预览组件的属性（剔除 `id`、`modelValue`、`editorId`），
+   * 默认 `undefined`（不额外透传，使用 md-editor-v3 自身默认）。
+   *
+   * @see https://imzbf.github.io/md-editor-v3/zh-CN/api#%F0%9F%94%96%20MdPreview%20Props
+   */
   viewerProps?: Omit<MdPreviewProps, "id" | "modelValue" | "editorId">;
+  /**
+   * 自定义内容加载器：根据来源与文件编码读取并返回 `Markdown` 文本，可异步；
+   * 返回值作为展示内容。默认 `undefined`（使用内置加载逻辑）。
+   *
+   * 当来源为 `Blob` 时，第二个参数 `fileEncoding` 固定为 UTF-8。
+   */
   contentLoader?: (
     url: string | Blob,
     fileEncoding: string,
   ) => string | Promise<string>;
 };
 
+/**
+ * 纯文本预览配置，对应 `TextViewer` 组件的属性。
+ */
 export type TextPreviewOptions = {
+  /**
+   * 自定义内容加载器：根据来源与文件编码读取并返回纯文本，可异步；
+   * 返回值作为展示内容。默认 `undefined`（使用内置加载逻辑）。
+   *
+   * 当来源为 `Blob` 时，第二个参数 `fileEncoding` 固定为 UTF-8。
+   */
   contentLoader?: (
     url: string | Blob,
     fileEncoding: string,
   ) => string | Promise<string>;
 };
 
+/**
+ * 3D 模型预览配置，对应 `ModelViewer` 组件的属性。
+ */
 export type ModelPreviewOptions = {
+  /** 是否显示加载进度条，默认 `true` */
   showProgressBar?: boolean;
+  /** 是否显示工具栏，默认 `true` */
   showToolBar?: boolean;
-  /* babylon-viewer 标签原生属性 */
-  viewerAttributes?: {
-    engine?: "auto" | "WebGL" | "WebGPU";
-    renderWhenIdle?: boolean;
-    clearColor?: string;
-    environment?: string | "auto";
-    environmentLighting?: string | "auto";
-    environmentSkybox?: string | "auto";
-    environmentRotation?: number;
-    environmentIntensity?: number;
-    environmentVisible?: boolean;
-    skyboxBlur?: number;
-    shadowQuality?: ShadowQuality;
-    toneMapping?: "neutral" | "standard" | "aces" | "none";
-    contrast?: number;
-    exposure?: number;
-    ssao?: "auto" | "enabled" | "disabled";
-    cameraAutoOrbit?: boolean;
-    cameraAutoOrbitSpeed?: number;
-    cameraAutoOrbitDelay?: number;
-    cameraOrbit?: [alpha: number, beta: number, radius: number];
-    cameraTarget?: [x: number, y: number, z: number];
-    selectedAnimation?: number;
-    animationSpeed?: number;
-    animationAutoPlay?: boolean;
-    materialVariant?: string[];
-    hotspots?: Record<string, HotSpot>;
-    camerasAsHotspots?: boolean;
-    resetMode?: "auto" | "reframe" | [ResetFlag, ...flags: ResetFlag[]];
-  };
+  /** 透传给 `babylon-viewer` 元素的原生属性，默认 `undefined`（不额外透传，使用 `babylon-viewer` 自身默认） */
+  viewerAttributes?: BabylonViewerAttributes;
 };
 
+/**
+ * Office 文档预览配置，对应 `OfficeViewer` 组件的属性。
+ */
 export type OfficePreviewOptions = {
+  /** 容器 id，默认 `"only-office-editor"` */
   id?: string;
+  /**
+   * OnlyOffice 加密签名，默认 `undefined`（无鉴权）
+   *
+   * @see https://api.onlyoffice.com/zh-CN/docs/docs-api/usage-api/config#token
+   */
   token?: string;
+  /** 预览方式：微软在线预览或 OnlyOffice，默认 `"microsoft"`；选择 `onlyOffice` 时需配合 `onlyOfficeServerUrl` 使用 */
   mode?: "microsoft" | "onlyOffice";
+  /**
+   * 地区，默认 `"zh-CN"`
+   *
+   * @see https://api.onlyoffice.com/zh-CN/docs/docs-api/usage-api/config/editor#region
+   */
   region?: Region;
+  /**
+   * 界面语言，默认 `"zh"`
+   *
+   * @see https://api.onlyoffice.com/zh-CN/docs/docs-api/usage-api/config/editor#lang
+   */
   lang?: Lang;
+  /**
+   * 微软在线预览地址基址，默认 `"https://view.officeapps.live.com/op/embed.aspx"`
+   *
+   * @see https://www.microsoft.com/en-us/copilot/blog/2013/04/10/office-web-viewer-view-office-documents-in-a-browser/
+   */
   microsoftViewBaseUrl?: string;
+  /**
+   * OnlyOffice 文档服务地址；`mode` 为 `onlyOffice` 时必填，未配置则无法使用 OnlyOffice 文档服务，默认 `undefined`（未配置）
+   *
+   * @see https://github.com/ONLYOFFICE/DocumentServer
+   */
   onlyOfficeServerUrl?: string;
 };
 
+/**
+ * PDF 预览配置，对应 `PdfViewer` 组件的属性。
+ */
 export type PdfPreviewOptions = {
+  /** 容器 id，默认 `"only-office-pdf-editor"` */
   id?: string;
+  /**
+   * OnlyOffice 加密签名，默认 `undefined`（无鉴权）
+   *
+   * @see https://api.onlyoffice.com/zh-CN/docs/docs-api/usage-api/config#token
+   */
   token?: string;
+  /** 预览方式：pdf.js 或 OnlyOffice，默认 `"pdfjs"`；选择 `onlyOffice` 时需配合 `onlyOfficeServerUrl` 使用 */
   mode?: "pdfjs" | "onlyOffice";
+  /**
+   * 地区，默认 `"zh-CN"`
+   *
+   * @see https://api.onlyoffice.com/zh-CN/docs/docs-api/usage-api/config/editor#region
+   */
   region?: Region;
+  /**
+   * 界面语言，默认 `"zh"`
+   *
+   * @see https://api.onlyoffice.com/zh-CN/docs/docs-api/usage-api/config/editor#lang
+   */
   lang?: Lang;
+  /**
+   * pdf.js 预览地址基址，默认 `"https://mozilla.github.io/pdf.js/web/viewer.html"`
+   *
+   * 可指向项目内相对路径或自有部署地址，例如：
+   * - `/pdfjs/web/viewer.html`
+   * - `http://127.0.0.1/pdfjs/web/viewer.html`
+   *
+   * @see https://mozilla.github.io/pdf.js/getting_started/
+   */
   pdfjsViewBaseUrl?: string;
+  /**
+   * OnlyOffice 文档服务地址；`mode` 为 `onlyOffice` 时必填，未配置则无法使用 OnlyOffice 文档服务，默认 `undefined`（未配置）
+   *
+   * @see https://github.com/ONLYOFFICE/DocumentServer
+   */
   onlyOfficeServerUrl?: string;
 };
 
+/**
+ * 视频预览配置，对应 `VideoViewer` 组件的属性。
+ */
 export type VideoPreviewOptions = {
+  /** 播放器界面语言（{@link https://r12a.github.io/app-subtags/ BCP 47} 语言标签），默认值 `"zh-CN"` */
   language?: string;
-  /* video 标签原生属性 */
+  /* HTML `<video>` 标签原生属性，透传给原生 `<video>` 元素 */
+  /** 原生属性：是否自动播放，默认 `false` */
   autoplay?: boolean;
+  /** 原生属性：浏览器预加载策略，默认值 `"metadata"` */
   preload?: "none" | "metadata" | "auto";
+  /** 原生属性：是否循环播放，默认 `false` */
   loop?: boolean;
+  /** 原生属性：是否静音，默认 `false` */
   muted?: boolean;
+  /** 原生属性：跨域请求方式，默认 `"anonymous"` */
   crossorigin?: "anonymous" | "use-credentials" | "";
+  /** 原生属性：播放器宽度（px 或合法 CSS 长度） */
   width?: number | string;
+  /** 原生属性：播放器高度（px 或合法 CSS 长度） */
   height?: number | string;
+  /** 字幕轨道配置（单条或多条），默认 `undefined`（无字幕轨道） */
   subtitles?: VideoSubtitleTrack | VideoSubtitleTrack[];
 };
 
+/**
+ * 错误态占位配置，对应 `ErrorViewer` 组件的属性。
+ */
 export type ErrorPreviewOptions = {
+  /** 错误原因说明文案，默认 `"文件预览失败"` */
   reason?: string;
+  /**
+   * 状态，默认 `"error"`
+   *
+   * @see https://www.naiveui.com/zh-CN/components/result#Result-Props
+   */
   status?:
     "info" | "success" | "warning" | "error" | "404" | "403" | "500" | "418";
 };
 
+/**
+ * 未知类型占位配置，对应 `UnknownViewer` 组件的属性。
+ */
 export type UnknownPreviewOptions = {
+  /** 标题文案，默认 `"不支持预览该文件"` */
   title?: string;
+  /**
+   * 状态，默认 `"warning"`
+   *
+   * @see https://www.naiveui.com/zh-CN/components/result#Result-Props
+   */
   status?:
     "info" | "success" | "warning" | "error" | "404" | "403" | "500" | "418";
 };
 
-export type FileListProps = {
-  title?: string;
-  data?:
-    | FileItem[]
-    | Promise<FileItem[]>
-    | (() => FileItem[])
-    | (() => Promise<FileItem[]>);
-  showDescriptions?: boolean;
-  showCover?: boolean;
-  showTags?: boolean;
-  showType?: boolean;
-  showBackTop?: boolean;
-  showSearch?: boolean;
-  showTitle?: boolean;
-  showFilter?: boolean;
-  coverHeight?: number | string;
-  coverObjectFit?: "fill" | "contain" | "cover" | "none" | "scale-down";
-  coverLazy?: boolean;
-  coverFallbackSrc?: string;
-  coverFallbackIcon?: Component;
-  coverPlaceholderSrc?: string;
-  coverPlaceholderIcon?: Component;
-  cardSize?: "small" | "medium" | "large" | "huge";
-  cardHoverable?: boolean;
-  cardBordered?: boolean;
-  types?:
-    | FileType[]
-    | Promise<FileType[]>
-    | (() => FileType[])
-    | (() => Promise<FileType[]>);
-  filter?: (file: FileItem, types: string[], keyword?: string) => boolean;
+/**
+ * 文件列表配置，对应 `FileList` 组件的属性。
+ */
+export type FileListOptions = {
+  /**
+   * 本地列表项数据源（数组、Promise 或取值函数，类型见 `Data`），默认 `undefined`。
+   * 未传入 `onLoad` 时使用；传入 `onLoad` 分页加载模式后，列表项由 `onLoad` 回调提供，`data` 不参与。
+   */
+  data?: Data<FileItem>;
+  /**
+   * 类型筛选项数据源，默认 `undefined`。未传入时，本地 `data` 模式下自动从 `data` 列表项中提取去重后的类型作为筛选项；
+   * `onLoad` 分页加载模式下不参与。
+   */
+  types?: Data<FileType>;
+  /**
+   * 分页加载回调：接收当前页码、已选类型、搜索关键字，返回当前页列表项；
+   * 传入后列表进入分页加载模式。默认 `undefined`（不分页加载）。
+   */
   onLoad?: (
     page: number,
     types: string[],
     keyword?: string,
   ) => Promise<FileItem[]> | FileItem[];
+  /** 是否已无更多数据，默认 `undefined`；仅在传入 `onLoad` 分页加载模式时生效 */
   noMore?: boolean;
+  /**
+   * 自定义过滤函数：返回 `false` 时该项被过滤掉，默认 `undefined`。
+   *
+   * 仅在本地 `data` 模式下生效；传入 `onLoad` 分页加载模式时，过滤由外部 `onLoad` 回调处理，该函数不参与。
+   */
+  filter?: (file: FileItem, types: string[], keyword?: string) => boolean;
+  /** 自定义下载处理，替代默认下载行为，默认 `undefined` */
   customDownload?: (fileItem: FileItem) => void;
+  /** 列表标题，默认 `"文件列表"` */
+  title?: string;
+  /** 文件卡片列表区域高度，用于设置可展示列表区域的高度；数字按 px 处理，也可传合法 CSS 长度，默认 `300`（px） */
+  height?: number | string;
+  /** 是否在卡片上展示描述信息，默认 `true` */
+  showDescriptions?: boolean;
+  /** 是否在卡片上展示封面，默认 `true` */
+  showCover?: boolean;
+  /** 是否在卡片上展示标签集合，默认 `true` */
+  showTags?: boolean;
+  /** 是否在卡片上展示类型标签，默认 `true` */
+  showType?: boolean;
+  /** 是否展示回到顶部按钮，默认 `true` */
+  showBackTop?: boolean;
+  /** 是否展示搜索框，默认 `true` */
+  showSearch?: boolean;
+  /** 是否展示列表标题，默认 `true` */
+  showTitle?: boolean;
+  /** 是否展示类型筛选下拉框，默认 `true` */
+  showFilter?: boolean;
+  /** 封面高度（px 或合法 CSS 长度），默认 `150` */
+  coverHeight?: number | string;
+  /** 封面图片填充方式，默认 `"fill"` */
+  coverObjectFit?: "fill" | "contain" | "cover" | "none" | "scale-down";
+  /** 封面是否懒加载，默认 `false` */
+  coverLazy?: boolean;
+  /** 封面加载失败时的兜底图片地址，默认 `undefined`（无兜底图） */
+  coverFallbackSrc?: string;
+  /**
+   * 封面兜底图标组件，默认默认`ionicons5`的`Image`
+   *
+   * @see https://xicons.org/#/
+   */
+  coverFallbackIcon?: Component;
+  /**
+   * 封面占位图标组件，默认`ionicons5`的`Image`
+   *
+   * @see https://xicons.org/#/
+   */
+  coverPlaceholderIcon?: Component;
+  /** 卡片尺寸，默认 `"small"` */
+  cardSize?: "small" | "medium" | "large" | "huge";
+  /** 卡片是否悬浮可交互，默认 `true` */
+  cardHoverable?: boolean;
+  /** 卡片是否显示边框，默认 `true` */
+  cardBordered?: boolean;
 };
 
+/**
+ * 文件预览器配置，对应 `FilePreview` 组件的属性。
+ */
 export type FilePreviewOptions = {
+  /** 是否启用图片预览，默认 `true` */
   enableImage?: boolean;
+  /** 是否启用视频预览，默认 `true` */
   enableVideo?: boolean;
+  /** 是否启用音频预览，默认 `true` */
   enableAudio?: boolean;
+  /** 是否启用 PDF 预览，默认 `true` */
   enablePdf?: boolean;
+  /** 是否启用 Office 文档预览，默认 `true` */
   enableOffice?: boolean;
+  /** 是否启用 3D 模型预览，默认 `true` */
   enableModel?: boolean;
+  /** 是否启用 Markdown 预览，默认 `true` */
   enableMarkdown?: boolean;
+  /** 是否启用纯文本预览，默认 `true` */
   enableText?: boolean;
+  /** 是否启用 JSON 预览，默认 `true` */
   enableJson?: boolean;
+  /** 是否启用 DXF 图纸预览，默认 `true` */
   enableDxf?: boolean;
+  /**
+   * 初始化时是否预热各预览类型对应的外部第三方依赖（按需动态加载的包及其样式等），默认 `true`。
+   *
+   * @remarks 建议开启，可提高首次加载各类型文件预览组件的速度。
+   */
+  preloadModules?: boolean;
+  /**
+   * 自定义类型匹配规则：
+   * - 数组：按 MIME 类型匹配；
+   * - 函数：接收当前文件项，返回是否命中。
+   * 默认 `undefined`（使用内置匹配规则）。
+   */
   customViewerMatcher?: string[] | ((file: FileItem) => boolean);
-  viewerProps?: {
+  /**
+   * 各类型预览的细化配置，默认 `undefined`（未配置时使用各预览器内置默认值）。
+   */
+  viewerOptions?: {
+    /** 音频预览配置 */
     audio?: AudioPreviewOptions;
+    /** DXF 图纸预览配置 */
     dxf?: DxfPreviewOptions;
+    /** 图片预览配置 */
     image?: ImagePreviewOptions;
+    /** JSON 预览配置 */
     json?: JsonPreviewOptions;
+    /** Markdown 预览配置 */
     markdown?: MarkdownPreviewOptions;
+    /** 3D 模型预览配置 */
     model?: ModelPreviewOptions;
+    /** Office 文档预览配置 */
     office?: OfficePreviewOptions;
+    /** PDF 预览配置 */
     pdf?: PdfPreviewOptions;
+    /** 视频预览配置 */
     video?: VideoPreviewOptions;
+    /** 纯文本预览配置 */
     text?: TextPreviewOptions;
   };
 };

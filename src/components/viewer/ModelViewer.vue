@@ -81,8 +81,8 @@ function getModelExtension(source: ModelUrl | string) {
       return "." + extension;
     } else if (isNotBlankString(source?.extension)) {
       return source?.extension?.startsWith(".")
-        ? source?.extension
-        : "." + source?.extension;
+        ? source?.extension?.toLowerCase()
+        : "." + source?.extension?.toLowerCase();
     }
   }
   return undefined;
