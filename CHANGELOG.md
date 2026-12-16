@@ -83,6 +83,8 @@
 - feat(FilePreview): 新增`autoDetectType`属性，在文件未提供`MIME 类型`时配置是否自动检测文件类型
 - feat(FilePreview): 新增`module-loading-start`事件，在文件类型依赖的外部依赖开始加载时发出
 - feat(FilePreview): 新增`module-loading-end`事件，在文件类型依赖的外部依赖结束加载时发出
+- feat(FilePreview): 新增`file-type-detected`事件，在开启了`autoDetectType`且检测到文件类型时发出
+- fix(FileViewer): 修复使用`onLoad`加载列表时的竞态问题
 - refactor(FileList): 删除`coverPlaceholderSrc`属性
 - refactor(FileList): 删除`showFilter`属性
 - perf(FileList): 优化分页加载逻辑
@@ -103,5 +105,7 @@
 - feat(FileList): 新增`showTagFilter`属性，用于设置是否展示标签筛选下拉框
 - feat(FileList): 描述区增加`文件 ID`显示
 - feat(FileList): 新增标签选择下拉框
-
-- fix(FileViewer): 优化内部实现
+- fix(FileViewer): 修复竞态问题
+- refactor(FileViewer): 删除`detectFileType`属性
+- refactor(FileViewer): 删除`autoDetectType`属性
+- feat(FileViewer): 在文件类型依赖的外部依赖加载时显示加载文字

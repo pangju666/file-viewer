@@ -80,7 +80,12 @@ async function getContent(src: UrlWithFileEncoding | string | Blob) {
     } else {
       const response = await fetch(fileUrl, { redirect: "error" });
       if (response.ok) {
-        content.value = (await response.text()) ?? "";
+        if (fileEncoding === utf8Charset) {
+          content.value = (await response.text()) ?? "";
+        } else {
+          const decoder = new TextDecoder(fileEncoding);
+          content.value = decoder.decode(await response.arrayBuffer());
+        }
         emits("ready");
       } else {
         emits(

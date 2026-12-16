@@ -507,12 +507,32 @@ export type FilePreviewOptions = {
   };
 };
 
+/**
+ * 文件预览整体（文件列表 + 预览）配置，对应 `FileViewer` 组件的属性。
+ *
+ * 由 `FilePreviewOptions`（预览）与 `FileListOptions`（列表）合并，并附加分栏与加载态配置。
+ */
 export type FileViewerOptions = FilePreviewOptions &
   FileListOptions & {
+    /**
+     * 分栏最小尺寸：数字为 `0 ~ 1` 的占比，字符串为 CSS 长度（如 `"200px"`），默认 `0.1`
+     */
     minSplitSize?: number | string;
+    /**
+     * 分栏最大尺寸：数字为 `0 ~ 1` 的占比，字符串为 CSS 长度（如 `"600px"`），默认 `0.9`
+     */
     maxSplitSize?: number | string;
+    /**
+     * 分栏初始尺寸（预览栏占比）：数字为 `0 ~ 1` 的占比，字符串为 CSS 长度（如 `"480px"`），默认 `0.8`
+     */
     defaultSplitSize?: number | string;
+    /** 是否在预览区显示加载遮罩，默认 `true` */
     showLoading?: boolean;
+    /**
+     * 加载遮罩文案，默认 `"正在加载中..."`；
+     * 预览组件模块加载中会显示「正在载入 xx 预览组件中...」，覆盖该文案
+     */
     loadingText?: string;
+    /** 加载指示器尺寸，可选 `"small"`、`"medium"`、`"large"` 或像素数值，默认 `"large"` */
     loadingSize?: "small" | "medium" | "large" | number;
   };

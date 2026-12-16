@@ -113,6 +113,7 @@ const emits = defineEmits<{
   (e: "loading-start"): void;
   (e: "loading-end"): void;
   (e: "loading-error", error: unknown, reason?: string): void;
+  (e: "file-type-detected", mimeType: string): void;
 }>();
 
 watch(
@@ -458,7 +459,7 @@ async function loadFile(file: FileItem) {
           } catch (e) {
             if (isNotNil(e)) {
               setError(
-                `文件下载失败`,
+                "文件下载失败",
                 e instanceof Error ? e : new Error(String(e)),
               );
             }
@@ -466,6 +467,8 @@ async function loadFile(file: FileItem) {
           }
         }
       }
+
+      emits("file-type-detected", mimeType.value ?? OCTET_STREAM_MIME_TYPE);
     } catch (e) {
       setError("解析文件MIME类型失败", e);
       return;
