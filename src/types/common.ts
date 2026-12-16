@@ -85,7 +85,7 @@ export type BabylonViewerAttributes = {
 export type DxfLayerItem = LayerInfo & { isVisible: boolean };
 
 /**
- * 列表数据源。
+ * 数据源。
  *
  * 支持四种形式：
  * - 直接数组；
@@ -95,7 +95,8 @@ export type DxfLayerItem = LayerInfo & { isVisible: boolean };
  *
  * @template T 列表项类型
  */
-export type Data<T> = T[] | Promise<T[]> | (() => T[]) | (() => Promise<T[]>);
+export type DataSource<T> =
+  T[] | Promise<T[]> | (() => T[]) | (() => Promise<T[]>);
 
 /**
  * 视频字幕（轨道）配置，透传给 `<track>` 元素。

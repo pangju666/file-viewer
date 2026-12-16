@@ -1,6 +1,6 @@
 import type {
   BabylonViewerAttributes,
-  Data,
+  DataSource,
   FileItem,
   FileType,
   VideoSubtitleTrack,
@@ -326,34 +326,54 @@ export type UnknownPreviewOptions = {
  */
 export type FileListOptions = {
   /**
-   * 本地列表项数据源（数组、Promise 或取值函数，类型见 `Data`），默认 `undefined`。
-   * 未传入 `onLoad` 时使用；传入 `onLoad` 分页加载模式后，列表项由 `onLoad` 回调提供，`data` 不参与。
+   * 本地列表项数据源（数组、Promise 或取值函数，类型见 `DataSource`），默认 `undefined`。
+   * 仅在未传入 `onLoad` 的本地模式下使用；传入 `onLoad` 进入分页加载模式后，
+   * 列表项由 `onLoad` 回调提供，`data` 不参与。
    */
-  data?: Data<FileItem>;
+  data?: DataSource<FileItem>;
   /**
-   * 类型筛选项数据源，默认 `undefined`。未传入时，本地 `data` 模式下自动从 `data` 列表项中提取去重后的类型作为筛选项；
-   * `onLoad` 分页加载模式下不参与。
+   * 类型筛选项数据源（数组、Promise 或取值函数），默认 `undefined`。
+   * 未传入时，自动从列表项的 `type` 字段提取去重后的类型作为筛选项；
+   * 传入 `onLoad` 分页加载模式下，筛选项仍由该数据源提供。
    */
-  types?: Data<FileType>;
+  types?: DataSource<FileType>;
   /**
-   * 分页加载回调：接收当前页码、已选类型、搜索关键字，返回当前页列表项；
-   * 传入后列表进入分页加载模式。默认 `undefined`（不分页加载）。
+   * 标签筛选项数据源（数组、Promise 或取值函数），默认 `undefined`。
+   * 未传入时，自动从列表项的 `tags` 字段提取去重后的标签作为筛选项；
+   * 传入 `onLoad` 分页加载模式下，筛选项仍由该数据源提供。
+   */
+  tags?: DataSource<string>;
+  /**
+   * 分页加载回调：接收当前页码、已选类型、已选标签、搜索关键字，返回当前页列表项；
+   * 传入后列表进入分页加载模式。默认 `undefined`（不分页加载，走本地 `data` 过滤）。
    */
   onLoad?: (
     page: number,
-    types: string[],
+    types?: string[],
+    tags?: string[],
     keyword?: string,
   ) => Promise<FileItem[]> | FileItem[];
   /** 是否已无更多数据，默认 `undefined`；仅在传入 `onLoad` 分页加载模式时生效 */
   noMore?: boolean;
   /**
    * 自定义过滤函数：返回 `false` 时该项被过滤掉，默认 `undefined`。
+   * 入参依次为列表项、已选类型、已选标签、搜索关键字。
    *
-   * 仅在本地 `data` 模式下生效；传入 `onLoad` 分页加载模式时，过滤由外部 `onLoad` 回调处理，该函数不参与。
+   * 仅在本地 `data` 模式下生效；传入 `onLoad` 分页加载模式时，
+   * 过滤由外部 `onLoad` 回调处理，该函数不参与。
    */
-  filter?: (file: FileItem, types: string[], keyword?: string) => boolean;
+  filter?: (
+    file: FileItem,
+    types?: string[],
+    tags?: string[],
+    keyword?: string,
+  ) => boolean;
   /** 自定义下载处理，替代默认下载行为，默认 `undefined` */
   customDownload?: (fileItem: FileItem) => void;
+  /** 类型/标签/关键词筛选触发时是否防抖，默认 `true` */
+  debounce?: boolean;
+  /** 防抖间隔（单位 ms），默认 `300`；仅在 `debounce` 为 `true` 时生效 */
+  debounceMs?: number;
   /** 列表标题，默认 `"文件列表"` */
   title?: string;
   /** 文件卡片列表区域高度，用于设置可展示列表区域的高度；数字按 px 处理，也可传合法 CSS 长度，默认 `300`（px） */
@@ -381,7 +401,9 @@ export type FileListOptions = {
   /** 是否展示列表标题，默认 `true` */
   showTitle?: boolean;
   /** 是否展示类型筛选下拉框，默认 `true` */
-  showFilter?: boolean;
+  showTypeFilter?: boolean;
+  /** 是否展示标签筛选下拉框，默认 `true` */
+  showTagFilter?: boolean;
   /** 封面高度（px 或合法 CSS 长度），默认 `150` */
   coverHeight?: number | string;
   /** 封面图片填充方式，默认 `"fill"` */
@@ -484,3 +506,13 @@ export type FilePreviewOptions = {
     text?: TextPreviewOptions;
   };
 };
+
+export type FileViewerOptions = FilePreviewOptions &
+  FileListOptions & {
+    minSplitSize?: number | string;
+    maxSplitSize?: number | string;
+    defaultSplitSize?: number | string;
+    showLoading?: boolean;
+    loadingText?: string;
+    loadingSize?: "small" | "medium" | "large" | number;
+  };

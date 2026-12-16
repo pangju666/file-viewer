@@ -1,10 +1,16 @@
 import { mimeTypeExtensionMap, utf8Charset } from "@/utils/constants";
 import type {
+  DataSource,
   ModelUrl,
   UrlWithFileEncoding,
   UrlWithMimeType,
 } from "@/types/common.ts";
-import { isNotNil, isString } from "es-toolkit/predicate";
+import {
+  isFunction,
+  isNotNil,
+  isPromise,
+  isString,
+} from "es-toolkit/predicate";
 import { isNotBlankString } from "@pangju666/utils/predicate";
 import { OCTET_STREAM_MIME_TYPE } from "@pangju666/utils/file";
 
@@ -115,4 +121,29 @@ export function isAnyMimeType(
   expectedMimeTypes: readonly string[],
 ): boolean {
   return expectedMimeTypes.some((expected) => isMimeType(mimeType, expected));
+}
+
+/**
+ * 统一读取数据源：支持数组、Promise 或取值函数。
+ *
+ * - 取值函数：先调用函数得到结果；
+ * - Promise：等待其解析；
+ * - 数组：原样返回。
+ *
+ * 结果为 `null` / `undefined` 时兜底返回空数组，调用方无需再判空。
+ *
+ * @template T 列表项类型
+ * @param value 数据源（数组、Promise 或无参取值函数）
+ * @returns 解析后的列表项数组；结果为空时返回 `[]`
+ */
+export async function getData<T>(value: DataSource<T>): Promise<T[]> {
+  const result = isFunction(value)
+    ? (value as () => T[] | Promise<T[]>)()
+    : value;
+
+  if (isPromise(result)) {
+    return (await result) ?? [];
+  }
+
+  return (result as T[]) ?? [];
 }

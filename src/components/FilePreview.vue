@@ -26,13 +26,13 @@ import type {
   UrlWithFileEncoding,
   UrlWithMimeType,
 } from "@/types/common.ts";
+import { isNotEmptyArray } from "@pangju666/utils/predicate";
 import {
   getExtension,
   getMimeType,
   OCTET_STREAM_MIME_TYPE,
   getMimeTypeCharset,
-  isNotEmptyArray,
-} from "@pangju666/utils";
+} from "@pangju666/utils/file";
 import DxfViewer from "@/components/viewer/DxfViewer.vue";
 import JsonViewer from "@/components/viewer/JsonViewer.vue";
 import ImageViewer from "@/components/viewer/ImageViewer.vue";
