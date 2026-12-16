@@ -60,8 +60,7 @@
     "eslint": "eslint . --fix",
     "prettier": "prettier --write ./**/*.{html,vue,js,ts,json,md}",
     "stylelint": "stylelint ./**/*.{css,less,vue,html} --fix",
-    "prepublishOnlyA": "pnpm run type-check && pnpm run type-check:test && pnpm run test && pnpm run build",
-    "prepublishOnly": "pnpm run type-check && pnpm run build"
+    "prepublishOnly": "pnpm run type-check && pnpm run type-check:test && pnpm run test && pnpm run build"
   },
   "peerDependencies": {
     "@babylonjs/core": "^9.38.1",

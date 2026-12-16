@@ -114,7 +114,7 @@ async function getContent(src: UrlWithFileEncoding | string | Blob) {
       content.value = (isPromise(result) ? await result : result) ?? "";
       emits("ready");
     } else {
-      const response = await fetch(fileUrl);
+      const response = await fetch(fileUrl, { redirect: "error" });
 
       if (response.ok) {
         content.value = (await response.text()) ?? "";
