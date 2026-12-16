@@ -630,7 +630,6 @@ async function loadModule(mimeType?: string, extension?: string) {
 
     try {
       await import("@videojs/html/i18n");
-      await import("@videojs/html/i18n");
       await import("@videojs/html/video/player");
       await import("@videojs/html/video/neutral-skin");
 
@@ -787,7 +786,7 @@ async function parseExtension(mimeType: string, file: FileItem) {
   if (isNil(extension)) {
     if (isFile(file?.source)) {
       extension = await getExtension(file?.source?.name);
-    } else if (isNotBlankString(extension)) {
+    } else if (isNotBlankString(file?.source)) {
       extension = await getExtension(file?.source);
     }
   }
