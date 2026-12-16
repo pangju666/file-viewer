@@ -358,6 +358,14 @@ export type FileListOptions = {
   title?: string;
   /** 文件卡片列表区域高度，用于设置可展示列表区域的高度；数字按 px 处理，也可传合法 CSS 长度，默认 `300`（px） */
   height?: number | string;
+  /** 搜索框占位文案，默认 "请输入文件名或文件编号" */
+  searchPlaceholder?: string;
+  /** 文件 ID 在描述区展示时的 label 信息，默认 "文件编号" */
+  idLabel?: string;
+  /** 描述信息的内容为空时的兜底文案，默认 "暂无" */
+  emptyDescriptionContent?: string;
+  /** 是否在描述区展示文件ID，默认 `true` */
+  showId?: boolean;
   /** 是否在卡片上展示描述信息，默认 `true` */
   showDescriptions?: boolean;
   /** 是否在卡片上展示封面，默认 `true` */
@@ -406,6 +414,17 @@ export type FileListOptions = {
  * 文件预览器配置，对应 `FilePreview` 组件的属性。
  */
 export type FilePreviewOptions = {
+  /**
+   * 文件未提供 MIME 类型时，是否自动检测文件类型，默认 `true`。
+   */
+  autoDetectType?: boolean;
+  /**
+   * 自定义文件类型检测函数，传入后优先于内置检测逻辑；接收当前文件项，返回（或异步返回）MIME 类型字符串。
+   * 默认 `undefined`（使用内置检测逻辑）。
+   */
+  detectFileType?: (file: FileItem) => string | Promise<string>;
+  /** 是否启用错误预览，默认 `true` */
+  enableError?: boolean;
   /** 是否启用图片预览，默认 `true` */
   enableImage?: boolean;
   /** 是否启用视频预览，默认 `true` */

@@ -146,7 +146,7 @@ export type FileTag =
       /** 标签文案 */
       value: string;
       /**
-       * 标签类型，取值同 naive-ui `<n-tag>` 的 `type` 属性。
+       * 标签类型，取值同 naive-ui `<n-tag>` 的 `type` 属性，缺省时为`info`。
        *
        * @see https://www.naiveui.com/zh-CN/components/tag#Tag-Props
        */
@@ -155,31 +155,41 @@ export type FileTag =
   | string;
 
 /**
+ * 文件描述信息。
+ */
+export type FileDescription = {
+  /** 描述信息的 label */
+  label: string;
+  /** 描述信息的内容 */
+  content?: string;
+};
+
+/**
  * 文件列表项 / 预览项的数据结构。
  */
 export type FileItem = {
   /** 文件来源：`URL`或 `Blob` */
   source: FileSource;
-  /** 文件 `MIME 类型`，用于判断预览分支；缺省时可由文件名或二进制识别 */
+  /** 文件 `MIME 类型` */
   mimeType?: string;
-  /** 文本类文件的编码（如 `utf-8`、`gbk`），缺省时按 `UTF-8` 处理 */
+  /** 文本类文件的编码（如 `utf-8`、`gbk`） */
   encoding?: string;
-  /** 唯一标识，用于列表去重、组件 key 及预览文档 key 生成 */
+  /** 唯一标识 */
   id?: string;
-  /** 优先展示的标题；缺省时回退到文件名 */
-  title?: string;
-  /** 文件名（含扩展名）；主要用于下载时设置文件名，标题缺失时回退作为展示标题 */
+  /** UI展示用的文件名称 */
   name?: string;
-  /** 类型标签 */
+  /** 原始文件名（含扩展名），用于下载时设置文件名 */
+  originalName?: string;
+  /** UI展示用的文件类型 */
   type?: FileType;
   /** 封面图地址 */
   cover?: string;
-  /** 文件大小（字节）；`source` 为 `Blob` 时直接取 `Blob.size`，字符串来源时使用该字段 */
+  /** 文件大小（字节） */
   size?: number;
   /** 标签集合 */
   tags?: string[] | FileTag[];
-  /** 附加描述信息（名值对），展示在卡片描述区 */
-  descriptions?: { name: string; value: string }[];
+  /** 附加描述信息集合 */
+  descriptions?: FileDescription[];
 };
 
 /** 带 `MIME 类型`的资源地址，用于音频、图片、视频等预览。 */
