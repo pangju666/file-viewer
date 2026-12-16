@@ -64,7 +64,7 @@ onMounted(async () => {
     await import("@videojs/html/audio/skin");
     if (
       isPlainObject(props.src) &&
-      isMimeType(props.src?.mimeType, m3u8MimeType)
+      isMimeType(props.src?.mimeType ?? "", m3u8MimeType)
     ) {
       await import("@videojs/html/media/hls-audio");
     }

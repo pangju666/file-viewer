@@ -198,7 +198,7 @@ export type UrlWithMimeType = {
   /** 资源地址 */
   url: string;
   /** 文件 `MIME 类型` */
-  mimeType: string;
+  mimeType?: string;
 };
 
 /** 带文件编码的资源地址，用于`文本`、`Markdown`、`JSON`、`DXF` 等内容预览。 */
