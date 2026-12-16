@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { computed, onMounted, watch, ref } from "vue";
+import { computed, onMounted, watch, ref, onUnmounted } from "vue";
 import {
   NInput,
   NIcon,
@@ -15,8 +15,16 @@ import {
   NSpace,
   NImage,
 } from "naive-ui";
-import { downloadFile, formatByteSize } from "@pangju666/utils";
-import type { Data, FileItem, FileTag, FileType } from "@/types/common.ts";
+import { debounce } from "es-toolkit/function";
+import { uniq, uniqBy, flatMap, intersection } from "es-toolkit/array";
+import { formatByteSize } from "@pangju666/utils/file";
+import { downloadFile } from "@pangju666/utils/dom";
+import type {
+  DataSource,
+  FileItem,
+  FileTag,
+  FileType,
+} from "@/types/common.ts";
 import { Image, Search } from "@vicons/ionicons5";
 import type { FileListOptions } from "@/types/options.ts";
 import "@/assets/css/pangju.css";
@@ -27,7 +35,6 @@ import {
   isNumber,
   isString,
   isNotNil,
-  isPromise,
   isFile,
   isPlainObject,
 } from "es-toolkit/predicate";
@@ -36,14 +43,18 @@ import {
   isNotBlankString,
   isNotEmptyString,
 } from "@pangju666/utils/predicate";
+import { getData } from "@/utils/utils.ts";
 
 const DEFAULT_HEIGHT = 300 as const;
 
 const props = withDefaults(defineProps<FileListOptions>(), {
   data: undefined,
   types: undefined,
+  tags: undefined,
   onLoad: undefined,
   noMore: undefined,
+  debounce: true,
+  debounceMs: 300,
   title: "文件列表",
   height: DEFAULT_HEIGHT,
   showDescriptions: true,
@@ -54,7 +65,8 @@ const props = withDefaults(defineProps<FileListOptions>(), {
   showBackTop: true,
   showSearch: true,
   showTitle: true,
-  showFilter: true,
+  showTypeFilter: true,
+  showTagFilter: true,
   coverHeight: 150,
   coverObjectFit: "fill",
   coverFallbackSrc: undefined,
@@ -75,21 +87,118 @@ const emits = defineEmits<{
   (e: "click-file", file: FileItem): void;
 }>();
 
+let debounceSearch = debounce(
+  (keyword?: string, types?: string[], tags?: string[]) => {
+    if (isFunction(props.onLoad)) {
+      loadFileItemList(keyword, types, tags);
+    } else {
+      filterFileItemList(keyword, types, tags);
+    }
+  },
+  props.debounceMs,
+);
+
+watch(
+  () => props.data,
+  (newVal) => {
+    if (!isFunction(props.onLoad)) {
+      setFileItemList(newVal);
+    }
+  },
+);
+
+watch(
+  () => props.types,
+  (newVal) => {
+    if (isNotNil(newVal)) {
+      setFileTypesOptions(newVal);
+    } else {
+      setFileTypesOptionsFromData(sourceFileItems.value);
+    }
+  },
+);
+
+watch(
+  () => props.tags,
+  (newVal) => {
+    if (isNotNil(newVal)) {
+      setFileTagsOptions(newVal);
+    } else {
+      setFileTagsOptionsFromData(sourceFileItems.value);
+    }
+  },
+);
+
+watch(
+  () => props.debounceMs,
+  (newVal) => {
+    debounceSearch.cancel();
+
+    debounceSearch = debounce(
+      (keyword?: string, types?: string[], tags?: string[]) => {
+        if (isFunction(props.onLoad)) {
+          loadFileItemList(keyword, types, tags);
+        } else {
+          filterFileItemList(keyword, types, tags);
+        }
+      },
+      newVal,
+    );
+  },
+);
+
 const sourceFileItems = ref<FileItem[]>([]);
-const currentPage = ref<number>(1);
-const loading = ref<boolean>(false);
+
+const fileItemListLoading = ref<boolean>(false);
 const fileItemList = ref<FileItem[]>([]);
+
+let requestId = 0;
+const currentPage = ref<number>(1);
 const internalNoMore = ref<boolean>(false);
 
-const inputValue = ref<string>();
+const searchInputModelValue = ref<string>();
+const searchKeyword = ref<string>();
 
-const appliedKeyword = ref<string>();
-
+const fileTypesLoading = ref<boolean>(false);
 const selectFileTypes = ref<string[]>([]);
 const fileTypesOptions = ref<{ label: string; value: string }[]>([]);
 
+watch(
+  () => selectFileTypes.value,
+  (val) => {
+    if (props.debounce) {
+      debounceSearch(searchKeyword.value, val, selectFileTags.value);
+    } else {
+      if (isFunction(props.onLoad)) {
+        loadFileItemList(searchKeyword.value, val, selectFileTags.value);
+      } else {
+        filterFileItemList(searchKeyword.value, val, selectFileTags.value);
+      }
+    }
+  },
+);
+
+const fileTagsLoading = ref<boolean>(false);
+const selectFileTags = ref<string[]>([]);
+const fileTagsOptions = ref<{ label: string; value: string }[]>([]);
+
+watch(
+  () => selectFileTags.value,
+  (val) => {
+    if (props.debounce) {
+      debounceSearch(searchKeyword.value, selectFileTypes.value, val);
+    } else {
+      if (isFunction(props.onLoad)) {
+        loadFileItemList(searchKeyword.value, selectFileTypes.value, val);
+      } else {
+        filterFileItemList(searchKeyword.value, selectFileTypes.value, val);
+      }
+    }
+  },
+);
+
 const isEmpty = computed(
-  () => fileItemList.value.length === 0 && !loading.value,
+  () => fileItemList.value.length === 0 && !fileItemListLoading.value,
 );
 
 const isNoMore = computed(() => {
@@ -102,39 +211,6 @@ const isNoMore = computed(() => {
   return internalNoMore.value;
 });
 
-watch(
-  () => props.data,
-  async (newVal) => {
-    if (isFunction(props.onLoad) || isNil(newVal)) {
-      return;
-    }
-
-    await applyData(newVal);
-  },
-);
-
-watch(
-  () => props.types,
-  async (newVal) => {
-    if (isNil(newVal)) {
-      return;
-    }
-
-    await applyTypes(newVal);
-  },
-);
-
-watch(
-  () => selectFileTypes.value,
-  (val) => {
-    if (isFunction(props.onLoad)) {
-      loadFileList(appliedKeyword.value, val, true);
-    } else {
-      filterFileItems(appliedKeyword.value, val);
-    }
-  },
-);
-
 const fileCardListHeightValue = computed(() => {
   if (isNumber(props.height)) {
     return `${props.height}px`;
@@ -145,16 +221,190 @@ const fileCardListHeightValue = computed(() => {
   }
 });
 
-async function loadFileList(keyword?: string, types?: string[], reset = false) {
+async function setFileTagsOptions(data: DataSource<string>) {
+  fileTagsLoading.value = true;
+  selectFileTags.value = [];
+  fileTagsOptions.value = [];
+
+  let fileTags;
+  try {
+    fileTags = await getData(data);
+  } catch (e) {
+    fileTagsLoading.value = false;
+
+    console.error("读取文件标签列表失败:", e);
+    return;
+  }
+
+  fileTagsOptions.value = uniq(
+    fileTags
+      .filter((fileTag) => isNotBlankString(fileTag))
+      .map((tag) => ({
+        label: tag,
+        value: tag,
+      })),
+  );
+
+  fileTagsLoading.value = false;
+}
+
+function setFileTagsOptionsFromData(fileItems: FileItem[]) {
+  fileTagsLoading.value = true;
+  selectFileTags.value = [];
+  fileTagsOptions.value = [];
+
+  fileTagsOptions.value = uniq(
+    flatMap(
+      fileItems.filter((fileItem) => isNotEmptyArray(fileItem?.tags)),
+      (fileItem) => fileItem?.tags,
+    )
+      .map((tag) => {
+        if (isNotBlankString(tag)) {
+          return tag;
+        } else if (isNotBlankString(tag?.value)) {
+          return tag?.value;
+        } else {
+          return undefined;
+        }
+      })
+      .filter((tag) => isNotNil(tag)),
+  ).map((tag) => ({
+    label: tag,
+    value: tag,
+  }));
+
+  fileTagsLoading.value = false;
+}
+
+async function setFileTypesOptions(data: DataSource<FileType>) {
+  fileTypesLoading.value = true;
+  selectFileTypes.value = [];
+  fileTypesOptions.value = [];
+
+  let fileTypes;
+  try {
+    fileTypes = await getData(data);
+  } catch (e) {
+    fileTypesLoading.value = false;
+
+    console.error("读取文件类型列表失败:", e);
+    return;
+  }
+
+  fileTypesOptions.value = uniqBy(
+    fileTypes
+      .map((fileType) => {
+        if (isNotBlankString(fileType)) {
+          return {
+            label: fileType,
+            value: fileType,
+          };
+        } else if (isNotBlankString(fileType?.value)) {
+          return {
+            label: isNotBlankString(fileType?.label)
+              ? fileType?.label
+              : fileType?.value,
+            value: fileType?.value,
+          };
+        }
+        return undefined;
+      })
+      .filter((fileType) => isNotNil(fileType)),
+    (fileTypeOption) => fileTypeOption.value,
+  );
+
+  fileTypesLoading.value = false;
+}
+
+function setFileTypesOptionsFromData(fileItems: FileItem[]) {
+  fileTypesLoading.value = true;
+  selectFileTypes.value = [];
+  fileTypesOptions.value = [];
+
+  fileTypesOptions.value = uniqBy(
+    fileItems
+      .map((fileItem) => {
+        if (isNotBlankString(fileItem?.type)) {
+          return {
+            label: fileItem?.type,
+            value: fileItem?.type,
+          };
+        } else if (isNotBlankString(fileItem?.type?.value)) {
+          return {
+            label: isNotBlankString(fileItem?.type?.label)
+              ? fileItem?.type?.label
+              : fileItem?.type?.value,
+            value: fileItem?.type?.value,
+          };
+        }
+        return undefined;
+      })
+      .filter((fileType) => isNotNil(fileType)),
+    (fileTypeOption) => fileTypeOption.value,
+  );
+
+  fileTypesLoading.value = false;
+}
+
+async function setFileItemList(data?: DataSource<FileItem>) {
+  if (isNil(data)) {
+    searchKeyword.value = undefined;
+    searchInputModelValue.value = undefined;
+    selectFileTypes.value = [];
+    selectFileTags.value = [];
+
+    sourceFileItems.value = [];
+    fileItemList.value = [];
+    if (isNil(props.types)) {
+      fileTypesOptions.value = [];
+    }
+    if (isNil(props.tags)) {
+      fileTagsOptions.value = [];
+    }
+    return;
+  }
+
+  try {
+    fileItemListLoading.value = true;
+    sourceFileItems.value = [];
+    fileItemList.value = [];
+
+    sourceFileItems.value = await getData(data);
+    fileItemListLoading.value = false;
+  } catch (e) {
+    fileItemListLoading.value = false;
+
+    console.error("读取文件列表数据失败:", e);
+  }
+
+  fileItemList.value = sourceFileItems.value;
+
+  if (isNil(props.types)) {
+    setFileTypesOptionsFromData(sourceFileItems.value);
+  }
+
+  if (isNil(props.tags)) {
+    setFileTagsOptionsFromData(sourceFileItems.value);
+  }
+}
+
+async function loadFileItemList(
+  keyword?: string,
+  types?: string[],
+  tags?: string[],
+  reset = true,
+) {
   if (!isFunction(props.onLoad)) {
     return;
   }
-  if (!reset && loading.value) {
+  if (!reset && fileItemListLoading.value) {
     return;
   }
   if (!reset && isNoMore.value) {
     return;
   }
+
+  const currentRequestId = reset ? ++requestId : requestId;
 
   if (reset) {
     fileItemList.value = [];
@@ -162,69 +412,140 @@ async function loadFileList(keyword?: string, types?: string[], reset = false) {
     internalNoMore.value = false;
   }
 
-  loading.value = true;
+  fileItemListLoading.value = true;
   try {
-    const result = await getResult(
-      props.onLoad(currentPage.value, types ?? [], keyword),
+    const data = await getData(
+      props.onLoad(currentPage.value, types ?? [], tags ?? [], keyword),
     );
 
-    if (result.length === 0) {
+    if (currentRequestId !== requestId) {
+      return;
+    }
+
+    if (data.length === 0) {
       internalNoMore.value = true;
     } else {
-      fileItemList.value.push(...result);
+      fileItemList.value.push(...data);
       ++currentPage.value;
     }
   } catch (e) {
+    if (currentRequestId !== requestId) {
+      return;
+    }
     if (reset) {
       fileItemList.value = [];
     }
     console.error("加载文件列表失败:", e);
   } finally {
-    loading.value = false;
+    if (currentRequestId === requestId) {
+      fileItemListLoading.value = false;
+    }
   }
 }
 
-function refreshData() {
-  appliedKeyword.value = inputValue.value;
-
-  if (isFunction(props.onLoad)) {
-    loadFileList(appliedKeyword.value, selectFileTypes.value, true);
+function search() {
+  if (props.debounce) {
+    debounceSearch(
+      searchKeyword.value,
+      selectFileTypes.value,
+      selectFileTags.value,
+    );
   } else {
-    filterFileItems(appliedKeyword.value, selectFileTypes.value);
+    if (isFunction(props.onLoad)) {
+      loadFileItemList(
+        searchKeyword.value,
+        selectFileTypes.value,
+        selectFileTags.value,
+      );
+    } else {
+      filterFileItemList(
+        searchKeyword.value,
+        selectFileTypes.value,
+        selectFileTags.value,
+      );
+    }
   }
 }
 
-function filterFileItems(keyword?: string, types: string[] = []) {
+function filterFileItemList(
+  keyword?: string,
+  types?: string[],
+  tags?: string[],
+) {
   fileItemList.value = sourceFileItems.value.filter((item) => {
     if (isFunction(props.filter)) {
-      return props.filter(item, types, keyword);
+      return props.filter(item, types, tags, keyword);
     }
 
     let flag = true;
 
     if (isNotEmptyString(keyword)) {
-      if (isNotBlankString(item?.name)) {
-        flag = item.name.includes(keyword);
-      }
+      if (!isNotEmptyString(item?.name) && !isNotEmptyString(item?.id)) {
+        flag = false;
+      } else {
+        if (isNotEmptyString(item?.name)) {
+          flag = item.name.includes(keyword);
+        }
 
-      if (!flag && isNotBlankString(item?.id)) {
-        flag = item.id.includes(keyword);
+        if (!flag && isNotEmptyString(item?.id)) {
+          flag = item.id.includes(keyword);
+        }
       }
     }
 
-    if (isNotNil(item?.type) && types.length > 0) {
-      flag = types.includes(isString(item.type) ? item.type : item.type.value);
+    if (isNotEmptyArray(types)) {
+      let type = "";
+      if (isNotEmptyString(item?.type)) {
+        type = item.type;
+      } else if (isNotEmptyString(item?.type?.value)) {
+        type = item?.type?.value;
+      }
+
+      flag = flag && types.includes(type);
+    }
+
+    if (isNotEmptyArray(tags)) {
+      if (isNotEmptyArray(item?.tags)) {
+        const fileTags = item?.tags
+          .map((tag) => {
+            if (isNotEmptyString(tag)) {
+              return tag;
+            } else if (isNotEmptyString(tag?.value)) {
+              return tag?.value;
+            }
+          })
+          .filter((tag) => isNotNil(tag));
+
+        flag = flag && intersection(fileTags, tags).length > 0;
+      } else {
+        flag = false;
+      }
     }
 
     return flag;
   });
 }
 
-function handleScrollLoad() {
-  if (isNoMore.value || !isFunction(props.onLoad) || loading.value) {
+function handleLoadScroll() {
+  if (
+    isNoMore.value ||
+    !isFunction(props.onLoad) ||
+    fileItemListLoading.value
+  ) {
     return;
   }
-  loadFileList(appliedKeyword.value, selectFileTypes.value, false);
+  loadFileItemList(
+    searchKeyword.value,
+    selectFileTypes.value,
+    selectFileTags.value,
+    false,
+  );
+}
+
+function handleClickSearchInput() {
+  searchKeyword.value = searchInputModelValue.value;
+
+  search();
 }
 
 function handleClickDownload(fileItem: FileItem) {
@@ -248,23 +569,11 @@ function handleClickDownload(fileItem: FileItem) {
     if (isBlob(fileItem?.source)) {
       const downloadUrl = URL.createObjectURL(fileItem?.source);
       downloadFile(downloadUrl, filename);
-      setTimeout(() => URL.revokeObjectURL(downloadUrl), 0);
+      setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
     } else {
       downloadFile(fileItem?.source, filename);
     }
   }
-}
-
-async function getResult<T>(
-  value: T | Promise<T> | (() => T) | (() => Promise<T>),
-): Promise<T> {
-  const result = isFunction(value) ? (value as () => T | Promise<T>)() : value;
-
-  if (isPromise(result)) {
-    return await result;
-  }
-
-  return result as T;
 }
 
 function getFileItemName(fileItem: FileItem) {
@@ -288,74 +597,6 @@ function getFileItemType(type?: FileType) {
     return type?.label;
   }
   return undefined;
-}
-
-function setFileTypesOptionsFromTypes(fileTypes: FileType[]) {
-  const options = new Map<string, string>();
-
-  fileTypes.forEach((item) => {
-    const value = isString(item) ? item : item.value;
-
-    if (!isNotBlankString(value)) {
-      return;
-    }
-
-    options.set(value, getFileItemType(item) ?? value);
-  });
-
-  fileTypesOptions.value = Array.from(options, ([value, label]) => ({
-    label,
-    value,
-  }));
-}
-
-function setFileTypesOptionsFromItems(fileItems: FileItem[]) {
-  const options = new Map<string, string>();
-
-  fileItems.forEach((item) => {
-    const type = item?.type;
-
-    if (isNil(type)) {
-      return;
-    }
-
-    const value = isString(type) ? type : type.value;
-
-    if (!isNotBlankString(value)) {
-      return;
-    }
-
-    options.set(value, getFileItemType(type) ?? value);
-  });
-
-  fileTypesOptions.value = Array.from(options, ([value, label]) => ({
-    label,
-    value,
-  }));
-}
-
-async function applyData(data: NonNullable<Data<FileItem>>) {
-  try {
-    sourceFileItems.value = (await getResult<FileItem[]>(data)) ?? [];
-  } catch (e) {
-    console.error("读取文件列表数据失败:", e);
-    sourceFileItems.value = [];
-  }
-
-  fileItemList.value = sourceFileItems.value;
-
-  if (isNil(props.types)) {
-    setFileTypesOptionsFromItems(sourceFileItems.value);
-  }
-}
-
-async function applyTypes(types: NonNullable<Data<FileType>>) {
-  try {
-    setFileTypesOptionsFromTypes((await getResult<FileType[]>(types)) ?? []);
-  } catch (e) {
-    console.error("读取文件类型失败:", e);
-    fileTypesOptions.value = [];
-  }
 }
 
 function getFileTagType(tag?: FileTag) {
@@ -386,24 +627,39 @@ function getFileItemDescriptions(fileItem: FileItem) {
   return [];
 }
 
-onMounted(async () => {
-  const types = props.types;
-  const data = props.data;
+function getFileItemCardKey(fileItem: FileItem, index: number) {
+  if (isNotBlankString(fileItem?.id)) {
+    return `file-item-card-${fileItem?.id}`;
+  }
+  return `file-item-card-${index}`;
+}
 
-  if (isNotNil(types)) {
-    await applyTypes(types);
+onMounted(() => {
+  if (isNotNil(props.types)) {
+    setFileTypesOptions(props.types);
   }
 
-  if (!isFunction(props.onLoad) && isNotNil(data)) {
-    await applyData(data);
+  if (isNotNil(props.tags)) {
+    setFileTagsOptions(props.tags);
+  }
+
+  if (!isFunction(props.onLoad) && isNotNil(props.data)) {
+    setFileItemList(props.data);
   } else {
     internalNoMore.value = false;
-    await loadFileList(appliedKeyword.value, selectFileTypes.value, true);
+    loadFileItemList();
   }
 });
 
+onUnmounted(() => {
+  debounceSearch.cancel();
+
+  // 使在途请求的响应失效
+  ++requestId;
+});
+
 defineExpose({
-  refreshData,
+  search,
 });
 </script>
 
@@ -415,16 +671,18 @@ defineExpose({
     <slot v-if="showSearch" name="search">
       <div class="search-input">
         <n-input
-          v-model:value="inputValue"
+          v-model:value="searchInputModelValue"
           round
+          clearable
           :placeholder="searchPlaceholder"
-          @keydown.enter="refreshData"
+          @keydown.enter="handleClickSearchInput"
+          @clear="handleClickSearchInput"
         >
           <template #suffix>
             <n-icon
               :size="24"
               class="pangju-cursor-pointer"
-              @click="refreshData"
+              @click="handleClickSearchInput"
             >
               <Search />
             </n-icon>
@@ -432,13 +690,25 @@ defineExpose({
         </n-input>
       </div>
     </slot>
-    <slot v-if="showFilter" name="filter">
+    <slot v-if="showTypeFilter" name="type-filter">
       <div class="label-select">
         <n-select
           v-model:value="selectFileTypes"
           multiple
+          :loading="fileTypesLoading"
           placeholder="请选择文件类型"
           :options="fileTypesOptions"
+        />
+      </div>
+    </slot>
+    <slot v-if="showTagFilter" name="tag-filter">
+      <div class="label-select">
+        <n-select
+          v-model:value="selectFileTags"
+          multiple
+          :loading="fileTagsLoading"
+          placeholder="请选择文件标签"
+          :options="fileTagsOptions"
         />
       </div>
     </slot>
@@ -446,12 +716,12 @@ defineExpose({
       <n-infinite-scroll
         class="pangju-h-100"
         :distance="10"
-        @load="handleScrollLoad"
+        @load="handleLoadScroll"
       >
         <slot name="list" :file-list="fileItemList">
           <n-card
-            v-for="(fileItem, i) in fileItemList"
-            :key="i"
+            v-for="(fileItem, index) in fileItemList"
+            :key="getFileItemCardKey(fileItem, index)"
             class="file-card pangju-cursor-pointer"
             :hoverable="cardHoverable"
             :bordered="cardBordered"
@@ -537,7 +807,7 @@ defineExpose({
                 >
                   <n-tag
                     v-for="(tag, j) in getFileItemTags(fileItem)"
-                    :key="'file-item-tag-' + i + '-' + j"
+                    :key="'file-item-tag-' + index + '-' + j"
                     :type="getFileTagType(tag)"
                     size="small"
                   >
@@ -576,11 +846,11 @@ defineExpose({
             <template #default>
               <slot name="card-default" :file-item="fileItem">
                 <div v-if="showDescriptions" class="file-descriptions">
-                  <div v-if="showId" class="file-description-item">
-                    <div
-                      v-if="isNotBlankString(fileItem?.id)"
-                      class="file-description-item-label"
-                    >
+                  <div
+                    v-if="showId && isNotBlankString(fileItem?.id)"
+                    class="file-description-item"
+                  >
+                    <div class="file-description-item-label">
                       {{ idLabel }}
                     </div>
                     <n-ellipsis>
@@ -591,7 +861,7 @@ defineExpose({
                     v-for="(description, j) in getFileItemDescriptions(
                       fileItem,
                     )"
-                    :key="'file-item-description-' + i + '-' + j"
+                    :key="'file-item-description-' + index + '-' + j"
                     class="file-description-item"
                   >
                     <div class="file-description-item-label">
@@ -610,7 +880,7 @@ defineExpose({
             </template>
           </n-card>
         </slot>
-        <slot v-if="loading" name="loading">
+        <slot v-if="fileItemListLoading" name="loading">
           <n-card
             :hoverable="cardHoverable"
             :bordered="cardBordered"
