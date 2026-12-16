@@ -15,30 +15,39 @@ import {
   NSpace,
   NImage,
 } from "naive-ui";
-import {
-  downloadFile,
-  formatByteSize,
-  isNotEmptyString,
-} from "@pangju666/utils";
-import type { FileItem, FileTag, FileType } from "@/types/file.ts";
+import { downloadFile, formatByteSize } from "@pangju666/utils";
+import type { Data, FileItem, FileTag, FileType } from "@/types/common.ts";
 import { Image, Search } from "@vicons/ionicons5";
-import type { FileListProps } from "@/types/options.ts";
+import type { FileListOptions } from "@/types/options.ts";
 import "@/assets/css/pangju.css";
 import {
   isBlob,
-  isFile,
   isNil,
   isFunction,
   isNumber,
   isString,
   isNotNil,
   isPromise,
+  isFile,
+  isPlainObject,
 } from "es-toolkit/predicate";
-import { isNotBlankString } from "@pangju666/utils/predicate";
+import {
+  isNotEmptyArray,
+  isNotBlankString,
+  isNotEmptyString,
+} from "@pangju666/utils/predicate";
 
-const props = withDefaults(defineProps<FileListProps>(), {
+const DEFAULT_HEIGHT = 300 as const;
+
+const props = withDefaults(defineProps<FileListOptions>(), {
+  data: undefined,
+  types: undefined,
+  onLoad: undefined,
+  noMore: undefined,
   title: "文件列表",
+  height: DEFAULT_HEIGHT,
   showDescriptions: true,
+  showId: true,
   showCover: true,
   showTags: true,
   showType: true,
@@ -50,18 +59,16 @@ const props = withDefaults(defineProps<FileListProps>(), {
   coverObjectFit: "fill",
   coverFallbackSrc: undefined,
   coverFallbackIcon: Image,
-  coverPlaceholderSrc: undefined,
   coverPlaceholderIcon: Image,
   coverLazy: false,
-  types: undefined,
   cardSize: "small",
   cardHoverable: true,
   cardBordered: true,
-  data: undefined,
-  onLoad: undefined,
   filter: undefined,
-  noMore: undefined,
   customDownload: undefined,
+  idLabel: "文件编号",
+  emptyDescriptionContent: "暂无",
+  searchPlaceholder: "请输入文件名或文件编号",
 });
 
 const emits = defineEmits<{
@@ -128,6 +135,16 @@ watch(
   },
 );
 
+const fileCardListHeightValue = computed(() => {
+  if (isNumber(props.height)) {
+    return `${props.height}px`;
+  } else if (isNotBlankString(props.height)) {
+    return props.height;
+  } else {
+    return `${DEFAULT_HEIGHT}px`;
+  }
+});
+
 async function loadFileList(keyword?: string, types?: string[], reset = false) {
   if (!isFunction(props.onLoad)) {
     return;
@@ -185,8 +202,14 @@ function filterFileItems(keyword?: string, types: string[] = []) {
 
     let flag = true;
 
-    if (isNotBlankString(item?.name) && isNotEmptyString(keyword)) {
-      flag = item.name.includes(keyword);
+    if (isNotEmptyString(keyword)) {
+      if (isNotBlankString(item?.name)) {
+        flag = item.name.includes(keyword);
+      }
+
+      if (!flag && isNotBlankString(item?.id)) {
+        flag = item.id.includes(keyword);
+      }
     }
 
     if (isNotNil(item?.type) && types.length > 0) {
@@ -205,15 +228,29 @@ function handleScrollLoad() {
 }
 
 function handleClickDownload(fileItem: FileItem) {
-  if (props.customDownload) {
+  if (isFunction(props.customDownload)) {
     props.customDownload(fileItem);
   } else {
-    if (isNotBlankString(fileItem?.source)) {
-      downloadFile(fileItem?.source, fileItem?.name);
-    } else if (isBlob(fileItem?.source)) {
+    let filename = isNotBlankString(fileItem?.originalName)
+      ? fileItem?.originalName
+      : undefined;
+
+    if (isNil(filename) && isFile(fileItem?.source)) {
+      filename = isNotBlankString(fileItem?.source.name)
+        ? fileItem?.source.name
+        : undefined;
+    }
+
+    if (isNil(filename) && isNotBlankString(fileItem?.name)) {
+      filename = fileItem?.name;
+    }
+
+    if (isBlob(fileItem?.source)) {
       const downloadUrl = URL.createObjectURL(fileItem?.source);
-      downloadFile(downloadUrl, fileItem?.name);
+      downloadFile(downloadUrl, filename);
       setTimeout(() => URL.revokeObjectURL(downloadUrl), 0);
+    } else {
+      downloadFile(fileItem?.source, filename);
     }
   }
 }
@@ -230,28 +267,21 @@ async function getResult<T>(
   return result as T;
 }
 
-function getFilename(fileItem: FileItem) {
-  if (isNotBlankString(fileItem?.name)) {
-    return fileItem?.name;
-  } else if (
-    isFile(fileItem?.source) &&
-    isNotBlankString(fileItem?.source.name)
-  ) {
-    return fileItem?.source.name;
-  }
-  return undefined;
+function getFileItemName(fileItem: FileItem) {
+  return isNotBlankString(fileItem?.name) ? fileItem?.name : undefined;
 }
 
-function getFileSize(fileItem: FileItem) {
-  if (isNumber(fileItem?.size)) {
-    return fileItem.size;
-  } else if (isBlob(fileItem?.source) && isNumber(fileItem.source.size)) {
+function getFileItemSize(fileItem: FileItem) {
+  if (isBlob(fileItem?.source)) {
     return fileItem.source.size;
+  } else if (isNumber(fileItem?.size)) {
+    return fileItem.size;
+  } else {
+    return 0;
   }
-  return 0;
 }
 
-function getFileType(type?: FileType) {
+function getFileItemType(type?: FileType) {
   if (isNotBlankString(type)) {
     return type;
   } else if (isNotBlankString(type?.label)) {
@@ -270,7 +300,7 @@ function setFileTypesOptionsFromTypes(fileTypes: FileType[]) {
       return;
     }
 
-    options.set(value, getFileType(item) ?? value);
+    options.set(value, getFileItemType(item) ?? value);
   });
 
   fileTypesOptions.value = Array.from(options, ([value, label]) => ({
@@ -295,7 +325,7 @@ function setFileTypesOptionsFromItems(fileItems: FileItem[]) {
       return;
     }
 
-    options.set(value, getFileType(type) ?? value);
+    options.set(value, getFileItemType(type) ?? value);
   });
 
   fileTypesOptions.value = Array.from(options, ([value, label]) => ({
@@ -304,7 +334,7 @@ function setFileTypesOptionsFromItems(fileItems: FileItem[]) {
   }));
 }
 
-async function applyData(data: NonNullable<FileListProps["data"]>) {
+async function applyData(data: NonNullable<Data<FileItem>>) {
   try {
     sourceFileItems.value = (await getResult<FileItem[]>(data)) ?? [];
   } catch (e) {
@@ -319,7 +349,7 @@ async function applyData(data: NonNullable<FileListProps["data"]>) {
   }
 }
 
-async function applyTypes(types: NonNullable<FileListProps["types"]>) {
+async function applyTypes(types: NonNullable<Data<FileType>>) {
   try {
     setFileTypesOptionsFromTypes((await getResult<FileType[]>(types)) ?? []);
   } catch (e) {
@@ -329,19 +359,31 @@ async function applyTypes(types: NonNullable<FileListProps["types"]>) {
 }
 
 function getFileTagType(tag?: FileTag) {
-  if (isNil(tag) || isString(tag)) {
+  if (isNil(tag) || !isPlainObject(tag)) {
     return "info";
   }
   return isNotBlankString(tag?.type) ? tag?.type : "info";
 }
 
-function getFileTagValue(tag?: FileTag) {
-  if (isNotBlankString(tag)) {
-    return tag;
-  } else if (isNotBlankString(tag?.value)) {
-    return tag?.value;
+function getFileItemTags(fileItem: FileItem) {
+  if (isNotEmptyArray(fileItem?.tags)) {
+    return fileItem.tags.filter(
+      (tag) =>
+        isNotNil(tag) &&
+        (isNotBlankString(tag) || isNotBlankString(tag?.value)),
+    );
   }
-  return undefined;
+  return [];
+}
+
+function getFileItemDescriptions(fileItem: FileItem) {
+  if (isNotEmptyArray(fileItem?.descriptions)) {
+    return fileItem.descriptions.filter(
+      (description) =>
+        isNotNil(description) && isNotBlankString(description?.label),
+    );
+  }
+  return [];
 }
 
 onMounted(async () => {
@@ -375,7 +417,7 @@ defineExpose({
         <n-input
           v-model:value="inputValue"
           round
-          placeholder="请输入文件名"
+          :placeholder="searchPlaceholder"
           @keydown.enter="refreshData"
         >
           <template #suffix>
@@ -423,9 +465,12 @@ defineExpose({
           >
             <template #header>
               <slot name="card-header" :file-item="fileItem">
-                <div v-if="getFilename(fileItem)" class="pangju-mr-10">
+                <div
+                  v-if="getFileItemName(fileItem)"
+                  style="margin-right: 10px"
+                >
                   <n-ellipsis>
-                    {{ getFilename(fileItem) }}
+                    {{ getFileItemName(fileItem) }}
                   </n-ellipsis>
                 </div>
               </slot>
@@ -433,43 +478,43 @@ defineExpose({
             <template #header-extra>
               <slot name="card-header-extra" :file-item="fileItem">
                 <n-tag
-                  v-if="showType && getFileType(fileItem?.type)"
+                  v-if="showType && getFileItemType(fileItem?.type)"
                   :bordered="false"
                   type="info"
                   size="small"
                 >
-                  {{ getFileType(fileItem?.type) }}
+                  {{ getFileItemType(fileItem?.type) }}
                 </n-tag>
               </slot>
             </template>
             <template #cover>
               <slot name="card-cover" :file-item="fileItem">
-                <div v-if="showCover" class="pangju-p-10 pangju-h-center">
+                <div
+                  v-if="showCover"
+                  class="pangju-h-center"
+                  style="padding: 10px"
+                >
                   <n-image
-                    v-if="fileItem?.cover"
                     :lazy="coverLazy"
                     preview-disabled
                     :object-fit="coverObjectFit"
                     :height="coverHeight"
-                    :src="fileItem?.cover"
+                    :src="
+                      isNotBlankString(fileItem?.cover)
+                        ? fileItem?.cover
+                        : undefined
+                    "
                     @click="emits('click-file', fileItem)"
                   >
-                    <template v-if="coverLazy" #placeholder>
-                      <img
-                        v-if="coverPlaceholderSrc"
-                        :src="coverPlaceholderSrc"
-                        :height="coverHeight"
-                        :style="{ objectFit: coverObjectFit }"
-                      />
+                    <template #placeholder>
                       <n-icon
-                        v-else
                         :size="coverHeight"
                         :component="coverPlaceholderIcon"
                       />
                     </template>
                     <template #error>
                       <img
-                        v-if="coverFallbackSrc"
+                        v-if="isNotBlankString(coverFallbackSrc)"
                         :src="coverFallbackSrc"
                         :height="coverHeight"
                         :style="{ objectFit: coverObjectFit }"
@@ -481,26 +526,22 @@ defineExpose({
                       />
                     </template>
                   </n-image>
-                  <n-icon
-                    v-else
-                    :size="coverHeight"
-                    :component="coverPlaceholderIcon"
-                  />
                 </div>
               </slot>
             </template>
             <template #footer>
               <slot name="card-footer" :file-item="fileItem">
-                <n-space v-if="showTags && fileItem?.tags" class="file-tags">
+                <n-space
+                  v-if="showTags && isNotEmptyArray(fileItem?.tags)"
+                  class="file-tags"
+                >
                   <n-tag
-                    v-for="(tag, j) in fileItem?.tags"
+                    v-for="(tag, j) in getFileItemTags(fileItem)"
                     :key="'file-item-tag-' + i + '-' + j"
                     :type="getFileTagType(tag)"
                     size="small"
                   >
-                    <span v-if="getFileTagValue(tag)">{{
-                      getFileTagValue(tag)
-                    }}</span>
+                    <span>{{ isString(tag) ? tag : tag?.value }}</span>
                   </n-tag>
                 </n-space>
               </slot>
@@ -511,7 +552,7 @@ defineExpose({
                   <div>
                     <n-button
                       size="tiny"
-                      class="pangju-mr-10"
+                      style="margin-right: 10px"
                       type="info"
                       @click.stop="emits('click-file', fileItem)"
                       >查看</n-button
@@ -525,8 +566,8 @@ defineExpose({
                     <slot name="card-action-extra" :file-item="fileItem"></slot>
                   </div>
                   <slot name="card-action-right" :file-item="fileItem">
-                    <div v-if="getFileSize(fileItem) > 0">
-                      {{ formatByteSize(getFileSize(fileItem)) }}
+                    <div v-if="getFileItemSize(fileItem) > 0">
+                      {{ formatByteSize(getFileItemSize(fileItem)) }}
                     </div>
                   </slot>
                 </div>
@@ -534,23 +575,34 @@ defineExpose({
             </template>
             <template #default>
               <slot name="card-default" :file-item="fileItem">
-                <div
-                  v-if="showDescriptions && fileItem?.descriptions"
-                  class="file-descriptions"
-                >
+                <div v-if="showDescriptions" class="file-descriptions">
+                  <div v-if="showId" class="file-description-item">
+                    <div
+                      v-if="isNotBlankString(fileItem?.id)"
+                      class="file-description-item-label"
+                    >
+                      {{ idLabel }}
+                    </div>
+                    <n-ellipsis>
+                      {{ fileItem?.id }}
+                    </n-ellipsis>
+                  </div>
                   <div
-                    v-for="(description, j) in fileItem?.descriptions"
+                    v-for="(description, j) in getFileItemDescriptions(
+                      fileItem,
+                    )"
                     :key="'file-item-description-' + i + '-' + j"
                     class="file-description-item"
                   >
-                    <div
-                      v-if="description?.name"
-                      class="file-description-item-name"
-                    >
-                      {{ description.name }}
+                    <div class="file-description-item-label">
+                      {{ description.label }}
                     </div>
-                    <n-ellipsis v-if="description?.value">
-                      {{ description.value }}
+                    <n-ellipsis>
+                      {{
+                        isNotEmptyString(description?.content)
+                          ? description.content
+                          : emptyDescriptionContent
+                      }}
                     </n-ellipsis>
                   </div>
                 </div>
@@ -584,13 +636,14 @@ defineExpose({
             </template>
             <template #action>
               <div style="display: flex">
-                <n-skeleton width="30px" class="pangju-mr-10"> </n-skeleton>
+                <n-skeleton width="30px" style="margin-right: 10px">
+                </n-skeleton>
                 <n-skeleton width="30px"> </n-skeleton>
               </div>
             </template>
             <template #default>
-              <n-skeleton class="pangju-mb-5"> </n-skeleton>
-              <n-skeleton class="pangju-mb-5"> </n-skeleton>
+              <n-skeleton style="margin-bottom: 5px"> </n-skeleton>
+              <n-skeleton style="margin-bottom: 5px"> </n-skeleton>
               <n-skeleton> </n-skeleton>
             </template>
           </n-card>
@@ -640,7 +693,7 @@ defineExpose({
 
   .file-card-list {
     flex: 1;
-    min-height: 550px;
+    min-height: v-bind(fileCardListHeightValue);
 
     .file-card {
       margin-bottom: 10px;
@@ -655,7 +708,7 @@ defineExpose({
           justify-content: space-between;
           align-items: center;
 
-          .file-description-item-name {
+          .file-description-item-label {
             font-weight: bold;
             text-wrap: nowrap;
             margin-right: 15px;

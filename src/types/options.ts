@@ -364,7 +364,7 @@ export type FileListOptions = {
   idLabel?: string;
   /** 描述信息的内容为空时的兜底文案，默认 "暂无" */
   emptyDescriptionContent?: string;
-  /** 是否在描述区展示文件ID，默认 `true` */
+  /** 是否在描述区展示文件 ID，默认 `true` */
   showId?: boolean;
   /** 是否在卡片上展示描述信息，默认 `true` */
   showDescriptions?: boolean;
