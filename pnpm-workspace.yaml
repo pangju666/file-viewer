@@ -20,4 +20,4 @@ minimumReleaseAgeExclude:
   - histoire@1.0.0-beta.6
 allowBuilds:
   esbuild: true
-  msw: set this to true or false
+  msw: true

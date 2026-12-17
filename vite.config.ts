@@ -4,6 +4,7 @@ import dts from "unplugin-dts/vite";
 import { HstVue } from "@histoire/plugin-vue";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
+import { playwright } from "@vitest/browser-playwright";
 
 const packageConfig = createRequire(import.meta.url)("./package.json") as {
   dependencies?: Record<string, string>;
@@ -51,6 +52,23 @@ const customElements = new Set([
   "babylon-viewer",
 ]);
 
+const browserProject = (
+  name: string,
+  browser: "chromium" | "firefox" | "webkit",
+) => ({
+  test: {
+    name,
+    include: ["test/browser/**/*.test.ts"],
+    browser: {
+      enabled: true,
+      headless: true,
+      // 使用 `playwright install` 下载的内置浏览器，无需 channel / executablePath
+      provider: playwright({}),
+      instances: [{ browser, name: browser }],
+    },
+  },
+});
+
 export default defineConfig({
   resolve: {
     alias: {
@@ -64,6 +82,21 @@ export default defineConfig({
         math: "always",
       },
     },
+  },
+  // Browser Mode 下 client 环境跳过 `test.deps.optimizer`，源码内动态 import 的
+  // 可选运行时依赖需在顶层 optimizeDeps 显式纳入预打包，避免 dev 下走未打包源链挂起。
+  optimizeDeps: {
+    include: [
+      "viewerjs",
+      "@videojs/html",
+      "@videojs/html/i18n",
+      "@videojs/html/audio/player",
+      "@videojs/html/audio/skin",
+      "@videojs/html/media/hls-audio",
+      "@videojs/html/video/player",
+      "@videojs/html/video/neutral-skin",
+      "@videojs/html/media/hls-video",
+    ],
   },
   plugins: [
     vue({
@@ -115,16 +148,27 @@ export default defineConfig({
     },
     viteNodeInlineDeps: [/naive-ui/, /vueuc/, /@vicons\/ionicons5/],
     vite: {
-      base: "/file-viewer",
+      //base: "/file-viewer",
     },
   },
   test: {
     globals: true,
-    environment: "jsdom",
-    include: ["test/**/*.test.ts"],
-    setupFiles: ["test/setup.ts"],
     clearMocks: true,
     restoreMocks: true,
+    projects: [
+      {
+        test: {
+          name: "unit",
+          environment: "jsdom",
+          include: ["test/**/*.test.ts"],
+          exclude: ["test/browser/**"],
+          setupFiles: ["test/setup.ts"],
+        },
+      },
+      browserProject("browser-chromium", "chromium"),
+      browserProject("browser-firefox", "firefox"),
+      browserProject("browser-webkit", "webkit"),
+    ],
     coverage: {
       provider: "v8",
       include: ["src/**/*.{ts,vue}"],
