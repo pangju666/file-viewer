@@ -41,3 +41,14 @@ class MediaSourceStub extends Blob {
 }
 globalThis.MediaSource ??=
   MediaSourceStub as unknown as typeof MediaSource;
+
+// jsdom 未提供 MediaError 构造器及其静态常量，这里补齐标准常量，
+// 供预览组件按 MediaError.code 分流媒体错误原因。
+if (typeof globalThis.MediaError === "undefined") {
+  globalThis.MediaError = {
+    MEDIA_ERR_ABORTED: 1,
+    MEDIA_ERR_NETWORK: 2,
+    MEDIA_ERR_DECODE: 3,
+    MEDIA_ERR_SRC_NOT_SUPPORTED: 4,
+  } as unknown as typeof MediaError;
+}

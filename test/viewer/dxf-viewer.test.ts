@@ -6,26 +6,17 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NCheckbox, NLayoutSider, NProgress } from "naive-ui";
 import DxfViewer from "@/components/viewer/DxfViewer.vue";
 import { utf8Charset } from "@/utils/constants.ts";
+import type { UrlWithFileEncoding } from "@/types/common.ts";
 import TestDxfFile2D from "../fixtures/2d.DXF?url";
 import TestDxfFile3D from "../fixtures/3d.DXF?url";
+import { dxfFixtures } from "../fixtures/dxf.ts";
 
 const DXF_SRC = TestDxfFile2D;
 
-// 远程矢量图样本，与 story/DxfViewer.story.vue 里的 remoteSamples 保持一致
-const remoteSamples = [
-  {
-    name: "DEMO",
-    filename: "demo.dxf",
-    source:
-      "https://raw.githubusercontent.com/gdsestimating/three-dxf/refs/heads/master/sample/data/demo.dxf",
-  },
-  {
-    name: "Api Cw750 Details",
-    filename: "api-cw750-details.dxf",
-    source:
-      "https://raw.githubusercontent.com/gdsestimating/dxf-parser/refs/heads/master/samples/data/api-cw750-details.dxf",
-  },
-];
+// 远程矢量图样本（fixtures 前两条），source 均为 URL 字符串，显式收窄为 string
+const remoteSamples = dxfFixtures
+  .slice(0, 2)
+  .map((item) => ({ ...item, source: item.source as string }));
 
 // vitest 会把 import.meta.url 改写成站点内路径，这里直接按工作目录定位样本
 const fixturePath = (name: string): string =>
@@ -110,14 +101,15 @@ vi.mock("dxf-viewer", () => {
 });
 
 type MountProps = Partial<{
-  src: string;
+  src: UrlWithFileEncoding | string;
   showProgressBar: boolean;
   showLayerList: boolean;
   showAllLayers: boolean;
-  layerListWidth: number;
+  layerListWidth: number | string;
   progressBarHeight: number;
   fonts: string[];
   workerFactory: (() => Worker) | null;
+  viewerOptions: Record<string, unknown>;
 }>;
 
 // 组件在 onMounted 内动态 import("dxf-viewer")，挂载后需冲干净微任务再创建实例
@@ -172,6 +164,25 @@ describe("DxfViewer", () => {
       expect(options.colorCorrection).toBe(true);
       expect(options.sceneOptions).toEqual({ wireframeMesh: true });
       expect(mocks.colorArgs).toContain("#fff");
+    });
+
+    it("对象地址的 fileEncoding 落到查看器配置", async () => {
+      await mountDxf({
+        src: { url: DXF_SRC, fileEncoding: "gbk" },
+      });
+
+      expect(currentInstance().options.fileEncoding).toBe("gbk");
+    });
+
+    it("viewerOptions 自定义配置覆盖默认项", async () => {
+      await mountDxf({
+        viewerOptions: { autoResize: false, colorCorrection: false },
+      });
+
+      const options = currentInstance().options;
+
+      expect(options.autoResize).toBe(false);
+      expect(options.colorCorrection).toBe(false);
     });
 
     it("有 src 时自动发起加载", async () => {
@@ -230,10 +241,15 @@ describe("DxfViewer", () => {
       expect(params.workerFactory).toBe(workerFactory);
     });
 
-    it("src 为空时不发起加载", async () => {
-      await mountDxf({ src: "" });
+    it("src 为空时不发起加载并发出 error", async () => {
+      const wrapper = await mountDxf({ src: "" });
 
       expect(mocks.spies.load).not.toHaveBeenCalled();
+
+      const errors = wrapper.emitted("error");
+
+      expect(errors).toHaveLength(1);
+      expect((errors?.[0]?.[0] as Error).message).toBe("文件地址为空");
     });
 
     it("src 置空时不重置画布，保留已有图层", async () => {
@@ -258,6 +274,26 @@ describe("DxfViewer", () => {
       expect(mocks.spies.load).toHaveBeenCalledTimes(2);
       expect(wrapper.emitted("progress")).toBeUndefined();
       expect(wrapper.find(".layer-list-title").exists()).toBe(true);
+    });
+
+    it("fileEncoding 变化时重建查看器实例并重新加载", async () => {
+      const wrapper = await mountDxf({
+        src: { url: DXF_SRC, fileEncoding: "utf-8" },
+      });
+
+      await wrapper.setProps({
+        src: { url: TestDxfFile3D, fileEncoding: "gbk" },
+      });
+      await nextTick();
+
+      // 编码变更会先销毁旧实例，再重建新实例并加载
+      expect(mocks.spies.destroy).toHaveBeenCalledTimes(1);
+      expect(mocks.instances).toHaveLength(2);
+
+      const secondLoad = mocks.spies.load.mock.calls[1][0] as { url: string };
+
+      expect(secondLoad.url).toBe(TestDxfFile3D);
+      expect(currentInstance().options.fileEncoding).toBe("gbk");
     });
   });
 
@@ -409,6 +445,27 @@ describe("DxfViewer", () => {
       expect(wrapper.findComponent(NProgress).props("percentage")).toBe(50);
       expect(wrapper.text()).not.toContain("NaN");
     });
+
+    it("totalSize 为 0 时保留上次百分比且不出现 NaN", async () => {
+      const wrapper = await mountDxf();
+
+      const params = mocks.spies.load.mock.calls[0][0] as {
+        progressCbk: (
+          phase: string,
+          processedSize: number,
+          totalSize: number,
+        ) => void;
+      };
+
+      params.progressCbk("fetch", 50, 100);
+      await nextTick();
+
+      params.progressCbk("fetch", 20, 0);
+      await nextTick();
+
+      expect(wrapper.findComponent(NProgress).props("percentage")).toBe(50);
+      expect(wrapper.text()).not.toContain("NaN");
+    });
   });
 
   describe("展示控制", () => {
@@ -469,6 +526,21 @@ describe("DxfViewer", () => {
       expect(checkboxes[1].props("checked")).toBe(false);
       // 有图层被关闭时“全部图层”不应保持勾选
       expect(checkboxes[0].props("checked")).toBe(false);
+    });
+
+    it("重新打开被关闭的图层后，全部图层恢复勾选", async () => {
+      const wrapper = await prepareLayers();
+      const checkboxes = wrapper.findAllComponents(NCheckbox);
+
+      checkboxes[1].vm.$emit("update:checked", false);
+      await nextTick();
+
+      expect(checkboxes[0].props("checked")).toBe(false);
+
+      checkboxes[1].vm.$emit("update:checked", true);
+      await nextTick();
+
+      expect(checkboxes[0].props("checked")).toBe(true);
     });
 
     it("全部图层开关批量切换所有图层", async () => {

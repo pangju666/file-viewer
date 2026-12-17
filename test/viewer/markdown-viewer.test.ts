@@ -41,7 +41,10 @@ describe("MarkdownViewer", () => {
     const fetchMock = stubFetch("# 一级标题\n\n正文段落");
     const wrapper = await mountMarkdown({ src: srcFixture });
 
-    expect(fetchMock).toHaveBeenCalledWith(srcFixture);
+    expect(fetchMock).toHaveBeenCalledWith(
+      srcFixture,
+      expect.objectContaining({ redirect: "error" }),
+    );
     await vi.waitFor(() => {
       expect(wrapper.find(".md-editor-preview").text()).toContain("一级标题");
     });
@@ -144,7 +147,10 @@ describe("MarkdownViewer", () => {
     await wrapper.setProps({ src: "https://example.com/b.md" });
     await flushPromises();
 
-    expect(fetchMock).toHaveBeenLastCalledWith("https://example.com/b.md");
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      "https://example.com/b.md",
+      expect.objectContaining({ redirect: "error" }),
+    );
     await vi.waitFor(() => {
       expect(wrapper.find(".md-editor-preview").text()).toContain("第二篇");
     });
@@ -182,9 +188,72 @@ describe("MarkdownViewer", () => {
       expect(wrapper.find(".md-editor-preview").text()).toContain("loader blob");
     });
   });
+
+  it("非 utf-8 编码按指定编码解码 arrayBuffer", async () => {
+    const body = new TextEncoder().encode("# gbk demo");
+    const fetchMock = vi.fn(
+      async () =>
+        new Response(body, {
+          status: 200,
+          headers: { "Content-Type": "text/markdown; charset=gbk" },
+        }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const wrapper = await mountMarkdown({
+      src: { url: srcFixture, fileEncoding: "gbk" },
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      srcFixture,
+      expect.objectContaining({ redirect: "error" }),
+    );
+    await vi.waitFor(() => {
+      expect(wrapper.find(".md-editor-preview").text()).toContain("gbk demo");
+    });
+    expect(wrapper.emitted("ready")).toHaveLength(1);
+  });
+
+  it("contentLoader 返回 Promise 时使用异步结果", async () => {
+    const contentLoader = vi.fn(async () => "# async loader");
+    const wrapper = await mountMarkdown({ src: srcFixture, contentLoader });
+
+    await vi.waitFor(() => {
+      expect(wrapper.find(".md-editor-preview").text()).toContain("async loader");
+    });
+    expect(wrapper.emitted("ready")).toHaveLength(1);
+  });
+
+  it("fetch 网络异常时上报错误", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw new TypeError("Failed to fetch");
+      }),
+    );
+    const wrapper = mount(MarkdownViewer, { props: { src: srcFixture } });
+    await vi.waitFor(() => {
+      expect(wrapper.emitted("error")).toHaveLength(1);
+    });
+
+    const [error] = wrapper.emitted("error")?.[0] ?? [];
+    expect((error as Error).message).toBe("Failed to fetch");
+    expect(wrapper.emitted("ready")).toBeUndefined();
+  });
+
+  it("Blob 入参时 contentLoader 返回 Promise 也使用异步结果", async () => {
+    const contentLoader = vi.fn(async () => "# blob loader");
+    const blob = new Blob(["x"], { type: "text/markdown" });
+    const wrapper = await mountMarkdown({ src: blob, contentLoader });
+
+    expect(contentLoader).toHaveBeenCalledWith(blob, utf8Charset);
+    await vi.waitFor(() => {
+      expect(wrapper.find(".md-editor-preview").text()).toContain("blob loader");
+    });
+  });
 });
 
-// 真实远程样本，与 story/fixtures/samples.ts 一致（都带 Access-Control-Allow-Origin: *）
+// 真实远程样本（均允许跨域访问）
 const REMOTE_MARKDOWN = {
   markdownDemo:
     "https://gist.githubusercontent.com/AlanDecode/7d31f3fac75b698ff1fa67240c56832b/raw/a75fc70d9e3efad92d67f009159add5c4ca2802d/Markdown-Demo.md",

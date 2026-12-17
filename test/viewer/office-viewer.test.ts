@@ -17,50 +17,8 @@ vi.mock("@onlyoffice/document-editor-vue", () => ({
 }));
 
 import OfficeViewer from "@/components/viewer/OfficeViewer.vue";
-import type { OnlyOfficeUrl } from "@/types/common.ts";
-
-// 与 story/OfficeViewer.story.vue 里的 officeFixtures 保持一致
-const officeFixtures = [
-  {
-    name: "Sample DOC",
-    filename: "sample5.doc",
-    mimeType: "application/msword",
-    source: "https://disk.sample.cat/samples/docx/sample5.doc",
-  },
-  {
-    name: "Sample DOCX 4",
-    filename: "sample4.docx",
-    mimeType:
-      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    source: "https://disk.sample.cat/samples/docx/sample4.docx",
-  },
-  {
-    name: "Sample XLS 1",
-    filename: "sample1.xls",
-    mimeType: "application/vnd.ms-excel",
-    source: "https://disk.sample.cat/samples/xlsx/sample1.xls",
-  },
-  {
-    name: "Sample XLSX 2",
-    filename: "sample2.xlsx",
-    mimeType:
-      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    source: "https://disk.sample.cat/samples/xlsx/sample2.xlsx",
-  },
-  {
-    name: "Sample PPT",
-    filename: "file_example_PPT_1MB.ppt",
-    mimeType: "application/vnd.ms-powerpoint",
-    source: "https://disk.sample.cat/samples/pptx/file_example_PPT_1MB.ppt",
-  },
-  {
-    name: "Sample PPTX 2 (with image)",
-    filename: "sample2.pptx",
-    mimeType:
-      "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-    source: "https://disk.sample.cat/samples/pptx/sample2.pptx",
-  },
-];
+import type { OfficeUrl } from "@/types/common.ts";
+import { officeFixtures } from "../fixtures/office.ts";
 
 // mimeType 到 OnlyOffice 文档类型/文件后缀的映射，覆盖组件里 switch 的全部分支
 const mimeTypeCases = [
@@ -127,7 +85,7 @@ type ConfigShape = {
   };
 };
 
-type OfficeProps = { src: OnlyOfficeUrl | string } & Record<string, unknown>;
+type OfficeProps = { src: OfficeUrl | string } & Record<string, unknown>;
 
 const mountOffice = async (props: OfficeProps) => {
   const wrapper = mount(OfficeViewer, { props });
@@ -165,7 +123,7 @@ describe("OfficeViewer（microsoft 模式）", () => {
     expect(wrapper.emitted("error")).toBeUndefined();
   });
 
-  it.each(officeFixtures)("渲染 $filename 的预览地址", async ({ source }) => {
+  it.each(officeFixtures)("渲染 $originalName 的预览地址", async ({ source }) => {
     const wrapper = await mountOffice({ src: source });
 
     expect(getIframeSrc(wrapper)).toBe(expectViewerUrl(source));

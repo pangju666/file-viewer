@@ -1,6 +1,10 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { nextTick } from "vue";
 import { describe, expect, it, vi } from "vitest";
+import { modelFixtures } from "../fixtures/model.ts";
+import {
+  getExtension,
+} from "@pangju666/utils/file";
 
 // 组件的 <babylon-viewer> 是 Web Component，测试里未注册，按普通元素渲染；
 // onMounted 会动态导入 babylonjs 相关模块，这里一并 mock 掉避免在 jsdom 下加载失败
@@ -18,37 +22,6 @@ const GLB_URL_WITH_MIME = {
 };
 
 // 与 story/ModelViewer.story.vue 里的 modelFixtures 保持一致
-const modelFixtures = [
-  {
-    name: "Male",
-    filename: "male02.obj",
-    mimeType: "model/obj",
-    source: "https://threejs.org/examples/models/obj/male02/male02.obj",
-    extension: ".obj",
-  },
-  {
-    name: "Slotted Disk",
-    filename: "slotted_disk.stl",
-    mimeType: "model/x.stl-binary",
-    source: "https://threejs.org/examples/models/stl/ascii/slotted_disk.stl",
-    extension: ".stl",
-  },
-  {
-    name: "Astronaut",
-    filename: "Astronaut.glb",
-    mimeType: "model/gltf-binary",
-    source: "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
-    extension: ".glb",
-  },
-  {
-    name: "Reflective Sphere",
-    filename: "reflective-sphere.gltf",
-    mimeType: "model/gltf+json",
-    source:
-      "https://modelviewer.dev/shared-assets/models/reflective-sphere.gltf",
-    extension: ".gltf",
-  },
-];
 
 type Wrapper = ReturnType<typeof mount>;
 
@@ -129,6 +102,8 @@ describe("ModelViewer", () => {
       ["model/gltf+json", ".gltf"],
       ["model/obj", ".obj"],
       ["model/x.stl-binary", ".stl"],
+      ["model/vnd.usda", ".usd"],
+      ["model/vnd.usdz+zip", ".usdz"],
     ])("mimeType %s 对应 %s", async (mimeType, extension) => {
       const wrapper = await mountModel({ src: { url: GLB, mimeType } });
 
@@ -152,9 +127,29 @@ describe("ModelViewer", () => {
         src: { url: GLB, mimeType: "model/unknown", extension: "fbx" },
       });
 
-      expect(
-        wrapper.find("babylon-viewer").attributes("extension"),
-      ).toBe(".fbx");
+      expect(wrapper.find("babylon-viewer").attributes("extension")).toBe(
+        ".fbx",
+      );
+    });
+
+    it("extension 已带点且大写时归一化为小写", async () => {
+      const wrapper = await mountModel({
+        src: { url: GLB, mimeType: "model/unknown", extension: ".FBX" },
+      });
+
+      expect(wrapper.find("babylon-viewer").attributes("extension")).toBe(
+        ".fbx",
+      );
+    });
+
+    it("extension 不带点且大写时补点并转小写", async () => {
+      const wrapper = await mountModel({
+        src: { url: GLB, mimeType: "model/unknown", extension: "FBX" },
+      });
+
+      expect(wrapper.find("babylon-viewer").attributes("extension")).toBe(
+        ".fbx",
+      );
     });
 
     it("字符串地址不设置 extension", async () => {
@@ -311,6 +306,18 @@ describe("ModelViewer", () => {
 
       expect(wrapper.emitted("progress")).toBeUndefined();
     });
+
+    it("进度为 NaN / Infinity 等非有限值时不抛", async () => {
+      const wrapper = await mountModel();
+
+      viewerElement(wrapper).loadingProgress = NaN;
+      await dispatch(wrapper, new Event("loadingprogresschange"));
+
+      viewerElement(wrapper).loadingProgress = Infinity;
+      await dispatch(wrapper, new Event("loadingprogresschange"));
+
+      expect(wrapper.emitted("progress")).toBeUndefined();
+    });
   });
 
   describe("viewerAttributes", () => {
@@ -330,9 +337,7 @@ describe("ModelViewer", () => {
         viewerAttributes: { engine: "WebGL" },
       });
 
-      expect(wrapper.find("babylon-viewer").attributes("engine")).toBe(
-        "WebGL",
-      );
+      expect(wrapper.find("babylon-viewer").attributes("engine")).toBe("WebGL");
     });
 
     it("engine 与其他属性共存时，engine 单独绑定且其余属性照常透传", async () => {
@@ -386,12 +391,17 @@ describe("ModelViewer", () => {
   describe("示例模型", () => {
     it.each(modelFixtures)(
       "$name：对象地址写入 source 并按 mimeType 推断 extension",
-      async ({ source, mimeType, extension }) => {
-        const wrapper = await mountModel({ src: { url: source, mimeType } });
+      async ({ source, mimeType, originalName }) => {
+        const extension = await getExtension(originalName as string);
 
-        expect(wrapper.find("babylon-viewer").attributes("extension")).toBe(
-          extension,
-        );
+        const wrapper = await mountModel({
+          src: { url: source, mimeType, extension },
+        });
+
+        // 组件输出的扩展名统一带前导点（如 `.stl`），而 getExtension 返回不带点
+        expect(
+          wrapper.find("babylon-viewer").attributes("extension"),
+        ).toBe(`.${extension}`);
 
         await dispatch(wrapper, new Event("viewerready"));
 

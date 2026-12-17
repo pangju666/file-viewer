@@ -33,7 +33,10 @@ describe("TextViewer", () => {
     await flushPromises();
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(fetchMock).toHaveBeenCalledWith(srcFixture);
+    expect(fetchMock).toHaveBeenCalledWith(
+      srcFixture,
+      expect.objectContaining({ redirect: "error" }),
+    );
     expect(wrapper.find("pre").text()).toBe("hello world");
     expect(wrapper.emitted("ready")).toHaveLength(1);
     expect(wrapper.emitted("error")).toBeUndefined();
@@ -46,7 +49,10 @@ describe("TextViewer", () => {
     });
     await flushPromises();
 
-    expect(fetchMock).toHaveBeenCalledWith(srcFixture);
+    expect(fetchMock).toHaveBeenCalledWith(
+      srcFixture,
+      expect.objectContaining({ redirect: "error" }),
+    );
     expect(wrapper.find("pre").text()).toBe("encoded text");
   });
 
@@ -158,7 +164,10 @@ describe("TextViewer", () => {
     await flushPromises();
 
     expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(fetchMock).toHaveBeenLastCalledWith("https://example.com/b.txt");
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      "https://example.com/b.txt",
+      expect.objectContaining({ redirect: "error" }),
+    );
     expect(wrapper.find("pre").text()).toBe("second");
     expect(wrapper.emitted("ready")).toHaveLength(2);
   });
@@ -197,9 +206,42 @@ describe("TextViewer", () => {
     expect(contentLoader).toHaveBeenCalledWith(blob, utf8Charset);
     expect(wrapper.find("pre").text()).toBe("loader blob text");
   });
+
+  it("非 utf-8 编码按指定编码解码 arrayBuffer", async () => {
+    const body = new TextEncoder().encode("gbk encoded text");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(body, {
+            status: 200,
+            headers: { "Content-Type": "text/plain; charset=gbk" },
+          }),
+      ),
+    );
+    const wrapper = mount(TextViewer, {
+      props: { src: { url: srcFixture, fileEncoding: "gbk" } },
+    });
+    await flushPromises();
+
+    expect(wrapper.find("pre").text()).toBe("gbk encoded text");
+    expect(wrapper.emitted("ready")).toHaveLength(1);
+  });
+
+  it("Blob 入参时 contentLoader 返回 Promise 也使用异步结果", async () => {
+    const contentLoader = vi.fn(async () => "async blob loader text");
+    const blob = new Blob(["x"], { type: "text/plain" });
+    const wrapper = mount(TextViewer, {
+      props: { src: blob, contentLoader },
+    });
+    await flushPromises();
+
+    expect(contentLoader).toHaveBeenCalledWith(blob, utf8Charset);
+    expect(wrapper.find("pre").text()).toBe("async blob loader text");
+  });
 });
 
-// 真实远程样本，与 story/fixtures/samples.ts 一致（都带 Access-Control-Allow-Origin: *）
+// 真实远程样本（均允许跨域访问）
 const REMOTE_TEXT = {
   markdownDemo:
     "https://gist.githubusercontent.com/AlanDecode/7d31f3fac75b698ff1fa67240c56832b/raw/a75fc70d9e3efad92d67f009159add5c4ca2802d/Markdown-Demo.md",

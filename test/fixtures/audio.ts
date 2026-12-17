@@ -15,6 +15,7 @@ export const audioFixtures: FileItem[] = [
     mimeType: "audio/mp4",
     source:
       "https://pnb-freetoolsforweb.s3.us-east-2.amazonaws.com/samples/audio/m4a/sample-audio-60s-192kbps.m4a",
+    size: 1460801,
   },
   {
     name: "sample-audio-60s-128kbps",
@@ -22,6 +23,7 @@ export const audioFixtures: FileItem[] = [
     mimeType: "audio/aac",
     source:
       "https://pnb-freetoolsforweb.s3.us-east-2.amazonaws.com/samples/audio/aac/sample-audio-60s-128kbps.aac",
+    size: 988671,
   },
   {
     name: "Suzume No Tojimari",
@@ -47,6 +49,7 @@ export const audioFixtures: FileItem[] = [
     mimeType: "audio/opus",
     source:
       "https://pnb-freetoolsforweb.s3.us-east-2.amazonaws.com/samples/audio/opus/sample-audio-60s-96kbps.opus",
+    size: 1039703,
   },
   {
     name: "sample-audio-60s",
@@ -54,6 +57,7 @@ export const audioFixtures: FileItem[] = [
     mimeType: "audio/x-ms-wma",
     source:
       "https://pnb-freetoolsforweb.s3.us-east-2.amazonaws.com/samples/audio/wma/sample-audio-60s.wma",
+    size: 1034490,
   },
   {
     name: "sample-audio-10s",
@@ -61,6 +65,7 @@ export const audioFixtures: FileItem[] = [
     mimeType: "audio/aiff",
     source:
       "https://pnb-freetoolsforweb.s3.us-east-2.amazonaws.com/samples/audio/aiff/sample-audio-10s.aiff",
+    size: 1764134,
   },
   {
     name: "示例 M3U8",

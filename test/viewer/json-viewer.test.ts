@@ -41,7 +41,10 @@ describe("JsonViewer", () => {
     const fetchMock = stubFetch('{"name":"file-viewer","version":"1.0.0"}');
     const wrapper = await mountJson();
 
-    expect(fetchMock).toHaveBeenCalledWith(srcFixture);
+    expect(fetchMock).toHaveBeenCalledWith(
+      srcFixture,
+      expect.objectContaining({ redirect: "error" }),
+    );
     await vi.waitFor(() => {
       expect(wrapper.text()).toContain("file-viewer");
     });
@@ -55,7 +58,10 @@ describe("JsonViewer", () => {
       src: { url: srcFixture, fileEncoding: "gbk" },
     });
 
-    expect(fetchMock).toHaveBeenCalledWith(srcFixture);
+    expect(fetchMock).toHaveBeenCalledWith(
+      srcFixture,
+      expect.objectContaining({ redirect: "error" }),
+    );
     await vi.waitFor(() => {
       expect(wrapper.find(".jv-code").text()).toContain("a");
     });
@@ -138,7 +144,10 @@ describe("JsonViewer", () => {
     await wrapper.setProps({ src: "https://example.com/b.json" });
     await flushPromises();
 
-    expect(fetchMock).toHaveBeenLastCalledWith("https://example.com/b.json");
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      "https://example.com/b.json",
+      expect.objectContaining({ redirect: "error" }),
+    );
     await vi.waitFor(() => {
       expect(wrapper.text()).toContain("second");
     });
@@ -202,5 +211,72 @@ describe("JsonViewer", () => {
     expect(wrapper.text()).toContain("Sample.Cat Store");
     expect(wrapper.find(".jv-container").exists()).toBe(true);
     expect(wrapper.emitted("error")).toBeUndefined();
+  });
+
+  it("非 utf-8 编码按指定编码解码 arrayBuffer", async () => {
+    const body = new TextEncoder().encode('{"name":"gbk-file"}');
+    const fetchMock = vi.fn(
+      async () =>
+        new Response(body, {
+          status: 200,
+          headers: { "Content-Type": "application/json; charset=gbk" },
+        }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const wrapper = await mountJson({
+      src: { url: srcFixture, fileEncoding: "gbk" },
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      srcFixture,
+      expect.objectContaining({ redirect: "error" }),
+    );
+    await vi.waitFor(() => {
+      expect(wrapper.text()).toContain("gbk-file");
+    });
+    expect(wrapper.emitted("ready")).toHaveLength(1);
+  });
+
+  it("contentLoader 返回 Promise 时使用异步结果", async () => {
+    const contentLoader = vi.fn(async () => '{"loaded":true}');
+    const wrapper = await mountJson({
+      src: srcFixture,
+      contentLoader,
+    });
+
+    await vi.waitFor(() => {
+      expect(wrapper.text()).toContain("loaded");
+    });
+    expect(wrapper.emitted("ready")).toHaveLength(1);
+  });
+
+  it("fetch 网络异常时上报错误", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw new TypeError("Failed to fetch");
+      }),
+    );
+    const wrapper = mount(JsonViewer, { props: { src: srcFixture } });
+    await vi.waitFor(() => {
+      expect(wrapper.emitted("error")).toHaveLength(1);
+    });
+
+    const [error] = wrapper.emitted("error")?.[0] ?? [];
+    expect(error).toBeInstanceOf(Error);
+    expect((error as Error).message).toBe("Failed to fetch");
+    expect(wrapper.emitted("ready")).toBeUndefined();
+  });
+
+  it("Blob 入参时 contentLoader 返回 Promise 也使用异步结果", async () => {
+    const contentLoader = vi.fn(async () => '{"from":"blob-loader"}');
+    const blob = new Blob(["x"], { type: "application/json" });
+    const wrapper = await mountJson({ src: blob, contentLoader });
+
+    expect(contentLoader).toHaveBeenCalledWith(blob, utf8Charset);
+    await vi.waitFor(() => {
+      expect(wrapper.text()).toContain("blob-loader");
+    });
   });
 });

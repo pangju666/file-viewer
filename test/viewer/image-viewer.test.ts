@@ -6,10 +6,11 @@ import { NImagePreview } from "naive-ui";
 import "viewerjs";
 import "viewerjs/dist/viewer.css";
 import ImageViewer from "@/components/viewer/ImageViewer.vue";
+import { imageFixtures } from "../fixtures/image.ts";
 
-// 与 story/ImageViewer.story.vue 里的图片样本保持一致
-const IMAGE = "https://07akioni.oss-cn-beijing.aliyuncs.com/07akioni.jpeg";
-const OTHER_IMAGE = "https://07akioni.oss-cn-beijing.aliyuncs.com/other.jpeg";
+// fixtures 的 source 为 URL 字符串，组件 src 类型为 string，这里显式收窄
+const IMAGE = imageFixtures[0].source as string;
+const OTHER_IMAGE = imageFixtures[1].source as string;
 
 const mocks = vi.hoisted(() => ({
   instances: [] as Array<{
@@ -81,6 +82,58 @@ describe("ImageViewer", () => {
       expect(instance.opts.navbar).toBe(false);
       expect(instance.opts.button).toBe(false);
     });
+
+    it("默认 toolbar 透传给查看器", async () => {
+      await mountImage();
+      const instance = lastInstance();
+
+      expect(instance.opts.toolbar).toMatchObject({
+        flipHorizontal: true,
+        oneToOne: true,
+        reset: true,
+        zoomIn: true,
+      });
+    });
+  });
+
+  describe("标题", () => {
+    it("未传 title 时标题函数仅输出尺寸", async () => {
+      const wrapper = await mountImage();
+      const { opts } = lastInstance();
+      const titleFn = opts.title as (
+        image: HTMLImageElement,
+        imageData: { naturalWidth: number; naturalHeight: number },
+      ) => string;
+
+      expect(
+        titleFn(wrapper.find("img").element, {
+          naturalWidth: 12,
+          naturalHeight: 34,
+        }),
+      ).toBe("(12 × 34)");
+    });
+
+    it("传入 title 时标题函数拼接标题与尺寸", async () => {
+      const wrapper = await mountImage({ title: "封面" });
+      const { opts } = lastInstance();
+      const titleFn = opts.title as (
+        image: HTMLImageElement,
+        imageData: { naturalWidth: number; naturalHeight: number },
+      ) => string;
+
+      expect(
+        titleFn(wrapper.find("img").element, {
+          naturalWidth: 12,
+          naturalHeight: 34,
+        }),
+      ).toBe("(封面 12 × 34)");
+    });
+
+    it("viewerOptions.title 覆盖默认标题函数", async () => {
+      await mountImage({ viewerOptions: { title: "自定义标题" } });
+
+      expect(lastInstance().opts.title).toBe("自定义标题");
+    });
   });
 
   describe("ready", () => {
@@ -90,6 +143,17 @@ describe("ImageViewer", () => {
 
       (opts.viewed as (event: CustomEvent) => void)(new CustomEvent("viewed"));
 
+      expect(readyCount(wrapper)).toBe(1);
+    });
+
+    it("viewerOptions.viewed 被转发调用，且仍触发 ready", async () => {
+      const viewed = vi.fn();
+      const wrapper = await mountImage({ viewerOptions: { viewed } });
+      const { opts } = lastInstance();
+
+      (opts.viewed as (event: CustomEvent) => void)(new CustomEvent("viewed"));
+
+      expect(viewed).toHaveBeenCalledTimes(1);
       expect(readyCount(wrapper)).toBe(1);
     });
   });
@@ -125,6 +189,21 @@ describe("ImageViewer", () => {
       expect(mocks.destroy).toHaveBeenCalled();
       expect(mocks.instances.length).toBe(instancesBefore + 1);
       expect(lastInstance().opts).toBeDefined();
+    });
+
+    it("切换到空地址时销毁旧实例并发出 error", async () => {
+      const wrapper = await mountImage();
+
+      await wrapper.setProps({ src: "" });
+      await flushPromises();
+      await nextTick();
+
+      expect(mocks.destroy).toHaveBeenCalled();
+
+      const [error] = firstError(wrapper);
+
+      expect(error).toBeInstanceOf(Error);
+      expect((error as Error).message).toBe("文件地址为空");
     });
   });
 });

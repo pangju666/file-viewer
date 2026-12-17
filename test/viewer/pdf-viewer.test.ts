@@ -18,25 +18,7 @@ vi.mock("@onlyoffice/document-editor-vue", () => ({
 
 import PdfViewer from "@/components/viewer/PdfViewer.vue";
 import type { PdfUrl } from "@/types/common.ts";
-
-// 与 story/PdfViewer.story.vue 里的 pdfFixtures 保持一致
-const pdfFixtures = [
-  {
-    name: "Sample A4 PDF",
-    filename: "sample-a4.pdf",
-    source: "https://disk.sample.cat/samples/pdf/sample-a4.pdf",
-  },
-  {
-    name: "Sample PDF with fit size images",
-    filename: "sample-images-fit.pdf",
-    source: "https://disk.sample.cat/samples/pdf/sample-images-fit.pdf",
-  },
-  {
-    name: "Sample Multilingual Texts PDF",
-    filename: "sample-multilingual-text.pdf",
-    source: "https://disk.sample.cat/samples/pdf/sample-multilingual-text.pdf",
-  },
-];
+import { pdfFixtures } from "../fixtures/pdf.ts";
 
 const DEFAULT_BASE = "https://mozilla.github.io/pdf.js/web/viewer.html";
 const SRC = pdfFixtures[0].source;
@@ -104,7 +86,7 @@ describe("PdfViewer（pdfjs 模式）", () => {
     expect(wrapper.emitted("error")).toBeUndefined();
   });
 
-  it.each(pdfFixtures)("渲染 $filename 的预览地址", async ({ source }) => {
+  it.each(pdfFixtures)("渲染 $originalName 的预览地址", async ({ source }) => {
     const wrapper = await mountPdf({ src: source });
 
     expect(getIframeSrc(wrapper)).toBe(expectViewerUrl(source));
