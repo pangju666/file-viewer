@@ -1,6 +1,7 @@
 import type { LayerInfo } from "dxf-viewer";
 import type { HotSpot, ShadowQuality } from "@babylonjs/viewer";
 import type { DrmSystemConfig } from "@videojs/html";
+import type { TreeOption } from "naive-ui";
 
 export type FetchResponseError = { status: number; text?: string };
 
@@ -194,6 +195,7 @@ export type FileItem = {
   tags?: string[] | FileTag[];
   /** 附加描述信息集合 */
   descriptions?: FileDescription[];
+  password?: string;
   /** 视频字幕（单条或多条） */
   subtitles?: VideoSubtitleTrack | VideoSubtitleTrack[];
   /** HLS 流式播放配置；`type` 为流媒体类型，`drm` 为 DRM 系统配置 */
@@ -287,3 +289,25 @@ export type PdfSource = {
 
 /** 3D 模型预览来源：带 MIME 类型与扩展名的资源地址。 */
 export type ModelSource = UrlWithMimeTypeAndExtensionSource;
+
+/** 压缩包来源描述对象：文件/Blob/地址，可携带 MIME 类型与加密密码。 */
+export type CompressionSource = {
+  /** 压缩包本体：本地 `File`、`Blob` 或资源地址（string） */
+  file: File | Blob | string;
+  /** 文件的 MIME 类型，用于在嗅探缺失时兜底；缺省时由二进制内容嗅探推断 */
+  mimeType?: string;
+  /** 加密压缩包的解压密码；缺省时遇到加密包会触发 `require-password` 事件 */
+  password?: string;
+};
+
+/** 压缩包树形节点：在 naive-ui `TreeOption` 上附加文件及其类型信息。 */
+export type CompressionFileTreeOption = TreeOption & {
+  /** 节点对应的解压文件（仅叶子节点存在） */
+  file?: File;
+  /** 文件的 MIME 类型 */
+  mimeType?: string;
+  /** 文件扩展名（不含点号） */
+  extension?: string;
+  /** 文件编码（如 `utf-8`），由 MIME 类型推断，可能为空 */
+  fileEncoding?: string;
+};

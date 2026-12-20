@@ -307,6 +307,34 @@ export const supportedModelExtensions: string[] = Object.freeze([
   "spz",
 ]) as string[];
 
+export const supportedCompressionMimeTypes: string[] = Object.freeze([
+  "application/x-zip-compressed",
+  "application/zip",
+  "application/x-7z-compressed",
+  "application/x-rar",
+  "application/x-rar-compressed",
+  "application/vnd.rar",
+  "application/x-tar",
+  "application/x-compress",
+  "application/x-compressed",
+  "application/x-gtar",
+  "multipart/x-tar",
+]) as string[];
+
+export const supportedCompressionExtensions: string[] = Object.freeze([
+  "zip",
+  "7z",
+  "rar",
+  "tar",
+  "tgz",
+  "txz",
+  "tz",
+  "tbz",
+  "taz",
+  "tsz",
+  "tlz",
+]) as string[];
+
 /** 纯文本文件扩展名列表。 */
 export const textExtensions: string[] = Object.freeze([
   "text",

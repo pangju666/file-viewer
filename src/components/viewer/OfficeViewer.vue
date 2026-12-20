@@ -72,8 +72,8 @@ const props = withDefaults(defineProps<OfficeViewerProps>(), {
 const emits = defineEmits<{
   /** Office 文档预览就绪 */
   (e: "ready"): void;
-  /** 文档加载出错，`errorDescription` 为可读错误描述，`error` 为错误码或错误对象 */
-  (e: "error", errorDescription?: string, error?: number | Error): void;
+  /** 文档加载出错，`errorDescription` 为可读错误描述，`errorCode` 为错误码 */
+  (e: "error", errorDescription?: string, errorCode?: number): void;
   /** 文件来源地址为空，未进入加载流程 */
   (e: "empty-source"): void;
   /** 文件类型不被当前预览方式支持 */

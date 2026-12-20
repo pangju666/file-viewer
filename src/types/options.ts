@@ -10,13 +10,17 @@ import type {
   OfficeSource,
   PdfSource,
   ModelSource,
+  CompressionSource,
+  CompressionFileTreeOption,
 } from "@/types/common.ts";
 import type { DxfViewerOptions } from "dxf-viewer";
 import type Viewer from "viewerjs";
 import type { JsonViewerProps as Vue3JsonViewerProps } from "vue3-json-viewer";
 import type { MdPreviewProps } from "md-editor-v3";
-import type { Component } from "vue";
+import type { Component, VNodeChild } from "vue";
 import type { Lang, Region } from "@onlyoffice/doceditor-types";
+import type { ArchiveOptions } from "libarchive.js";
+import type { TreeOption } from "naive-ui";
 
 /**
  * 音频预览配置，对应 `AudioViewer` 组件的属性。
@@ -317,6 +321,68 @@ export type VideoViewerProps = {
   height?: number | string;
 };
 
+export type CompressionViewerProps = {
+  /**
+   * 压缩包来源，可为资源地址（string）、`File`、`Blob`，或描述对象 `CompressionSource`。
+   * 描述对象可携带 MIME 类型与加密密码。
+   */
+  source: CompressionSource | Blob | File | string;
+  /**
+   * 左右拆分面板的最小占比（0~1 之间的小数，或合法 CSS 长度），默认 `0.1`。
+   * 仅在 `showPreview` 为 `true` 时生效。
+   *
+   * @see https://www.naiveui.com/zh-CN/components/split#Split-Props
+   */
+  minSplitSize?: number | string;
+  /**
+   * 左右拆分面板的最大占比（0~1 之间的小数，或合法 CSS 长度），默认 `0.9`。
+   * 仅在 `showPreview` 为 `true` 时生效。
+   */
+  maxSplitSize?: number | string;
+  /**
+   * 左右拆分面板的默认占比（0~1 之间的小数，或合法 CSS 长度），默认 `0.8`。
+   * 仅在 `showPreview` 为 `true` 时生效。
+   */
+  defaultSplitSize?: number | string;
+  /** 是否默认展开全部树节点，默认 `true` */
+  defaultExpandAll?: boolean;
+  /** 自定义树节点展开/折叠切换图标的渲染函数；缺省时使用内置图标 */
+  renderSwitcherIcon?: (props: {
+    option: CompressionFileTreeOption;
+    expanded: boolean;
+    selected: boolean;
+  }) => VNodeChild;
+  /** 自定义文件夹图标的渲染函数，入参 `isCollapse` 表示当前是否为折叠态；缺省时使用内置文件夹图标 */
+  renderFolderIcon?: (isCollapse: boolean) => VNodeChild;
+  /** 自定义文件图标的渲染函数，入参依次为文件名、文件对象、MIME 类型与扩展名；缺省时使用内置文件图标 */
+  renderFileIcon?: (
+    entryName: string,
+    file: File,
+    mimeType?: string,
+    extension?: string,
+  ) => VNodeChild;
+  /** 自定义树节点后缀内容的渲染函数 */
+  renderSuffix?: (info: {
+    option: CompressionFileTreeOption;
+    checked: boolean;
+    selected: boolean;
+  }) => VNodeChild;
+  /**
+   * libarchive.js 初始化配置，默认 `{ workerUrl: "libarchive.js/dist/worker-bundle.js" }`。
+   * 用于指定 worker 脚本地址等初始化参数。
+   */
+  archiveOptions?: ArchiveOptions;
+  /** 是否启用手风琴模式（同一时间仅展开一个同级节点），默认 `false` */
+  accordion?: boolean;
+  /** 是否展示树节点之间的连接线，默认 `false` */
+  showLine?: boolean;
+  /**
+   * 是否在右侧预览区通过 `preview` 插槽展示当前选中的文件，默认 `false`。
+   * 为 `true` 时组件采用左右拆分布局，树在左侧、预览插槽在右侧。
+   */
+  showPreview?: boolean;
+};
+
 /**
  * 错误态占位配置，对应 `ErrorViewer` 组件的属性。
  */
@@ -463,7 +529,7 @@ export type FileListProps = {
  */
 export type FilePreviewProps = {
   /** 待预览的文件项，结构见 `FileItem` */
-  file: FileItem;
+  source: FileItem;
   /**
    * 文件未提供 MIME 类型时，是否自动检测文件类型，默认 `true`。
    */
@@ -480,6 +546,7 @@ export type FilePreviewProps = {
    * - `"mixed"`：MIME 与扩展名任一命中即匹配。
    */
   matchMode?: "mime" | "extension" | "mixed";
+  enableCompression?: boolean;
   /** 是否启用错误预览，默认 `true` */
   enableError?: boolean;
   /** 是否启用图片预览，默认 `true` */
@@ -523,25 +590,26 @@ export type FilePreviewProps = {
    */
   viewerOptions?: {
     /** 音频预览配置 */
-    audio?: Omit<AudioViewerProps, "src">;
+    audio?: Omit<AudioViewerProps, "source">;
     /** DXF 图纸预览配置 */
-    dxf?: Omit<DxfViewerProps, "src">;
+    dxf?: Omit<DxfViewerProps, "source">;
     /** 图片预览配置 */
-    image?: Omit<ImageViewerProps, "src">;
+    image?: Omit<ImageViewerProps, "source">;
     /** JSON 预览配置 */
-    json?: Omit<JsonViewerProps, "src">;
+    json?: Omit<JsonViewerProps, "source">;
     /** Markdown 预览配置 */
-    markdown?: Omit<MarkdownViewerProps, "src">;
+    markdown?: Omit<MarkdownViewerProps, "source">;
     /** 3D 模型预览配置 */
-    model?: Omit<ModelViewerProps, "src">;
+    model?: Omit<ModelViewerProps, "source">;
     /** Office 文档预览配置 */
-    office?: Omit<OfficeViewerProps, "src">;
+    office?: Omit<OfficeViewerProps, "source">;
     /** PDF 预览配置 */
-    pdf?: Omit<PdfViewerProps, "src">;
+    pdf?: Omit<PdfViewerProps, "source">;
     /** 视频预览配置 */
-    video?: Omit<VideoViewerProps, "src">;
+    video?: Omit<VideoViewerProps, "source">;
     /** 纯文本预览配置 */
-    text?: Omit<TextViewerProps, "src">;
+    text?: Omit<TextViewerProps, "source">;
+    compression?: Omit<CompressionViewerProps, "source">;
   };
 };
 

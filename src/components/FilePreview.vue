@@ -41,6 +41,7 @@ import type {
   UrlWithFileEncodingSource,
   ModelSource,
   CompressionSource,
+  FetchResponseError,
 } from "@/types/common.ts";
 import {
   detectFileType,
@@ -542,19 +543,26 @@ function setError(reason?: string, error?: unknown) {
   emits("loading-error", viewerError.value, errorReason.value);
 }
 
-function handleViewerError(e?: unknown) {
-  setError(undefined, e);
+function handleViewerError(error?: unknown | FetchResponseError) {
+  if (isPlainObject(error)) {
+    setError("文件下载失败", new Error(error?.text));
+  } else if (error instanceof Error) {
+    setError("文件加载失败", error);
+  }
+}
+
+function handleImageViewerError() {
+  setError("文件加载失败");
+}
+
+function handleModelViewerError(error?: unknown, message?: string) {
+  setError("文件加载失败", message);
 }
 
 function handleMediaViewerError(
-  error: MediaError | Error,
+  error: MediaError,
   messages: MediaErrorMessages,
 ) {
-  if (!("code" in error) || isNil(error.code)) {
-    setError(undefined, error);
-    return;
-  }
-
   switch (error.code) {
     case MediaError.MEDIA_ERR_NETWORK:
       setError(messages.network, undefined);
@@ -570,15 +578,11 @@ function handleMediaViewerError(
   }
 }
 
-function handleCompressionRequirePassword() {
-  setError("压缩包需要密码");
-}
-
-function handleAudioViewerError(error: MediaError | Error) {
+function handleAudioViewerError(error: MediaError) {
   handleMediaViewerError(error, AUDIO_ERROR_MESSAGES);
 }
 
-function handleVideoViewerError(error: MediaError | Error) {
+function handleVideoViewerError(error: MediaError) {
   handleMediaViewerError(error, VIDEO_ERROR_MESSAGES);
 }
 
@@ -738,6 +742,28 @@ async function loadModule(mimeType?: string, extension?: string) {
       }
     } else {
       isSupported.value = true;
+    }
+  } else if (
+    isMatch(
+      supportedCompressionMimeTypes,
+      supportedCompressionExtensions,
+      mimeType,
+      extension,
+    ) &&
+    props.enableCompression
+  ) {
+    emits("module-loading-start", "压缩包");
+
+    try {
+      await import("libarchive.js");
+
+      isSupported.value = true;
+      emits("module-loading-end", "压缩包");
+    } catch (e) {
+      isSupported.value = false;
+      emits("module-loading-end", "压缩包");
+
+      console.error("libarchive.js 模块加载失败", e);
     }
   } else if (
     isMatch(markdownMimTypes, markdownExtensions, mimeType, extension) &&
@@ -936,6 +962,14 @@ function preloadModules() {
     }
   }
 
+  if (props.enableCompression) {
+    try {
+      import("libarchive.js");
+    } catch {
+      //...
+    }
+  }
+
   if (props.enableMarkdown) {
     try {
       import("md-editor-v3");
@@ -1108,6 +1142,10 @@ function handleCompressionPreviewFileTypeDetected(mimeType: string) {
   emits("file-type-detected", mimeType);
 }
 
+function handleCompressionPasswordRequired() {
+  setError("未设置压缩包密码");
+}
+
 defineExpose({
   setError,
 });
@@ -1163,7 +1201,7 @@ defineExpose({
           :source="compressionSource"
           @ready="handleViewerReady"
           @error="handleViewerError"
-          @require-password="handleCompressionRequirePassword"
+          @password-required="handleCompressionPasswordRequired"
         >
           <template #preview="compressionFile">
             <slot
@@ -1224,7 +1262,7 @@ defineExpose({
           :source="modelSource"
           class="pangju-wh-100"
           @ready="handleViewerReady"
-          @error="handleViewerError"
+          @error="handleModelViewerError"
         />
       </slot>
       <slot
@@ -1272,7 +1310,7 @@ defineExpose({
           class="pangju-wh-100"
           :source="imageSource"
           @ready="handleViewerReady"
-          @error="handleViewerError"
+          @error="handleImageViewerError"
         />
       </slot>
       <slot
