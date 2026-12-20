@@ -8,8 +8,6 @@ import type { FileViewerProps } from "@/types/options.ts";
 import "@/assets/css/pangju.css";
 import { isNotNil } from "es-toolkit/predicate";
 import { omit } from "es-toolkit/object";
-import { types } from "node:util";
-import { debounce } from "es-toolkit/function";
 
 const props = withDefaults(defineProps<FileViewerProps>(), {
   minSplitSize: 0.1,

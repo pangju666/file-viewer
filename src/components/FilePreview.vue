@@ -631,7 +631,7 @@ function setError(reason?: string, error?: unknown) {
 /** 通用预览器错误：响应错误对象取下载失败文案，原生 Error 取加载失败文案 */
 function handleViewerError(error?: unknown | FetchResponseError) {
   if (isPlainObject(error)) {
-    setError("文件下载失败", new Error(error?.text));
+    setError(`文件下载失败：HTTP ${error?.status}`, new Error(error?.text));
   } else if (error instanceof Error) {
     setError("文件加载失败", error);
   }
@@ -639,12 +639,12 @@ function handleViewerError(error?: unknown | FetchResponseError) {
 
 /** 图片预览器错误回调 */
 function handleImageViewerError() {
-  setError("文件加载失败");
+  setError("图像加载失败");
 }
 
 /** 3D 模型预览器错误回调，`message` 作为错误载荷透传 */
 function handleModelViewerError(error?: unknown, message?: string) {
-  setError("文件加载失败", message);
+  setError("模型加载失败", message);
 }
 
 /** 按原生媒体错误码映射到对应提示文案（网络/解码/源不支持） */
@@ -695,11 +695,15 @@ async function loadFile(file: FileItem, signal?: AbortSignal) {
     try {
       fileUrl.value = URL.createObjectURL(file.source);
     } catch (e) {
-      if (gen === generation) setError("文件读取失败", e);
+      if (gen === generation) {
+        setError("文件读取失败", e);
+      }
       return;
     }
   } else {
-    if (gen === generation) setError("未定义文件链接", null);
+    if (gen === generation) {
+      setError("未定义文件链接", null);
+    }
     return;
   }
 
@@ -710,12 +714,16 @@ async function loadFile(file: FileItem, signal?: AbortSignal) {
       if (isFunction(props.detectFileType)) {
         const result = props.detectFileType(file);
         const detected = isPromise(result) ? await result : result;
-        if (gen !== generation) return;
+        if (gen !== generation) {
+          return;
+        }
         mimeType.value = detected;
       } else {
         if (isBlob(file?.source)) {
           const result = await detectFileType(file.source);
-          if (gen !== generation) return;
+          if (gen !== generation) {
+            return;
+          }
           if (isNotNil(result)) {
             mimeType.value = result.mime ?? OCTET_STREAM_MIME_TYPE;
             extension.value = result.ext ?? undefined;
@@ -730,7 +738,9 @@ async function loadFile(file: FileItem, signal?: AbortSignal) {
             });
             if (response.ok) {
               const responseBlob = await response.blob();
-              if (gen !== generation) return;
+              if (gen !== generation) {
+                return;
+              }
 
               try {
                 responseBlobUrl.value = URL.createObjectURL(responseBlob);
@@ -741,7 +751,9 @@ async function loadFile(file: FileItem, signal?: AbortSignal) {
 
               let responseMimeType;
               const result = await detectFileType(responseBlob);
-              if (gen !== generation) return;
+              if (gen !== generation) {
+                return;
+              }
               if (isNotNil(result)) {
                 responseMimeType = result.mime ?? OCTET_STREAM_MIME_TYPE;
                 extension.value = result.ext ?? undefined;
@@ -789,11 +801,15 @@ async function loadFile(file: FileItem, signal?: AbortSignal) {
       return;
     }
   } else {
-    if (gen === generation) setError("未定义文件MIME类型", null);
+    if (gen === generation) {
+      setError("未定义文件MIME类型", null);
+    }
     return;
   }
 
-  if (gen !== generation) return;
+  if (gen !== generation) {
+    return;
+  }
 
   if (isNil(extension.value)) {
     extension.value = parseExtension(mimeType.value, file);
@@ -801,7 +817,9 @@ async function loadFile(file: FileItem, signal?: AbortSignal) {
   fileEncoding.value = parseFileEncoding(mimeType.value, file);
 
   await loadModule(mimeType.value, extension.value, gen);
-  if (gen !== generation) return;
+  if (gen !== generation) {
+    return;
+  }
 
   isModuleReady.value = true;
 
@@ -812,11 +830,7 @@ async function loadFile(file: FileItem, signal?: AbortSignal) {
  * 按 MIME/扩展名识别类型并按需动态加载对应预览依赖；
  * 命中并加载成功置 `isSupported=true`，未命中或必需依赖加载失败置 `false`。
  */
-async function loadModule(
-  mimeType?: string,
-  extension?: string,
-  gen?: number,
-) {
+async function loadModule(mimeType?: string, extension?: string, gen?: number) {
   const setSupported = (value: boolean) => {
     if (gen === undefined || gen === generation) {
       isSupported.value = value;
