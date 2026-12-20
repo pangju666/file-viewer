@@ -3,35 +3,51 @@ import { ref, watch, computed, onMounted, onUnmounted } from "vue";
 import {
   supportedImageMimeTypes,
   supportedModelMimeTypes,
-  dxfMimeType,
+  dxfMimeTypes,
   supportedVideoMimeTypes,
-  markdownMimType,
+  markdownMimTypes,
   supportedOfficeMimeTypes,
   pdfMimeType,
   supportedAudioMimeTypes,
   jsonMimeType,
   utf8Charset,
   markdownExtensions,
-  m3u8MimeType,
-  textMimeTypePrefix,
+  hlsVideoMimeTypes,
+  hlsAudioMimeTypes,
   gltfMimeTypes,
   textExtensions,
   supportedModelExtensions,
+  supportedAudioExtensions,
+  dxfExtension,
+  jsonExtension,
+  supportedOfficeExtensions,
+  pdfExtension,
+  supportedVideoExtensions,
+  supportedImageExtensions,
+  gltfExtensions,
+  hlsVideoExtensions,
+  hlsMimeTypes,
+  hlsExtension,
+  supportedCompressionMimeTypes,
+  supportedCompressionExtensions,
 } from "@/utils/constants.ts";
 import type {
+  AudioSource,
   FileItem,
-  ModelUrl,
-  OfficeUrl,
-  PdfUrl,
-  UrlWithFileEncoding,
-  UrlWithMimeType,
+  PdfSource,
+  OfficeSource,
+  VideoSource,
+  ImageSource,
+  UrlWithFileEncodingSource,
+  ModelSource,
+  CompressionSource,
 } from "@/types/common.ts";
-import { isNotEmptyArray } from "@pangju666/utils/predicate";
 import {
-  getExtension,
-  getMimeType,
+  detectFileType,
   OCTET_STREAM_MIME_TYPE,
-  getMimeTypeCharset,
+  isAnyMimeTypeSync,
+  getExtensionSync,
+  getMimeTypeCharsetSync,
 } from "@pangju666/utils/file";
 import DxfViewer from "@/components/viewer/DxfViewer.vue";
 import JsonViewer from "@/components/viewer/JsonViewer.vue";
@@ -45,7 +61,7 @@ import MarkdownViewer from "@/components/viewer/MarkdownViewer.vue";
 import TextViewer from "@/components/viewer/TextViewer.vue";
 import ErrorViewer from "@/components/viewer/ErrorViewer.vue";
 import OfficeViewer from "@/components/viewer/OfficeViewer.vue";
-import type { FilePreviewOptions } from "@/types/options.ts";
+import type { FilePreviewProps } from "@/types/options.ts";
 import { nanoid } from "nanoid";
 import "@/assets/css/pangju.css";
 import {
@@ -55,13 +71,12 @@ import {
   isFile,
   isPromise,
   isNotNil,
+  isPlainObject,
 } from "es-toolkit/predicate";
+import { omit } from "es-toolkit/object";
 import { isNotBlankString } from "@pangju666/utils/predicate";
-import {
-  getExtensionByMimeType,
-  isAnyMimeType,
-  isMimeType,
-} from "@/utils/utils.ts";
+import { getExtensionByMimeType } from "@/utils/utils.ts";
+import CompressionViewer from "@/components/viewer/CompressionViewer.vue";
 
 type MediaErrorMessages = {
   network: string;
@@ -81,43 +96,44 @@ const VIDEO_ERROR_MESSAGES: MediaErrorMessages = {
   srcNotSupported: "无效的视频链接或格式不支持",
 };
 
-const props = withDefaults(
-  defineProps<
-    FilePreviewOptions & {
-      file: FileItem;
-    }
-  >(),
-  {
-    enableError: true,
-    enableImage: true,
-    enableVideo: true,
-    enableAudio: true,
-    enablePdf: true,
-    enableOffice: true,
-    enableModel: true,
-    enableMarkdown: true,
-    enableText: true,
-    enableJson: true,
-    enableDxf: true,
-    customViewerMatcher: undefined,
-    viewerOptions: undefined,
-    preloadModules: true,
-    autoDetectType: true,
-    detectFileType: undefined,
-  },
-);
+const props = withDefaults(defineProps<FilePreviewProps>(), {
+  enableError: true,
+  enableCompression: true,
+  enableImage: true,
+  enableVideo: true,
+  enableAudio: true,
+  enablePdf: true,
+  enableOffice: true,
+  enableModel: true,
+  enableMarkdown: true,
+  enableText: true,
+  enableJson: true,
+  enableDxf: true,
+  customViewerMatcher: undefined,
+  viewerOptions: undefined,
+  preloadModules: true,
+  autoDetectType: true,
+  detectFileType: undefined,
+  matchMode: "mixed",
+});
 
 const emits = defineEmits<{
+  /** 预览模块开始按需动态加载，`moduleName` 为模块标识 */
   (e: "module-loading-start", moduleName: string): void;
+  /** 预览模块加载完成，`moduleName` 为模块标识 */
   (e: "module-loading-end", moduleName: string): void;
+  /** 预览内容开始加载 */
   (e: "loading-start"): void;
+  /** 预览内容加载结束 */
   (e: "loading-end"): void;
+  /** 预览加载出错，`error` 为错误对象，`reason` 为可读错误原因 */
   (e: "loading-error", error: unknown, reason?: string): void;
+  /** 文件类型检测完成，`mimeType` 为检测到的 MIME 类型 */
   (e: "file-type-detected", mimeType: string): void;
 }>();
 
 watch(
-  () => props.file,
+  () => props.source,
   (newVal, oldVal) => {
     if (isNotBlankString(responseBlobUrl.value)) {
       try {
@@ -151,6 +167,30 @@ watch(
   },
 );
 
+onMounted(() => {
+  if (props.preloadModules) {
+    preloadModules();
+  }
+
+  loadFile(props.source);
+});
+
+onUnmounted(() => {
+  if (isNotBlankString(responseBlobUrl.value)) {
+    try {
+      URL.revokeObjectURL(responseBlobUrl.value);
+    } catch (e) {
+      console.warn("释放 Object URL 失败:", e);
+    }
+  } else if (isBlob(props.source?.source) && isNotBlankString(fileUrl.value)) {
+    try {
+      URL.revokeObjectURL(fileUrl.value);
+    } catch (e) {
+      console.warn("释放 Object URL 失败:", e);
+    }
+  }
+});
+
 const isSupported = ref(false);
 const isModuleReady = ref(false);
 
@@ -173,34 +213,109 @@ const previewFlag = computed(
     !hasError.value,
 );
 
-const fileUrlWithMimeType = computed(
-  () =>
-    ({
-      url: responseBlobUrl.value ?? fileUrl.value,
-      mimeType: mimeType.value,
-    }) as UrlWithMimeType,
-);
-
-const fileUrlWithFileEncoding = computed(
+const fileEncodingSource = computed(
   () =>
     ({
       url: responseBlobUrl.value ?? fileUrl.value,
       fileEncoding: fileEncoding.value,
-    }) as UrlWithFileEncoding,
+    }) as UrlWithFileEncodingSource,
 );
 
-const imageUrl = computed(() => responseBlobUrl.value ?? fileUrl.value);
-
-const textUrl = computed(() => {
+const compressionSource = computed(() => {
   if (isNotBlankString(responseBlobUrl.value)) {
-    return responseBlobUrl.value;
-  } else if (isBlob(props.file?.source) || fileUrl.value?.startsWith("blob:")) {
-    return props.file.source;
+    return {
+      file: responseBlobUrl.value,
+      mimeType: mimeType.value,
+      password: isNotBlankString(props.source?.password)
+        ? props.source?.password
+        : undefined,
+    } as CompressionSource;
+  } else if (
+    isBlob(props.source?.source) ||
+    fileUrl.value?.startsWith("blob:")
+  ) {
+    return {
+      file: props.source.source,
+      mimeType: mimeType.value,
+      password: isNotBlankString(props.source?.password)
+        ? props.source?.password
+        : undefined,
+    } as CompressionSource;
+  } else {
+    return {
+      file: responseBlobUrl.value ?? fileUrl.value,
+      mimeType: mimeType.value,
+      password: isNotBlankString(props.source?.password)
+        ? props.source?.password
+        : undefined,
+    } as CompressionSource;
   }
-  return fileUrlWithFileEncoding.value;
 });
 
-const officeUrl = computed(
+const audiSource = computed(() => {
+  if (isMatch(hlsAudioMimeTypes, [], mimeType.value, extension.value)) {
+    return {
+      url: responseBlobUrl.value ?? fileUrl.value,
+      title: props.source?.name,
+      cover: props.source?.cover,
+      hls: isPlainObject(props?.source?.hls) ? props?.source?.hls : true,
+    } as AudioSource;
+  } else {
+    return {
+      url: responseBlobUrl.value ?? fileUrl.value,
+      title: props.source?.name,
+      cover: props.source?.cover,
+    } as AudioSource;
+  }
+});
+
+const videoSource = computed(() => {
+  if (
+    isMatch(
+      [...hlsVideoMimeTypes, ...hlsMimeTypes],
+      [...hlsVideoExtensions, hlsExtension],
+      mimeType.value,
+      extension.value,
+    )
+  ) {
+    return {
+      url: responseBlobUrl.value ?? fileUrl.value,
+      title: props.source?.name,
+      poster: props.source?.cover,
+      subtitles: props.source?.subtitles,
+      hls: isPlainObject(props?.source?.hls) ? props?.source?.hls : true,
+    } as VideoSource;
+  } else {
+    return {
+      url: responseBlobUrl.value ?? fileUrl.value,
+      title: props.source?.name,
+      poster: props.source?.cover,
+      subtitles: props.source?.subtitles,
+    } as VideoSource;
+  }
+});
+
+const imageSource = computed(
+  () =>
+    ({
+      url: responseBlobUrl.value ?? fileUrl.value,
+      title: props.source?.name,
+    }) as ImageSource,
+);
+
+const textSource = computed(() => {
+  if (isNotBlankString(responseBlobUrl.value)) {
+    return responseBlobUrl.value;
+  } else if (
+    isBlob(props.source?.source) ||
+    fileUrl.value?.startsWith("blob:")
+  ) {
+    return props.source.source;
+  }
+  return fileEncodingSource.value;
+});
+
+const officeSource = computed(
   () =>
     ({
       url:
@@ -210,12 +325,12 @@ const officeUrl = computed(
       mimeType: mimeType.value,
       key:
         props.viewerOptions?.office?.mode === "onlyOffice"
-          ? (props.file?.id ?? nanoid())
+          ? (props.source?.id ?? nanoid())
           : undefined,
-    }) as OfficeUrl,
+    }) as OfficeSource,
 );
 
-const pdfUrl = computed(
+const pdfSource = computed(
   () =>
     ({
       url:
@@ -224,128 +339,196 @@ const pdfUrl = computed(
           : fileUrl.value,
       key:
         props.viewerOptions?.pdf?.mode === "onlyOffice"
-          ? (props.file?.id ?? nanoid())
+          ? (props.source?.id ?? nanoid())
           : undefined,
-    }) as PdfUrl,
+    }) as PdfSource,
 );
 
-const modelUrl = computed(
+const modelSource = computed(
   () =>
     ({
       url: responseBlobUrl.value ?? fileUrl.value,
-      mimeType: mimeType.value?.startsWith(textMimeTypePrefix)
-        ? undefined
-        : mimeType.value,
+      mimeType:
+        mimeType.value?.startsWith("text/") ||
+        mimeType.value?.startsWith("application/")
+          ? undefined
+          : mimeType.value,
       extension: extension.value,
-    }) as ModelUrl,
+    }) as ModelSource,
 );
 
 const isAudio = computed(
   () =>
-    isAnyMimeType(mimeType.value ?? "", supportedAudioMimeTypes) &&
     props.enableAudio &&
-    isSupported.value,
+    isSupported.value &&
+    isMatch(
+      supportedAudioMimeTypes,
+      supportedAudioExtensions,
+      mimeType.value,
+      extension.value,
+    ),
+);
+
+const isCompression = computed(
+  () =>
+    props.enableCompression &&
+    isSupported.value &&
+    isMatch(
+      supportedCompressionMimeTypes,
+      supportedCompressionExtensions,
+      mimeType.value,
+      extension.value,
+    ),
 );
 
 const isDxf = computed(
   () =>
-    (isMimeType(mimeType.value ?? "", dxfMimeType) ||
-      extension.value === "dxf") &&
     props.enableDxf &&
-    isSupported.value,
+    isSupported.value &&
+    isMatch(dxfMimeTypes, [dxfExtension], mimeType.value, extension.value),
 );
 
 const isImage = computed(
   () =>
-    isAnyMimeType(mimeType.value ?? "", supportedImageMimeTypes) &&
     props.enableImage &&
-    isSupported.value,
+    isSupported.value &&
+    isMatch(
+      supportedImageMimeTypes,
+      supportedImageExtensions,
+      mimeType.value,
+      extension.value,
+    ),
 );
 
 const isJson = computed(
   () =>
-    (isMimeType(mimeType.value ?? "", jsonMimeType) ||
-      extension.value === "json") &&
     props.enableJson &&
-    isSupported.value,
+    isSupported.value &&
+    isMatch([jsonMimeType], [jsonExtension], mimeType.value, extension.value),
 );
 
 const isMarkdown = computed(
   () =>
-    (isMimeType(mimeType.value ?? "", markdownMimType) ||
-      markdownExtensions.includes(extension.value ?? "")) &&
     props.enableMarkdown &&
-    isSupported.value,
+    isSupported.value &&
+    isMatch(
+      markdownMimTypes,
+      markdownExtensions,
+      mimeType.value,
+      extension.value,
+    ),
 );
 
 const isOffice = computed(
   () =>
-    isAnyMimeType(mimeType.value ?? "", supportedOfficeMimeTypes) &&
     props.enableOffice &&
-    isSupported.value,
+    isSupported.value &&
+    isMatch(
+      supportedOfficeMimeTypes,
+      supportedOfficeExtensions,
+      mimeType.value,
+      extension.value,
+    ),
 );
 
 const isPdf = computed(
   () =>
-    isMimeType(mimeType.value ?? "", pdfMimeType) &&
     props.enablePdf &&
-    isSupported.value,
+    isSupported.value &&
+    isMatch([pdfMimeType], [pdfExtension], mimeType.value, extension.value),
 );
 
 const isText = computed(
   () =>
-    (mimeType.value?.startsWith(textMimeTypePrefix) ||
-      textExtensions.includes(extension.value ?? "")) &&
     props.enableText &&
-    isSupported.value,
+    isSupported.value &&
+    isMatch(["text/*"], textExtensions, mimeType.value, extension.value),
 );
 
 const isVideo = computed(
   () =>
-    isAnyMimeType(mimeType.value ?? "", supportedVideoMimeTypes) &&
     props.enableVideo &&
-    isSupported.value,
+    isSupported.value &&
+    isMatch(
+      supportedVideoMimeTypes,
+      supportedVideoExtensions,
+      mimeType.value,
+      extension.value,
+    ),
 );
 
 const isModel = computed(
   () =>
-    (isAnyMimeType(mimeType.value ?? "", supportedModelMimeTypes) ||
-      supportedModelExtensions.includes(extension.value ?? "")) &&
     props.enableModel &&
-    isSupported.value,
+    isSupported.value &&
+    isMatch(
+      supportedModelMimeTypes,
+      supportedModelExtensions,
+      mimeType.value,
+      extension.value,
+    ),
 );
 
 const isCustom = computed(() => {
   if (isFunction(props.customViewerMatcher)) {
-    return props.customViewerMatcher(props.file);
-  } else if (isNotEmptyArray(props.customViewerMatcher)) {
-    return isAnyMimeType(mimeType.value ?? "", props.customViewerMatcher);
+    return props.customViewerMatcher(
+      props.source,
+      mimeType.value,
+      extension.value,
+      fileEncoding.value,
+    );
   } else {
     return false;
   }
 });
 
-const audioViewerOptions = computed(() => props.viewerOptions?.audio ?? {});
-
-const dxfViewerOptions = computed(() => props.viewerOptions?.dxf ?? {});
-
-const imageViewerOptions = computed(() => props.viewerOptions?.image ?? {});
-
-const jsonViewerOptions = computed(() => props.viewerOptions?.json ?? {});
-
-const textViewerOptions = computed(() => props.viewerOptions?.text ?? {});
-
-const markdownViewerOptions = computed(
-  () => props.viewerOptions?.markdown ?? {},
+const compressionViewerOptions = computed(() =>
+  omit(props.viewerOptions?.compression ?? {}, ["source" as never]),
 );
 
-const modelViewerOptions = computed(() => props.viewerOptions?.model ?? {});
+const audioViewerOptions = computed(() =>
+  omit(props.viewerOptions?.audio ?? {}, ["source" as never]),
+);
 
-const officeViewerOptions = computed(() => props.viewerOptions?.office ?? {});
+const dxfViewerOptions = computed(() =>
+  omit(props.viewerOptions?.dxf ?? {}, ["source" as never]),
+);
 
-const pdfViewerOptions = computed(() => props.viewerOptions?.pdf ?? {});
+const imageViewerOptions = computed(() =>
+  omit(props.viewerOptions?.image ?? {}, ["source" as never]),
+);
 
-const videoViewerOptions = computed(() => props.viewerOptions?.video ?? {});
+const jsonViewerOptions = computed(() =>
+  omit(props.viewerOptions?.json ?? {}, ["source" as never]),
+);
+
+const textViewerOptions = computed(() =>
+  omit(props.viewerOptions?.text ?? {}, ["source" as never]),
+);
+
+const markdownViewerOptions = computed(() =>
+  omit(props.viewerOptions?.markdown ?? {}, ["source" as never]),
+);
+
+const modelViewerOptions = computed(() =>
+  omit(props.viewerOptions?.model ?? {}, ["source" as never]),
+);
+
+const officeViewerOptions = computed(() =>
+  omit(props.viewerOptions?.office ?? {}, ["source" as never]),
+);
+
+const pdfViewerOptions = computed(() =>
+  omit(props.viewerOptions?.pdf ?? {}, ["source" as never]),
+);
+
+const videoViewerOptions = computed(() =>
+  omit(props.viewerOptions?.video ?? {}, ["source" as never]),
+);
+
+const compressionViewerPreviewProps = computed(() =>
+  omit(props ?? {}, ["source" as never]),
+);
 
 function handleViewerReady() {
   emits("loading-end");
@@ -387,6 +570,10 @@ function handleMediaViewerError(
   }
 }
 
+function handleCompressionRequirePassword() {
+  setError("压缩包需要密码");
+}
+
 function handleAudioViewerError(error: MediaError | Error) {
   handleMediaViewerError(error, AUDIO_ERROR_MESSAGES);
 }
@@ -423,7 +610,13 @@ async function loadFile(file: FileItem) {
         mimeType.value = isPromise(result) ? await result : result;
       } else {
         if (isBlob(file?.source)) {
-          mimeType.value = await getMimeType(file.source);
+          const result = await detectFileType(file.source);
+          if (isNotNil(result)) {
+            mimeType.value = result.mime ?? OCTET_STREAM_MIME_TYPE;
+            extension.value = result.ext ?? undefined;
+          } else {
+            mimeType.value = OCTET_STREAM_MIME_TYPE;
+          }
         } else {
           try {
             const response = await fetch(file.source, { redirect: "error" });
@@ -437,7 +630,15 @@ async function loadFile(file: FileItem) {
                 return;
               }
 
-              let responseMimeType = await getMimeType(responseBlob);
+              let responseMimeType;
+              const result = await detectFileType(responseBlob);
+              if (isNotNil(result)) {
+                responseMimeType = result.mime ?? OCTET_STREAM_MIME_TYPE;
+                extension.value = result.ext ?? undefined;
+              } else {
+                responseMimeType = OCTET_STREAM_MIME_TYPE;
+              }
+
               if (responseMimeType === OCTET_STREAM_MIME_TYPE) {
                 const contentType = response.headers.get("Content-Type");
                 if (isNotBlankString(contentType)) {
@@ -478,8 +679,10 @@ async function loadFile(file: FileItem) {
     return;
   }
 
-  extension.value = await parseExtension(mimeType.value, file);
-  fileEncoding.value = await parseFileEncoding(mimeType.value, file);
+  if (isNil(extension.value)) {
+    extension.value = parseExtension(mimeType.value, file);
+  }
+  fileEncoding.value = parseFileEncoding(mimeType.value, file);
 
   await loadModule(mimeType.value, extension.value);
   isModuleReady.value = true;
@@ -489,7 +692,12 @@ async function loadFile(file: FileItem) {
 
 async function loadModule(mimeType?: string, extension?: string) {
   if (
-    isAnyMimeType(mimeType ?? "", supportedOfficeMimeTypes) &&
+    isMatch(
+      supportedOfficeMimeTypes,
+      supportedOfficeExtensions,
+      mimeType,
+      extension,
+    ) &&
     props.enableOffice
   ) {
     if (props.viewerOptions?.office?.mode === "onlyOffice") {
@@ -510,7 +718,10 @@ async function loadModule(mimeType?: string, extension?: string) {
     } else {
       isSupported.value = true;
     }
-  } else if (isMimeType(mimeType ?? "", pdfMimeType) && props.enablePdf) {
+  } else if (
+    isMatch([pdfMimeType], [pdfExtension], mimeType, extension) &&
+    props.enablePdf
+  ) {
     if (props.viewerOptions?.pdf?.mode === "onlyOffice") {
       emits("module-loading-start", "PDF");
 
@@ -529,8 +740,7 @@ async function loadModule(mimeType?: string, extension?: string) {
       isSupported.value = true;
     }
   } else if (
-    (isMimeType(mimeType ?? "", markdownMimType) ||
-      markdownExtensions.includes(extension ?? "")) &&
+    isMatch(markdownMimTypes, markdownExtensions, mimeType, extension) &&
     props.enableMarkdown
   ) {
     emits("module-loading-start", "MD文档");
@@ -548,8 +758,7 @@ async function loadModule(mimeType?: string, extension?: string) {
       console.error("md-editor-v3 模块加载失败", e);
     }
   } else if (
-    (isMimeType(mimeType ?? "", jsonMimeType) ||
-      (extension ?? "") === "json") &&
+    isMatch([jsonMimeType], [jsonExtension], mimeType, extension) &&
     props.enableJson
   ) {
     emits("module-loading-start", "JSON");
@@ -567,7 +776,7 @@ async function loadModule(mimeType?: string, extension?: string) {
       console.error("vue3-json-viewer 模块加载失败", e);
     }
   } else if (
-    (isMimeType(mimeType ?? "", dxfMimeType) || (extension ?? "") === "dxf") &&
+    isMatch(dxfMimeTypes, [dxfExtension], mimeType, extension) &&
     props.enableDxf
   ) {
     emits("module-loading-start", "矢量图");
@@ -591,7 +800,12 @@ async function loadModule(mimeType?: string, extension?: string) {
       return;
     }
   } else if (
-    isAnyMimeType(mimeType ?? "", supportedImageMimeTypes) &&
+    isMatch(
+      supportedImageMimeTypes,
+      supportedImageExtensions,
+      mimeType,
+      extension,
+    ) &&
     props.enableImage
   ) {
     emits("module-loading-start", "图片");
@@ -606,7 +820,12 @@ async function loadModule(mimeType?: string, extension?: string) {
       emits("module-loading-end", "图片");
     }
   } else if (
-    isAnyMimeType(mimeType ?? "", supportedAudioMimeTypes) &&
+    isMatch(
+      supportedAudioMimeTypes,
+      supportedAudioExtensions,
+      mimeType,
+      extension,
+    ) &&
     props.enableAudio
   ) {
     emits("module-loading-start", "音频");
@@ -616,7 +835,7 @@ async function loadModule(mimeType?: string, extension?: string) {
       await import("@videojs/html/audio/player");
       await import("@videojs/html/audio/skin");
 
-      if (mimeType === m3u8MimeType) {
+      if (isMatch(hlsAudioMimeTypes, [], mimeType, extension)) {
         await import("@videojs/html/media/hls-audio");
       }
     } catch {
@@ -626,7 +845,12 @@ async function loadModule(mimeType?: string, extension?: string) {
       emits("module-loading-end", "音频");
     }
   } else if (
-    isAnyMimeType(mimeType ?? "", supportedVideoMimeTypes) &&
+    isMatch(
+      supportedVideoMimeTypes,
+      supportedVideoExtensions,
+      mimeType,
+      extension,
+    ) &&
     props.enableVideo
   ) {
     emits("module-loading-start", "视频");
@@ -636,7 +860,14 @@ async function loadModule(mimeType?: string, extension?: string) {
       await import("@videojs/html/video/player");
       await import("@videojs/html/video/neutral-skin");
 
-      if (mimeType === m3u8MimeType) {
+      if (
+        isMatch(
+          [...hlsVideoMimeTypes, ...hlsMimeTypes],
+          [...hlsVideoExtensions, hlsExtension],
+          mimeType,
+          extension,
+        )
+      ) {
         await import("@videojs/html/media/hls-video");
       }
     } catch {
@@ -646,8 +877,12 @@ async function loadModule(mimeType?: string, extension?: string) {
       emits("module-loading-end", "视频");
     }
   } else if (
-    (isAnyMimeType(mimeType ?? "", supportedModelMimeTypes) ||
-      supportedModelExtensions.includes(extension ?? "")) &&
+    isMatch(
+      supportedModelMimeTypes,
+      supportedModelExtensions,
+      mimeType,
+      extension,
+    ) &&
     props.enableModel
   ) {
     emits("module-loading-start", "3D模型");
@@ -666,7 +901,7 @@ async function loadModule(mimeType?: string, extension?: string) {
       await import("@babylonjs/core");
       await import("@babylonjs/loaders");
     } catch (e) {
-      if (isAnyMimeType(mimeType ?? "", gltfMimeTypes)) {
+      if (isMatch(gltfMimeTypes, gltfExtensions, mimeType, extension)) {
         try {
           import("@babylonjs/lite");
         } catch (e2) {
@@ -775,60 +1010,103 @@ function preloadModules() {
   }
 }
 
-async function parseExtension(mimeType: string, file: FileItem) {
+/**
+ * 解析文件扩展名（小写、不含点）。
+ *
+ * 顺序：MIME 映射表 → `originalName` 后缀 → `name` 后缀 → 来源（File 对象名 / 地址字符串）后缀；
+ * `text/*` 不参与 MIME 扩展名映射。全部缺失时返回 `undefined`。
+ */
+function parseExtension(mimeType: string, file: FileItem) {
   let extension;
-  if (!mimeType.startsWith(textMimeTypePrefix)) {
+  if (!mimeType.startsWith("text/")) {
     extension = getExtensionByMimeType(mimeType);
   }
   if (isNil(extension) && isNotBlankString(file?.originalName)) {
-    extension = await getExtension(file?.originalName);
+    extension = getExtensionSync(file?.originalName);
   }
   if (isNil(extension) && isNotBlankString(file?.name)) {
-    extension = await getExtension(file?.name);
+    extension = getExtensionSync(file?.name);
   }
   if (isNil(extension)) {
     if (isFile(file?.source)) {
-      extension = await getExtension(file?.source?.name);
+      extension = getExtensionSync(file?.source?.name);
     } else if (isNotBlankString(file?.source)) {
-      extension = await getExtension(file?.source);
+      extension = getExtensionSync(file?.source);
     }
   }
   return extension?.toLowerCase();
 }
 
-async function parseFileEncoding(mimeType: string, file: FileItem) {
+/**
+ * 解析文本文件编码：优先取 `file.encoding`，其次由 MIME 类型字符集推断，均缺失时回退 UTF-8。
+ */
+function parseFileEncoding(mimeType: string, file: FileItem) {
   if (isNotBlankString(file?.encoding)) {
     return file?.encoding;
   } else if (!isNotBlankString(mimeType)) {
     return utf8Charset;
   } else {
-    return await getMimeTypeCharset(mimeType);
+    return getMimeTypeCharsetSync(mimeType);
   }
 }
 
-onMounted(() => {
-  if (props.preloadModules) {
-    preloadModules();
+/**
+ * 按当前 `matchMode` 判断 MIME 类型 / 扩展名是否命中内置清单。
+ *
+ * - `extension`：仅匹配扩展名；
+ * - `mime`：仅匹配 MIME 类型；
+ * - `mixed`：MIME 与扩展名任一命中即匹配。
+ */
+function isMatch(
+  expectedMimeTypes: string[],
+  expectedExtensions: string[],
+  mimeType?: string,
+  extension?: string,
+): boolean {
+  if (props.matchMode === "extension") {
+    return (
+      isNotBlankString(extension) && expectedExtensions.includes(extension)
+    );
+  } else if (props.matchMode === "mime") {
+    return (
+      isNotBlankString(mimeType) &&
+      isAnyMimeTypeSync(mimeType, expectedMimeTypes)
+    );
+  } else {
+    return (
+      (isNotBlankString(mimeType) &&
+        isAnyMimeTypeSync(mimeType, expectedMimeTypes)) ||
+      (isNotBlankString(extension) && expectedExtensions.includes(extension))
+    );
   }
+}
 
-  loadFile(props.file);
-});
+function handleCompressionPreviewLoadingStart(): void {
+  emits("loading-start");
+}
 
-onUnmounted(() => {
-  if (isNotBlankString(responseBlobUrl.value)) {
-    try {
-      URL.revokeObjectURL(responseBlobUrl.value);
-    } catch (e) {
-      console.warn("释放 Object URL 失败:", e);
-    }
-  } else if (isBlob(props.file?.source) && isNotBlankString(fileUrl.value)) {
-    try {
-      URL.revokeObjectURL(fileUrl.value);
-    } catch (e) {
-      console.warn("释放 Object URL 失败:", e);
-    }
-  }
-});
+function handleCompressionPreviewLoadingEnd(): void {
+  emits("loading-end");
+}
+
+function handleCompressionPreviewLoadingError(
+  error: unknown,
+  reason?: string,
+): void {
+  emits("loading-error", error, reason);
+}
+
+function handleCompressionPreviewModuleLoadingStart(moduleName: string) {
+  emits("module-loading-start", moduleName);
+}
+
+function handleCompressionPreviewModuleLoadingEnd(moduleName: string) {
+  emits("module-loading-end", moduleName);
+}
+
+function handleCompressionPreviewFileTypeDetected(mimeType: string) {
+  emits("file-type-detected", mimeType);
+}
 
 defineExpose({
   setError,
@@ -850,7 +1128,7 @@ defineExpose({
       <error-viewer
         class="pangju-wh-100"
         :reason="errorReason"
-        :filename="props.file?.name"
+        :filename="props.source?.name"
         :src="fileUrl"
         :mime-type="mimeType"
       />
@@ -866,10 +1144,87 @@ defineExpose({
       >
         <unknown-viewer
           class="pangju-wh-100"
-          :filename="props.file?.name"
+          :filename="props.source?.name"
           :src="fileUrl"
           :mime-type="mimeType"
           @ready="handleViewerReady"
+        />
+      </slot>
+      <slot
+        v-else-if="isCompression"
+        name="compression"
+        :extension="extension"
+        :file-url="fileUrl"
+        :mime-type="mimeType"
+        :file-encoding="fileEncoding"
+      >
+        <compression-viewer
+          v-bind="compressionViewerOptions"
+          :source="compressionSource"
+          @ready="handleViewerReady"
+          @error="handleViewerError"
+          @require-password="handleCompressionRequirePassword"
+        >
+          <template #preview="compressionFile">
+            <slot
+              name="compression-preview"
+              :extension="compressionFile.extension"
+              :file="compressionFile.file"
+              :original-name="compressionFile.originalName"
+              :mime-type="compressionFile.mimeType"
+              :file-encoding="compressionFile.fileEncoding"
+            >
+              <file-preview
+                v-bind="compressionViewerPreviewProps"
+                :source="{
+                  source: compressionFile.file,
+                  mimeType: compressionFile.mimeType,
+                  originalName: compressionFile.originalName,
+                  encoding: compressionFile.fileEncoding,
+                }"
+                @loading-start="handleCompressionPreviewLoadingStart"
+                @loading-end="handleCompressionPreviewLoadingEnd"
+                @loading-error="handleCompressionPreviewLoadingError"
+                @module-loading-start="
+                  handleCompressionPreviewModuleLoadingStart
+                "
+                @module-loading-end="handleCompressionPreviewModuleLoadingEnd"
+                @file-type-detected="handleCompressionPreviewFileTypeDetected"
+              />
+            </slot>
+          </template>
+        </compression-viewer>
+      </slot>
+      <slot
+        v-else-if="isDxf"
+        name="dxf"
+        :extension="extension"
+        :file-url="fileUrl"
+        :mime-type="mimeType"
+        :file-encoding="fileEncoding"
+      >
+        <dxf-viewer
+          v-bind="dxfViewerOptions"
+          :source="fileEncodingSource"
+          class="pangju-wh-100"
+          @ready="handleViewerReady"
+          @error="handleViewerError"
+        />
+      </slot>
+      <slot
+        v-else-if="isModel"
+        name="model"
+        :extension="extension"
+        :file-url="fileUrl"
+        :mime-type="mimeType"
+        :file-encoding="fileEncoding"
+      >
+        <model-viewer
+          v-bind="modelViewerOptions"
+          :source="modelSource"
+          class="pangju-wh-100"
+          @ready="handleViewerReady"
+          @error="handleViewerError"
         />
       </slot>
       <slot
@@ -883,11 +1238,25 @@ defineExpose({
         <audio-viewer
           v-bind="audioViewerOptions"
           class="pangju-wh-100"
-          :src="fileUrlWithMimeType"
-          :title="file?.name"
-          :cover="file?.cover"
+          :source="audiSource"
           @ready="handleViewerReady"
           @error="handleAudioViewerError"
+        />
+      </slot>
+      <slot
+        v-else-if="isVideo"
+        name="video"
+        :extension="extension"
+        :file-url="fileUrl"
+        :mime-type="mimeType"
+        :file-encoding="fileEncoding"
+      >
+        <video-viewer
+          v-bind="videoViewerOptions"
+          :source="videoSource"
+          class="pangju-wh-100"
+          @ready="handleViewerReady"
+          @error="handleVideoViewerError"
         />
       </slot>
       <slot
@@ -901,60 +1270,9 @@ defineExpose({
         <image-viewer
           v-bind="imageViewerOptions"
           class="pangju-wh-100"
-          :src="imageUrl as string"
-          :title="file?.name"
+          :source="imageSource"
           @ready="handleViewerReady"
           @error="handleViewerError"
-        />
-      </slot>
-      <slot
-        v-else-if="isVideo"
-        name="video"
-        :extension="extension"
-        :file-url="fileUrl"
-        :mime-type="mimeType"
-        :file-encoding="fileEncoding"
-      >
-        <video-viewer
-          v-bind="videoViewerOptions"
-          :src="fileUrlWithMimeType"
-          :poster="file.cover"
-          class="pangju-wh-100"
-          @ready="handleViewerReady"
-          @error="handleVideoViewerError"
-        />
-      </slot>
-      <slot
-        v-else-if="isModel"
-        name="model"
-        :extension="extension"
-        :file-url="fileUrl"
-        :mime-type="mimeType"
-        :file-encoding="fileEncoding"
-      >
-        <model-viewer
-          v-bind="modelViewerOptions"
-          :src="modelUrl"
-          class="pangju-wh-100"
-          @ready="handleViewerReady"
-          @error="handleViewerError"
-        />
-      </slot>
-      <slot
-        v-else-if="isOffice"
-        name="office"
-        :extension="extension"
-        :file-url="fileUrl"
-        :mime-type="mimeType"
-        :file-encoding="fileEncoding"
-      >
-        <office-viewer
-          v-bind="officeViewerOptions"
-          :src="officeUrl"
-          :title="file?.name"
-          class="pangju-wh-100"
-          @ready="handleViewerReady"
-          @error="handleDocumentViewerError"
         />
       </slot>
       <slot
@@ -967,25 +1285,24 @@ defineExpose({
       >
         <markdown-viewer
           v-bind="markdownViewerOptions"
-          :src="textUrl"
+          :source="textSource"
           class="pangju-wh-100"
           @ready="handleViewerReady"
           @error="handleViewerError"
         />
       </slot>
       <slot
-        v-else-if="isDxf"
-        name="dxf"
+        v-else-if="isJson"
+        name="json"
         :extension="extension"
         :file-url="fileUrl"
         :mime-type="mimeType"
         :file-encoding="fileEncoding"
       >
-        <dxf-viewer
-          v-bind="dxfViewerOptions"
-          :src="fileUrlWithFileEncoding"
-          :file-encoding="fileEncoding"
+        <json-viewer
+          v-bind="jsonViewerOptions"
           class="pangju-wh-100"
+          :source="textSource"
           @ready="handleViewerReady"
           @error="handleViewerError"
         />
@@ -1000,27 +1317,26 @@ defineExpose({
       >
         <pdf-viewer
           v-bind="pdfViewerOptions"
-          :src="pdfUrl"
-          :title="file?.name"
+          :source="pdfSource"
           class="pangju-wh-100"
           @ready="handleViewerReady"
           @error="handleDocumentViewerError"
         />
       </slot>
       <slot
-        v-else-if="isJson"
-        name="json"
+        v-else-if="isOffice"
+        name="office"
         :extension="extension"
         :file-url="fileUrl"
         :mime-type="mimeType"
         :file-encoding="fileEncoding"
       >
-        <json-viewer
-          v-bind="jsonViewerOptions"
+        <office-viewer
+          v-bind="officeViewerOptions"
+          :source="officeSource"
           class="pangju-wh-100"
-          :src="textUrl"
           @ready="handleViewerReady"
-          @error="handleViewerError"
+          @error="handleDocumentViewerError"
         />
       </slot>
       <slot
@@ -1034,7 +1350,7 @@ defineExpose({
         <text-viewer
           v-bind="textViewerOptions"
           class="pangju-wh-100"
-          :src="textUrl"
+          :source="textSource"
           @ready="handleViewerReady"
           @error="handleViewerError"
         />
@@ -1049,7 +1365,7 @@ defineExpose({
       >
         <unknown-viewer
           class="pangju-wh-100"
-          :filename="props.file?.name"
+          :filename="props.source?.name"
           :src="fileUrl"
           :mime-type="mimeType"
           @ready="handleViewerReady"

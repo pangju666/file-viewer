@@ -26,7 +26,7 @@ import type {
   FileType,
 } from "@/types/common.ts";
 import { Image, Search } from "@vicons/ionicons5";
-import type { FileListOptions } from "@/types/options.ts";
+import type { FileListProps } from "@/types/options.ts";
 import "@/assets/css/pangju.css";
 import {
   isBlob,
@@ -45,9 +45,10 @@ import {
 } from "@pangju666/utils/predicate";
 import { getData } from "@/utils/utils.ts";
 
+/** 列表区域默认高度（px）。 */
 const DEFAULT_HEIGHT = 300 as const;
 
-const props = withDefaults(defineProps<FileListOptions>(), {
+const props = withDefaults(defineProps<FileListProps>(), {
   data: undefined,
   types: undefined,
   tags: undefined,
@@ -84,6 +85,7 @@ const props = withDefaults(defineProps<FileListOptions>(), {
 });
 
 const emits = defineEmits<{
+  /** 点击列表项，`file` 为当前文件项 */
   (e: "click-file", file: FileItem): void;
 }>();
 
