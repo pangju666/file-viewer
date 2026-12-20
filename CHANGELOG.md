@@ -64,8 +64,10 @@
 - refactor(TextViewer): `src`属性类型改为`UrlWithFileEncoding | string | Blob`，支持传入`Blob`
 - perf(MarkdownViewer): 使用`fetch`执行下载文件操作时禁用重定向
 - perf(OfficeViewer): 去除默认文件名
+- feat(OfficeViewer): 新增`unsupported-type`事件，在文件类型不被`onlyOffice`支持时发出
 - perf(PdfViewer): 去除默认文件名
 - perf(PdfViewer): `id`属性默认值修改为`only-office-pdf-editor`
+- feat(PdfViewer): 新增`unsupported-type`事件，在文件类型不被`onlyOffice`支持时发出
 - feat(ErrorViewer): 新增`status`属性，用来向`navie-ui`的`NResult`组件传入`status`属性，默认为`error`
 - fix(ErrorViewer): 修复`src`属性如果传入脚本代码会被执行的漏洞
 - fix(UnknownViewer): 修复`src`属性如果传入脚本代码会被执行的漏洞

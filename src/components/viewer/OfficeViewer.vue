@@ -1,55 +1,161 @@
 <script lang="ts" setup>
 import { computed, onMounted, ref, watch } from "vue";
-import type { OfficeUrl } from "@/types/common.ts";
-import type { OfficePreviewOptions } from "@/types/options.ts";
+import type { OfficeViewerProps } from "@/types/options.ts";
 import type {
   Config,
   ErrorEvent,
   Lang,
   Region,
+  DocumentType,
+  FileType,
 } from "@onlyoffice/doceditor-types";
 import { nanoid } from "nanoid";
-import { getFileUrl, hasFileUrl } from "@/utils/utils.ts";
+import { getFileUrl, hasFileUrl, parseExtension } from "@/utils/utils.ts";
 import { isNil, isNotNil, isPlainObject } from "es-toolkit/predicate";
 import { isNotBlankString } from "@pangju666/utils/predicate";
+import type { OfficeSource } from "@/types/common.ts";
+import { supportedOfficeExtensions } from "@/utils/constants.ts";
 
-const props = withDefaults(
-  defineProps<
-    OfficePreviewOptions & {
-      src: OfficeUrl | string;
-      title?: string;
-    }
-  >(),
-  {
-    token: undefined,
-    title: undefined,
-    id: "only-office-editor",
-    region: "zh-CN",
-    lang: "zh",
-    mode: "microsoft",
-    onlyOfficeServerUrl: undefined,
-    //microsoftViewBaseUrl: "https://view.officeapps.live.com/op/view.aspx",
-    microsoftViewBaseUrl: "https://view.officeapps.live.com/op/embed.aspx",
-  },
-);
+/** OnlyOffice 模式下按扩展名支持的清单 */
+const onlyOfficeSupportedExtensions = [
+  ...supportedOfficeExtensions,
+  "csv",
+  "dps",
+  "dpt",
+  "epub",
+  "et",
+  "ett",
+  "fb2",
+  "fodp",
+  "fods",
+  "fodt",
+  "hml",
+  "htm",
+  "html",
+  "hwp",
+  "hwpx",
+  "key",
+  "md",
+  "mht",
+  "mhtml",
+  "numbers",
+  "odg",
+  "odp",
+  "ods",
+  "odt",
+  "otp",
+  "ots",
+  "ott",
+  "pages",
+  "rtf",
+  "stw",
+  "sxc",
+  "sxi",
+  "sxw",
+  "txt",
+  "wps",
+  "wpt",
+  "xml",
+];
+
+const props = withDefaults(defineProps<OfficeViewerProps>(), {
+  token: undefined,
+  id: "only-office-editor",
+  region: "zh-CN",
+  lang: "zh",
+  mode: "microsoft",
+  onlyOfficeServerUrl: undefined,
+  //microsoftViewBaseUrl: "https://view.officeapps.live.com/op/view.aspx",
+  microsoftViewBaseUrl: "https://view.officeapps.live.com/op/embed.aspx",
+});
 
 const emits = defineEmits<{
+  /** Office 文档预览就绪 */
   (e: "ready"): void;
-  (e: "error", errorDescription?: string, errorCode?: number): void;
+  /** 文档加载出错，`errorDescription` 为可读错误描述，`error` 为错误码或错误对象 */
+  (e: "error", errorDescription?: string, error?: number | Error): void;
+  /** 文件来源地址为空，未进入加载流程 */
+  (e: "empty-source"): void;
+  /** 文件类型不被当前预览方式支持 */
+  (e: "unsupported-type"): void;
+  /** 依赖模块加载失败，`moduleName` 为模块标识，`error` 为加载错误 */
+  (e: "module-load-failed", moduleName: string, error?: unknown): void;
 }>();
 
 watch(
   () => props.src,
   (newVal) => {
+    documentType.value = undefined;
+    fileType.value = undefined;
+
     if (!hasFileUrl(newVal)) {
-      emits("error", "文件地址为空");
+      emits("empty-source");
+      return;
+    }
+
+    if (props.mode === "onlyOffice") {
+      documentType.value = parseDocumentType(newVal);
+      if (isNil(documentType.value)) {
+        fileType.value = parseExtension(newVal);
+        if (
+          isNil(fileType.value) ||
+          !onlyOfficeSupportedExtensions.includes(fileType.value)
+        ) {
+          emits("unsupported-type");
+        }
+      }
     }
   },
   { deep: true },
 );
 
+onMounted(async () => {
+  if (props.mode === "onlyOffice") {
+    if (!isNotBlankString(props.onlyOfficeServerUrl)) {
+      console.warn(
+        "[OfficeViewer] 未配置 OnlyOffice 服务器地址 (onlyOfficeServerUrl)。",
+      );
+      emits("error", "无法加载文档，预览服务不可用");
+      return;
+    }
+
+    documentType.value = parseDocumentType(props.src);
+    if (isNil(documentType.value)) {
+      fileType.value = parseExtension(props.src);
+      if (
+        isNil(fileType.value) ||
+        !onlyOfficeSupportedExtensions.includes(fileType.value)
+      ) {
+        emits("unsupported-type");
+        return;
+      }
+    }
+
+    try {
+      DocumentEditor.value = (
+        await import("@onlyoffice/document-editor-vue")
+      ).DocumentEditor;
+    } catch (e) {
+      emits("module-load-failed", "@onlyoffice/document-editor-vue", e);
+      return;
+    }
+  }
+
+  if (!hasFileUrl(props.src)) {
+    emits("empty-source");
+  }
+});
+
+/** 动态加载的 OnlyOffice 编辑器组件，加载前为 `undefined` */
 const DocumentEditor = ref<unknown>();
 
+/** 解析出的扩展名（MIME 未命中文档族时兜底使用），无有效来源时为 `undefined` */
+const fileType = ref<string>();
+
+/** MIME 解析出的文档族（`word` / `cell` / `slide` / `diagram`），无法判定时为 `undefined` */
+const documentType = ref<string>();
+
+/** 微软在线查看器拼接后的 iframe 地址（携带 `src` 参数），无有效来源时为 `undefined` */
 const microsoftViewUrl = computed(() => {
   const fileUrl = getFileUrl(props.src);
   if (isNil(fileUrl)) {
@@ -58,6 +164,7 @@ const microsoftViewUrl = computed(() => {
   return `${props.microsoftViewBaseUrl}?src=${encodeURIComponent(fileUrl)}`;
 });
 
+/** 是否进入 OnlyOffice 服务端预览模式：`mode=onlyOffice` 且已配置服务器地址且来源有效 */
 const onlyOfficeMode = computed(
   () =>
     props.mode === "onlyOffice" &&
@@ -65,6 +172,7 @@ const onlyOfficeMode = computed(
     hasFileUrl(props.src),
 );
 
+/** 从来源对象中取出的文档 `key`，非对象来源或无 key 时为 `undefined` */
 const fileKey = computed(() => {
   if (isPlainObject(props.src) && isNotBlankString(props.src?.key)) {
     return props.src?.key;
@@ -72,51 +180,18 @@ const fileKey = computed(() => {
   return undefined;
 });
 
-const documentType = computed(() => {
-  if (isPlainObject(props.src) && isNotBlankString(props.src?.mimeType)) {
-    switch (props.src?.mimeType) {
-      case "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
-      case "application/msword":
-        return "word";
-      case "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":
-      case "application/vnd.ms-excel":
-        return "cell";
-      case "application/vnd.openxmlformats-officedocument.presentationml.presentation":
-      case "application/vnd.ms-powerpoint":
-        return "slide";
-    }
-  }
-  return undefined;
-});
-
-const fileType = computed(() => {
-  if (isPlainObject(props.src) && isNotBlankString(props.src?.mimeType)) {
-    switch (props.src?.mimeType) {
-      case "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
-        return "docx";
-      case "application/msword":
-        return "doc";
-      case "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":
-        return "xlsx";
-      case "application/vnd.ms-excel":
-        return "xls";
-      case "application/vnd.openxmlformats-officedocument.presentationml.presentation":
-        return "pptx";
-      case "application/vnd.ms-powerpoint":
-        return "ppt";
-    }
-  }
-  return undefined;
-});
-
+/** OnlyOffice 编辑器配置（文档族、扩展名、权限、语言/区域、事件回调） */
 const onlyOfficeConfig = computed<Config>(() => ({
-  documentType: documentType.value,
+  documentType: documentType.value as DocumentType,
   token: isNotBlankString(props.token) ? props.token : undefined,
   type: "embedded",
   document: {
-    fileType: fileType.value,
+    fileType: fileType.value as FileType,
     key: fileKey.value ?? nanoid(),
-    title: isNotBlankString(props.title) ? props.title : undefined,
+    title:
+      isPlainObject(props.src) && isNotBlankString(props.src?.title)
+        ? props.src?.title
+        : undefined,
     url: getFileUrl(props.src) ?? "",
     permissions: {
       copy: true,
@@ -149,29 +224,31 @@ const onlyOfficeConfig = computed<Config>(() => ({
   },
 }));
 
-onMounted(async () => {
-  if (props.mode === "onlyOffice") {
-    if (!isNotBlankString(props.onlyOfficeServerUrl)) {
-      console.warn(
-        "[OfficeViewer] 未配置 OnlyOffice 服务器地址 (onlyOfficeServerUrl)。",
-      );
-      emits("error", "无法加载文档，预览服务不可用");
-    }
-
-    try {
-      DocumentEditor.value = (
-        await import("@onlyoffice/document-editor-vue")
-      ).DocumentEditor;
-    } catch (e) {
-      const error = e instanceof Error ? e : new Error(String(e));
-      console.error("@onlyoffice/document-editor-vue 模块加载失败", error);
+/** 根据来源 MIME 类型解析文档族：`word` / `cell` / `slide` / `diagram`，无法判定时返回 `undefined`。 */
+function parseDocumentType(source: OfficeSource | string): string | undefined {
+  if (isPlainObject(source) && isNotBlankString(source?.mimeType)) {
+    switch (source?.mimeType) {
+      case "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
+      case "application/msword":
+      case "application/vnd.ms-word":
+        return "word";
+      case "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":
+      case "application/vnd.ms-excel":
+      case "application/msexcel":
+        return "cell";
+      case "application/vnd.openxmlformats-officedocument.presentationml.presentation":
+      case "application/vnd.ms-powerpoint":
+      case "application/mspowerpoint":
+        return "slide";
+      case "application/vnd.ms-visio.drawing":
+      case "application/vnd.visio":
+      case "application/vnd.ms-visio.drawing.main+xml":
+      case "application/vnd.visio2013":
+        return "diagram";
     }
   }
-
-  if (!hasFileUrl(props.src)) {
-    emits("error", "文件地址为空");
-  }
-});
+  return undefined;
+}
 </script>
 
 <template>
@@ -184,7 +261,7 @@ onMounted(async () => {
       :config="onlyOfficeConfig"
     />
     <iframe
-      v-else-if="mode === 'microsoft' && microsoftViewUrl"
+      v-else-if="mode !== 'onlyOffice' && microsoftViewUrl"
       :src="microsoftViewUrl"
       width="100%"
       height="100%"

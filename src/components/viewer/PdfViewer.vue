@@ -1,54 +1,113 @@
 <script lang="ts" setup>
 import { computed, onMounted, ref, watch } from "vue";
-import type { PdfUrl } from "@/types/common.ts";
-import type { PdfPreviewOptions } from "@/types/options.ts";
+import type { PdfViewerProps } from "@/types/options.ts";
 import type {
   Config,
   ErrorEvent,
+  FileType,
   Lang,
   Region,
 } from "@onlyoffice/doceditor-types";
 import { nanoid } from "nanoid";
 import { isNotBlankString } from "@pangju666/utils/predicate";
 import { isNil, isNotNil, isPlainObject } from "es-toolkit/predicate";
-import { getFileUrl, hasFileUrl } from "@/utils/utils.ts";
+import { getFileUrl, hasFileUrl, parseExtension } from "@/utils/utils.ts";
+import { pdfExtension } from "@/utils/constants.ts";
 
-const props = withDefaults(
-  defineProps<
-    PdfPreviewOptions & {
-      src: PdfUrl | string;
-      title?: string;
-    }
-  >(),
-  {
-    token: undefined,
-    title: undefined,
-    id: "only-office-pdf-editor",
-    region: "zh-CN",
-    lang: "zh",
-    mode: "pdfjs",
-    onlyOfficeServerUrl: undefined,
-    pdfjsViewBaseUrl: "https://mozilla.github.io/pdf.js/web/viewer.html",
-  },
-);
+/** OnlyOffice 模式下按扩展名支持的清单 */
+const onlyOfficeSupportedExtensions = [
+  pdfExtension,
+  "djvu",
+  "ofd",
+  "oxps",
+  "pdf",
+  "xps",
+];
+
+const props = withDefaults(defineProps<PdfViewerProps>(), {
+  token: undefined,
+  id: "only-office-pdf-editor",
+  region: "zh-CN",
+  lang: "zh",
+  mode: "pdfjs",
+  onlyOfficeServerUrl: undefined,
+  pdfjsViewBaseUrl: "https://mozilla.github.io/pdf.js/web/viewer.html",
+});
 
 const emits = defineEmits<{
+  /** PDF 预览就绪 */
   (e: "ready"): void;
-  (e: "error", errorDescription?: string, errorCode?: number): void;
+  /** 文档加载出错，`errorDescription` 为可读错误描述，`error` 为错误码或错误对象 */
+  (e: "error", errorDescription?: string, error?: number): void;
+  /** 文件来源地址为空，未进入加载流程 */
+  (e: "empty-source"): void;
+  /** 文件类型不被当前预览方式支持 */
+  (e: "unsupported-type"): void;
+  /** 依赖模块加载失败，`moduleName` 为模块标识，`error` 为加载错误 */
+  (e: "module-load-failed", moduleName: string, error?: unknown): void;
 }>();
 
 watch(
   () => props.src,
   (newVal) => {
+    fileType.value = undefined;
+
     if (!hasFileUrl(newVal)) {
-      emits("error", "文件地址为空");
+      emits("empty-source");
+      return;
+    }
+
+    fileType.value = parseExtension(newVal);
+    if (
+      isNil(fileType.value) ||
+      !onlyOfficeSupportedExtensions.includes(fileType.value)
+    ) {
+      emits("unsupported-type");
     }
   },
   { deep: true },
 );
 
+onMounted(async () => {
+  if (props.mode === "onlyOffice") {
+    if (!isNotBlankString(props.onlyOfficeServerUrl)) {
+      console.warn(
+        "[PdfViewer] 未配置 OnlyOffice 服务器地址 (onlyOfficeServerUrl)。",
+      );
+      emits("error", "无法加载文档，预览服务不可用");
+      return;
+    }
+
+    fileType.value = parseExtension(props.src);
+    if (
+      isNil(fileType.value) ||
+      !onlyOfficeSupportedExtensions.includes(fileType.value)
+    ) {
+      emits("unsupported-type");
+      return;
+    }
+
+    try {
+      DocumentEditor.value = (
+        await import("@onlyoffice/document-editor-vue")
+      ).DocumentEditor;
+    } catch (e) {
+      emits("module-load-failed", "@onlyoffice/document-editor-vue", e);
+      return;
+    }
+
+    if (!hasFileUrl(props.src)) {
+      emits("empty-source");
+    }
+  }
+});
+
+/** 动态加载的 OnlyOffice 编辑器组件，加载前为 `undefined` */
 const DocumentEditor = ref<unknown>();
 
+const fileType = ref<string>();
+
+/** pdfjs 查看器拼接后的 iframe 地址（携带 `file` 参数），无有效来源时为 `undefined` */
 const pdfjsViewUrl = computed(() => {
   const fileUrl = getFileUrl(props.src);
   if (isNil(fileUrl)) {
@@ -57,6 +116,7 @@ const pdfjsViewUrl = computed(() => {
   return `${props.pdfjsViewBaseUrl}?file=${encodeURIComponent(fileUrl)}`;
 });
 
+/** 是否进入 OnlyOffice 服务端预览模式：`mode=onlyOffice` 且已配置服务器地址且来源有效 */
 const onlyOfficeMode = computed(
   () =>
     props.mode === "onlyOffice" &&
@@ -64,6 +124,7 @@ const onlyOfficeMode = computed(
     hasFileUrl(props.src),
 );
 
+/** 从来源对象中取出的文档 `key`，非对象来源或无 key 时为 `undefined` */
 const fileKey = computed(() => {
   if (isPlainObject(props.src) && isNotBlankString(props.src?.key)) {
     return props.src?.key;
@@ -71,15 +132,19 @@ const fileKey = computed(() => {
   return undefined;
 });
 
+/** OnlyOffice 编辑器配置（PDF 文档类型、权限、语言/区域、事件回调） */
 const onlyOfficeConfig = computed<Config>(() => {
   return {
-    documentType: "pdf",
+    //documentType: "pdf",
     token: isNotBlankString(props.token) ? props.token : undefined,
     type: "embedded",
     document: {
-      fileType: "pdf",
+      fileType: fileType.value as FileType,
       key: fileKey.value ?? nanoid(),
-      title: isNotBlankString(props.title) ? props.title : undefined,
+      title:
+        isPlainObject(props.src) && isNotBlankString(props.src?.title)
+          ? props.src?.title
+          : undefined,
       url: getFileUrl(props.src) ?? "",
       permissions: {
         copy: true,
@@ -112,30 +177,6 @@ const onlyOfficeConfig = computed<Config>(() => {
     },
   };
 });
-
-onMounted(async () => {
-  if (props.mode === "onlyOffice") {
-    if (!isNotBlankString(props.onlyOfficeServerUrl)) {
-      console.warn(
-        "[PdfViewer] 未配置 OnlyOffice 服务器地址 (onlyOfficeServerUrl)。",
-      );
-      emits("error", "无法加载文档，预览服务不可用");
-    }
-
-    try {
-      DocumentEditor.value = (
-        await import("@onlyoffice/document-editor-vue")
-      ).DocumentEditor;
-    } catch (e) {
-      const error = e instanceof Error ? e : new Error(String(e));
-      console.error("@onlyoffice/document-editor-vue 模块加载失败", error);
-    }
-  }
-
-  if (!hasFileUrl(props.src)) {
-    emits("error", "文件地址为空");
-  }
-});
 </script>
 
 <template>
@@ -148,7 +189,7 @@ onMounted(async () => {
       :config="onlyOfficeConfig"
     />
     <iframe
-      v-else-if="mode === 'pdfjs' && pdfjsViewUrl"
+      v-else-if="mode !== 'onlyOffice' && pdfjsViewUrl"
       :src="pdfjsViewUrl"
       width="100%"
       height="100%"
