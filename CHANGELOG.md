@@ -3,15 +3,17 @@
 ## [2.0.0] 2026.12.10
 
 - refactor: 将各个文件格式的预览依赖包改成`动态import`，相关依赖改为可选的`peerDependencies`
+- refactor: 将各个文件类型预览组件的`src`属性更名为`source`
 - perf: 每个组件改为显式导入`navie-ui`组件，不再依赖自动导入插件
 - perf: 打包产物排除所有`dependencies`和`peerDependencies`的包
 - docs: 完善`dts`文件中的注释
 - feat: 新增各个文件类型预览组件在文件地址为`null`、`undefined`、`空字符串`或`空白字符串`时发送`empty-source`事件
 - feat: 新增各个文件类型预览组件在依赖模块加载失败时，发送`module-load-failed`事件
+- feat: 新增压缩文件预览组件`CompressionViewer`
 - fix(AudioViewer): 修正暂停操作时封面动画旋转角度清零问题
 - refactor(AudioViewer): 新增`coverSize`属性，删除废弃的`coverHeight`属性
 - refactor(AudioViewer): 删除`controls`属性
-- refactor(AudioViewer): `src`属性类型改为`AudioSource`
+- refactor(AudioViewer): `source`属性类型改为`AudioSource`
 - perf(AudioViewer): 没有传入标题时，标题元素不再渲染
 - perf(AudioViewer): 将`coverFallbackIcon`属性的默认值更换为`ionicons5`的`MusicalNote`图标
 - perf(AudioViewer): 当`@videojs/html`包加载成功时，使用`audio-player`来加载音频，否则使用`audio`标签
@@ -24,7 +26,7 @@
 - feat(AudioViewer): 新增`coverPlaceholderIcon`属性，表示封面加载时的占位图标
 - refactor(VideoViewer): 使用`@videojs/html`重写视频预览组件
 - refactor(VideoViewer): 删除`playerOptions`属性
-- refactor(AudioViewer): `src`属性类型改为`VideoSource`
+- refactor(AudioViewer): `source`属性类型改为`VideoSource`
 - perf(VideoViewer): 当`@videojs/html`包加载成功时，使用`video-player`来加载视频，否则使用`video`标签
 - feat(VideoViewer): 新增`loop`属性，用来向`video`标签传入`loop`属性
 - feat(VideoViewer): 新增`muted`属性，用来向`video`标签传入`muted`属性
@@ -34,7 +36,7 @@
 - feat(VideoViewer): 新增`autoplay`属性，用来向`video`标签传入`autoplay`属性
 - perf(ImageViewer): 当`viewerjs`包加载成功时，使用`viewerjs`来预览图像，否则使用`navie-ui`的`NImagePreview`组件
 - fix(DxfViewer): 修复图层列表高度和滚动条高度不一致问题
-- refactor(DxfViewer): `src`属性类型改为`UrlWithFileEncoding | string`，支持传入`fileEncoding`
+- refactor(DxfViewer): `source`属性类型改为`UrlWithFileEncoding | string`，支持传入`fileEncoding`
 - refactor(DxfViewer): `dxfViewerOptions`属性更名为`viewerOptions`
 - perf(DxfViewer): 当`dxf-viewer`包加载失败时，不渲染任何内容
 - perf(DxfViewer): 当`three`包加载失败时，不设置画布背景颜色，使用`dxf-viewer`的默认配置
@@ -43,7 +45,7 @@
 - feat(DxfViewer): 新增`progressBarHeight`属性，表示加载进度条高度
 - feat(DxfViewer): 新增`showAllLayers`属性，表示强制显示全部图层
 - feat(DxfViewer): 新增`workerFactory`属性，用来向`dxf-viewer`的`Load`函数传递参数
-- refactor(ModelViewer): `src`属性类型改为`ModelUrl | string`，支持传入`MIME 类型`和`后缀`
+- refactor(ModelViewer): `source`属性类型改为`ModelUrl | string`，支持传入`MIME 类型`和`后缀`
 - refactor(ModelViewer): `babylonViewerAttributes`属性更名为`viewerAttributes`，并参照官方文档补全类型定义
 - feat(ModelViewer): 新增`showToolBar`属性，表示是否显示工具栏
 - perf(ModelViewer): 当`@babylonjs/viewer`包加载失败时，不渲染任何内容
@@ -54,15 +56,18 @@
 - fix(MarkdownViewer): 修复使用`fetch`执行下载文件操作时没有判断响应状态码的问题
 - perf(MarkdownViewer): 使用`fetch`执行下载文件操作时禁用重定向
 - refactor(MarkdownViewer): `mdPreviewProps`属性更名为`viewerProps`
-- refactor(MarkdownViewer): `src`属性类型改为`UrlWithFileEncoding | string | Blob`，支持传入`Blob`
+- refactor(MarkdownViewer): `source`属性类型改为`UrlWithFileEncoding | string | Blob`，支持传入`Blob`
 - refactor(MarkdownViewer): `catalogWidth`属性类型改为`string | number`，支持传入`CSS`字面量`
 - fix(JsonViewer): 修复使用`fetch`执行下载文件操作时没有判断响应状态码的问题
 - refactor(JsonViewer): `jsonViewerProps`属性更名为`viewerProps`
-- refactor(JsonViewer): `src`属性类型改为`UrlWithFileEncoding | string | Blob`，支持传入`Blob`
+- refactor(JsonViewer): `source`属性类型改为`UrlWithFileEncoding | string | Blob`，支持传入`Blob`
+- perf(JsonViewer): 在`source`更改后，中断之前未完成的下载
 - perf(MarkdownViewer): 使用`fetch`执行下载文件操作时禁用重定向
 - fix(TextViewer): 修复使用`fetch`执行下载文件操作时没有判断响应状态码的问题
-- refactor(TextViewer): `src`属性类型改为`UrlWithFileEncoding | string | Blob`，支持传入`Blob`
+- refactor(TextViewer): `source`属性类型改为`UrlWithFileEncoding | string | Blob`，支持传入`Blob`
+- perf(TextViewer): 在`source`更改后，中断之前未完成的下载
 - perf(MarkdownViewer): 使用`fetch`执行下载文件操作时禁用重定向
+- perf(MarkdownViewer): 在`source`更改后，中断之前未完成的下载
 - perf(OfficeViewer): 去除默认文件名
 - feat(OfficeViewer): 新增`unsupported-type`事件，在文件类型不被`onlyOffice`支持时发出
 - perf(PdfViewer): 去除默认文件名
@@ -74,6 +79,7 @@
 - feat(UnknownViewer): 新增`status`属性，用来向`navie-ui`的`NResult`组件传入`status`属性，默认为`warning`
 - fix(FilePreview): 修复在文件类型解析结束前渲染`unknown-viewer`组件的问题
 - refactor(FilePreview): `viewerProps`属性更名改为`viewerOptions`
+- refactor(FilePreview): `file`属性更名为`source`
 - refactor(FilePreview): 所有文件类型预览组件插槽改为统一传递`extension`、`file-url`、`mime-type`、`file-encoding`参数
 - perf(FilePreview): 强化对`Blob`类型的支持
 - perf(FilePreview): 优化自定义类型匹配逻辑
