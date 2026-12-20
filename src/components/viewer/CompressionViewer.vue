@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { NIcon, NSplit, NTree, type TreeOption } from "naive-ui";
+import { NIcon, NSplit, NTree, NScrollbar, type TreeOption } from "naive-ui";
 import type { CompressionViewerProps } from "@/types/options.ts";
-import { h, onMounted, onUnmounted, ref, watch } from "vue";
+import { computed, h, onMounted, onUnmounted, ref, watch } from "vue";
 import { getExtensionByMimeType } from "@/utils/utils.ts";
 import type { Archive } from "libarchive.js";
 import type {
@@ -16,6 +16,7 @@ import {
   isFunction,
   isNil,
   isNotNil,
+  isNumber,
   isPlainObject,
   isString,
 } from "es-toolkit/predicate";
@@ -34,10 +35,13 @@ import {
 } from "@vicons/ionicons5";
 import "@/assets/css/pangju.css";
 import type { ArchiveReader } from "libarchive.js/dist/build/compiled/archive-reader";
+import { supportedCompressionMimeTypes } from "@/utils/constants.ts";
 
 const filenameNanoid = customAlphabet(
   "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ",
 );
+
+const DEFAULT_HEIGHT = 300 as const;
 
 const props = withDefaults(defineProps<CompressionViewerProps>(), {
   minSplitSize: 0.1,
@@ -45,18 +49,18 @@ const props = withDefaults(defineProps<CompressionViewerProps>(), {
   defaultSplitSize: 0.8,
   defaultExpandAll: true,
   renderSwitcherIcon: undefined,
+  treeHeight: 350,
   accordion: false,
   showLine: false,
   showPreview: false,
-  renderFolderIcon: () => (isCollapse: boolean) =>
+  renderFolderIcon: (isCollapse: boolean) =>
     h(NIcon, null, {
       default: () => h(isCollapse ? Folder : FolderOpenOutline),
     }),
-  renderFileIcon: () => () => {
-    return h(NIcon, null, {
+  renderFileIcon: () =>
+    h(NIcon, null, {
       default: () => h(FileTrayFullOutline),
-    });
-  },
+    }),
   renderSuffix: undefined,
   archiveOptions: () => ({
     workerUrl: "libarchive.js/dist/worker-bundle.js",
@@ -73,6 +77,8 @@ const emits = defineEmits<{
   (e: "error", error?: unknown | FetchResponseError): void;
   /** 文件来源为空，未进入加载流程 */
   (e: "empty-source"): void;
+  /** 文件类型不被当前预览方式支持 */
+  (e: "unsupported-type"): void;
   /** 压缩包已加密，但未提供可用密码（或来源为纯地址/Blob 无法携带密码），需要外部输入密码 */
   (e: "password-required"): void;
   /** 运行依赖模块动态加载失败，`moduleName` 为模块标识，`error` 为加载错误 */
@@ -149,6 +155,16 @@ const treeData = ref<CompressionFileTreeOption[]>([]);
 /** 当前选中（预览）的叶子节点 */
 const currentNode = ref<CompressionFileTreeOption>();
 
+const scrollbarStyle = computed(() => {
+  if (isNumber(props.treeHeight)) {
+    return `max-height: ${props.treeHeight}px`;
+  } else if (isNotBlankString(props.treeHeight)) {
+    return `max-height: ${props.treeHeight}`;
+  } else {
+    return `max-height: ${DEFAULT_HEIGHT}px`;
+  }
+});
+
 /**
  * 解析压缩包并构建文件树。
  *
@@ -200,6 +216,11 @@ async function extract(
       }
     } else {
       emits("empty-source");
+      return;
+    }
+
+    if (!supportedCompressionMimeTypes.includes(compressionFile.type)) {
+      emits("unsupported-type");
       return;
     }
 
@@ -283,19 +304,22 @@ async function setChildren(
       node.fileEncoding = getMimeTypeCharsetSync(node.mimeType);
 
       if (isFunction(props.renderFileIcon)) {
-        node.prefix = () =>
-          props.renderFileIcon(
+        node.prefix = () => {
+          return props.renderFileIcon(
             entryName,
             archive,
             node.mimeType,
             node.extension,
           );
+        };
       }
     } else if (isPlainObject(archive)) {
       node.children = [];
 
       if (isFunction(props.renderFolderIcon)) {
-        node.prefix = () => props.renderFolderIcon(true);
+        node.prefix = () => {
+          return props.renderFolderIcon(!props.defaultExpandAll);
+        };
       }
       await setChildren(node.children as CompressionFileTreeOption[], archive);
     }
@@ -313,16 +337,23 @@ function updatePrefixWithExpand(
     action: "expand" | "collapse" | "filter";
   },
 ) {
-  if (!meta.node) return;
+  if (!meta.node) {
+    return;
+  }
+
   switch (meta.action) {
     case "expand":
       if (isFunction(props.renderFolderIcon)) {
-        meta.node.prefix = () => props.renderFolderIcon(false);
+        meta.node.prefix = () => {
+          return props.renderFolderIcon(false);
+        };
       }
       break;
     case "collapse":
       if (isFunction(props.renderFolderIcon)) {
-        meta.node.prefix = () => props.renderFolderIcon(true);
+        meta.node.prefix = () => {
+          return props.renderFolderIcon(true);
+        };
       }
       break;
   }
@@ -442,20 +473,22 @@ async function closeReader() {
       :min="minSplitSize"
     >
       <template #1>
-        <n-tree
-          class="pangju-h-100"
-          block-line
-          expand-on-click
-          ellipsis
-          :data="treeData"
-          :show-line="showLine"
-          :accordion="accordion"
-          :render-switcher-icon="renderSwitcherIcon"
-          :default-expand-all="defaultExpandAll"
-          :render-suffix="renderSuffix"
-          :node-props="nodeProps"
-          :on-update:expanded-keys="updatePrefixWithExpand"
-        />
+        <n-scrollbar :style="scrollbarStyle">
+          <n-tree
+            class="pangju-h-100"
+            block-line
+            expand-on-click
+            ellipsis
+            :data="treeData"
+            :show-line="showLine"
+            :accordion="accordion"
+            :render-switcher-icon="renderSwitcherIcon"
+            :default-expand-all="defaultExpandAll"
+            :render-suffix="renderSuffix"
+            :node-props="nodeProps"
+            :on-update:expanded-keys="updatePrefixWithExpand"
+          />
+        </n-scrollbar>
       </template>
       <template #2>
         <slot
@@ -469,20 +502,21 @@ async function closeReader() {
         </slot>
       </template>
     </n-split>
-    <n-tree
-      v-else-if="useLibArchive"
-      class="pangju-wh-100"
-      block-line
-      ellipsis
-      expand-on-click
-      :data="treeData"
-      :show-line="showLine"
-      :accordion="accordion"
-      :render-switcher-icon="renderSwitcherIcon"
-      :default-expand-all="defaultExpandAll"
-      :node-props="nodeProps"
-      :render-suffix="renderSuffix"
-      :on-update:expanded-keys="updatePrefixWithExpand"
-    />
+    <n-scrollbar v-else-if="useLibArchive" :style="scrollbarStyle">
+      <n-tree
+        class="pangju-wh-100"
+        block-line
+        ellipsis
+        expand-on-click
+        :data="treeData"
+        :show-line="showLine"
+        :accordion="accordion"
+        :render-switcher-icon="renderSwitcherIcon"
+        :default-expand-all="defaultExpandAll"
+        :node-props="nodeProps"
+        :render-suffix="renderSuffix"
+        :on-update:expanded-keys="updatePrefixWithExpand"
+      />
+    </n-scrollbar>
   </div>
 </template>

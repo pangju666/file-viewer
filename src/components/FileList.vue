@@ -965,7 +965,7 @@ defineExpose({
 
   .file-card-list {
     flex: 1;
-    min-height: v-bind(fileCardListHeightValue);
+    max-height: v-bind(fileCardListHeightValue);
 
     .file-card {
       margin-bottom: 10px;
