@@ -546,6 +546,7 @@ export type FilePreviewProps = {
    * - `"mixed"`：MIME 与扩展名任一命中即匹配。
    */
   matchMode?: "mime" | "extension" | "mixed";
+  /** 是否启用压缩包预览，默认 `true` */
   enableCompression?: boolean;
   /** 是否启用错误预览，默认 `true` */
   enableError?: boolean;
@@ -609,6 +610,7 @@ export type FilePreviewProps = {
     video?: Omit<VideoViewerProps, "source">;
     /** 纯文本预览配置 */
     text?: Omit<TextViewerProps, "source">;
+    /** 压缩包预览配置 */
     compression?: Omit<CompressionViewerProps, "source">;
   };
 };
@@ -618,7 +620,7 @@ export type FilePreviewProps = {
  *
  * 由 `FilePreviewProps`（预览）与 `FileListProps`（列表）合并，并附加分栏与加载态配置。
  */
-export type FileViewerProps = Omit<FilePreviewProps, "file"> &
+export type FileViewerProps = Omit<FilePreviewProps, "source"> &
   FileListProps & {
     /**
      * 分栏最小尺寸：数字为 `0 ~ 1` 的占比，字符串为 CSS 长度（如 `"200px"`），默认 `0.1`

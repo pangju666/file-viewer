@@ -4,11 +4,14 @@ import { NSplit, NSpin } from "naive-ui";
 import FileList from "@/components/FileList.vue";
 import type { FileItem } from "@/types/common.ts";
 import FilePreview from "@/components/FilePreview.vue";
-import type { FileViewerOptions } from "@/types/options.ts";
+import type { FileViewerProps } from "@/types/options.ts";
 import "@/assets/css/pangju.css";
 import { isNotNil } from "es-toolkit/predicate";
+import { omit } from "es-toolkit/object";
+import { types } from "node:util";
+import { debounce } from "es-toolkit/function";
 
-const props = withDefaults(defineProps<FileViewerOptions>(), {
+const props = withDefaults(defineProps<FileViewerProps>(), {
   minSplitSize: 0.1,
   maxSplitSize: 0.9,
   defaultSplitSize: 0.8,
@@ -17,6 +20,7 @@ const props = withDefaults(defineProps<FileViewerOptions>(), {
   loadingSize: "large",
   /* File Preview 属性 */
   enableError: undefined,
+  enableCompression: undefined,
   enableImage: undefined,
   enableVideo: undefined,
   enableAudio: undefined,
@@ -32,6 +36,7 @@ const props = withDefaults(defineProps<FileViewerOptions>(), {
   preloadModules: undefined,
   autoDetectType: undefined,
   detectFileType: undefined,
+  matchMode: undefined,
   /* File List 属性 */
   data: undefined,
   types: undefined,
@@ -69,91 +74,96 @@ const props = withDefaults(defineProps<FileViewerOptions>(), {
 });
 
 const emits = defineEmits<{
-  (e: "loading-start"): void;
-  (e: "loading-end"): void;
-  (e: "loading-error", error: unknown, reason?: string): void;
+  /** 预览内容开始加载 */
+  (e: "file-loading-start"): void;
+  /** 预览内容加载结束 */
+  (e: "file-loading-end"): void;
+  /** 预览加载出错，`error` 为错误对象，`reason` 为可读错误原因 */
+  (e: "file-loading-error", error: unknown, reason?: string): void;
+  /** 预览模块开始按需动态加载，`moduleName` 为模块标识 */
   (e: "module-loading-start", moduleName: string): void;
+  /** 预览模块加载完成，`moduleName` 为模块标识 */
   (e: "module-loading-end", moduleName: string): void;
+  /** 点击列表项，`file` 为当前文件项 */
   (e: "click-file", file: FileItem): void;
+  /** 文件类型检测完成，`mimeType` 为检测到的 MIME 类型 */
   (e: "file-type-detected", mimeType: string): void;
 }>();
 
-const previewProps = computed(() => {
-  const {
-    minSplitSize,
-    maxSplitSize,
-    defaultSplitSize,
-    showLoading,
-    loadingText,
-    loadingSize,
+const previewProps = computed(() =>
+  omit(props, [
+    "minSplitSize" as never,
+    "maxSplitSize" as never,
+    "defaultSplitSize" as never,
+    "showLoading" as never,
+    "loadingText" as never,
+    "loadingSize" as never,
     /* File List 属性 */
-    data,
-    types,
-    tags,
-    onLoad,
-    noMore,
-    debounce,
-    debounceMs,
-    title,
-    height,
-    showDescriptions,
-    showId,
-    showCover,
-    showTags,
-    showType,
-    showBackTop,
-    showSearch,
-    showTitle,
-    showTypeFilter,
-    showTagFilter,
-    coverHeight,
-    coverObjectFit,
-    coverFallbackSrc,
-    coverFallbackIcon,
-    coverPlaceholderIcon,
-    coverLazy,
-    cardSize,
-    cardHoverable,
-    cardBordered,
-    filter,
-    customDownload,
-    idLabel,
-    emptyDescriptionContent,
-    searchPlaceholder,
-    ...options
-  } = props;
-  return options;
-});
+    "data" as never,
+    "types" as never,
+    "tags" as never,
+    "onLoad" as never,
+    "noMore" as never,
+    "debounce" as never,
+    "debounceMs" as never,
+    "title" as never,
+    "height" as never,
+    "showDescriptions" as never,
+    "showId" as never,
+    "showCover" as never,
+    "showTags" as never,
+    "showType" as never,
+    "showBackTop" as never,
+    "showSearch" as never,
+    "showTitle" as never,
+    "showTypeFilter" as never,
+    "showTagFilter" as never,
+    "coverHeight" as never,
+    "coverObjectFit" as never,
+    "coverFallbackSrc" as never,
+    "coverFallbackIcon" as never,
+    "coverPlaceholderIcon" as never,
+    "coverLazy" as never,
+    "cardSize" as never,
+    "cardHoverable" as never,
+    "cardBordered" as never,
+    "filter" as never,
+    "customDownload" as never,
+    "idLabel" as never,
+    "emptyDescriptionContent" as never,
+    "searchPlaceholder" as never,
+  ]),
+);
 
-const listProps = computed(() => {
-  const {
-    minSplitSize,
-    maxSplitSize,
-    defaultSplitSize,
-    showLoading,
-    loadingText,
-    loadingSize,
+const listProps = computed(() =>
+  omit(props, [
+    "minSplitSize" as never,
+    "maxSplitSize" as never,
+    "defaultSplitSize" as never,
+    "showLoading" as never,
+    "loadingText" as never,
+    "loadingSize" as never,
     /* File Preview 属性 */
-    enableError,
-    enableImage,
-    enableVideo,
-    enableAudio,
-    enablePdf,
-    enableOffice,
-    enableModel,
-    enableMarkdown,
-    enableText,
-    enableJson,
-    enableDxf,
-    customViewerMatcher,
-    viewerOptions,
-    preloadModules,
-    autoDetectType,
-    detectFileType,
-    ...options
-  } = props;
-  return options;
-});
+    "enableError" as never,
+    "enableImage" as never,
+    "enableVideo" as never,
+    "enableAudio" as never,
+    "enableCompression" as never,
+    "enablePdf" as never,
+    "enableOffice" as never,
+    "enableModel" as never,
+    "enableMarkdown" as never,
+    "enableText" as never,
+    "enableJson" as never,
+    "enableDxf" as never,
+    "customViewerMatcher" as never,
+    "viewerOptions" as never,
+    "preloadModules" as never,
+    "autoDetectType" as never,
+    "detectFileType" as never,
+    "matchMode" as never,
+  ]),
+);
 
 const currentLoadingText = computed(() => {
   if (moduleLoading.value) {
@@ -177,7 +187,7 @@ function handleLoadingStart(): void {
   loadingSeq = fileSeq.value;
   loading.value = true;
 
-  emits("loading-start");
+  emits("file-loading-start");
 }
 
 function handleLoadingEnd(): void {
@@ -186,7 +196,7 @@ function handleLoadingEnd(): void {
   }
   loading.value = false;
 
-  emits("loading-end");
+  emits("file-loading-end");
 }
 
 function handleLoadingError(error: unknown, reason?: string): void {
@@ -195,7 +205,7 @@ function handleLoadingError(error: unknown, reason?: string): void {
   }
   loading.value = false;
 
-  emits("loading-error", error, reason);
+  emits("file-loading-error", error, reason);
 }
 
 function handleModuleLoadingStart(moduleName: string) {
@@ -261,10 +271,10 @@ defineExpose({
             v-if="currentFile"
             :key="fileSeq"
             v-bind="previewProps"
-            :file="currentFile"
-            @loading-start="handleLoadingStart"
-            @loading-end="handleLoadingEnd"
-            @loading-error="handleLoadingError"
+            :source="currentFile"
+            @file-loading-start="handleLoadingStart"
+            @file-loading-end="handleLoadingEnd"
+            @file-loading-error="handleLoadingError"
             @module-loading-start="handleModuleLoadingStart"
             @module-loading-end="handleModuleLoadingEnd"
             @file-type-detected="handleFileTypeDetected"
@@ -275,10 +285,10 @@ defineExpose({
             v-if="currentFile"
             :key="fileSeq"
             v-bind="previewProps"
-            :file="currentFile"
-            @loading-start="handleLoadingStart"
-            @loading-end="handleLoadingEnd"
-            @loading-error="handleLoadingError"
+            :source="currentFile"
+            @file-loading-start="handleLoadingStart"
+            @file-loading-end="handleLoadingEnd"
+            @file-loading-error="handleLoadingError"
             @module-loading-start="handleModuleLoadingStart"
             @module-loading-end="handleModuleLoadingEnd"
             @file-type-detected="handleFileTypeDetected"
