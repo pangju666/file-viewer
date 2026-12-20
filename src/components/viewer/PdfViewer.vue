@@ -48,7 +48,7 @@ const emits = defineEmits<{
 }>();
 
 watch(
-  () => props.src,
+  () => props.source,
   (newVal) => {
     fileType.value = undefined;
 
@@ -78,7 +78,7 @@ onMounted(async () => {
       return;
     }
 
-    fileType.value = parseExtension(props.src);
+    fileType.value = parseExtension(props.source);
     if (
       isNil(fileType.value) ||
       !onlyOfficeSupportedExtensions.includes(fileType.value)
@@ -96,7 +96,7 @@ onMounted(async () => {
       return;
     }
 
-    if (!hasFileUrl(props.src)) {
+    if (!hasFileUrl(props.source)) {
       emits("empty-source");
     }
   }
@@ -109,7 +109,7 @@ const fileType = ref<string>();
 
 /** pdfjs 查看器拼接后的 iframe 地址（携带 `file` 参数），无有效来源时为 `undefined` */
 const pdfjsViewUrl = computed(() => {
-  const fileUrl = getFileUrl(props.src);
+  const fileUrl = getFileUrl(props.source);
   if (isNil(fileUrl)) {
     return undefined;
   }
@@ -121,13 +121,13 @@ const onlyOfficeMode = computed(
   () =>
     props.mode === "onlyOffice" &&
     isNotBlankString(props.onlyOfficeServerUrl) &&
-    hasFileUrl(props.src),
+    hasFileUrl(props.source),
 );
 
 /** 从来源对象中取出的文档 `key`，非对象来源或无 key 时为 `undefined` */
 const fileKey = computed(() => {
-  if (isPlainObject(props.src) && isNotBlankString(props.src?.key)) {
-    return props.src?.key;
+  if (isPlainObject(props.source) && isNotBlankString(props.source?.key)) {
+    return props.source?.key;
   }
   return undefined;
 });
@@ -142,10 +142,10 @@ const onlyOfficeConfig = computed<Config>(() => {
       fileType: fileType.value as FileType,
       key: fileKey.value ?? nanoid(),
       title:
-        isPlainObject(props.src) && isNotBlankString(props.src?.title)
-          ? props.src?.title
+        isPlainObject(props.source) && isNotBlankString(props.source?.title)
+          ? props.source?.title
           : undefined,
-      url: getFileUrl(props.src) ?? "",
+      url: getFileUrl(props.source) ?? "",
       permissions: {
         copy: true,
         download: true,

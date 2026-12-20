@@ -43,7 +43,7 @@ const emits = defineEmits<{
 }>();
 
 watch(
-  () => props.src,
+  () => props.source,
   (newVal) => {
     viewer?.destroy();
     viewer = null;
@@ -70,7 +70,7 @@ onMounted(async () => {
     emits("module-load-failed", "viewerjs", e);
   }
 
-  if (hasFileUrl(props.src)) {
+  if (hasFileUrl(props.source)) {
     await nextTick(() => {
       initViewer();
     });
@@ -89,8 +89,8 @@ const defaultTitleRenderer = (
   _image: HTMLImageElement,
   imageData: Record<string, unknown>,
 ) => {
-  if (isPlainObject(props.src) && isNotBlankString(props.src?.title)) {
-    return `(${props.src?.title} ${imageData.naturalWidth} × ${imageData.naturalHeight})`;
+  if (isPlainObject(props.source) && isNotBlankString(props.source?.title)) {
+    return `(${props.source?.title} ${imageData.naturalWidth} × ${imageData.naturalHeight})`;
   }
   return `(${imageData.naturalWidth} × ${imageData.naturalHeight})`;
 };
@@ -104,7 +104,7 @@ let viewer: Viewer | null = null;
 const imageRef = ref<HTMLImageElement>();
 
 /** 文件可访问地址 */
-const source = computed(() => getFileUrl(props.src));
+const source = computed(() => getFileUrl(props.source));
 
 /** 初始化 viewerjs 实例；查看器类或元素缺失时直接返回 */
 function initViewer() {

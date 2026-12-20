@@ -35,7 +35,7 @@ const emits = defineEmits<{
 }>();
 
 watch(
-  () => props.src,
+  () => props.source,
   async (newVal) => {
     readyEmitted.value = false;
     playing.value = false;
@@ -62,7 +62,7 @@ onMounted(async () => {
     emits("module-load-failed", "@videojs/html", e);
   }
 
-  if (!hasFileUrl(props.src)) {
+  if (!hasFileUrl(props.source)) {
     emits("empty-source");
   }
 });
@@ -73,23 +73,25 @@ const readyEmitted = ref(false);
 /** 是否为 HLS 流式来源 */
 const isHls = computed(() => {
   return (
-    isPlainObject(props.src) &&
-    (props.src?.hls === true || isPlainObject(props.src?.hls))
+    isPlainObject(props.source) &&
+    (props.source?.hls === true || isPlainObject(props.source?.hls))
   );
 });
 
 /** 文件可访问地址 */
-const source = computed(() => getFileUrl(props.src));
+const source = computed(() => getFileUrl(props.source));
 
 /** HLS 播放配置（地址、流媒体类型、DRM） */
 const hlsSource = computed(() => {
-  if (isPlainObject(props.src) && isPlainObject(props.src?.hls)) {
+  if (isPlainObject(props.source) && isPlainObject(props.source?.hls)) {
     return {
       src: source.value,
-      type: isNotBlankString(props.src?.hls?.type)
-        ? props.src.hls.type
+      type: isNotBlankString(props.source?.hls?.type)
+        ? props.source.hls.type
         : undefined,
-      drm: isPlainObject(props.src?.hls?.drm) ? props.src.hls.drm : undefined,
+      drm: isPlainObject(props.source?.hls?.drm)
+        ? props.source.hls.drm
+        : undefined,
     };
   }
   return {
@@ -99,15 +101,15 @@ const hlsSource = computed(() => {
 
 /** 封面图地址；缺省时使用占位图标 */
 const cover = computed(() =>
-  isPlainObject(props.src) && isNotBlankString(props.src?.cover)
-    ? props.src?.cover
+  isPlainObject(props.source) && isNotBlankString(props.source?.cover)
+    ? props.source?.cover
     : undefined,
 );
 
 /** 音频标题；缺省时不展示 */
 const title = computed(() =>
-  isPlainObject(props.src) && isNotBlankString(props.src?.title)
-    ? props.src?.title
+  isPlainObject(props.source) && isNotBlankString(props.source?.title)
+    ? props.source?.title
     : undefined,
 );
 

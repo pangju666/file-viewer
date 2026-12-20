@@ -48,7 +48,7 @@ const emits = defineEmits<{
 }>();
 
 watch(
-  () => props.src,
+  () => props.source,
   (newVal, oldVal) => {
     const fileUrl = getFileUrl(newVal);
     if (isNil(fileUrl)) {
@@ -115,14 +115,14 @@ watch(
   () => dxfContainerRef.value,
   (val) => {
     if (isNotNil(val)) {
-      const fileUrl = getFileUrl(props.src);
+      const fileUrl = getFileUrl(props.source);
 
       if (isNil(fileUrl)) {
         emits("empty-source");
         return;
       }
 
-      initViewer(getFileEncoding(props.src));
+      initViewer(getFileEncoding(props.source));
       loadDxf(fileUrl);
     }
   },

@@ -29,7 +29,7 @@ const emits = defineEmits<{
 }>();
 
 watch(
-  () => props.src,
+  () => props.source,
   async (newVal) => {
     readyEmitted.value = false;
 
@@ -53,7 +53,7 @@ onMounted(async () => {
     emits("module-load-failed", "@videojs/html", e);
   }
 
-  if (!hasFileUrl(props.src)) {
+  if (!hasFileUrl(props.source)) {
     emits("empty-source");
   }
 });
@@ -64,15 +64,15 @@ const readyEmitted = ref(false);
 
 /** 规范化后的字幕轨道列表（单条归一为数组、过滤空地址、补默认 kind） */
 const subtitleTracks = computed(() => {
-  if (!isPlainObject(props.src) || isNil(props.src?.subtitles)) {
+  if (!isPlainObject(props.source) || isNil(props.source?.subtitles)) {
     return [];
   }
 
   let subtitles: VideoSubtitleTrack[] = [];
-  if (Array.isArray(props.src.subtitles)) {
-    subtitles = props.src.subtitles;
-  } else if (isPlainObject(props.src.subtitles)) {
-    subtitles = [props.src.subtitles];
+  if (Array.isArray(props.source.subtitles)) {
+    subtitles = props.source.subtitles;
+  } else if (isPlainObject(props.source.subtitles)) {
+    subtitles = [props.source.subtitles];
   }
 
   let defaultTrack = false;
@@ -99,23 +99,25 @@ const subtitleTracks = computed(() => {
 /** 是否为 HLS 流式来源 */
 const isHls = computed(() => {
   return (
-    isPlainObject(props.src) &&
-    (props.src?.hls === true || isPlainObject(props.src?.hls))
+    isPlainObject(props.source) &&
+    (props.source?.hls === true || isPlainObject(props.source?.hls))
   );
 });
 
 /** 文件可访问地址 */
-const source = computed(() => getFileUrl(props.src));
+const source = computed(() => getFileUrl(props.source));
 
 /** HLS 播放配置（地址、流媒体类型、DRM） */
 const hlsSource = computed(() => {
-  if (isPlainObject(props.src) && isPlainObject(props.src?.hls)) {
+  if (isPlainObject(props.source) && isPlainObject(props.source?.hls)) {
     return {
       src: source.value,
-      type: isNotBlankString(props.src?.hls?.type)
-        ? props.src.hls.type
+      type: isNotBlankString(props.source?.hls?.type)
+        ? props.source.hls.type
         : undefined,
-      drm: isPlainObject(props.src?.hls?.drm) ? props.src.hls.drm : undefined,
+      drm: isPlainObject(props.source?.hls?.drm)
+        ? props.source.hls.drm
+        : undefined,
     };
   }
   return {
@@ -125,15 +127,15 @@ const hlsSource = computed(() => {
 
 /** 视频封面海报地址；缺省时不展示 */
 const poster = computed(() =>
-  isPlainObject(props.src) && isNotBlankString(props.src?.poster)
-    ? props.src?.poster
+  isPlainObject(props.source) && isNotBlankString(props.source?.poster)
+    ? props.source?.poster
     : undefined,
 );
 
 /** 视频标题；缺省时不展示 */
 const title = computed(() =>
-  isPlainObject(props.src) && isNotBlankString(props.src?.title)
-    ? props.src?.title
+  isPlainObject(props.source) && isNotBlankString(props.source?.title)
+    ? props.source?.title
     : undefined,
 );
 

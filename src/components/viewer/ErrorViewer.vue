@@ -3,11 +3,11 @@ import { NResult, NEllipsis } from "naive-ui";
 import "@/assets/css/pangju.css";
 import { computed } from "vue";
 import { isNotBlankString } from "@pangju666/utils/predicate";
-import type { ErrorPreviewOptions } from "@/types/options.ts";
+import type { ErrorViewerProps } from "@/types/options.ts";
 
 const props = withDefaults(
   defineProps<
-    ErrorPreviewOptions & {
+    ErrorViewerProps & {
       filename?: string;
       src?: string;
       mimeType?: string;

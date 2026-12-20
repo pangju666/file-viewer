@@ -1,11 +1,11 @@
 <script lang="ts" setup>
 import { nextTick, onMounted, watch } from "vue";
 import ErrorViewer from "@/components/viewer/ErrorViewer.vue";
-import type { UnknownPreviewOptions } from "@/types/options.ts";
+import type { UnknownViewerProps } from "@/types/options.ts";
 
 const props = withDefaults(
   defineProps<
-    UnknownPreviewOptions & {
+    UnknownViewerProps & {
       filename?: string;
       src?: string;
       mimeType?: string;
@@ -21,6 +21,7 @@ const props = withDefaults(
 );
 
 const emits = defineEmits<{
+  /** 未知类型占位组件已渲染 */
   (e: "ready"): void;
 }>();
 

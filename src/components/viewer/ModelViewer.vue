@@ -5,6 +5,7 @@ import { isNil, isNotNil, isNumber } from "es-toolkit/predicate";
 import { type HTML3DElement } from "@babylonjs/viewer";
 import { getFileUrl, parseExtension } from "@/utils/utils.ts";
 import "@/assets/css/pangju.css";
+import { omit } from "es-toolkit/object";
 
 const props = withDefaults(defineProps<ModelViewerProps>(), {
   showProgressBar: true,
@@ -77,7 +78,7 @@ const source = ref<string>();
 const extension = ref<string>();
 
 watch(
-  () => props.src,
+  () => props.source,
   (newVal) => {
     const fileUrl = getFileUrl(newVal);
     if (isNil(fileUrl)) {
@@ -102,10 +103,13 @@ const engine = computed(() =>
     : (props.viewerAttributes?.engine ?? undefined),
 );
 
-/** 透传给 `babylon-viewer` 的原生属性（剔除单独处理的 `engine`） */
+/** 透传给 `babylon-viewer` 的原生属性（剔除单独处理的 `engine`、`source`、`extension`） */
 const babylonViewerAttributes = computed(() => {
-  const { engine, ...attributes } = props.viewerAttributes ?? {};
-  return attributes;
+  return omit(props.viewerAttributes ?? {}, [
+    "engine" as never,
+    "source" as never,
+    "extension" as never,
+  ]);
 });
 
 function handleEnvironmentError(error: ErrorEvent) {
@@ -138,7 +142,7 @@ function handleModelChange(e: CustomEvent) {
 
 function handleViewerReady() {
   isReady.value = true;
-  const fileUrl = getFileUrl(props.src);
+  const fileUrl = getFileUrl(props.source);
 
   if (isNil(fileUrl)) {
     emits("empty-source");

@@ -23,7 +23,7 @@ import type { Lang, Region } from "@onlyoffice/doceditor-types";
  */
 export type AudioViewerProps = {
   /** 文件来源：地址字符串或音频来源对象 */
-  src: AudioSource | string;
+  source: AudioSource | string;
   /** 封面尺寸（正方形边长，单位 px），默认值 `180` */
   coverSize?: number;
   /** 封面图片填充方式，默认值 `"cover"` */
@@ -61,7 +61,7 @@ export type AudioViewerProps = {
  */
 export type DxfViewerProps = {
   /** 文件来源：地址字符串或带文件编码的来源对象 */
-  src: UrlWithFileEncodingSource | string;
+  source: UrlWithFileEncodingSource | string;
   /** 是否显示加载进度条，默认 `true` */
   showProgressBar?: boolean;
   /** 是否显示图层列表面板，默认 `true` */
@@ -103,7 +103,7 @@ export type DxfViewerProps = {
  */
 export type ImageViewerProps = {
   /** 文件来源：地址字符串或图片来源对象 */
-  src: ImageSource | string;
+  source: ImageSource | string;
   /**
    * 透传给 `viewerjs` 的选项（剔除内联、导航栏、按钮相关配置）。
    *
@@ -119,7 +119,7 @@ export type ImageViewerProps = {
  */
 export type JsonViewerProps = {
   /** 文件来源：地址字符串、带文件编码的来源对象，或二进制 Blob */
-  src: UrlWithFileEncodingSource | string | Blob;
+  source: UrlWithFileEncodingSource | string | Blob;
   /**
    * 自定义内容加载器：根据来源与文件编码读取并返回 `JSON` 文本，可异步；
    * 返回值作为展示内容。默认 `undefined`（使用内置加载逻辑）。
@@ -148,7 +148,7 @@ export type JsonViewerProps = {
  */
 export type MarkdownViewerProps = {
   /** 文件来源：地址字符串、带文件编码的来源对象，或二进制 Blob */
-  src: UrlWithFileEncodingSource | string | Blob;
+  source: UrlWithFileEncodingSource | string | Blob;
   /** 是否展示文章目录，默认 `true` */
   showCatalog?: boolean;
   /** 目录宽度（px 或合法 CSS 长度），默认值 `350` */
@@ -177,7 +177,7 @@ export type MarkdownViewerProps = {
  */
 export type TextViewerProps = {
   /** 文件来源：地址字符串、带文件编码的来源对象，或二进制 Blob */
-  src: UrlWithFileEncodingSource | string | Blob;
+  source: UrlWithFileEncodingSource | string | Blob;
   /**
    * 自定义内容加载器：根据来源与文件编码读取并返回纯文本，可异步；
    * 返回值作为展示内容。默认 `undefined`（使用内置加载逻辑）。
@@ -195,7 +195,7 @@ export type TextViewerProps = {
  */
 export type ModelViewerProps = {
   /** 文件来源：地址字符串或模型来源对象 */
-  src: ModelSource | string;
+  source: ModelSource | string;
   /** 是否显示加载进度条，默认 `true` */
   showProgressBar?: boolean;
   /** 是否显示工具栏，默认 `true` */
@@ -209,7 +209,7 @@ export type ModelViewerProps = {
  */
 export type OfficeViewerProps = {
   /** 文件来源：地址字符串或 Office 来源对象 */
-  src: OfficeSource | string;
+  source: OfficeSource | string;
   /** 容器 id，默认 `"only-office-editor"` */
   id?: string;
   /**
@@ -251,7 +251,7 @@ export type OfficeViewerProps = {
  */
 export type PdfViewerProps = {
   /** 文件来源：地址字符串或 PDF 来源对象 */
-  src: PdfSource | string;
+  source: PdfSource | string;
   /** 容器 id，默认 `"only-office-pdf-editor"` */
   id?: string;
   /**
@@ -297,7 +297,7 @@ export type PdfViewerProps = {
  */
 export type VideoViewerProps = {
   /** 文件来源：地址字符串或视频来源对象 */
-  src: VideoSource | string;
+  source: VideoSource | string;
   /** 播放器界面语言（{@link https://r12a.github.io/app-subtags/ BCP 47} 语言标签），默认值 `"zh-CN"` */
   language?: string;
   /** HTML `<video>` 标签原生属性，透传给原生 `<video>` 元素 */

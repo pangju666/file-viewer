@@ -2,6 +2,8 @@ import type { LayerInfo } from "dxf-viewer";
 import type { HotSpot, ShadowQuality } from "@babylonjs/viewer";
 import type { DrmSystemConfig } from "@videojs/html";
 
+export type FetchResponseError = { status: number; text?: string };
+
 /**
  * 3D 模型查看器「重置视图」时可重置的项。
  *
