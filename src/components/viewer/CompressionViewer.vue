@@ -143,14 +143,6 @@ let generation = 0;
 /** 当前代际的 fetch 控制器，切换来源或卸载时中断旧请求 */
 let fetchController: AbortController | undefined;
 
-/** 关闭并清空当前最新的归档读取器 */
-async function closeReader() {
-  if (isNotNil(reader)) {
-    await reader.close();
-    reader = undefined;
-  }
-}
-
 /** 文件树数据源 */
 const treeData = ref<CompressionFileTreeOption[]>([]);
 
@@ -427,6 +419,14 @@ async function fetchFile(
       status: response.status,
       text: await response.text(),
     };
+  }
+}
+
+/** 关闭并清空当前最新的归档读取器 */
+async function closeReader() {
+  if (isNotNil(reader)) {
+    await reader.close();
+    reader = undefined;
   }
 }
 </script>
