@@ -1,5 +1,6 @@
 import type { LayerInfo } from "dxf-viewer";
 import type { HotSpot, ShadowQuality } from "@babylonjs/viewer";
+import type { DrmSystemConfig } from "@videojs/html";
 
 /**
  * 3D 模型查看器「重置视图」时可重置的项。
@@ -191,44 +192,96 @@ export type FileItem = {
   tags?: string[] | FileTag[];
   /** 附加描述信息集合 */
   descriptions?: FileDescription[];
+  /** 视频字幕（单条或多条） */
+  subtitles?: VideoSubtitleTrack | VideoSubtitleTrack[];
+  /** HLS 流式播放配置；`type` 为流媒体类型，`drm` 为 DRM 系统配置 */
+  hls?: {
+    /** 流媒体类型 */
+    type?: string;
+    /** DRM 系统配置 */
+    drm?: Partial<Record<string, DrmSystemConfig>>;
+  };
 };
 
-/** 带 `MIME 类型`的资源地址，用于音频、图片、视频等预览。 */
-export type UrlWithMimeType = {
+/** 仅含资源地址的最小来源描述。 */
+export type UrlSource = {
   /** 资源地址 */
   url: string;
-  /** 文件 `MIME 类型` */
-  mimeType?: string;
 };
 
 /** 带文件编码的资源地址，用于`文本`、`Markdown`、`JSON`、`DXF` 等内容预览。 */
-export type UrlWithFileEncoding = {
-  /** 资源地址 */
-  url: string;
+export type UrlWithFileEncodingSource = UrlSource & {
   /** 文本文件编码 */
   fileEncoding?: string;
 };
 
-/** `Office` 文档预览地址，在 `MIME 类型`基础上附加文档标识 `key`。 */
-export type OfficeUrl = UrlWithMimeType & {
-  /** 文档唯一标识，缺失时由组件自动生成 */
-  key?: string;
+/** 带 MIME 类型与扩展名的资源地址，用于 `Office`、`3D 模型` 等内容预览。 */
+export type UrlWithMimeTypeAndExtensionSource = UrlSource & {
+  /** 文件扩展名；前导点可有可无，大小写不敏感 */
+  extension?: string;
+  /** 文件 `MIME 类型` */
+  mimeType?: string;
 };
 
-/** `PDF` 预览地址，附加可选文档标识 `key`。 */
-export type PdfUrl = {
+/** 音频预览来源：在 MIME 类型地址基础上附加标题与封面。 */
+export type AudioSource = UrlSource & {
+  /** 音频标题，展示在播放器标题区；缺省时不展示标题 */
+  title?: string;
+  /** 封面图地址；缺省时使用占位图标 */
+  cover?: string;
+  /** HLS 流式播放配置；`true` 表示启用，`type` 为流媒体类型，`drm` 为 DRM 系统配置 */
+  hls?:
+    | boolean
+    | {
+        /** 流媒体类型 */
+        type?: string;
+        /** DRM 系统配置 */
+        drm?: Partial<Record<string, DrmSystemConfig>>;
+      };
+};
+
+/** 视频预览来源：在 MIME 类型地址基础上附加海报、标题与字幕轨道。 */
+export type VideoSource = UrlSource & {
+  /** 视频封面海报（poster）地址；缺省时不展示海报 */
+  poster?: string;
+  /** 视频标题，展示在播放器标题区；缺省时不展示标题 */
+  title?: string;
+  /** HLS 流式播放配置；`true` 表示启用，`type` 为流媒体类型，`drm` 为 DRM 系统配置 */
+  hls?:
+    | boolean
+    | {
+        /** 流媒体类型 */
+        type?: string;
+        /** DRM 系统配置 */
+        drm?: Partial<Record<string, DrmSystemConfig>>;
+      };
+  /** 视频字幕（单条或多条） */
+  subtitles?: VideoSubtitleTrack | VideoSubtitleTrack[];
+};
+
+/** 图片预览来源：在地址基础上附加图片标题。 */
+export type ImageSource = UrlSource & {
+  /** 图片标题，叠加到尺寸说明文案中；缺省时不展示标题 */
+  title?: string;
+};
+
+/** `Office` 文档预览地址，在 `MIME 类型`基础上附加文档标识 `key` 与标题。 */
+export type OfficeSource = UrlWithMimeTypeAndExtensionSource & {
+  /** 文档唯一标识，缺失时由组件自动生成 */
+  key?: string;
+  /** 文档标题，展示在预览区；缺省时不展示标题 */
+  title?: string;
+};
+
+/** `PDF` 预览地址，附加可选文档标识 `key` 与标题。 */
+export type PdfSource = {
   /** 资源地址 */
   url: string;
   /** 文档唯一标识，缺失时由组件自动生成 */
   key?: string;
+  /** 文档标题，展示在预览区；缺省时不展示标题 */
+  title?: string;
 };
 
-/** 3D 模型预览地址，附加可选 `MIME 类型`与`扩展名`。 */
-export type ModelUrl = {
-  /** 模型地址 */
-  url: string;
-  /** 模型 `MIME 类型`；仅用于有专属 MIME 的模型格式；对于无专属 MIME 的格式，传此值无效，扩展名需通过 `extension` 提供 */
-  mimeType?: string;
-  /** 模型文件扩展名；前导点可有可无，大小写不敏感 */
-  extension?: string;
-};
+/** 3D 模型预览来源：带 MIME 类型与扩展名的资源地址。 */
+export type ModelSource = UrlWithMimeTypeAndExtensionSource;

@@ -1,42 +1,45 @@
 <script lang="ts" setup>
-import { nextTick, onMounted, onUnmounted, ref, watch } from "vue";
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import "@/assets/css/pangju.css";
-import type { ImagePreviewOptions } from "@/types/options.ts";
+import type { ImageViewerProps } from "@/types/options.ts";
 import { isNotBlankString } from "@pangju666/utils/predicate";
-import { isFunction, isNil, isNotNil } from "es-toolkit/predicate";
+import {
+  isFunction,
+  isNil,
+  isNotNil,
+  isPlainObject,
+} from "es-toolkit/predicate";
 import { NImagePreview } from "naive-ui";
 import type Viewer from "viewerjs";
+import { getFileUrl, hasFileUrl } from "@/utils/utils.ts";
 
-const props = withDefaults(
-  defineProps<
-    ImagePreviewOptions & {
-      src: string;
-      title?: string;
-    }
-  >(),
-  {
-    title: undefined,
-    viewerOptions: () => ({
-      toolbar: {
-        flipHorizontal: true,
-        flipVertical: true,
-        next: false,
-        oneToOne: true,
-        play: false,
-        prev: false,
-        reset: true,
-        rotateLeft: true,
-        rotateRight: true,
-        zoomIn: true,
-        zoomOut: true,
-      },
-    }),
-  },
-);
+const props = withDefaults(defineProps<ImageViewerProps>(), {
+  viewerOptions: () => ({
+    toolbar: {
+      flipHorizontal: true,
+      flipVertical: true,
+      next: false,
+      oneToOne: true,
+      play: false,
+      prev: false,
+      reset: true,
+      rotateLeft: true,
+      rotateRight: true,
+      zoomIn: true,
+      zoomOut: true,
+    },
+  }),
+});
 
 const emits = defineEmits<{
+  /** 图片预览就绪 */
   (e: "ready"): void;
-  (e: "error", error: Error | undefined): void;
+  /** 图片加载出错 */
+  (e: "error"): void;
+  /** 文件来源地址为空，未进入加载流程 */
+  (e: "empty-source"): void;
+  /** 依赖模块加载失败，`moduleName` 为模块标识，`error` 为加载错误 */
+  (e: "module-load-failed", moduleName: string, error?: unknown): void;
 }>();
 
 watch(
@@ -45,18 +48,52 @@ watch(
     viewer?.destroy();
     viewer = null;
 
-    if (!isNotBlankString(newVal)) {
-      emits("error", new Error("文件地址为空"));
-      return;
-    }
-
-    if (isNotNil(ViewerClass)) {
+    if (hasFileUrl(newVal)) {
       nextTick(() => {
         initViewer();
       });
+    } else {
+      emits("empty-source");
     }
   },
+  { deep: true },
 );
+
+onMounted(async () => {
+  try {
+    ViewerClass = (await import("viewerjs")).default;
+    await import("viewerjs/dist/viewer.css");
+
+    useViewerJs.value = true;
+  } catch (e) {
+    useViewerJs.value = false;
+    emits("module-load-failed", "viewerjs", e);
+  }
+
+  if (hasFileUrl(props.src)) {
+    await nextTick(() => {
+      initViewer();
+    });
+  } else {
+    emits("empty-source");
+  }
+});
+
+onUnmounted(() => {
+  viewer?.destroy();
+  viewer = null;
+});
+
+/** 默认标题渲染器：在尺寸文案前附加图片标题（若有） */
+const defaultTitleRenderer = (
+  _image: HTMLImageElement,
+  imageData: Record<string, unknown>,
+) => {
+  if (isPlainObject(props.src) && isNotBlankString(props.src?.title)) {
+    return `(${props.src?.title} ${imageData.naturalWidth} × ${imageData.naturalHeight})`;
+  }
+  return `(${imageData.naturalWidth} × ${imageData.naturalHeight})`;
+};
 
 const useViewerJs = ref<boolean | undefined>(undefined);
 
@@ -66,6 +103,10 @@ let viewer: Viewer | null = null;
 
 const imageRef = ref<HTMLImageElement>();
 
+/** 文件可访问地址 */
+const source = computed(() => getFileUrl(props.src));
+
+/** 初始化 viewerjs 实例；查看器类或元素缺失时直接返回 */
 function initViewer() {
   if (isNil(ViewerClass)) {
     return;
@@ -83,8 +124,7 @@ function initViewer() {
     button: false,
     title: isNotNil(props.viewerOptions?.title)
       ? props.viewerOptions?.title
-      : (_image: HTMLImageElement, imageData: Record<string, unknown>) =>
-          `(${isNotBlankString(props.title) ? `${props.title} ` : ""}${imageData.naturalWidth} × ${imageData.naturalHeight})`,
+      : defaultTitleRenderer,
     viewed: (event: CustomEvent) => {
       if (isFunction(props.viewerOptions?.viewed)) {
         props.viewerOptions.viewed(event);
@@ -95,33 +135,11 @@ function initViewer() {
   });
 }
 
-onMounted(async () => {
-  try {
-    ViewerClass = (await import("viewerjs")).default;
-    await import("viewerjs/dist/viewer.css");
-
-    useViewerJs.value = true;
-  } catch {
-    useViewerJs.value = false;
-    console.warn("viewerjs 模块加载失败");
+function handleImageError(e: Event) {
+  if (e?.type === "error") {
+    emits("error");
   }
-
-  if (!isNotBlankString(props.src)) {
-    emits("error", new Error("文件地址为空"));
-    return;
-  }
-
-  if (isNotNil(ViewerClass)) {
-    nextTick(() => {
-      initViewer();
-    });
-  }
-});
-
-onUnmounted(() => {
-  viewer?.destroy();
-  viewer = null;
-});
+}
 </script>
 
 <template>
@@ -130,14 +148,14 @@ onUnmounted(() => {
       v-if="useViewerJs === true"
       ref="imageRef"
       style="display: none"
-      :src="isNotBlankString(src) ? src : undefined"
-      @error="$emit('error', undefined)"
+      :src="source"
+      @error="handleImageError"
     />
     <n-image-preview
       v-else-if="useViewerJs === false"
       default-show
-      :src="isNotBlankString(src) ? src : undefined"
-      @error="$emit('error', undefined)"
+      :src="source"
+      @error="handleImageError"
     />
   </div>
 </template>

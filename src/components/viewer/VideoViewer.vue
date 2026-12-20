@@ -1,47 +1,40 @@
 <script lang="ts" setup>
 import { computed, onMounted, ref, watch } from "vue";
 import "@/assets/css/pangju.css";
-import type { VideoPreviewOptions } from "@/types/options.ts";
-import type { UrlWithMimeType, VideoSubtitleTrack } from "@/types/common.ts";
-import { getFileUrl, hasFileUrl, isMimeType } from "@/utils/utils.ts";
+import type { VideoViewerProps } from "@/types/options.ts";
+import type { VideoSubtitleTrack } from "@/types/common.ts";
+import { getFileUrl, hasFileUrl } from "@/utils/utils.ts";
 import { isNotBlankString } from "@pangju666/utils/predicate";
-import { isNil, isPlainObject } from "es-toolkit/predicate";
-import { m3u8MimeType } from "@/utils/constants.ts";
+import { isNil, isNotNil, isPlainObject } from "es-toolkit/predicate";
 
-const props = withDefaults(
-  defineProps<
-    VideoPreviewOptions & {
-      src: UrlWithMimeType | string;
-      poster?: string;
-      title?: string;
-    }
-  >(),
-  {
-    language: "zh-CN",
-    subtitles: undefined,
-    poster: undefined,
-    title: undefined,
-    /* video 标签原生属性 */
-    autoplay: false,
-    loop: false,
-    muted: false,
-    crossorigin: "anonymous",
-    preload: "metadata",
-  },
-);
+const props = withDefaults(defineProps<VideoViewerProps>(), {
+  language: "zh-CN",
+  /* video 标签原生属性 */
+  autoplay: false,
+  loop: false,
+  muted: false,
+  crossorigin: "anonymous",
+  preload: "metadata",
+});
 
 const emits = defineEmits<{
+  /** 视频预览就绪 */
   (e: "ready"): void;
-  (e: "error", error: Error | MediaError): void;
+  /** 视频加载出错 */
+  (e: "error", error: MediaError): void;
+  /** 文件来源地址为空，未进入加载流程 */
+  (e: "empty-source"): void;
+  /** 依赖模块加载失败，`moduleName` 为模块标识，`error` 为加载错误 */
+  (e: "module-load-failed", moduleName: string, error?: unknown): void;
 }>();
 
 watch(
   () => props.src,
-  (newVal) => {
+  async (newVal) => {
     readyEmitted.value = false;
 
     if (!hasFileUrl(newVal)) {
-      emits("error", new Error("文件地址为空"));
+      emits("empty-source");
     }
   },
   { deep: true },
@@ -52,21 +45,16 @@ onMounted(async () => {
     await import("@videojs/html/i18n");
     await import("@videojs/html/video/player");
     await import("@videojs/html/video/neutral-skin");
-    if (
-      isPlainObject(props.src) &&
-      isMimeType(props.src?.mimeType ?? "", m3u8MimeType)
-    ) {
-      await import("@videojs/html/media/hls-video");
-    }
+    await import("@videojs/html/media/hls-video");
 
     useVideoJs.value = true;
-  } catch {
+  } catch (e) {
     useVideoJs.value = false;
-    console.warn("@videojs/html 模块加载失败");
+    emits("module-load-failed", "@videojs/html", e);
   }
 
   if (!hasFileUrl(props.src)) {
-    emits("error", new Error("文件地址为空"));
+    emits("empty-source");
   }
 });
 
@@ -74,37 +62,80 @@ const useVideoJs = ref<boolean | undefined>(undefined);
 
 const readyEmitted = ref(false);
 
-const subtitleTracks = computed<VideoSubtitleTrack[]>(() => {
-  if (isNil(props.subtitles)) {
+/** 规范化后的字幕轨道列表（单条归一为数组、过滤空地址、补默认 kind） */
+const subtitleTracks = computed(() => {
+  if (!isPlainObject(props.src) || isNil(props.src?.subtitles)) {
     return [];
   }
 
-  const value = props.subtitles;
-  const tracks = Array.isArray(value) ? value : [value];
-  let defaultTaken = false;
+  let subtitles: VideoSubtitleTrack[] = [];
+  if (Array.isArray(props.src.subtitles)) {
+    subtitles = props.src.subtitles;
+  } else if (isPlainObject(props.src.subtitles)) {
+    subtitles = [props.src.subtitles];
+  }
 
-  return tracks
-    .filter((track) => isNotBlankString(track.src))
-    .map((track) => {
-      const isDefault = track.default === true && !defaultTaken;
+  let defaultTrack = false;
+
+  return subtitles
+    .filter((subtitleTrack) => isNotBlankString(subtitleTrack?.src))
+    .map((subtitleTrack) => {
+      const isDefault = subtitleTrack.default === true && !defaultTrack;
 
       if (isDefault) {
-        defaultTaken = true;
+        defaultTrack = true;
       }
 
       return {
-        ...track,
-        kind: track.kind ?? "subtitles",
+        ...subtitleTrack,
+        kind: isNotBlankString(subtitleTrack.kind)
+          ? subtitleTrack.kind
+          : "subtitles",
         default: isDefault,
       };
     });
 });
 
-const isM3u8 = computed(() => {
-  return isPlainObject(props.src) && props.src?.mimeType === m3u8MimeType;
+/** 是否为 HLS 流式来源 */
+const isHls = computed(() => {
+  return (
+    isPlainObject(props.src) &&
+    (props.src?.hls === true || isPlainObject(props.src?.hls))
+  );
 });
 
-const videoSource = computed(() => getFileUrl(props.src));
+/** 文件可访问地址 */
+const source = computed(() => getFileUrl(props.src));
+
+/** HLS 播放配置（地址、流媒体类型、DRM） */
+const hlsSource = computed(() => {
+  if (isPlainObject(props.src) && isPlainObject(props.src?.hls)) {
+    return {
+      src: source.value,
+      type: isNotBlankString(props.src?.hls?.type)
+        ? props.src.hls.type
+        : undefined,
+      drm: isPlainObject(props.src?.hls?.drm) ? props.src.hls.drm : undefined,
+    };
+  }
+  return {
+    src: source.value,
+  };
+});
+
+/** 视频封面海报地址；缺省时不展示 */
+const poster = computed(() =>
+  isPlainObject(props.src) && isNotBlankString(props.src?.poster)
+    ? props.src?.poster
+    : undefined,
+);
+
+/** 视频标题；缺省时不展示 */
+const title = computed(() =>
+  isPlainObject(props.src) && isNotBlankString(props.src?.title)
+    ? props.src?.title
+    : undefined,
+);
 
 const handleCanPlay = () => {
   if (readyEmitted.value) {
@@ -115,24 +146,22 @@ const handleCanPlay = () => {
   emits("ready");
 };
 
-const handleVideoError = (event: Event) => {
-  const mediaError = (event.currentTarget as HTMLVideoElement | null)?.error;
-
-  emits("error", mediaError ?? new Error("视频资源加载失败"));
+const handleVideoError = (e: Event) => {
+  const error: MediaError | null = (e.currentTarget as HTMLVideoElement)?.error;
+  if (isNotNil(error)) {
+    emits("error", error);
+  }
 };
 </script>
 
 <template>
   <div class="video-viewer">
     <media-i18n v-if="useVideoJs === true" :lang="props.language">
-      <video-player
-        :content-title="isNotBlankString(title) ? title : undefined"
-        :poster="isNotBlankString(poster) ? poster : undefined"
-      >
+      <video-player :content-title="title" :poster="poster">
         <video-neutral-skin class="html-video-skin">
           <hls-video
-            v-if="isM3u8"
-            :src="videoSource"
+            v-if="isHls"
+            :source="hlsSource"
             :autoplay="autoplay"
             :preload="preload"
             :loop="loop"
@@ -156,7 +185,7 @@ const handleVideoError = (event: Event) => {
           </hls-video>
           <video
             v-else
-            :src="videoSource"
+            :src="source"
             :autoplay="autoplay"
             :preload="preload"
             :loop="loop"
@@ -183,8 +212,8 @@ const handleVideoError = (event: Event) => {
     </media-i18n>
     <video
       v-else-if="useVideoJs === false"
-      :src="videoSource"
-      :poster="isNotBlankString(poster) ? poster : undefined"
+      :src="source"
+      :poster="poster"
       :autoplay="autoplay"
       :preload="preload"
       :loop="loop"

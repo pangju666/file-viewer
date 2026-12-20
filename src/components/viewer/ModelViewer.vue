@@ -1,91 +1,115 @@
 <script lang="ts" setup>
 import { computed, onMounted, ref, watch } from "vue";
-import type { ModelUrl } from "@/types/common.ts";
-import type { ModelPreviewOptions } from "@/types/options.ts";
-import { isNil, isNotNil, isNumber, isPlainObject } from "es-toolkit/predicate";
+import type { ModelViewerProps } from "@/types/options.ts";
+import { isNil, isNotNil, isNumber } from "es-toolkit/predicate";
 import { type HTML3DElement } from "@babylonjs/viewer";
-import { getExtensionByMimeType, getFileUrl } from "@/utils/utils.ts";
-import { isNotBlankString } from "@pangju666/utils/predicate";
+import { getFileUrl, parseExtension } from "@/utils/utils.ts";
 import "@/assets/css/pangju.css";
 
-const props = withDefaults(
-  defineProps<
-    ModelPreviewOptions & {
-      src: ModelUrl | string;
-    }
-  >(),
-  {
-    showProgressBar: true,
-    showToolBar: true,
-    viewerAttributes: undefined,
-  },
-);
+const props = withDefaults(defineProps<ModelViewerProps>(), {
+  showProgressBar: true,
+  showToolBar: true,
+  viewerAttributes: undefined,
+});
 
 const emits = defineEmits<{
+  /** 模型预览就绪 */
   (e: "ready"): void;
+  /** 模型加载进度，`loadingProgress` 为进度值（0~1） */
   (e: "progress", loadingProgress: number): void;
-  (e: "error", error?: Error, errorMessage?: string): void;
+  /** 模型或引擎加载出错，`error` 为错误对象，`message` 为错误信息 */
+  (e: "error", error?: unknown, message?: string): void;
+  /** 文件来源地址为空，未进入加载流程 */
+  (e: "empty-source"): void;
+  /** 依赖模块加载失败，`moduleName` 为模块标识，`error` 为加载错误 */
+  (e: "module-load-failed", moduleName: string, error?: unknown): void;
 }>();
 
-watch(
-  () => props.src,
-  (newVal) => {
-    if (!hasBabylonJs.value) {
+onMounted(async () => {
+  try {
+    await import("@babylonjs/lite");
+
+    isBabylonJsLite.value = true;
+
+    try {
+      await import("@babylonjs/viewer/lite");
+
+      hasBabylonJs.value = true;
+    } catch (e) {
+      hasBabylonJs.value = false;
+      emits("module-load-failed", "@babylonjs/viewer", e);
+    }
+  } catch {
+    isBabylonJsLite.value = false;
+
+    try {
+      await import("@babylonjs/core");
+    } catch (e) {
+      emits("module-load-failed", "@babylonjs/core", e);
       return;
     }
 
-    const fileUrl = getFileUrl(props.src);
-    if (isNil(fileUrl)) {
-      emits("error", new Error("文件地址为空"));
-    } else {
-      const modelExtension = getModelExtension(newVal);
-      if (
-        isNotNil(modelExtension) &&
-        modelExtension !== ".glb" &&
-        modelExtension !== ".gltf" &&
-        isBabylonJsLite.value
-      ) {
-        console.error("缺少 @babylonjs/core 和 @babylonjs/loaders 模块");
-      }
-
-      source.value = fileUrl;
-      extension.value = modelExtension;
+    try {
+      await import("@babylonjs/loaders");
+    } catch (e) {
+      emits("module-load-failed", "@babylonjs/loaders", e);
+      return;
     }
-  },
-  { deep: true },
-);
+
+    try {
+      await import("@babylonjs/viewer");
+
+      hasBabylonJs.value = true;
+    } catch (e) {
+      hasBabylonJs.value = false;
+      emits("module-load-failed", "@babylonjs/viewer", e);
+    }
+  }
+});
 
 const hasBabylonJs = ref(false);
 const isBabylonJsLite = ref(false);
 
 const viewerRef = ref<HTML3DElement>();
 
+const isReady = ref(false);
 const source = ref<string>();
 const extension = ref<string>();
 
+watch(
+  () => props.src,
+  (newVal) => {
+    const fileUrl = getFileUrl(newVal);
+    if (isNil(fileUrl)) {
+      emits("empty-source");
+      return;
+    }
+
+    const modelExtension = parseExtension(newVal);
+    extension.value = isNotNil(modelExtension)
+      ? "." + modelExtension
+      : undefined;
+
+    source.value = isReady.value ? fileUrl : undefined;
+  },
+  { deep: true, immediate: true },
+);
+
+/** 渲染引擎选择；Lite 模式不使用引擎，否则取 `viewerAttributes.engine` */
 const engine = computed(() =>
   isBabylonJsLite.value
-    ? "WebGPU"
+    ? undefined
     : (props.viewerAttributes?.engine ?? undefined),
 );
 
+/** 透传给 `babylon-viewer` 的原生属性（剔除单独处理的 `engine`） */
 const babylonViewerAttributes = computed(() => {
   const { engine, ...attributes } = props.viewerAttributes ?? {};
   return attributes;
 });
 
-function getModelExtension(source: ModelUrl | string) {
-  if (isPlainObject(source)) {
-    const extension = getExtensionByMimeType(source?.mimeType);
-    if (isNotNil(extension)) {
-      return "." + extension;
-    } else if (isNotBlankString(source?.extension)) {
-      return source?.extension?.startsWith(".")
-        ? source?.extension?.toLowerCase()
-        : "." + source?.extension?.toLowerCase();
-    }
-  }
-  return undefined;
+function handleEnvironmentError(error: ErrorEvent) {
+  emits("error", error?.error, error.message);
 }
 
 function handleModelError(error: ErrorEvent) {
@@ -113,55 +137,15 @@ function handleModelChange(e: CustomEvent) {
 }
 
 function handleViewerReady() {
+  isReady.value = true;
   const fileUrl = getFileUrl(props.src);
+
   if (isNil(fileUrl)) {
-    emits("error", new Error("文件地址为空"));
+    emits("empty-source");
   } else {
     source.value = fileUrl;
   }
 }
-
-onMounted(async () => {
-  try {
-    await import("@babylonjs/core");
-    await import("@babylonjs/loaders");
-
-    isBabylonJsLite.value = false;
-  } catch {
-    try {
-      await import("@babylonjs/lite");
-
-      isBabylonJsLite.value = true;
-    } catch (e) {
-      const error = e instanceof Error ? e : new Error(String(e));
-      console.error(
-        "缺少 @babylonjs/core + @babylonjs/loaders 或 @babylonjs/lite 模块",
-        error,
-      );
-    }
-  }
-
-  extension.value = getModelExtension(props.src);
-  if (
-    isNotNil(extension.value) &&
-    extension.value !== ".glb" &&
-    extension.value !== ".gltf" &&
-    isBabylonJsLite.value
-  ) {
-    console.error("缺少 @babylonjs/core 和 @babylonjs/loaders 模块");
-  }
-
-  try {
-    await import("@babylonjs/viewer");
-
-    hasBabylonJs.value = true;
-  } catch (e) {
-    hasBabylonJs.value = false;
-
-    const error = e instanceof Error ? e : new Error(String(e));
-    console.error("@babylonjs/viewer 模块加载失败", error);
-  }
-});
 </script>
 
 <template>
@@ -175,6 +159,7 @@ onMounted(async () => {
       :source="source"
       :extension="extension"
       @loadingprogresschange="handleLoadingProgressChange"
+      @environmenterror="handleEnvironmentError"
       @modelerror="handleModelError"
       @viewerready="handleViewerReady"
       @modelchange="handleModelChange"

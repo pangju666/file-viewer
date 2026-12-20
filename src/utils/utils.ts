@@ -1,18 +1,21 @@
 import { mimeTypeExtensionMap, utf8Charset } from "@/utils/constants";
 import type {
   DataSource,
-  ModelUrl,
-  UrlWithFileEncoding,
-  UrlWithMimeType,
+  UrlSource,
+  UrlWithFileEncodingSource,
+  UrlWithMimeTypeAndExtensionSource,
 } from "@/types/common.ts";
 import {
   isFunction,
+  isNil,
   isNotNil,
+  isPlainObject,
   isPromise,
   isString,
 } from "es-toolkit/predicate";
 import { isNotBlankString } from "@pangju666/utils/predicate";
 import { OCTET_STREAM_MIME_TYPE } from "@pangju666/utils/file";
+import { getExtensionSync } from "@pangju666/utils/file";
 
 /**
  * 从字符串或带 `url` 的对象中提取可访问的文件地址。
@@ -20,9 +23,7 @@ import { OCTET_STREAM_MIME_TYPE } from "@pangju666/utils/file";
  * @param src 资源地址（字符串或地址对象）
  * @returns 有效文件地址；无有效地址时返回 `undefined`
  */
-export function getFileUrl(
-  src: UrlWithFileEncoding | UrlWithMimeType | ModelUrl | string,
-) {
+export function getFileUrl(src: UrlSource | string) {
   if (isNotBlankString(src)) {
     return src;
   } else if (isNotBlankString(src?.url)) {
@@ -38,9 +39,7 @@ export function getFileUrl(
  * @param src 资源地址（字符串或地址对象）
  * @returns 存在有效地址时返回 `true`
  */
-export function hasFileUrl(
-  src: UrlWithFileEncoding | UrlWithMimeType | string,
-) {
+export function hasFileUrl(src: UrlSource | string) {
   return isNotNil(getFileUrl(src));
 }
 
@@ -52,7 +51,7 @@ export function hasFileUrl(
  * @returns 文件编码
  */
 export function getFileEncoding(
-  src: UrlWithFileEncoding | string,
+  src: UrlWithFileEncodingSource | string,
   defaultEncoding: string = utf8Charset,
 ) {
   if (isString(src)) {
@@ -80,47 +79,7 @@ export function getExtensionByMimeType(mimeType?: string) {
     return undefined;
   }
 
-  return mimeTypeExtensionMap[baseMimeType] ?? undefined;
-}
-
-/**
- * 判断 MIME 类型是否匹配；`expectedMimeType` 支持 `type/*` 通配；忽略 `;` 参数与大小写。
- *
- * @param mimeType 待判断的 MIME 类型
- * @param expectedMimeType 期望匹配的 MIME 类型（子类型可为 `*` 通配）
- * @returns 匹配时返回 `true`
- */
-export function isMimeType(
-  mimeType: string,
-  expectedMimeType: string,
-): boolean {
-  const baseMimeType = mimeType.split(";")[0].trim().toLowerCase();
-  const baseExpectedMimeType = expectedMimeType.trim().toLowerCase();
-
-  if (baseMimeType === "" || baseExpectedMimeType === "") {
-    return false;
-  }
-
-  const [mediaType, subtype] = baseExpectedMimeType.split("/");
-  if (subtype === "*") {
-    return baseMimeType.startsWith(`${mediaType}/`);
-  }
-
-  return baseMimeType === baseExpectedMimeType;
-}
-
-/**
- * 判断 MIME 类型是否命中列表中的任一项。
- *
- * @param mimeType 待判断的 MIME 类型
- * @param expectedMimeTypes 期望匹配的 MIME 类型列表
- * @returns 命中任一项时返回 `true`
- */
-export function isAnyMimeType(
-  mimeType: string,
-  expectedMimeTypes: readonly string[],
-): boolean {
-  return expectedMimeTypes.some((expected) => isMimeType(mimeType, expected));
+  return mimeTypeExtensionMap.get(baseMimeType) ?? undefined;
 }
 
 /**
@@ -146,4 +105,35 @@ export async function getData<T>(value: DataSource<T>): Promise<T[]> {
   }
 
   return (result as T[]) ?? [];
+}
+
+/**
+ * 解析资源的文件扩展名（小写、不含前导点）。
+ *
+ * 解析顺序：来源对象优先取 `mimeType` 映射表 → 显式 `extension` → `url` 后缀；
+ * 字符串来源按后缀解析。全部缺失时返回 `undefined`。
+ *
+ * @param source 资源地址（字符串或带 MIME/扩展名/地址的来源对象）
+ * @returns 小写、不含点的扩展名；无法解析时返回 `undefined`
+ */
+export function parseExtension(source: UrlWithMimeTypeAndExtensionSource | string) {
+  let extension;
+
+  if (isPlainObject(source)) {
+    extension = getExtensionByMimeType(source?.mimeType);
+
+    if (isNil(extension) && isNotBlankString(source?.extension)) {
+      extension = source?.extension.startsWith(".")
+        ? source?.extension.substring(1, source?.extension.length).toLowerCase()
+        : source.extension.toLowerCase();
+    }
+
+    if (isNil(extension) && isNotBlankString(source?.url)) {
+      extension = getExtensionSync(source?.url);
+    }
+  } else if (isNotBlankString(source)) {
+    extension = getExtensionSync(source);
+  }
+
+  return extension;
 }

@@ -1,13 +1,19 @@
 import type {
+  AudioSource,
   BabylonViewerAttributes,
   DataSource,
   FileItem,
   FileType,
-  VideoSubtitleTrack,
+  VideoSource,
+  ImageSource,
+  UrlWithFileEncodingSource,
+  OfficeSource,
+  PdfSource,
+  ModelSource,
 } from "@/types/common.ts";
 import type { DxfViewerOptions } from "dxf-viewer";
 import type Viewer from "viewerjs";
-import type { JsonViewerProps } from "vue3-json-viewer";
+import type { JsonViewerProps as Vue3JsonViewerProps } from "vue3-json-viewer";
 import type { MdPreviewProps } from "md-editor-v3";
 import type { Component } from "vue";
 import type { Lang, Region } from "@onlyoffice/doceditor-types";
@@ -15,7 +21,9 @@ import type { Lang, Region } from "@onlyoffice/doceditor-types";
 /**
  * 音频预览配置，对应 `AudioViewer` 组件的属性。
  */
-export type AudioPreviewOptions = {
+export type AudioViewerProps = {
+  /** 文件来源：地址字符串或音频来源对象 */
+  src: AudioSource | string;
   /** 封面尺寸（正方形边长，单位 px），默认值 `180` */
   coverSize?: number;
   /** 封面图片填充方式，默认值 `"cover"` */
@@ -23,19 +31,19 @@ export type AudioPreviewOptions = {
   /** 封面加载失败时的兜底图片地址，默认无兜底图 */
   coverFallbackSrc?: string;
   /**
-   * 封面无图或兜底时展示的图标组件，默认`ionicons5`的`MusicalNote`
+   * 封面无图或兜底时展示的图标组件，默认 `ionicons5` 的 `MusicalNote`
    *
    * @see https://xicons.org/#/
    */
   coverFallbackIcon?: Component;
-  /** 封面加载中的占位图标组件，默认`ionicons5`的`MusicalNote`
+  /** 封面加载中的占位图标组件，默认 `ionicons5` 的 `MusicalNote`
    *
    * @see https://xicons.org/#/
    */
   coverPlaceholderIcon?: Component;
   /** 播放器界面语言（{@link https://r12a.github.io/app-subtags/ BCP 47} 语言标签），默认值 `"zh-CN"` */
   language?: string;
-  /* HTML `<audio>` 标签原生属性，透传给原生 `<audio>` 元素 */
+  /** HTML `<audio>` 标签原生属性，透传给原生 `<audio>` 元素 */
   /** 原生属性：浏览器预加载策略，默认值 `"metadata"` */
   preload?: "metadata" | "auto" | "none";
   /** 原生属性：是否自动播放，默认 `false` */
@@ -51,7 +59,9 @@ export type AudioPreviewOptions = {
 /**
  * DXF 图纸预览配置，对应 `DxfViewer` 组件的属性。
  */
-export type DxfPreviewOptions = {
+export type DxfViewerProps = {
+  /** 文件来源：地址字符串或带文件编码的来源对象 */
+  src: UrlWithFileEncodingSource | string;
   /** 是否显示加载进度条，默认 `true` */
   showProgressBar?: boolean;
   /** 是否显示图层列表面板，默认 `true` */
@@ -91,9 +101,13 @@ export type DxfPreviewOptions = {
 /**
  * 图片预览配置，对应 `ImageViewer` 组件的属性。
  */
-export type ImagePreviewOptions = {
+export type ImageViewerProps = {
+  /** 文件来源：地址字符串或图片来源对象 */
+  src: ImageSource | string;
   /**
    * 透传给 `viewerjs` 的选项（剔除内联、导航栏、按钮相关配置）。
+   *
+   * 未传入时使用内置默认工具栏按钮开关配置；一旦传入，将整体覆盖该默认配置。
    *
    * @see https://github.com/fengyuanchen/viewerjs#options
    */
@@ -103,7 +117,9 @@ export type ImagePreviewOptions = {
 /**
  * JSON 预览配置，对应 `JsonViewer` 组件的属性。
  */
-export type JsonPreviewOptions = {
+export type JsonViewerProps = {
+  /** 文件来源：地址字符串、带文件编码的来源对象，或二进制 Blob */
+  src: UrlWithFileEncodingSource | string | Blob;
   /**
    * 自定义内容加载器：根据来源与文件编码读取并返回 `JSON` 文本，可异步；
    * 返回值作为展示内容。默认 `undefined`（使用内置加载逻辑）。
@@ -124,13 +140,15 @@ export type JsonPreviewOptions = {
    *
    * @see https://vjv-doc-qiuquanwu.vercel.app/#typescript%E6%94%AF%E6%8C%81
    */
-  viewerProps?: Omit<JsonViewerProps, "value">;
+  viewerProps?: Omit<Vue3JsonViewerProps, "value">;
 };
 
 /**
  * Markdown 预览配置，对应 `MarkdownViewer` 组件的属性。
  */
-export type MarkdownPreviewOptions = {
+export type MarkdownViewerProps = {
+  /** 文件来源：地址字符串、带文件编码的来源对象，或二进制 Blob */
+  src: UrlWithFileEncodingSource | string | Blob;
   /** 是否展示文章目录，默认 `true` */
   showCatalog?: boolean;
   /** 目录宽度（px 或合法 CSS 长度），默认值 `350` */
@@ -157,7 +175,9 @@ export type MarkdownPreviewOptions = {
 /**
  * 纯文本预览配置，对应 `TextViewer` 组件的属性。
  */
-export type TextPreviewOptions = {
+export type TextViewerProps = {
+  /** 文件来源：地址字符串、带文件编码的来源对象，或二进制 Blob */
+  src: UrlWithFileEncodingSource | string | Blob;
   /**
    * 自定义内容加载器：根据来源与文件编码读取并返回纯文本，可异步；
    * 返回值作为展示内容。默认 `undefined`（使用内置加载逻辑）。
@@ -173,7 +193,9 @@ export type TextPreviewOptions = {
 /**
  * 3D 模型预览配置，对应 `ModelViewer` 组件的属性。
  */
-export type ModelPreviewOptions = {
+export type ModelViewerProps = {
+  /** 文件来源：地址字符串或模型来源对象 */
+  src: ModelSource | string;
   /** 是否显示加载进度条，默认 `true` */
   showProgressBar?: boolean;
   /** 是否显示工具栏，默认 `true` */
@@ -185,7 +207,9 @@ export type ModelPreviewOptions = {
 /**
  * Office 文档预览配置，对应 `OfficeViewer` 组件的属性。
  */
-export type OfficePreviewOptions = {
+export type OfficeViewerProps = {
+  /** 文件来源：地址字符串或 Office 来源对象 */
+  src: OfficeSource | string;
   /** 容器 id，默认 `"only-office-editor"` */
   id?: string;
   /**
@@ -225,7 +249,9 @@ export type OfficePreviewOptions = {
 /**
  * PDF 预览配置，对应 `PdfViewer` 组件的属性。
  */
-export type PdfPreviewOptions = {
+export type PdfViewerProps = {
+  /** 文件来源：地址字符串或 PDF 来源对象 */
+  src: PdfSource | string;
   /** 容器 id，默认 `"only-office-pdf-editor"` */
   id?: string;
   /**
@@ -269,10 +295,12 @@ export type PdfPreviewOptions = {
 /**
  * 视频预览配置，对应 `VideoViewer` 组件的属性。
  */
-export type VideoPreviewOptions = {
+export type VideoViewerProps = {
+  /** 文件来源：地址字符串或视频来源对象 */
+  src: VideoSource | string;
   /** 播放器界面语言（{@link https://r12a.github.io/app-subtags/ BCP 47} 语言标签），默认值 `"zh-CN"` */
   language?: string;
-  /* HTML `<video>` 标签原生属性，透传给原生 `<video>` 元素 */
+  /** HTML `<video>` 标签原生属性，透传给原生 `<video>` 元素 */
   /** 原生属性：是否自动播放，默认 `false` */
   autoplay?: boolean;
   /** 原生属性：浏览器预加载策略，默认值 `"metadata"` */
@@ -287,14 +315,12 @@ export type VideoPreviewOptions = {
   width?: number | string;
   /** 原生属性：播放器高度（px 或合法 CSS 长度） */
   height?: number | string;
-  /** 字幕轨道配置（单条或多条），默认 `undefined`（无字幕轨道） */
-  subtitles?: VideoSubtitleTrack | VideoSubtitleTrack[];
 };
 
 /**
  * 错误态占位配置，对应 `ErrorViewer` 组件的属性。
  */
-export type ErrorPreviewOptions = {
+export type ErrorViewerProps = {
   /** 错误原因说明文案，默认 `"文件预览失败"` */
   reason?: string;
   /**
@@ -309,7 +335,7 @@ export type ErrorPreviewOptions = {
 /**
  * 未知类型占位配置，对应 `UnknownViewer` 组件的属性。
  */
-export type UnknownPreviewOptions = {
+export type UnknownViewerProps = {
   /** 标题文案，默认 `"不支持预览该文件"` */
   title?: string;
   /**
@@ -324,7 +350,7 @@ export type UnknownPreviewOptions = {
 /**
  * 文件列表配置，对应 `FileList` 组件的属性。
  */
-export type FileListOptions = {
+export type FileListProps = {
   /**
    * 本地列表项数据源（数组、Promise 或取值函数，类型见 `DataSource`），默认 `undefined`。
    * 仅在未传入 `onLoad` 的本地模式下使用；传入 `onLoad` 进入分页加载模式后，
@@ -378,11 +404,11 @@ export type FileListOptions = {
   title?: string;
   /** 文件卡片列表区域高度，用于设置可展示列表区域的高度；数字按 px 处理，也可传合法 CSS 长度，默认 `300`（px） */
   height?: number | string;
-  /** 搜索框占位文案，默认 "请输入文件名或文件编号" */
+  /** 搜索框占位文案，默认 `"请输入文件名或文件编号"` */
   searchPlaceholder?: string;
-  /** 文件 ID 在描述区展示时的 label 信息，默认 "文件编号" */
+  /** 文件 ID 在描述区展示时的 label 信息，默认 `"文件编号"` */
   idLabel?: string;
-  /** 描述信息的内容为空时的兜底文案，默认 "暂无" */
+  /** 描述信息的内容为空时的兜底文案，默认 `"暂无"` */
   emptyDescriptionContent?: string;
   /** 是否在描述区展示文件 ID，默认 `true` */
   showId?: boolean;
@@ -413,13 +439,13 @@ export type FileListOptions = {
   /** 封面加载失败时的兜底图片地址，默认 `undefined`（无兜底图） */
   coverFallbackSrc?: string;
   /**
-   * 封面兜底图标组件，默认默认`ionicons5`的`Image`
+   * 封面兜底图标组件，默认 `ionicons5` 的 `Image`
    *
    * @see https://xicons.org/#/
    */
   coverFallbackIcon?: Component;
   /**
-   * 封面占位图标组件，默认`ionicons5`的`Image`
+   * 封面占位图标组件，默认 `ionicons5` 的 `Image`
    *
    * @see https://xicons.org/#/
    */
@@ -435,7 +461,9 @@ export type FileListOptions = {
 /**
  * 文件预览器配置，对应 `FilePreview` 组件的属性。
  */
-export type FilePreviewOptions = {
+export type FilePreviewProps = {
+  /** 待预览的文件项，结构见 `FileItem` */
+  file: FileItem;
   /**
    * 文件未提供 MIME 类型时，是否自动检测文件类型，默认 `true`。
    */
@@ -445,6 +473,13 @@ export type FilePreviewOptions = {
    * 默认 `undefined`（使用内置检测逻辑）。
    */
   detectFileType?: (file: FileItem) => string | Promise<string>;
+  /**
+   * 文件类型匹配模式，默认 `"mixed"`。
+   * - `"mime"`：仅按 MIME 类型匹配内置清单，忽略扩展名；
+   * - `"extension"`：仅按文件扩展名（小写、不含点）匹配内置清单，忽略 MIME；
+   * - `"mixed"`：MIME 与扩展名任一命中即匹配。
+   */
+  matchMode?: "mime" | "extension" | "mixed";
   /** 是否启用错误预览，默认 `true` */
   enableError?: boolean;
   /** 是否启用图片预览，默认 `true` */
@@ -474,46 +509,49 @@ export type FilePreviewOptions = {
    */
   preloadModules?: boolean;
   /**
-   * 自定义类型匹配规则：
-   * - 数组：按 MIME 类型匹配；
-   * - 函数：接收当前文件项，返回是否命中。
+   * 自定义类型匹配规则：函数接收当前文件项及解析出的 MIME 类型、扩展名、文件编码，返回是否命中。
    * 默认 `undefined`（使用内置匹配规则）。
    */
-  customViewerMatcher?: string[] | ((file: FileItem) => boolean);
+  customViewerMatcher?: (
+    file: FileItem,
+    mimeType?: string,
+    extension?: string,
+    fileEncoding?: string,
+  ) => boolean;
   /**
    * 各类型预览的细化配置，默认 `undefined`（未配置时使用各预览器内置默认值）。
    */
   viewerOptions?: {
     /** 音频预览配置 */
-    audio?: AudioPreviewOptions;
+    audio?: Omit<AudioViewerProps, "src">;
     /** DXF 图纸预览配置 */
-    dxf?: DxfPreviewOptions;
+    dxf?: Omit<DxfViewerProps, "src">;
     /** 图片预览配置 */
-    image?: ImagePreviewOptions;
+    image?: Omit<ImageViewerProps, "src">;
     /** JSON 预览配置 */
-    json?: JsonPreviewOptions;
+    json?: Omit<JsonViewerProps, "src">;
     /** Markdown 预览配置 */
-    markdown?: MarkdownPreviewOptions;
+    markdown?: Omit<MarkdownViewerProps, "src">;
     /** 3D 模型预览配置 */
-    model?: ModelPreviewOptions;
+    model?: Omit<ModelViewerProps, "src">;
     /** Office 文档预览配置 */
-    office?: OfficePreviewOptions;
+    office?: Omit<OfficeViewerProps, "src">;
     /** PDF 预览配置 */
-    pdf?: PdfPreviewOptions;
+    pdf?: Omit<PdfViewerProps, "src">;
     /** 视频预览配置 */
-    video?: VideoPreviewOptions;
+    video?: Omit<VideoViewerProps, "src">;
     /** 纯文本预览配置 */
-    text?: TextPreviewOptions;
+    text?: Omit<TextViewerProps, "src">;
   };
 };
 
 /**
  * 文件预览整体（文件列表 + 预览）配置，对应 `FileViewer` 组件的属性。
  *
- * 由 `FilePreviewOptions`（预览）与 `FileListOptions`（列表）合并，并附加分栏与加载态配置。
+ * 由 `FilePreviewProps`（预览）与 `FileListProps`（列表）合并，并附加分栏与加载态配置。
  */
-export type FileViewerOptions = FilePreviewOptions &
-  FileListOptions & {
+export type FileViewerProps = Omit<FilePreviewProps, "file"> &
+  FileListProps & {
     /**
      * 分栏最小尺寸：数字为 `0 ~ 1` 的占比，字符串为 CSS 长度（如 `"200px"`），默认 `0.1`
      */

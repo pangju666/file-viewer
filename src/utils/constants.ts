@@ -1,75 +1,301 @@
-/** Markdown 文件的 MIME 类型。 */
-export const markdownMimType = "text/x-web-markdown" as const;
+const userAgent = navigator.userAgent;
 
-/** DXF 图纸的 MIME 类型。 */
-export const dxfMimeType = "image/vnd.dxf" as const;
+const isFirefox = userAgent.includes("Firefox");
+
+const isWebKit = /AppleWebKit\//.test(userAgent) && !/Chrome\//.test(userAgent);
+
+/** Markdown 文件的 MIME 类型列表。 */
+export const markdownMimTypes: string[] = Object.freeze([
+  "text/markdown",
+  "text/x-markdown",
+  "text/x-web-markdown",
+]) as string[];
+
+/** Markdown 文件扩展名列表。 */
+export const markdownExtensions: string[] = Object.freeze([
+  "md",
+  "markdown",
+  "markdn",
+  "mdown",
+]) as string[];
+
+/** DXF 图纸的 MIME 类型列表。 */
+export const dxfMimeTypes: string[] = Object.freeze([
+  "image/vnd.dxf",
+  "application/dxf",
+]) as string[];
+
+/** DXF 图纸的扩展名。 */
+export const dxfExtension = "dxf" as const;
 
 /** PDF 文档的 MIME 类型。 */
 export const pdfMimeType = "application/pdf" as const;
 
+/** PDF 文档的扩展名。 */
+export const pdfExtension = "pdf" as const;
+
 /** JSON 文件的 MIME 类型。 */
 export const jsonMimeType = "application/json" as const;
 
-/** HLS m3u8 播放列表的 MIME 类型。 */
-export const m3u8MimeType = "application/x-mpegurl" as const;
+/** JSON 文件的扩展名。 */
+export const jsonExtension = "json" as const;
 
-/** 支持的 Office 文档 MIME 类型列表。 */
-export const supportedOfficeMimeTypes = [
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-  "application/msword",
-  "application/vnd.ms-excel",
-  "application/vnd.ms-powerpoint",
-];
+/** HLS 视频分片的 MIME 类型列表。 */
+export const hlsVideoMimeTypes: string[] = Object.freeze([
+  "video/mp2t",
+  "video/iso.segment",
+]) as string[];
+
+/** HLS 视频分片的扩展名列表。 */
+export const hlsVideoExtensions: string[] = Object.freeze([
+  "ts",
+  "m4s",
+]) as string[];
+
+/** HLS 音频播放列表的 MIME 类型列表。 */
+export const hlsAudioMimeTypes: string[] = Object.freeze([
+  "audio/x-mpegurl",
+  "audio/mpegurl",
+]) as string[];
+
+/** HLS 播放列表的通用 MIME 类型列表。 */
+export const hlsMimeTypes: string[] = Object.freeze([
+  "application/x-mpegURL",
+  "application/vnd.apple.mpegurl",
+]) as string[];
+
+/** HLS 播放列表的扩展名。 */
+export const hlsExtension = "m3u8" as const;
 
 /** 支持的音频 MIME 类型列表。 */
-export const supportedAudioMimeTypes = [
+export const supportedAudioMimeTypes: string[] = Object.freeze([
   "audio/mpeg",
+  "audio/mp3",
+  "audio/x-mpeg",
   "audio/mp4",
+  "audio/x-m4a",
   "audio/aac",
   "audio/ogg",
   "audio/wav",
-  "audio/webm",
+  "audio/x-wav",
+  "audio/vnd.wave",
   "audio/opus",
   "audio/flac",
-];
+  "audio/x-flac",
+]) as string[];
+
+/** 支持的音频扩展名列表。 */
+export const supportedAudioExtensions: string[] = Object.freeze([
+  // MPEG Audio（audio/mpeg、audio/mp3、audio/x-mpeg）
+  "mp1",
+  "mp2",
+  "mp3",
+  "mp2a",
+  "mpga",
+  "m1a",
+  "m2a",
+  "m3a",
+  "mpa",
+  "mpw",
+  // MPEG-4 Audio（audio/mp4、audio/x-m4a）
+  "m4a",
+  "mp4a",
+  "m4b",
+  "m4p",
+  "m4r",
+  // AAC（audio/aac）
+  "aac",
+  "adts",
+  // Ogg 音频（audio/ogg）
+  "ogg",
+  "oga",
+  "spx",
+  "sb0",
+  // WAVE（audio/wav、audio/x-wav、audio/vnd.wave）
+  "wav",
+  "wave",
+  // Opus（audio/opus）
+  "opus",
+  // FLAC（audio/flac、audio/x-flac）
+  "flac",
+  "fla",
+]) as string[];
+
+/** 支持的视频 MIME 类型列表。 */
+export const supportedVideoMimeTypes: string[] = Object.freeze([
+  "video/mp4",
+  "video/webm",
+  "video/x-m4v",
+  "video/x-matroska",
+  "video/matroska",
+  "video/3gpp",
+  ...(isFirefox ? ["video/quicktime"] : []),
+]) as string[];
+
+/** 支持的视频扩展名列表。 */
+export const supportedVideoExtensions: string[] = Object.freeze([
+  // MP4（video/mp4、video/x-m4v）
+  "mp4",
+  "m4v",
+  "f4v",
+  "mp4v",
+  // WebM（video/webm）
+  "webm",
+  // Matroska（video/x-matroska、video/matroska）
+  "mkv",
+  "mks",
+  "mk3d",
+  // 3GPP（video/3gpp）
+  "3gp",
+  "3g2",
+  // QuickTime（video/quicktime）
+  ...(isFirefox ? ["mov", "qt"] : []),
+  // MPEG 视频（video/mp2t 等）
+  "mts",
+  "m2ts",
+  "mpg",
+  "mpeg",
+  "m1v",
+  "mpv",
+  "m2v",
+  "vob",
+]) as string[];
 
 /** 支持的图片 MIME 类型列表。 */
-export const supportedImageMimeTypes = [
+export const supportedImageMimeTypes: string[] = Object.freeze([
   "image/jpeg",
   "image/png",
   "image/gif",
   "image/bmp",
+  "image/x-bmp",
+  "image/x-ms-bmp",
   "image/svg+xml",
   "image/webp",
-  "image/avif",
+  ...(isWebKit ? [] : ["image/avif"]),
   "image/x-icon",
-];
+  "image/vnd.microsoft.icon",
+]) as string[];
 
-/** 支持的视频 MIME 类型列表（含 HLS m3u8）。 */
-export const supportedVideoMimeTypes = [
-  "video/mp4",
-  "video/webm",
-  m3u8MimeType,
-];
+/** 支持的图片扩展名列表。 */
+export const supportedImageExtensions: string[] = Object.freeze([
+  // JPEG（image/jpeg）
+  "jpg",
+  "jpeg",
+  "jpe",
+  "jfif",
+  "jif",
+  // PNG（image/png）
+  "png",
+  // GIF（image/gif）
+  "gif",
+  // BMP（image/bmp、image/x-bmp、image/x-ms-bmp）
+  "bmp",
+  "dib",
+  // SVG（image/svg+xml）
+  "svg",
+  // WebP（image/webp）
+  "webp",
+  // AVIF（image/avif）
+  ...(isWebKit ? [] : ["avif"]),
+  // ICO（image/x-icon、image/vnd.microsoft.icon）
+  "ico",
+]) as string[];
 
-/** glTF 模型（glb / gltf）的 MIME 类型。 */
-export const gltfMimeTypes = ["model/gltf-binary", "model/gltf+json"];
+/** 支持的 Office 文档 MIME 类型列表。 */
+export const supportedOfficeMimeTypes: string[] = Object.freeze([
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  "application/msword",
+  "application/msexcel",
+  "application/mspowerpoint",
+  "application/vnd.ms-word",
+  "application/vnd.ms-excel",
+  "application/vnd.ms-powerpoint",
+  "application/vnd.ms-visio.drawing",
+  "application/vnd.ms-visio.drawing.main+xml",
+  "application/vnd.visio2013",
+]) as string[];
+
+/** Word 文档（微软原生）扩展名列表。 */
+export const supportedWordExtensions: string[] = Object.freeze([
+  "doc",
+  "docm",
+  "docx",
+  "dot",
+  "dotm",
+  "dotx",
+]) as string[];
+
+/** 电子表格（微软原生）扩展名列表。 */
+export const supportedCellExtensions: string[] = Object.freeze([
+  "xls",
+  "xlsb",
+  "xlsm",
+  "xlsx",
+  "xlt",
+  "xltm",
+  "xltx",
+]) as string[];
+
+/** 演示文稿（微软原生）扩展名列表。 */
+export const supportedSlideExtensions: string[] = Object.freeze([
+  "pot",
+  "potm",
+  "potx",
+  "pps",
+  "ppsm",
+  "ppsx",
+  "ppt",
+  "pptm",
+  "pptx",
+]) as string[];
+
+/** 流程图（Visio 原生）扩展名列表。 */
+export const supportedDiagramExtensions: string[] = Object.freeze([
+  "vsdm",
+  "vsdx",
+  "vssm",
+  "vssx",
+  "vstm",
+  "vstx",
+]) as string[];
+
+/** 支持的 Office 文档扩展名列表（Word / 电子表格 / 演示文稿 / 流程图汇总）。 */
+export const supportedOfficeExtensions: string[] = Object.freeze([
+  ...supportedWordExtensions,
+  ...supportedCellExtensions,
+  ...supportedSlideExtensions,
+  ...supportedDiagramExtensions,
+]) as string[];
+
+/** glTF 模型（glb / gltf）的 MIME 类型列表。 */
+export const gltfMimeTypes: string[] = Object.freeze([
+  "model/gltf-binary",
+  "model/gltf+json",
+]) as string[];
+
+/** glTF 模型（glb / gltf）的扩展名列表。 */
+export const gltfExtensions: string[] = Object.freeze([
+  "glb",
+  "gltf",
+]) as string[];
 
 /** 支持的 3D 模型 MIME 类型列表。 */
-export const supportedModelMimeTypes = [
+export const supportedModelMimeTypes: string[] = Object.freeze([
   ...gltfMimeTypes,
   "model/obj",
   "model/x.stl-binary",
+  "model/x.stl-ascii",
+  "model/stl",
+  "application/sla",
   "model/vnd.usda",
   "model/vnd.usdz+zip",
-];
+]) as string[];
 
 /** 支持的 3D 模型扩展名列表。 */
-export const supportedModelExtensions = [
-  "glb",
-  "gltf",
+export const supportedModelExtensions: string[] = Object.freeze([
+  ...gltfExtensions,
   "stl",
   "obj",
   "usdz",
@@ -79,57 +305,94 @@ export const supportedModelExtensions = [
   "ply",
   "splat",
   "spz",
-];
-
-/** 纯文本 MIME 类型前缀（`text/`）。 */
-export const textMimeTypePrefix = "text/" as const;
-
-/** Markdown 文件扩展名列表。 */
-export const markdownExtensions = ["md", "markdown", "markdn", "mdown"];
+]) as string[];
 
 /** 纯文本文件扩展名列表。 */
-export const textExtensions = ["text", "txt"];
+export const textExtensions: string[] = Object.freeze([
+  "text",
+  "txt",
+]) as string[];
 
 /** UTF-8 字符集标识。 */
 export const utf8Charset = "utf-8" as const;
 
 /** MIME 类型到文件扩展名的映射表。 */
-export const mimeTypeExtensionMap: Readonly<Record<string, string>> = {
-  [pdfMimeType]: "pdf",
-  [jsonMimeType]: "json",
-  [dxfMimeType]: "dxf",
-  [markdownMimType]: "md",
-  "model/gltf-binary": "glb",
-  "model/gltf+json": "gltf",
-  "model/obj": "obj",
-  "model/x.stl-binary": "stl",
-  "model/vnd.usda": "usd",
-  "model/vnd.usdz+zip": "usdz",
-  "video/mp4": "mp4",
-  "video/webm": "webm",
-  [m3u8MimeType]: "m3u8",
-  "audio/mpeg": "mp3",
-  "audio/mp4": "m4a",
-  "audio/aac": "aac",
-  "audio/ogg": "ogg",
-  "audio/wav": "wav",
-  "audio/webm": "webm",
-  "audio/opus": "opus",
-  "audio/flac": "flac",
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
-    "docx",
-  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "xlsx",
-  "application/vnd.openxmlformats-officedocument.presentationml.presentation":
-    "pptx",
-  "application/msword": "doc",
-  "application/vnd.ms-excel": "xls",
-  "application/vnd.ms-powerpoint": "ppt",
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/gif": "gif",
-  "image/bmp": "bmp",
-  "image/svg+xml": "svg",
-  "image/webp": "webp",
-  "image/avif": "avif",
-  "image/x-icon": "ico",
-} as const;
+export const mimeTypeExtensionMap: Readonly<Map<string, string>> =
+  Object.freeze(
+    new Map([
+      [pdfMimeType, "pdf"],
+      [jsonMimeType, "json"],
+      ["text/markdown", "md"],
+      ["text/x-markdown", "md"],
+      ["text/x-web-markdown", "md"],
+      ["image/vnd.dxf", "dxf"],
+      ["application/dxf", "dxf"],
+      [
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "docx",
+      ],
+      [
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "xlsx",
+      ],
+      [
+        "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        "pptx",
+      ],
+      ["application/msword", "doc"],
+      ["application/msexcel", "xls"],
+      ["application/mspowerpoint", "ppt"],
+      ["application/vnd.ms-word", "doc"],
+      ["application/vnd.ms-excel", "xls"],
+      ["application/vnd.ms-powerpoint", "ppt"],
+      ["application/vnd.ms-visio.drawing", "vsdx"],
+      ["application/vnd.ms-visio.drawing.main+xml", "vsdx"],
+      ["application/vnd.visio2013", "vsdx"],
+      ["model/gltf-binary", "glb"],
+      ["model/gltf+json", "gltf"],
+      ["model/obj", "obj"],
+      ["model/x.stl-binary", "stl"],
+      ["model/x.stl-ascii", "stl"],
+      ["model/stl", "stl"],
+      ["application/sla", "stl"],
+      ["model/vnd.usda", "usd"],
+      ["model/vnd.usdz+zip", "usdz"],
+      ["video/mp4", "mp4"],
+      ["video/webm", "webm"],
+      ["video/x-m4v", "m4v"],
+      ["video/x-matroska", "mkv"],
+      ["video/matroska", "mkv"],
+      ["video/3gpp", "3gp"],
+      ["video/quicktime", "mov"],
+      ["video/mp2t", "ts"],
+      ["video/iso.segment", "m4s"],
+      ["audio/mpeg", "mp3"],
+      ["audio/mp3", "mp3"],
+      ["audio/x-mpeg", "mp3"],
+      ["audio/mp4", "m4a"],
+      ["audio/x-m4a", "m4a"],
+      ["audio/aac", "aac"],
+      ["audio/ogg", "ogg"],
+      ["audio/wav", "wav"],
+      ["audio/x-wav", "wav"],
+      ["audio/vnd.wave", "wav"],
+      ["audio/opus", "opus"],
+      ["audio/flac", "flac"],
+      ["audio/x-flac", "flac"],
+      ["application/x-mpegURL", "m3u8"],
+      ["application/vnd.apple.mpegurl", "m3u8"],
+      ["audio/mpegurl", "m3u8"],
+      ["audio/x-mpegurl", "m3u8"],
+      ["image/jpeg", "jpg"],
+      ["image/png", "png"],
+      ["image/gif", "gif"],
+      ["image/bmp", "bmp"],
+      ["image/x-bmp", "bmp"],
+      ["image/x-ms-bmp", "bmp"],
+      ["image/svg+xml", "svg"],
+      ["image/webp", "webp"],
+      ["image/avif", "avif"],
+      ["image/x-icon", "ico"],
+      ["image/vnd.microsoft.icon", "ico"],
+    ]),
+  );

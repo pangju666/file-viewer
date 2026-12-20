@@ -38,6 +38,11 @@ export {
   VideoViewer,
 };
 
+/**
+ * Vue 插件安装方法：将全部预览组件注册到应用实例。
+ *
+ * @param app Vue 应用实例
+ */
 export default (app: App): void => {
   app.component("AudioViewer", AudioViewer);
   app.component("DxfViewer", DxfViewer);

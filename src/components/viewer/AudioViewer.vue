@@ -2,54 +2,46 @@
 import { computed, onMounted, ref, watch } from "vue";
 import { NImage, NIcon, NEllipsis } from "naive-ui";
 import { MusicalNote } from "@vicons/ionicons5";
-import type { AudioPreviewOptions } from "@/types/options.ts";
+import type { AudioViewerProps } from "@/types/options.ts";
 import "@/assets/css/pangju.css";
 import { isNotNil, isPlainObject } from "es-toolkit/predicate";
 import { isNotBlankString } from "@pangju666/utils/predicate";
-import { m3u8MimeType } from "@/utils/constants.ts";
-import type { UrlWithMimeType } from "@/types/common.ts";
-import { getFileUrl, hasFileUrl, isMimeType } from "@/utils/utils.ts";
+import { getFileUrl, hasFileUrl } from "@/utils/utils.ts";
 
-const props = withDefaults(
-  defineProps<
-    AudioPreviewOptions & {
-      src: UrlWithMimeType | string;
-      title?: string;
-      cover?: string;
-    }
-  >(),
-  {
-    title: undefined,
-    cover: undefined,
-    coverSize: 180,
-    coverObjectFit: "cover",
-    coverFallbackSrc: undefined,
-    coverFallbackIcon: MusicalNote,
-    coverPlaceholderIcon: MusicalNote,
-    language: "zh-CN",
-    /* audio 标签原生属性 */
-    autoplay: false,
-    crossorigin: "anonymous",
-    loop: false,
-    muted: false,
-    preload: "metadata",
-  },
-);
+const props = withDefaults(defineProps<AudioViewerProps>(), {
+  coverSize: 180,
+  coverObjectFit: "cover",
+  coverFallbackSrc: undefined,
+  coverFallbackIcon: MusicalNote,
+  coverPlaceholderIcon: MusicalNote,
+  language: "zh-CN",
+  /* audio 标签原生属性 */
+  autoplay: false,
+  crossorigin: "anonymous",
+  loop: false,
+  muted: false,
+  preload: "metadata",
+});
 
 const emits = defineEmits<{
+  /** 音频预览就绪 */
   (e: "ready"): void;
-  (e: "error", error: Error | MediaError): void;
+  /** 音频加载出错 */
+  (e: "error", error: MediaError): void;
+  /** 文件来源地址为空，未进入加载流程 */
+  (e: "empty-source"): void;
+  /** 依赖模块加载失败，`moduleName` 为模块标识，`error` 为加载错误 */
+  (e: "module-load-failed", moduleName: string, error?: unknown): void;
 }>();
 
 watch(
   () => props.src,
-  (newVal) => {
+  async (newVal) => {
     readyEmitted.value = false;
     playing.value = false;
 
     if (!hasFileUrl(newVal)) {
-      emits("error", new Error("文件地址为空"));
-      return;
+      emits("empty-source");
     }
   },
   { deep: true },
@@ -62,32 +54,62 @@ onMounted(async () => {
     await import("@videojs/html/i18n");
     await import("@videojs/html/audio/player");
     await import("@videojs/html/audio/skin");
-    if (
-      isPlainObject(props.src) &&
-      isMimeType(props.src?.mimeType ?? "", m3u8MimeType)
-    ) {
-      await import("@videojs/html/media/hls-audio");
-    }
+    await import("@videojs/html/media/hls-audio");
 
     useVideoJs.value = true;
-  } catch {
+  } catch (e) {
     useVideoJs.value = false;
-    console.warn("@videojs/html 模块加载失败");
+    emits("module-load-failed", "@videojs/html", e);
   }
 
   if (!hasFileUrl(props.src)) {
-    emits("error", new Error("文件地址为空"));
+    emits("empty-source");
   }
 });
 
 const playing = ref(false);
 const readyEmitted = ref(false);
 
-const isM3u8 = computed(() => {
-  return isPlainObject(props.src) && props.src?.mimeType === m3u8MimeType;
+/** 是否为 HLS 流式来源 */
+const isHls = computed(() => {
+  return (
+    isPlainObject(props.src) &&
+    (props.src?.hls === true || isPlainObject(props.src?.hls))
+  );
 });
 
-const audioSource = computed(() => getFileUrl(props.src));
+/** 文件可访问地址 */
+const source = computed(() => getFileUrl(props.src));
+
+/** HLS 播放配置（地址、流媒体类型、DRM） */
+const hlsSource = computed(() => {
+  if (isPlainObject(props.src) && isPlainObject(props.src?.hls)) {
+    return {
+      src: source.value,
+      type: isNotBlankString(props.src?.hls?.type)
+        ? props.src.hls.type
+        : undefined,
+      drm: isPlainObject(props.src?.hls?.drm) ? props.src.hls.drm : undefined,
+    };
+  }
+  return {
+    src: source.value,
+  };
+});
+
+/** 封面图地址；缺省时使用占位图标 */
+const cover = computed(() =>
+  isPlainObject(props.src) && isNotBlankString(props.src?.cover)
+    ? props.src?.cover
+    : undefined,
+);
+
+/** 音频标题；缺省时不展示 */
+const title = computed(() =>
+  isPlainObject(props.src) && isNotBlankString(props.src?.title)
+    ? props.src?.title
+    : undefined,
+);
 
 function handleAudioCanplay() {
   if (readyEmitted.value) {
@@ -117,7 +139,7 @@ function handleAudioError(e: Event) {
 <template>
   <div class="audio-viewer">
     <n-image
-      :src="isNotBlankString(cover) ? cover : undefined"
+      :src="cover"
       :style="{
         animationPlayState: playing ? 'running' : 'paused',
       }"
@@ -148,8 +170,8 @@ function handleAudioError(e: Event) {
       <audio-player class="pangju-w-100">
         <audio-skin class="html-audio-skin">
           <hls-audio
-            v-if="isM3u8"
-            :src="audioSource"
+            v-if="isHls"
+            :source="hlsSource"
             :autoplay="autoplay"
             :preload="preload"
             :crossorigin="crossorigin"
@@ -163,7 +185,7 @@ function handleAudioError(e: Event) {
           </hls-audio>
           <audio
             v-else
-            :src="audioSource"
+            :src="source"
             :autoplay="autoplay"
             :preload="preload"
             :crossorigin="crossorigin"
@@ -179,7 +201,7 @@ function handleAudioError(e: Event) {
     </media-i18n>
     <audio
       v-else-if="useVideoJs === false"
-      :src="audioSource"
+      :src="source"
       :autoplay="autoplay"
       class="pangju-w-100"
       controls
