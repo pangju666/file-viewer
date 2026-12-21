@@ -12,6 +12,10 @@ import type {
   ModelSource,
   CompressionSource,
   CompressionFileTreeOption,
+  FetchResponseError,
+  TextSource,
+  TextContentLoader,
+  TextResponseReader,
 } from "@/types/common.ts";
 import type { DxfViewerOptions } from "dxf-viewer";
 import type Viewer from "viewerjs";
@@ -20,7 +24,6 @@ import type { MdPreviewProps } from "md-editor-v3";
 import type { Component, VNodeChild } from "vue";
 import type { Lang, Region } from "@onlyoffice/doceditor-types";
 import type { ArchiveOptions } from "libarchive.js";
-import type { TreeOption } from "naive-ui";
 
 /**
  * 音频预览配置，对应 `AudioViewer` 组件的属性。
@@ -123,7 +126,12 @@ export type ImageViewerProps = {
  */
 export type JsonViewerProps = {
   /** 文件来源：地址字符串、带文件编码的来源对象，或二进制 Blob */
-  source: UrlWithFileEncodingSource | string | Blob;
+  source: TextSource;
+  /** 是否显示加载进度条，默认 `true` */
+  showProgressBar?: boolean;
+  /** 进度条高度（单位 px），默认未设置 */
+  progressBarHeight?: number;
+  loadingText?: string;
   /**
    * 自定义内容加载器：根据来源与文件编码读取并返回 `JSON` 文本，可异步；
    * 返回值作为展示内容。默认 `undefined`（使用内置加载逻辑）。
@@ -152,7 +160,12 @@ export type JsonViewerProps = {
  */
 export type MarkdownViewerProps = {
   /** 文件来源：地址字符串、带文件编码的来源对象，或二进制 Blob */
-  source: UrlWithFileEncodingSource | string | Blob;
+  source: TextSource;
+  /** 是否显示加载进度条，默认 `true` */
+  showProgressBar?: boolean;
+  loadingText?: string;
+  /** 进度条高度（单位 px），默认未设置 */
+  progressBarHeight?: number;
   /** 是否展示文章目录，默认 `true` */
   showCatalog?: boolean;
   /** 目录宽度（px 或合法 CSS 长度），默认值 `350` */
@@ -181,7 +194,12 @@ export type MarkdownViewerProps = {
  */
 export type TextViewerProps = {
   /** 文件来源：地址字符串、带文件编码的来源对象，或二进制 Blob */
-  source: UrlWithFileEncodingSource | string | Blob;
+  source: TextSource;
+  /** 是否显示加载进度条，默认 `true` */
+  showProgressBar?: boolean;
+  /** 进度条高度（单位 px），默认未设置 */
+  progressBarHeight?: number;
+  loadingText?: string;
   /**
    * 自定义内容加载器：根据来源与文件编码读取并返回纯文本，可异步；
    * 返回值作为展示内容。默认 `undefined`（使用内置加载逻辑）。
@@ -642,3 +660,25 @@ export type FileViewerProps = Omit<FilePreviewProps, "source"> &
     /** 加载指示器尺寸，可选 `"small"`、`"medium"`、`"large"` 或像素数值，默认 `"large"` */
     loadingSize?: "small" | "medium" | "large" | number;
   };
+
+export interface UseTextContentLoaderOptions {
+  /** 来源 getter（通常传 `() => props.source`） */
+  source: () => TextSource;
+  /** 自定义内容加载器，缺省走内置读取逻辑 */
+  contentLoader?: TextContentLoader;
+  /** 预览就绪回调 */
+  onReady: () => void;
+  /** 加载出错回调，`error` 为错误对象或 `{ status, text }` 响应描述 */
+  onError: (error?: unknown | FetchResponseError) => void;
+  /** 来源地址为空、未进入加载流程回调 */
+  onEmptySource: () => void;
+  /** 读取进度回调（仅流式读取时触发） */
+  onProgress?: (processedSize: number, totalSize: number) => void;
+  /**
+   * 挂载前前置准备（如动态加载预览依赖模块）；返回 `false` 中止内容加载。
+   * 缺省时不做前置准备。
+   */
+  beforeMount?: () => Promise<boolean>;
+  /** 成功响应体解码策略，整体解码或流式解码由调用方提供；缺省使用内置整体解码 */
+  readResponseText?: TextResponseReader;
+}

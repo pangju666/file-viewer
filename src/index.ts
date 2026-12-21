@@ -11,6 +11,7 @@ import MarkdownViewer from "@/components/viewer/MarkdownViewer.vue";
 import TextViewer from "@/components/viewer/TextViewer.vue";
 import ErrorViewer from "@/components/viewer/ErrorViewer.vue";
 import OfficeViewer from "@/components/viewer/OfficeViewer.vue";
+import CompressionViewer from "@/components/viewer/CompressionViewer.vue";
 import FileViewer from "@/components/FileViewer.vue";
 import FilePreview from "@/components/FilePreview.vue";
 import FileList from "@/components/FileList.vue";
@@ -19,6 +20,8 @@ export * from "./types/common.ts";
 export * from "./types/options.ts";
 export * from "./utils/constants.ts";
 export * from "./utils/utils.ts";
+
+export { useTextContentLoader } from "./hooks/useTextContentLoader.ts";
 
 export {
   FileList,
@@ -29,6 +32,7 @@ export {
   ErrorViewer,
   ImageViewer,
   JsonViewer,
+  CompressionViewer,
   MarkdownViewer,
   ModelViewer,
   OfficeViewer,
@@ -52,6 +56,7 @@ export default (app: App): void => {
   app.component("MarkdownViewer", MarkdownViewer);
   app.component("ModelViewer", ModelViewer);
   app.component("OfficeViewer", OfficeViewer);
+  app.component("CompressionViewer", CompressionViewer);
   app.component("PdfViewer", PdfViewer);
   app.component("TextViewer", TextViewer);
   app.component("UnknownViewer", UnknownViewer);

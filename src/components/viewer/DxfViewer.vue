@@ -270,57 +270,59 @@ function handleToggleAll(newState: boolean) {
 
 <template>
   <div>
-    <div v-if="hasDxfViewer" class="pangju-wh-100">
-      <div v-if="showProgressBar" style="position: relative">
-        <n-progress
-          v-show="loading || !!status"
-          class="progress-bar"
-          type="line"
-          :percentage="currentProgress"
-          indicator-placement="inside"
-          :height="progressBarHeight"
-          :border-radius="0"
-          processing
-        >
-          {{ status }}
-        </n-progress>
-      </div>
-      <n-layout :has-sider="showLayerList" class="pangju-wh-100">
-        <n-layout-sider v-if="showLayerList" :width="layerListWidth" bordered>
-          <div class="pangju-wh-100">
-            <div class="layer-list-title">图 层</div>
-            <div v-show="layers.length > 0" class="show-all-layer">
-              <n-checkbox
-                v-model:checked="showAll"
-                label="全部图层"
-                @update:checked="handleToggleAll"
-              />
-            </div>
-            <n-scrollbar style="height: calc(100% - 18px - 32px - 20px - 4px)">
-              <n-flex vertical align="start">
-                <div
-                  v-for="layer in layers"
-                  :key="layer.name"
-                  class="layer-list-item"
-                >
-                  <n-checkbox
-                    v-model:checked="layer.isVisible"
-                    @update:checked="handleToggleLayer(layer, $event)"
-                  >
-                    <n-ellipsis>
-                      {{ layer.displayName }}
-                    </n-ellipsis>
-                  </n-checkbox>
-                </div>
-              </n-flex>
-            </n-scrollbar>
-          </div>
-        </n-layout-sider>
-        <n-layout-content class="pangju-wh-100">
-          <div ref="dxfContainerRef" class="pangju-wh-100"></div>
-        </n-layout-content>
-      </n-layout>
+    <div v-if="showProgressBar" style="position: relative">
+      <n-progress
+        v-show="loading || !!status"
+        class="pangju-progress-bar"
+        type="line"
+        :percentage="currentProgress"
+        indicator-placement="inside"
+        :height="progressBarHeight"
+        :border-radius="0"
+        processing
+      >
+        {{ status }}
+      </n-progress>
     </div>
+    <n-layout
+      v-if="hasDxfViewer"
+      :has-sider="showLayerList"
+      class="pangju-wh-100"
+    >
+      <n-layout-sider v-if="showLayerList" :width="layerListWidth" bordered>
+        <div class="pangju-wh-100">
+          <div class="layer-list-title">图 层</div>
+          <div v-show="layers.length > 0" class="show-all-layer">
+            <n-checkbox
+              v-model:checked="showAll"
+              label="全部图层"
+              @update:checked="handleToggleAll"
+            />
+          </div>
+          <n-scrollbar style="height: calc(100% - 18px - 32px - 20px - 4px)">
+            <n-flex vertical align="start">
+              <div
+                v-for="layer in layers"
+                :key="layer.name"
+                class="layer-list-item"
+              >
+                <n-checkbox
+                  v-model:checked="layer.isVisible"
+                  @update:checked="handleToggleLayer(layer, $event)"
+                >
+                  <n-ellipsis>
+                    {{ layer.displayName }}
+                  </n-ellipsis>
+                </n-checkbox>
+              </div>
+            </n-flex>
+          </n-scrollbar>
+        </div>
+      </n-layout-sider>
+      <n-layout-content class="pangju-wh-100">
+        <div ref="dxfContainerRef" class="pangju-wh-100"></div>
+      </n-layout-content>
+    </n-layout>
   </div>
 </template>
 
@@ -342,13 +344,5 @@ function handleToggleAll(newState: boolean) {
 .layer-list-item {
   display: flex;
   padding: 2px 16px;
-}
-
-.progress-bar {
-  position: absolute;
-  top: 0;
-  right: 0;
-  left: 0;
-  z-index: 9999;
 }
 </style>

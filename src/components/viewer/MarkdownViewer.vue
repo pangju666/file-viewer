@@ -1,21 +1,12 @@
 <script lang="ts" setup>
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
-import {
-  isBlob,
-  isFunction,
-  isNil,
-  isNumber,
-  isPromise,
-} from "es-toolkit/predicate";
-import { getFileEncoding, getFileUrl } from "@/utils/utils.ts";
+import { computed, nextTick, ref } from "vue";
+import { isNumber } from "es-toolkit/predicate";
 import type { MarkdownViewerProps } from "@/types/options.ts";
 import { omit } from "es-toolkit/object";
-import { utf8Charset } from "@/utils/constants.ts";
 import { isNotBlankString } from "@pangju666/utils/predicate";
-import type {
-  FetchResponseError,
-  UrlWithFileEncodingSource,
-} from "@/types/common.ts";
+import type { FetchResponseError } from "@/types/common.ts";
+import { useTextContentLoader } from "@/hooks/useTextContentLoader.ts";
+import { NProgress } from "naive-ui";
 
 /** 文章目录默认宽度（px）。 */
 const DEFAULT_CATALOG_WIDTH = 350 as const;
@@ -24,7 +15,10 @@ const props = withDefaults(defineProps<MarkdownViewerProps>(), {
   viewerProps: undefined,
   showCatalog: true,
   catalogWidth: DEFAULT_CATALOG_WIDTH,
+  loadingText: "下载中...",
   contentLoader: undefined,
+  showProgressBar: true,
+  progressBarHeight: undefined,
 });
 
 const emits = defineEmits<{
@@ -38,59 +32,11 @@ const emits = defineEmits<{
   (e: "module-load-failed", moduleName: string, error?: unknown): void;
 }>();
 
-watch(
-  () => props.source,
-  (newVal) => {
-    generation += 1;
-    content.value = "";
-
-    fetchController?.abort();
-    fetchController = new AbortController();
-
-    getContent(newVal, fetchController.signal);
-  },
-  { deep: true },
-);
-
-onMounted(async () => {
-  try {
-    MdEditor.value = (await import("md-editor-v3")).MdEditor;
-    await import("md-editor-v3/lib/style.css");
-  } catch (e) {
-    emits("module-load-failed", "md-editor-v3", e);
-    return;
-  }
-
-  await nextTick(() => {
-    editorRef.value?.togglePreviewOnly(true);
-    if (props.showCatalog) {
-      editorRef.value?.toggleCatalog(true);
-    }
-  });
-
-  fetchController = new AbortController();
-  await getContent(props.source, fetchController.signal);
-});
-
-onUnmounted(() => {
-  generation += 1;
-  fetchController?.abort();
-});
-
 /** 动态加载的 md-editor-v3 编辑器组件，加载前为 `undefined` */
 const MdEditor = ref<unknown>();
 
 /** 编辑器实例引用，用于切换预览模式与目录 */
 const editorRef = ref();
-
-/** 解析后的 Markdown 文本内容，加载前为 `undefined` */
-const content = ref<string>();
-
-/** 加载代际序号：每次切换来源递增，在途旧代据此丢弃过期结果 */
-let generation = 0;
-
-/** 当前代际的 fetch 控制器，切换来源或卸载时中断旧请求 */
-let fetchController: AbortController | undefined;
 
 /** 透传给编辑器的属性（剔除由组件单独控制的受控属性） */
 const mdEditorProps = computed(() =>
@@ -132,69 +78,48 @@ const catalogWidthValue = computed(() => {
   }
 });
 
-/** 读取并解析来源内容：Blob 直接读取，URL 按编码 fetch；失败时抛出交由外层捕获 */
-async function getContent(
-  src: UrlWithFileEncodingSource | string | Blob,
-  signal?: AbortSignal,
-) {
-  const gen = generation;
-  try {
-    if (isBlob(src)) {
-      let text: string;
-      if (isFunction(props.contentLoader)) {
-        const result = props.contentLoader(src, utf8Charset);
-        text = (isPromise(result) ? await result : result) ?? "";
-      } else {
-        text = (await src.text()) ?? "";
+const { content, loading, currentProgress } = useTextContentLoader({
+  source: () => props.source,
+  contentLoader: props.contentLoader,
+  onReady: () => emits("ready"),
+  onError: (error) => emits("error", error),
+  onEmptySource: () => emits("empty-source"),
+  beforeMount: async () => {
+    try {
+      MdEditor.value = (await import("md-editor-v3")).MdEditor;
+      await import("md-editor-v3/lib/style.css");
+    } catch (e) {
+      emits("module-load-failed", "md-editor-v3", e);
+      return false;
+    }
+
+    await nextTick(() => {
+      editorRef.value?.togglePreviewOnly(true);
+      if (props.showCatalog) {
+        editorRef.value?.toggleCatalog(true);
       }
-      if (gen !== generation) return;
-      content.value = text;
-      emits("ready");
-      return;
-    }
-
-    const fileUrl: string | undefined = getFileUrl(src);
-    if (isNil(fileUrl)) {
-      emits("empty-source");
-      return;
-    }
-
-    const fileEncoding = getFileEncoding(src);
-
-    if (isFunction(props.contentLoader)) {
-      const result = props.contentLoader(fileUrl, fileEncoding);
-      const text = (isPromise(result) ? await result : result) ?? "";
-      if (gen !== generation) return;
-      content.value = text;
-      emits("ready");
-    } else {
-      const response = await fetch(fileUrl, { redirect: "error", signal });
-
-      if (response.ok) {
-        if (fileEncoding === utf8Charset) {
-          content.value = (await response.text()) ?? "";
-        } else {
-          const decoder = new TextDecoder(fileEncoding);
-          content.value = decoder.decode(await response.arrayBuffer());
-        }
-        if (gen === generation) emits("ready");
-      } else if (gen === generation) {
-        emits("error", {
-          status: response.status,
-          text: await response.text(),
-        });
-      }
-    }
-  } catch (e) {
-    if (gen === generation && !signal?.aborted) {
-      emits("error", e);
-    }
-  }
-}
+    });
+    return true;
+  },
+});
 </script>
 
 <template>
-  <div class="markdown-viewer">
+  <div class="pangju-markdown-viewer">
+    <div v-if="showProgressBar" style="position: relative">
+      <n-progress
+        v-show="loading"
+        class="pangju-progress-bar"
+        type="line"
+        :percentage="currentProgress"
+        indicator-placement="inside"
+        :height="progressBarHeight"
+        :border-radius="0"
+        processing
+      >
+        {{ loadingText }}
+      </n-progress>
+    </div>
     <component
       :is="MdEditor"
       v-if="MdEditor"
@@ -210,7 +135,7 @@ async function getContent(
 </template>
 
 <style>
-.markdown-viewer {
+.pangju-markdown-viewer {
   .md-editor-catalog-editor {
     width: v-bind(catalogWidthValue);
   }

@@ -2,6 +2,7 @@ import type { LayerInfo } from "dxf-viewer";
 import type { HotSpot, ShadowQuality } from "@babylonjs/viewer";
 import type { DrmSystemConfig } from "@videojs/html";
 import type { TreeOption } from "naive-ui";
+import type { Ref } from "vue";
 
 export type FetchResponseError = { status: number; text?: string };
 
@@ -311,3 +312,50 @@ export type CompressionFileTreeOption = TreeOption & {
   /** 文件编码（如 `utf-8`），由 MIME 类型推断，可能为空 */
   fileEncoding?: string;
 };
+
+/** 文本类预览的文件来源：地址字符串、带编码的来源对象或二进制 Blob */
+export type TextSource = UrlWithFileEncodingSource | string | Blob;
+
+/**
+ * 自定义内容加载器：根据来源与文件编码读取并返回文本，可异步。
+ * 当来源为 `Blob` 时，第二个参数 `fileEncoding` 固定为 UTF-8。
+ */
+export type TextContentLoader = (
+  source: string | Blob,
+  fileEncoding: string,
+) => string | Promise<string>;
+
+/** 成功响应体的读取结果：`aborted` 为 `true` 时表示本次读取已中止，不再触发就绪事件 */
+export interface TextReadResult {
+  /** 解码后的文本内容 */
+  text: string;
+  /** 是否已中止读取（如响应体不可读），默认 `false` */
+  aborted?: boolean;
+}
+
+/** 响应体读取辅助回调集合，供自定义读取策略上报进度或错误 */
+export interface TextReadHelpers {
+  /** 读取进度回调：`processedSize` 为已接收字节数，`totalSize` 为总字节数（未知为 0） */
+  onProgress?: (processedSize: number, totalSize: number) => void;
+  /** 响应描述错误回调，载荷为 `{ status, text }` */
+  onError: (error: FetchResponseError) => void;
+}
+
+/**
+ * 成功响应体解码策略：由调用方提供自定义读取实现。
+ * 返回 {@link TextReadResult} 告知文本内容与是否中止；缺省使用内置流式读取。
+ */
+export type TextResponseReader = (
+  response: Response,
+  fileEncoding: string,
+  helpers: TextReadHelpers,
+) => Promise<TextReadResult>;
+
+export interface UseTextContentLoaderReturn {
+  /** 解析后的文本内容，加载前为 `undefined` */
+  content: Ref<string | undefined>;
+  /** 是否正在加载 */
+  loading: Ref<boolean>;
+  /** 当前读取进度百分比（0~100），仅流式读取时更新 */
+  currentProgress: Ref<number>;
+}
