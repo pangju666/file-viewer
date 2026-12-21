@@ -14,9 +14,8 @@ const props = withDefaults(defineProps<FileViewerProps>(), {
   maxSplitSize: 0.9,
   defaultSplitSize: 0.8,
   showLoading: true,
-  filePreviewLoadingText: "正在渲染文件中...",
-  moduleLoadingText: (moduleName: string) =>
-    `正在加载${moduleName}预览组件中...`,
+  previewLoadingText: "正在渲染文件...",
+  moduleLoadingText: (category: string) => `正在加载${category}预览组件中...`,
   fileTypeDetectLoadingText: "正在解析文件中...",
   loadingText: "正在加载中...",
   loadingSize: "large",
@@ -82,15 +81,15 @@ const emits = defineEmits<{
   (e: "preview-loading-end"): void;
   /** 预览加载出错，`error` 为错误对象，`reason` 为可读错误原因 */
   (e: "error", error: unknown, reason?: string): void;
-  /** 预览模块开始按需动态加载，`moduleName` 为模块标识 */
-  (e: "module-loading-start", moduleName: string): void;
-  /** 预览模块加载完成，`moduleName` 为模块标识 */
-  (e: "module-loading-end", moduleName: string): void;
+  /** 预览模块开始按需动态加载，`category` 为文件分类 */
+  (e: "module-loading-start", category: string): void;
+  /** 预览模块加载完成，`category` 为文件分类 */
+  (e: "module-loading-end", category: string): void;
   /** 点击列表项，`file` 为当前文件项 */
   (e: "click-file", file: FileItem): void;
   /** 开始检测文件类型（仅在未手动传入 mimeType 且开启自动嗅探时触发） */
   (e: "file-type-detect-start"): void;
-  /** 文件类型检测完成，`mimeType` 为检测到的 MIME 类型 */
+  /** 类型检测完成，`mimeType` 为检测到的 MIME 类型 */
   (e: "file-type-detect-end", mimeType: string): void;
 }>();
 
@@ -173,21 +172,32 @@ const listProps = computed(() =>
   ]),
 );
 
+/* 当前加载遮罩文案，随加载阶段切换 */
 const loadingText = ref<string>();
 
+/* 当前文件项代际序号，每次切换文件递增，用于丢弃过期结果 */
 const fileSeq = ref(0);
+/* 当前正在预览的文件项 */
 const currentFile = ref<FileItem>();
 
+/* 预览加载代际序号 */
 let loadingSeq = -1;
+/* 预览内容是否加载中 */
 const previewLoading = ref(false);
 
+/* 模块加载代际序号 */
 let moduleSeq = -1;
+/* 预览模块是否加载中 */
 const moduleLoading = ref(false);
-const loadingModuleName = ref<string>();
+/* 当前加载模块所属的文件分类 */
+const loadingCategory = ref<string>();
 
+/* 类型识别代际序号 */
 let fileTypeSeq = -1;
+/* 文件类型识别是否进行中 */
 const fileTypeLoading = ref(false);
 
+/* 任一处加载阶段进行中即视为整体加载中 */
 const loading = computed(
   () => previewLoading.value || moduleLoading.value || fileTypeLoading.value,
 );
@@ -195,9 +205,9 @@ const loading = computed(
 function handlePreviewLoadingStart(): void {
   loadingSeq = fileSeq.value;
   previewLoading.value = true;
-  loadingText.value = isFunction(props.filePreviewLoadingText)
-    ? props.filePreviewLoadingText(currentFile.value as FileItem)
-    : props.filePreviewLoadingText;
+  loadingText.value = isFunction(props.previewLoadingText)
+    ? props.previewLoadingText(currentFile.value as FileItem)
+    : props.previewLoadingText;
 
   emits("preview-loading-start");
 }
@@ -223,29 +233,29 @@ function handlePreviewError(error: unknown, reason?: string): void {
   previewLoading.value = false;
   moduleLoading.value = false;
   fileTypeLoading.value = false;
-  loadingModuleName.value = undefined;
+  loadingCategory.value = undefined;
 
   emits("error", error, reason);
 }
 
-function handleModuleLoadingStart(moduleName: string) {
+function handleModuleLoadingStart(category: string) {
   moduleSeq = fileSeq.value;
   moduleLoading.value = true;
   loadingText.value = isFunction(props.moduleLoadingText)
-    ? props.moduleLoadingText(moduleName)
+    ? props.moduleLoadingText(category)
     : props.moduleLoadingText;
 
-  emits("module-loading-start", moduleName);
+  emits("module-loading-start", category);
 }
 
-function handleModuleLoadingEnd(moduleName: string) {
+function handleModuleLoadingEnd(category: string) {
   if (moduleSeq !== fileSeq.value) {
     return;
   }
   moduleLoading.value = false;
-  loadingModuleName.value = moduleName;
+  loadingCategory.value = category;
 
-  emits("module-loading-end", moduleName);
+  emits("module-loading-end", category);
 }
 
 function handleFileTypeDetectStart(): void {
@@ -276,12 +286,13 @@ function changeFile(file: FileItem) {
   previewLoading.value = false;
   moduleLoading.value = false;
   fileTypeLoading.value = false;
-  loadingModuleName.value = undefined;
+  loadingCategory.value = undefined;
 
   currentFile.value = file;
   emits("click-file", file);
 }
 
+/** 对外暴露：`changeFile` 供父组件通过模板引用切换预览文件项 */
 defineExpose({
   changeFile,
 });

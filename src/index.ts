@@ -22,6 +22,7 @@ export * from "./utils/constants.ts";
 export * from "./utils/utils.ts";
 
 export { useTextContentLoader } from "./hooks/useTextContentLoader.ts";
+export { useSourceLoader } from "./hooks/useSourceLoader.ts";
 
 export {
   FileList,

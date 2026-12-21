@@ -26,9 +26,9 @@ const props = withDefaults(defineProps<AudioViewerProps>(), {
 const emits = defineEmits<{
   /** 音频预览就绪 */
   (e: "ready"): void;
-  /** 音频加载出错 */
+  /** 音频加载出错，`error` 为原生媒体错误对象 */
   (e: "error", error: MediaError): void;
-  /** 文件来源地址为空，未进入加载流程 */
+  /** 文件来源为空，未进入加载流程 */
   (e: "empty-source"): void;
   /** 依赖模块加载失败，`moduleName` 为模块标识，`error` 为加载错误 */
   (e: "module-load-failed", moduleName: string, error?: unknown): void;
@@ -47,6 +47,7 @@ watch(
   { deep: true },
 );
 
+/* videojs 模块加载状态：`undefined` 加载中 / `true` 成功 / `false` 失败 */
 const useVideoJs = ref<boolean | undefined>(undefined);
 
 onMounted(async () => {
@@ -67,7 +68,10 @@ onMounted(async () => {
   }
 });
 
+/* 当前是否正在播放 */
 const playing = ref(false);
+
+/* 就绪事件是否已触发，避免重复上报 */
 const readyEmitted = ref(false);
 
 /* 是否为 HLS 流式来源 */

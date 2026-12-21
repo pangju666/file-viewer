@@ -80,7 +80,7 @@ import { isNotBlankString } from "@pangju666/utils/predicate";
 import { getExtensionByMimeType } from "@/utils/utils.ts";
 import { useSourceLoader } from "@/hooks/useSourceLoader.ts";
 
-/* 媒体（音频/视频）错误码对应的可读提示文案集合 */
+/* 媒体错误码到对应提示文案的映射类型 */
 type MediaErrorMessages = {
   /* 网络加载失败 */
   network: string;
@@ -94,14 +94,14 @@ type MediaErrorMessages = {
 const AUDIO_ERROR_MESSAGES: MediaErrorMessages = {
   network: "音频加载失败，请检查网络后重试",
   decode: "音频文件损坏或格式不支持",
-  srcNotSupported: "无效的音频链接或格式不支持",
+  srcNotSupported: "音频地址无效或格式不支持",
 };
 
 /* 视频各错误码对应的提示文案 */
 const VIDEO_ERROR_MESSAGES: MediaErrorMessages = {
   network: "视频加载失败，请检查网络后重试",
   decode: "视频文件损坏或格式不支持",
-  srcNotSupported: "无效的视频链接或格式不支持",
+  srcNotSupported: "视频地址无效或格式不支持",
 };
 
 const props = withDefaults(defineProps<FilePreviewProps>(), {
@@ -128,11 +128,12 @@ const props = withDefaults(defineProps<FilePreviewProps>(), {
 const emits = defineEmits<{
   /** 开始检测文件类型（仅在未手动传入 mimeType 且开启自动嗅探时触发） */
   (e: "file-type-detect-start"): void;
+  /** 类型检测完成，`mimeType` 为检测到的 MIME 类型 */
   (e: "file-type-detect-end", mimeType: string): void;
-  /** 预览模块开始按需动态加载，`moduleName` 为模块标识 */
-  (e: "module-loading-start", moduleName: string): void;
-  /** 预览模块加载完成，`moduleName` 为模块标识 */
-  (e: "module-loading-end", moduleName: string): void;
+  /** 预览模块开始按需动态加载，`category` 为文件分类 */
+  (e: "module-loading-start", category: string): void;
+  /** 预览模块加载完成，`category` 为文件分类 */
+  (e: "module-loading-end", category: string): void;
   /** 预览内容开始加载 */
   (e: "preview-loading-start"): void;
   /** 预览内容加载结束 */
@@ -609,12 +610,12 @@ const compressionViewerPreviewProps = computed(() =>
   omit(props ?? {}, ["source" as never]),
 );
 
-/* 子预览器就绪：透传 `file-loading-end` 事件 */
+/* 子预览器就绪：透传 `preview-loading-end` 事件 */
 function handleViewerReady() {
   emits("preview-loading-end");
 }
 
-/* 置错误态并向外抛出 `file-loading-error`，`reason` 为可读原因，`error` 为原始错误 */
+/* 置错误态并向外抛出 `error` 事件，`reason` 为可读原因，`error` 为原始错误 */
 function setError(reason?: string, error?: unknown) {
   errorReason.value = reason;
   viewerError.value = error;
@@ -626,20 +627,24 @@ function setError(reason?: string, error?: unknown) {
 /* 通用预览器错误：响应错误对象取下载失败文案，原生 Error 取加载失败文案 */
 function handleViewerError(error?: unknown | FetchResponseError) {
   if (isPlainObject(error)) {
-    setError(`文件下载失败：HTTP ${error?.status}`, new Error(error?.text));
+    if (isNotBlankString(error?.text)) {
+      setError(`文件下载失败：HTTP ${error?.status}`, new Error(error?.text));
+    } else {
+      setError(`文件下载失败：HTTP ${error?.status}`);
+    }
   } else if (error instanceof Error) {
-    setError("文件加载失败", error);
+    setError("文件预览失败", error);
   }
 }
 
 /* 图片预览器错误回调 */
 function handleImageViewerError() {
-  setError("图像加载失败");
+  setError("图片加载失败");
 }
 
 /* 3D 模型预览器错误回调，`message` 作为错误载荷透传 */
 function handleModelViewerError(error?: unknown, message?: string) {
-  setError("模型加载失败", message);
+  setError("3D 模型加载失败", message);
 }
 
 /* 按原生媒体错误码映射到对应提示文案（网络/解码/源不支持） */
@@ -679,7 +684,7 @@ function handleDocumentViewerError(errorDescription?: string) {
 
 /*
  * 解析来源：规整地址/Blob → 取或嗅探 MIME 与扩展名、编码 → 按需加载对应预览模块。
- * 失败时置错误态并抛出 `file-loading-error`；切源/卸载导致的中断不冒泡。
+ * 失败时置错误态并抛出 `error` 事件；切源/卸载导致的中断不冒泡。
  */
 async function loadFile(
   file: FileItem,
@@ -695,13 +700,13 @@ async function loadFile(
       fileUrl.value = URL.createObjectURL(file.source);
     } catch (e) {
       if (effective()) {
-        setError("文件读取失败", e);
+        setError("文件地址生成失败", e);
       }
       return;
     }
   } else {
     if (effective()) {
-      setError("未定义文件链接", null);
+      setError("文件地址为空", null);
     }
     return;
   }
@@ -746,7 +751,7 @@ async function loadFile(
               try {
                 responseBlobUrl.value = URL.createObjectURL(responseBlob);
               } catch (e) {
-                setError("文件读取失败", e);
+                setError("文件地址生成失败", e);
                 return;
               }
 
@@ -797,13 +802,13 @@ async function loadFile(
       }
     } catch (e) {
       if (effective() && !signal?.aborted) {
-        setError("解析文件MIME类型失败", e);
+        setError("文件类型识别失败", e);
       }
       return;
     }
   } else {
     if (effective()) {
-      setError("未定义文件MIME类型", null);
+      setError("未提供文件类型", null);
     }
     return;
   }
@@ -955,8 +960,8 @@ async function loadModule(
 
     try {
       await import("three");
-    } catch {
-      console.warn("three 模块加载失败");
+    } catch (e) {
+      console.warn("three 模块加载失败", e);
     }
 
     try {
@@ -985,8 +990,8 @@ async function loadModule(
     try {
       await import("viewerjs");
       await import("viewerjs/dist/viewer.css");
-    } catch {
-      console.warn("viewerjs 模块加载失败");
+    } catch (e) {
+      console.warn("viewerjs 模块加载失败", e);
     } finally {
       setSupported(true);
       emits("module-loading-end", "图片");
@@ -1010,8 +1015,8 @@ async function loadModule(
       if (isMatch(hlsAudioMimeTypes, [], mimeType, extension)) {
         await import("@videojs/html/media/hls-audio");
       }
-    } catch {
-      console.warn("@videojs/html 模块加载失败");
+    } catch (e) {
+      console.warn("@videojs/html 模块加载失败", e);
     } finally {
       setSupported(true);
       emits("module-loading-end", "音频");
@@ -1042,8 +1047,8 @@ async function loadModule(
       ) {
         await import("@videojs/html/media/hls-video");
       }
-    } catch {
-      console.warn("@videojs/html 模块加载失败");
+    } catch (e) {
+      console.warn("@videojs/html 模块加载失败", e);
     } finally {
       setSupported(true);
       emits("module-loading-end", "视频");
@@ -1230,13 +1235,13 @@ function handleCompressionPreviewError(error: unknown, reason?: string): void {
 }
 
 /* 内嵌压缩包内层预览：转发模块开始加载事件 */
-function handleCompressionPreviewModuleLoadingStart(moduleName: string) {
-  emits("module-loading-start", moduleName);
+function handleCompressionPreviewModuleLoadingStart(category: string) {
+  emits("module-loading-start", category);
 }
 
 /* 内嵌压缩包内层预览：转发模块加载结束事件 */
-function handleCompressionPreviewModuleLoadingEnd(moduleName: string) {
-  emits("module-loading-end", moduleName);
+function handleCompressionPreviewModuleLoadingEnd(category: string) {
+  emits("module-loading-end", category);
 }
 
 function handleCompressionPreviewFileTypeDetectStart() {
@@ -1249,7 +1254,7 @@ function handleCompressionPreviewFileTypeDetectEnd(mimeType: string) {
 
 /* 压缩包需要密码：置错误态并提示未设置密码 */
 function handleCompressionPasswordRequired() {
-  setError("未设置压缩包密码");
+  setError("压缩包已加密，但未提供解压密码");
 }
 
 /** 对外暴露：`setError` 供父组件通过模板引用主动设置错误态 */

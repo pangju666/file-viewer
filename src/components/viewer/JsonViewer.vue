@@ -23,10 +23,11 @@ const emits = defineEmits<{
   (e: "ready"): void;
   /** 内容加载出错，`error` 为错误对象或 `{ status, text }` 响应描述 */
   (e: "error", error?: unknown | FetchResponseError): void;
-  /** 文件来源地址为空，未进入加载流程 */
+  /** 文件来源为空，未进入加载流程 */
   (e: "empty-source"): void;
   /** 依赖模块加载失败，`moduleName` 为模块标识，`error` 为加载错误 */
   (e: "module-load-failed", moduleName: string, error?: unknown): void;
+  /** 读取进度，`processedSize`/`totalSize` 为已读取与总大小（字节） */
   (e: "progress", processedSize: number, totalSize: number): void;
 }>();
 

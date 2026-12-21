@@ -96,7 +96,7 @@ const emits = defineEmits<{
   (e: "unsupported-type"): void;
   /** 压缩包已加密，但未提供可用密码（或来源为纯地址/Blob 无法携带密码），需要外部输入密码 */
   (e: "password-required"): void;
-  /** 运行依赖模块动态加载失败，`moduleName` 为模块标识，`error` 为加载错误 */
+  /** 依赖模块加载失败，`moduleName` 为模块标识，`error` 为加载错误 */
   (e: "module-load-failed", moduleName: string, error?: unknown): void;
   /**
    * 解析进度。`phase` 为当前阶段（`fetch` 读取压缩文件 / `extract` 解压 / `build` 构建文件树），
@@ -187,10 +187,13 @@ const treeData = ref<CompressionFileTreeOption[]>([]);
 /* 当前选中（预览）的叶子节点 */
 const currentNode = ref<CompressionFileTreeOption>();
 
+/* 是否处于加载中 */
 const loading = ref<boolean>(false);
 
+/* 当前阶段加载提示文案 */
 const loadingText = ref<string>();
 
+/* 当前进度百分比（0~100） */
 const currentProgress = ref<number>(0);
 
 /* 下载进度：按总字节换算为百分比后刷新进度条，并上报 fetch 阶段进度事件 */
@@ -330,7 +333,7 @@ async function extract(
     reader = undefined;
 
     currentProgress.value = 0;
-    loadingText.value = "构建目录树...";
+    loadingText.value = "构建目录树中...";
     emits("progress", "build", currentProgress.value);
     const tree = await toTree(result);
     if (!(await ensureCurrent())) {
@@ -472,7 +475,7 @@ async function getFile(source: Blob | File, mimeType?: string): Promise<File> {
       if (isNotNil(file)) {
         return file;
       } else {
-        throw new Error("未返回 File 对象");
+        throw new Error("自定义文件加载器未返回有效的 File 实例");
       }
     }
 
@@ -522,7 +525,7 @@ async function loadWebFile(
     if (isNotNil(file)) {
       return file;
     } else {
-      throw new Error("未返回 File 对象");
+      throw new Error("自定义文件加载器未返回有效的 File 实例");
     }
   }
 

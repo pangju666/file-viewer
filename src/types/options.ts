@@ -51,7 +51,7 @@ export type AudioViewerProps = {
   coverPlaceholderIcon?: Component;
   /** 播放器界面语言（{@link https://r12a.github.io/app-subtags/ BCP 47} 语言标签），默认值 `"zh-CN"` */
   language?: string;
-  /** HTML `<audio>` 标签原生属性，透传给原生 `<audio>` 元素 */
+  /* 下列为 HTML `<audio>` 标签原生属性，透传给原生 `<audio>` 元素 */
   /** 原生属性：浏览器预加载策略，默认值 `"metadata"` */
   preload?: "metadata" | "auto" | "none";
   /** 原生属性：是否自动播放，默认 `false` */
@@ -132,6 +132,7 @@ export type JsonViewerProps = {
   showProgressBar?: boolean;
   /** 进度条高度（单位 px），默认未设置 */
   progressBarHeight?: number;
+  /** 加载遮罩文案，默认 `"下载中..."` */
   loadingText?: string;
   /**
    * 自定义内容加载器：根据来源与文件编码读取并返回 `JSON` 文本，可异步；
@@ -161,6 +162,7 @@ export type MarkdownViewerProps = {
   source: TextSource;
   /** 是否显示加载进度条，默认 `true` */
   showProgressBar?: boolean;
+  /** 加载遮罩文案，默认 `"下载中..."` */
   loadingText?: string;
   /** 进度条高度（单位 px），默认未设置 */
   progressBarHeight?: number;
@@ -194,6 +196,7 @@ export type TextViewerProps = {
   showProgressBar?: boolean;
   /** 进度条高度（单位 px），默认未设置 */
   progressBarHeight?: number;
+  /** 加载遮罩文案，默认 `"下载中..."` */
   loadingText?: string;
   /**
    * 自定义内容加载器：根据来源与文件编码读取并返回纯文本，可异步；
@@ -314,7 +317,7 @@ export type VideoViewerProps = {
   source: VideoSource | string;
   /** 播放器界面语言（{@link https://r12a.github.io/app-subtags/ BCP 47} 语言标签），默认值 `"zh-CN"` */
   language?: string;
-  /** HTML `<video>` 标签原生属性，透传给原生 `<video>` 元素 */
+  /* 下列为 HTML `<video>` 标签原生属性，透传给原生 `<video>` 元素 */
   /** 原生属性：是否自动播放，默认 `false` */
   autoplay?: boolean;
   /** 原生属性：浏览器预加载策略，默认值 `"metadata"` */
@@ -331,6 +334,9 @@ export type VideoViewerProps = {
   height?: number | string;
 };
 
+/**
+ * 压缩包预览配置，对应 `CompressionViewer` 组件的属性。
+ */
 export type CompressionViewerProps = {
   /**
    * 压缩包来源，可为资源地址（string）、`File`、`Blob`，或描述对象 `CompressionSource`。
@@ -353,7 +359,7 @@ export type CompressionViewerProps = {
   showProgressBar?: boolean;
   /** 进度条高度（单位 px），默认未设置 */
   progressBarHeight?: number;
-  /** 自定义内容加载器，缺省走内置读取逻辑 */
+  /** 自定义文件规整加载器：将来源读取并规整为标准 `File`，缺省走内置读取与规整逻辑 */
   fileResolver?: FileResolver;
   /**
    * 左右拆分面板的默认占比（0~1 之间的小数，或合法 CSS 长度），默认 `0.8`。
@@ -651,16 +657,21 @@ export type FileViewerProps = Omit<FilePreviewProps, "source"> &
     /** 是否在预览区显示加载遮罩，默认 `true` */
     showLoading?: boolean;
     /**
-     * 加载遮罩文案，默认 `"正在加载中..."`；
-     * 预览组件模块加载中会显示「正在载入 xx 预览组件中...」，覆盖该文案
+     * 预览阶段加载遮罩文案，默认 `"正在渲染文件..."`；
+     * 模块加载阶段由 `moduleLoadingText`、类型检测阶段由 `fileTypeDetectLoadingText` 分别覆盖。
      */
-    filePreviewLoadingText?: string | ((file: FileItem) => string);
-    moduleLoadingText?: string | ((moduleName: string) => string);
+    previewLoadingText?: string | ((file: FileItem) => string);
+    /** 模块加载遮罩文案；回调入参为当前文件分类名，默认 `"正在加载{分类}预览组件中..."` */
+    moduleLoadingText?: string | ((category: string) => string);
+    /** 类型检测遮罩文案；回调入参为当前文件项，默认 `"正在解析文件中..."` */
     fileTypeDetectLoadingText?: string | ((file: FileItem) => string);
     /** 加载指示器尺寸，可选 `"small"`、`"medium"`、`"large"` 或像素数值，默认 `"large"` */
     loadingSize?: "small" | "medium" | "large" | number;
   };
 
+/**
+ * {@link useTextContentLoader} 的配置与事件回调。
+ */
 export interface UseTextContentLoaderOptions {
   /** 来源 getter（通常传 `() => props.source`） */
   source: () => TextSource;

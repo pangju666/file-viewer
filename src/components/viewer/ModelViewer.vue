@@ -20,7 +20,7 @@ const emits = defineEmits<{
   (e: "progress", loadingProgress: number): void;
   /** 模型或引擎加载出错，`error` 为错误对象，`message` 为错误信息 */
   (e: "error", error?: unknown, message?: string): void;
-  /** 文件来源地址为空，未进入加载流程 */
+  /** 文件来源为空，未进入加载流程 */
   (e: "empty-source"): void;
   /** 依赖模块加载失败，`moduleName` 为模块标识，`error` 为加载错误 */
   (e: "module-load-failed", moduleName: string, error?: unknown): void;
@@ -68,13 +68,19 @@ onMounted(async () => {
   }
 });
 
+/* Babylon.js 运行时是否已加载 */
 const hasBabylonJs = ref(false);
+/* 是否为 Lite 模式（轻量运行时，无完整渲染引擎） */
 const isBabylonJsLite = ref(false);
 
+/* `babylon-viewer` 元素引用 */
 const viewerRef = ref<HTML3DElement>();
 
+/* 模型与引擎是否就绪 */
 const isReady = ref(false);
+/* 可访问的模型地址，就绪后才赋值给元素 */
 const source = ref<string>();
+/* 模型扩展名（带前导点） */
 const extension = ref<string>();
 
 watch(

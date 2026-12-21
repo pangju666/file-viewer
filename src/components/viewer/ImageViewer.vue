@@ -36,7 +36,7 @@ const emits = defineEmits<{
   (e: "ready"): void;
   /** 图片加载出错 */
   (e: "error"): void;
-  /** 文件来源地址为空，未进入加载流程 */
+  /** 文件来源为空，未进入加载流程 */
   (e: "empty-source"): void;
   /** 依赖模块加载失败，`moduleName` 为模块标识，`error` 为加载错误 */
   (e: "module-load-failed", moduleName: string, error?: unknown): void;
@@ -95,12 +95,16 @@ const defaultTitleRenderer = (
   return `(${imageData.naturalWidth} × ${imageData.naturalHeight})`;
 };
 
+/* viewerjs 模块加载状态：`undefined` 加载中 / `true` 成功 / `false` 失败 */
 const useViewerJs = ref<boolean | undefined>(undefined);
 
+/* 动态加载的 viewerjs 默认导出类 */
 let ViewerClass: typeof Viewer | undefined;
 
+/* 当前 viewerjs 实例，切源或卸载时销毁 */
 let viewer: Viewer | null = null;
 
+/* 原始图片元素引用，传给 viewerjs 挂载 */
 const imageRef = ref<HTMLImageElement>();
 
 /* 文件可访问地址 */

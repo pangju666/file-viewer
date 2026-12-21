@@ -32,7 +32,7 @@ const props = withDefaults(defineProps<DxfViewerProps>(), {
 const emits = defineEmits<{
   /** DXF 图纸预览就绪 */
   (e: "ready"): void;
-  /** 图纸加载出错 */
+  /** 图纸加载出错，`error` 为错误对象 */
   (e: "error", error: Error): void;
   /** 图纸加载进度，`phase` 为当前阶段，`processedSize`/`totalSize` 为已处理与总大小 */
   (
@@ -41,7 +41,7 @@ const emits = defineEmits<{
     processedSize: number,
     totalSize: number,
   ): void;
-  /** 文件来源地址为空，未进入加载流程 */
+  /** 文件来源为空，未进入加载流程 */
   (e: "empty-source"): void;
   /** 依赖模块加载失败，`moduleName` 为模块标识，`error` 为加载错误 */
   (e: "module-load-failed", moduleName: string, error?: unknown): void;
@@ -97,18 +97,27 @@ onUnmounted(() => {
   dxfViewer = null;
 });
 
+/* dxf-viewer 模块是否已加载 */
 const hasDxfViewer = ref<boolean>(false);
 
+/* 动态加载的 three `Color` 类 */
 let ThreeColorClass: typeof Color | undefined;
+/* 动态加载的 dxf-viewer 默认导出类 */
 let DxfViewerClass: typeof DxfViewer | undefined;
 
+/* 当前 DXF 查看器实例 */
 let dxfViewer: DxfViewer | null = null;
 
+/* 查看器挂载容器元素引用 */
 const dxfContainerRef = ref<HTMLElement>();
+/* 图层列表是否默认勾选全部图层 */
 const showAll = ref(true);
+/* 解析出的图层条目及其可见性 */
 const layers = ref<DxfLayerItem[]>([]);
 
+/* 当前加载进度（0~100） */
 const currentProgress = ref<number>(0);
+/* 当前阶段标识（`font` / `fetch` / `parse` / `prepare`） */
 const status = ref<string>();
 
 watch(
@@ -216,7 +225,7 @@ function loadDxf(dxfUrl: string) {
               status.value = "正在加载字体...";
               break;
             case "prepare":
-              status.value = "准备渲染数据...";
+              status.value = "正在渲染数据...";
               break;
             case "fetch":
               status.value = "正在加载文件...";

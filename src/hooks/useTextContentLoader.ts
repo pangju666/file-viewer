@@ -14,6 +14,7 @@ import type {
 } from "@/types/common.ts";
 import type { UseTextContentLoaderOptions } from "@/types/options.ts";
 
+/** {@link useTextContentLoader} 的返回状态：解析结果、加载态与读取进度。 */
 export interface UseTextContentLoaderReturn {
   /** 解析后的文本内容，加载前为 `undefined` */
   content: Ref<string | undefined>;

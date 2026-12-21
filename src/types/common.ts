@@ -4,6 +4,7 @@ import type { DrmSystemConfig } from "@videojs/html";
 import type { TreeOption } from "naive-ui";
 import type { Ref } from "vue";
 
+/** 响应描述错误：`status` 为 HTTP 状态码，`text` 为响应体文本（可能为空） */
 export type FetchResponseError = { status: number; text?: string };
 
 /**
@@ -152,7 +153,7 @@ export type FileTag =
       /** 标签文案 */
       value: string;
       /**
-       * 标签类型，取值同 naive-ui `<n-tag>` 的 `type` 属性，缺省时为`info`。
+       * 标签类型，取值同 naive-ui `<n-tag>` 的 `type` 属性，缺省时为 `info`。
        *
        * @see https://www.naiveui.com/zh-CN/components/tag#Tag-Props
        */
@@ -174,19 +175,19 @@ export type FileDescription = {
  * 文件列表项 / 预览项的数据结构。
  */
 export type FileItem = {
-  /** 文件来源：`URL`或 `Blob` */
+  /** 文件来源：`URL` 或 `Blob` */
   source: FileSource;
-  /** 文件 `MIME 类型` */
+  /** 文件 MIME 类型 */
   mimeType?: string;
   /** 文本类文件的编码（如 `utf-8`、`gbk`） */
   encoding?: string;
   /** 唯一标识 */
   id?: string;
-  /** UI展示用的文件名称 */
+  /** UI 展示用的文件名称 */
   name?: string;
   /** 原始文件名（含扩展名），用于下载时设置文件名 */
   originalName?: string;
-  /** UI展示用的文件类型 */
+  /** UI 展示用的文件类型 */
   type?: FileType;
   /** 封面图地址 */
   cover?: string;
@@ -196,6 +197,7 @@ export type FileItem = {
   tags?: string[] | FileTag[];
   /** 附加描述信息集合 */
   descriptions?: FileDescription[];
+  /** 加密压缩包的解压密码；仅压缩包来源使用，缺省时遇到加密包不自动解压 */
   password?: string;
   /** 视频字幕（单条或多条） */
   subtitles?: VideoSubtitleTrack | VideoSubtitleTrack[];
@@ -214,17 +216,17 @@ export type UrlSource = {
   url: string;
 };
 
-/** 带文件编码的资源地址，用于`文本`、`Markdown`、`JSON`、`DXF` 等内容预览。 */
+/** 带文件编码的资源地址，用于文本、Markdown、JSON、DXF 等内容预览。 */
 export type UrlWithFileEncodingSource = UrlSource & {
   /** 文本文件编码 */
   fileEncoding?: string;
 };
 
-/** 带 MIME 类型与扩展名的资源地址，用于 `Office`、`3D 模型` 等内容预览。 */
+/** 带 MIME 类型与扩展名的资源地址，用于 Office、3D 模型等内容预览。 */
 export type UrlWithMimeTypeAndExtensionSource = UrlSource & {
   /** 文件扩展名；前导点可有可无，大小写不敏感 */
   extension?: string;
-  /** 文件 `MIME 类型` */
+  /** 文件 MIME 类型 */
   mimeType?: string;
 };
 
@@ -270,7 +272,7 @@ export type ImageSource = UrlSource & {
   title?: string;
 };
 
-/** `Office` 文档预览地址，在 `MIME 类型`基础上附加文档标识 `key` 与标题。 */
+/** Office 文档预览地址，在 MIME 类型基础上附加文档标识 `key` 与标题。 */
 export type OfficeSource = UrlWithMimeTypeAndExtensionSource & {
   /** 文档唯一标识，缺失时由组件自动生成 */
   key?: string;
@@ -278,7 +280,7 @@ export type OfficeSource = UrlWithMimeTypeAndExtensionSource & {
   title?: string;
 };
 
-/** `PDF` 预览地址，附加可选文档标识 `key` 与标题。 */
+/** PDF 预览地址，附加可选文档标识 `key` 与标题。 */
 export type PdfSource = {
   /** 资源地址 */
   url: string;
@@ -327,6 +329,11 @@ export type TextContentLoader = (
   onProgress?: ProgressCallback,
 ) => string | Promise<string>;
 
+/**
+ * 自定义文件规整加载器：根据来源、MIME 类型读取并返回标准 `File`，可异步。
+ * 第三个参数 `onProgress` 为可选进度回调：`processedSize` 为已读取字节数，
+ * `totalSize` 为总字节数（未知为 0），由加载器在分块读取时上报。
+ */
 export type FileResolver = (
   source: string | Blob,
   mimeType?: string,

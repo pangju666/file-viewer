@@ -74,7 +74,7 @@ const emits = defineEmits<{
   (e: "ready"): void;
   /** 文档加载出错，`errorDescription` 为可读错误描述，`errorCode` 为错误码 */
   (e: "error", errorDescription?: string, errorCode?: number): void;
-  /** 文件来源地址为空，未进入加载流程 */
+  /** 文件来源为空，未进入加载流程 */
   (e: "empty-source"): void;
   /** 文件类型不被当前预览方式支持 */
   (e: "unsupported-type"): void;
@@ -115,7 +115,7 @@ onMounted(async () => {
       console.warn(
         "[OfficeViewer] 未配置 OnlyOffice 服务器地址 (onlyOfficeServerUrl)。",
       );
-      emits("error", "无法加载文档，预览服务不可用");
+      emits("error", "未配置文档预览服务地址，无法加载文档");
       return;
     }
 

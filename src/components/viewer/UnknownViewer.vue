@@ -6,8 +6,11 @@ import type { UnknownViewerProps } from "@/types/options.ts";
 const props = withDefaults(
   defineProps<
     UnknownViewerProps & {
+      /** 文件名，展示在占位描述区 */
       filename?: string;
+      /** 文件地址，展示为可访问链接 */
       src?: string;
+      /** 文件 MIME 类型，展示在描述区 */
       mimeType?: string;
     }
   >(),

@@ -16,8 +16,9 @@ const emits = defineEmits<{
   (e: "ready"): void;
   /** 文本加载出错，`error` 为错误对象或 `{ status, text }` 响应描述 */
   (e: "error", error?: unknown | FetchResponseError): void;
-  /** 文件来源地址为空，未进入加载流程 */
+  /** 文件来源为空，未进入加载流程 */
   (e: "empty-source"): void;
+  /** 读取进度，`processedSize`/`totalSize` 为已读取与总大小（字节） */
   (e: "progress", processedSize: number, totalSize: number): void;
 }>();
 

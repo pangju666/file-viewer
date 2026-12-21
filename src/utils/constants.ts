@@ -1,7 +1,10 @@
+/* 当前浏览器 UA 字符串，用于特征嗅探 */
 const userAgent = navigator.userAgent;
 
+/* 是否为 Firefox 内核浏览器 */
 const isFirefox = userAgent.includes("Firefox");
 
+/* 是否为 WebKit 内核（Safari）浏览器，排除 Chrome 套壳 */
 const isWebKit = /AppleWebKit\//.test(userAgent) && !/Chrome\//.test(userAgent);
 
 /** Markdown 文件的 MIME 类型列表。 */
@@ -307,6 +310,7 @@ export const supportedModelExtensions: string[] = Object.freeze([
   "spz",
 ]) as string[];
 
+/** 支持的压缩包 MIME 类型列表。 */
 export const supportedCompressionMimeTypes: string[] = Object.freeze([
   "application/x-zip-compressed",
   "application/zip",
@@ -327,6 +331,7 @@ export const supportedCompressionMimeTypes: string[] = Object.freeze([
   "application/x-gzip-compressed",
 ]) as string[];
 
+/** 支持的压缩包扩展名列表。 */
 export const supportedCompressionExtensions: string[] = Object.freeze([
   "zip",
   "7z",
