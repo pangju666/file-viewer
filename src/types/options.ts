@@ -16,6 +16,7 @@ import type {
   TextSource,
   TextContentLoader,
   TextResponseReader,
+  CompressionFileLoader,
 } from "@/types/common.ts";
 import type { DxfViewerOptions } from "dxf-viewer";
 import type Viewer from "viewerjs";
@@ -138,10 +139,7 @@ export type JsonViewerProps = {
    *
    * 当来源为 `Blob` 时，第二个参数 `fileEncoding` 固定为 UTF-8。
    */
-  contentLoader?: (
-    source: string | Blob,
-    fileEncoding: string,
-  ) => string | Promise<string>;
+  contentLoader?: TextContentLoader;
   /**
    * 透传给 `vue3-json-viewer` 的属性（剔除受控的 `value`）。
    *
@@ -183,10 +181,7 @@ export type MarkdownViewerProps = {
    *
    * 当来源为 `Blob` 时，第二个参数 `fileEncoding` 固定为 UTF-8。
    */
-  contentLoader?: (
-    url: string | Blob,
-    fileEncoding: string,
-  ) => string | Promise<string>;
+  contentLoader?: TextContentLoader;
 };
 
 /**
@@ -206,10 +201,7 @@ export type TextViewerProps = {
    *
    * 当来源为 `Blob` 时，第二个参数 `fileEncoding` 固定为 UTF-8。
    */
-  contentLoader?: (
-    url: string | Blob,
-    fileEncoding: string,
-  ) => string | Promise<string>;
+  contentLoader?: TextContentLoader;
 };
 
 /**
@@ -357,6 +349,12 @@ export type CompressionViewerProps = {
    * 仅在 `showPreview` 为 `true` 时生效。
    */
   maxSplitSize?: number | string;
+  /** 是否显示加载进度条，默认 `true` */
+  showProgressBar?: boolean;
+  /** 进度条高度（单位 px），默认未设置 */
+  progressBarHeight?: number;
+  /** 自定义内容加载器，缺省走内置读取逻辑 */
+  fileLoader?: CompressionFileLoader;
   /**
    * 左右拆分面板的默认占比（0~1 之间的小数，或合法 CSS 长度），默认 `0.8`。
    * 仅在 `showPreview` 为 `true` 时生效。

@@ -319,11 +319,18 @@ export type TextSource = UrlWithFileEncodingSource | string | Blob;
 /**
  * 自定义内容加载器：根据来源与文件编码读取并返回文本，可异步。
  * 当来源为 `Blob` 时，第二个参数 `fileEncoding` 固定为 UTF-8。
+ * 第三个参数 `onProgress` 为可选进度回调：`processedSize` 为已读取字节数，`totalSize` 为总字节数（未知为 0），由加载器在分块读取时上报。
  */
 export type TextContentLoader = (
   source: string | Blob,
   fileEncoding: string,
+  onProgress?: (processedSize: number, totalSize: number) => void,
 ) => string | Promise<string>;
+
+export type CompressionFileLoader = (
+  source: string | Blob,
+  mimeType?: string,
+) => File | Promise<File>;
 
 /** 成功响应体的读取结果：`aborted` 为 `true` 时表示本次读取已中止，不再触发就绪事件 */
 export interface TextReadResult {
@@ -350,15 +357,6 @@ export type TextResponseReader = (
   fileEncoding: string,
   helpers: TextReadHelpers,
 ) => Promise<TextReadResult>;
-
-export interface UseTextContentLoaderReturn {
-  /** 解析后的文本内容，加载前为 `undefined` */
-  content: Ref<string | undefined>;
-  /** 是否正在加载 */
-  loading: Ref<boolean>;
-  /** 当前读取进度百分比（0~100），仅流式读取时更新 */
-  currentProgress: Ref<number>;
-}
 
 /** 通用来源加载骨架返回值：与具体内容类型（文本 / 二进制 / 文件树）无关 */
 export interface UseSourceLoaderReturn {

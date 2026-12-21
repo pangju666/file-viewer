@@ -1,5 +1,12 @@
 <script setup lang="ts">
-import { NIcon, NSplit, NTree, NScrollbar, type TreeOption } from "naive-ui";
+import {
+  NIcon,
+  NSplit,
+  NTree,
+  NScrollbar,
+  type TreeOption,
+  NProgress,
+} from "naive-ui";
 import type { CompressionViewerProps } from "@/types/options.ts";
 import { h, onUnmounted, ref } from "vue";
 import { getExtensionByMimeType, fetchResponse } from "@/utils/utils.ts";
@@ -18,6 +25,7 @@ import {
   isNil,
   isNotNil,
   isPlainObject,
+  isPromise,
   isString,
 } from "es-toolkit/predicate";
 import {
@@ -50,6 +58,9 @@ const props = withDefaults(defineProps<CompressionViewerProps>(), {
   accordion: false,
   showLine: false,
   showPreview: false,
+  showProgressBar: true,
+  progressBarHeight: undefined,
+  webCompressionFileLoader: undefined,
   renderFolderIcon: (isCollapse: boolean) =>
     h(NIcon, null, {
       default: () => h(isCollapse ? Folder : FolderOpenOutline),
@@ -80,6 +91,12 @@ const emits = defineEmits<{
   (e: "password-required"): void;
   /** 运行依赖模块动态加载失败，`moduleName` 为模块标识，`error` 为加载错误 */
   (e: "module-load-failed", moduleName: string, error?: unknown): void;
+  (
+    e: "progress",
+    phase: "fetch" | "parse" | "prepare",
+    processedSize: number,
+    totalSize: number,
+  ): void;
   /**
    * 点击叶子文件触发，依次回传文件对象、MIME 类型、扩展名与文件编码。
    * 供 `preview` 插槽或外部预览使用。
@@ -151,6 +168,12 @@ const treeData = ref<CompressionFileTreeOption[]>([]);
 /* 当前选中（预览）的叶子节点 */
 const currentNode = ref<CompressionFileTreeOption>();
 
+const loading = ref<boolean>(false);
+
+const loadingText = ref<string>();
+
+const currentProgress = ref<number>(0);
+
 /*
  * 解析压缩包并构建文件树。
  * 接收压缩包来源（地址 / File / Blob / 描述对象）与本次中断信号；
@@ -170,14 +193,18 @@ async function extract(
     let compressionFile: File | undefined;
 
     if (isNotBlankString(source)) {
-      compressionFile = await fetchFile(source, undefined, signal);
+      compressionFile = await loadWebFile(source, undefined, signal);
     } else if (isFile(source)) {
       compressionFile = source;
     } else if (isBlob(source)) {
       compressionFile = await getFile(source);
     } else if (isPlainObject(source)) {
       if (isNotBlankString(source?.file)) {
-        compressionFile = await fetchFile(source?.file, source?.mimeType, signal);
+        compressionFile = await loadWebFile(
+          source?.file,
+          source?.mimeType,
+          signal,
+        );
       } else if (isFile(source?.file)) {
         compressionFile = source?.file;
       } else if (isBlob(source?.file)) {
@@ -219,12 +246,31 @@ async function extract(
       }
     }
 
+    loading.value = true;
+    currentProgress.value = 0;
+    loadingText.value = "解压中...";
+    emits("progress", "parse", 0, compressionFile?.size);
+
     const result = await currentReader.extractFiles();
+
+    currentProgress.value = 100;
+    loading.value = false;
+    emits("progress", "parse", compressionFile?.size, compressionFile?.size);
 
     await currentReader.close();
     reader = undefined;
 
+    loading.value = true;
+    currentProgress.value = 0;
+    loadingText.value = "解析中...";
+    emits("progress", "prepare", 0, compressionFile?.size);
+
     treeData.value = await toTree(result);
+
+    currentProgress.value = 100;
+    loading.value = false;
+    emits("progress", "prepare", compressionFile?.size, compressionFile?.size);
+
     return true;
   } catch (e) {
     if (currentReader) {
@@ -345,10 +391,20 @@ function nodeProps({ option }: { option: TreeOption }) {
 }
 
 /* 将 Blob 规整为 `File`：优先使用传入的 MIME 类型，否则嗅探二进制内容推断类型与扩展名。 */
-async function getFile(file: Blob | File, mimeType?: string): Promise<File> {
-  if (isFile(file)) {
-    return file;
+async function getFile(source: Blob | File, mimeType?: string): Promise<File> {
+  if (isFile(source)) {
+    return source;
   } else {
+    if (isFunction(props.fileLoader)) {
+      const result = props.fileLoader(source, mimeType);
+      const file = isPromise(result) ? await result : result;
+      if (isNotNil(file)) {
+        return file;
+      } else {
+        throw new Error("未返回 File 对象");
+      }
+    }
+
     let fileMimeType;
     let extension;
 
@@ -356,7 +412,7 @@ async function getFile(file: Blob | File, mimeType?: string): Promise<File> {
       fileMimeType = mimeType;
       extension = getExtensionByMimeType(mimeType);
     } else {
-      const result = await detectFileType(file);
+      const result = await detectFileType(source);
       if (isNotNil(result)) {
         fileMimeType = result.mime ?? OCTET_STREAM_MIME_TYPE;
         extension = result.ext;
@@ -373,7 +429,7 @@ async function getFile(file: Blob | File, mimeType?: string): Promise<File> {
       filename = filenameNanoid();
     }
 
-    return new File([file], filename, {
+    return new File([source], filename, {
       type: fileMimeType,
     });
   }
@@ -384,11 +440,21 @@ async function getFile(file: Blob | File, mimeType?: string): Promise<File> {
  * 网络/中断等异常由骨架统一拦截上报。
  * 接收资源地址、传入的 MIME 类型（缺省时由响应体嗅探推断）与中断信号。
  */
-async function fetchFile(
+async function loadWebFile(
   url: string,
   mimeType?: string,
   signal?: AbortSignal,
 ): Promise<File> {
+  if (isFunction(props.fileLoader)) {
+    const result = props.fileLoader(url, mimeType);
+    const file = isPromise(result) ? await result : result;
+    if (isNotNil(file)) {
+      return file;
+    } else {
+      throw new Error("未返回 File 对象");
+    }
+  }
+
   const response = await fetchResponse(url, signal);
   const blob = await response.blob();
   const fileMimeType = isNotBlankString(mimeType)
@@ -414,63 +480,79 @@ async function closeReader() {
 
 <template>
   <div>
-    <n-split
-      v-if="showPreview && useLibArchive"
-      direction="horizontal"
-      class="pangju-h-100"
-      :default-size="defaultSplitSize"
-      :max="maxSplitSize"
-      :min="minSplitSize"
-    >
-      <template #1>
-        <slot name="tree" :tree-data="treeData">
-          <n-scrollbar>
-            <n-tree
-              class="pangju-h-100"
-              block-line
-              expand-on-click
-              ellipsis
-              :data="treeData"
-              :show-line="showLine"
-              :accordion="accordion"
-              :render-switcher-icon="renderSwitcherIcon"
-              :default-expand-all="defaultExpandAll"
-              :render-suffix="renderSuffix"
-              :node-props="nodeProps"
-              :on-update:expanded-keys="updatePrefixWithExpand"
-            />
-          </n-scrollbar>
-        </slot>
-      </template>
-      <template #2>
-        <slot
-          name="preview"
-          :extension="currentNode?.extension"
-          :file="currentNode?.file as File"
-          :original-name="currentNode?.label"
-          :mime-type="currentNode?.mimeType"
-          :file-encoding="currentNode?.fileEncoding"
-        >
-        </slot>
-      </template>
-    </n-split>
-    <slot v-else-if="useLibArchive" name="tree" :tree-data="treeData">
-      <n-scrollbar>
-        <n-tree
-          class="pangju-wh-100"
-          block-line
-          ellipsis
-          expand-on-click
-          :data="treeData"
-          :show-line="showLine"
-          :accordion="accordion"
-          :render-switcher-icon="renderSwitcherIcon"
-          :default-expand-all="defaultExpandAll"
-          :node-props="nodeProps"
-          :render-suffix="renderSuffix"
-          :on-update:expanded-keys="updatePrefixWithExpand"
-        />
-      </n-scrollbar>
-    </slot>
+    <div v-if="showProgressBar" style="position: relative">
+      <n-progress
+        v-show="loading"
+        class="pangju-progress-bar"
+        type="line"
+        :percentage="currentProgress"
+        indicator-placement="inside"
+        :height="progressBarHeight"
+        :border-radius="0"
+        processing
+      >
+        {{ loadingText }}
+      </n-progress>
+    </div>
+    <div class="pangju-wh-100">
+      <n-split
+        v-if="showPreview && useLibArchive"
+        direction="horizontal"
+        class="pangju-h-100"
+        :default-size="defaultSplitSize"
+        :max="maxSplitSize"
+        :min="minSplitSize"
+      >
+        <template #1>
+          <slot name="tree" :tree-data="treeData">
+            <n-scrollbar>
+              <n-tree
+                class="pangju-h-100"
+                block-line
+                expand-on-click
+                ellipsis
+                :data="treeData"
+                :show-line="showLine"
+                :accordion="accordion"
+                :render-switcher-icon="renderSwitcherIcon"
+                :default-expand-all="defaultExpandAll"
+                :render-suffix="renderSuffix"
+                :node-props="nodeProps"
+                :on-update:expanded-keys="updatePrefixWithExpand"
+              />
+            </n-scrollbar>
+          </slot>
+        </template>
+        <template #2>
+          <slot
+            name="preview"
+            :extension="currentNode?.extension"
+            :file="currentNode?.file as File"
+            :original-name="currentNode?.label"
+            :mime-type="currentNode?.mimeType"
+            :file-encoding="currentNode?.fileEncoding"
+          >
+          </slot>
+        </template>
+      </n-split>
+      <slot v-else-if="useLibArchive" name="tree" :tree-data="treeData">
+        <n-scrollbar>
+          <n-tree
+            class="pangju-wh-100"
+            block-line
+            ellipsis
+            expand-on-click
+            :data="treeData"
+            :show-line="showLine"
+            :accordion="accordion"
+            :render-switcher-icon="renderSwitcherIcon"
+            :default-expand-all="defaultExpandAll"
+            :node-props="nodeProps"
+            :render-suffix="renderSuffix"
+            :on-update:expanded-keys="updatePrefixWithExpand"
+          />
+        </n-scrollbar>
+      </slot>
+    </div>
   </div>
 </template>

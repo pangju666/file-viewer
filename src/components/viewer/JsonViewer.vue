@@ -27,6 +27,7 @@ const emits = defineEmits<{
   (e: "empty-source"): void;
   /** 依赖模块加载失败，`moduleName` 为模块标识，`error` 为加载错误 */
   (e: "module-load-failed", moduleName: string, error?: unknown): void;
+  (e: "progress", processedSize: number, totalSize: number): void;
 }>();
 
 /* 动态加载的 vue3-json-viewer 组件，加载前为 `undefined` */
@@ -53,6 +54,8 @@ const { content, loading, currentProgress } = useTextContentLoader({
       return false;
     }
   },
+  onProgress: (processedSize, totalSize) =>
+    emits("progress", processedSize, totalSize),
 });
 </script>
 

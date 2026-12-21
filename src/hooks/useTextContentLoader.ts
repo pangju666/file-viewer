@@ -110,7 +110,7 @@ export function useTextContentLoader(
       if (isBlob(src)) {
         let text: string;
         if (isFunction(options.contentLoader)) {
-          const result = options.contentLoader(src, utf8Charset);
+          const result = options.contentLoader(src, utf8Charset, handleProgress);
           text = (isPromise(result) ? await result : result) ?? "";
         } else {
           text = (await src.text()) ?? "";
@@ -122,7 +122,7 @@ export function useTextContentLoader(
       const fileEncoding = getFileEncoding(src);
 
       if (isFunction(options.contentLoader)) {
-        const result = options.contentLoader(fileUrl!, fileEncoding);
+        const result = options.contentLoader(fileUrl!, fileEncoding, handleProgress);
         const text = (isPromise(result) ? await result : result) ?? "";
         return { text, aborted: false };
       }
