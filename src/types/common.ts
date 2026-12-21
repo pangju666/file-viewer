@@ -3,6 +3,7 @@ import type { HotSpot, ShadowQuality } from "@babylonjs/viewer";
 import type { DrmSystemConfig } from "@videojs/html";
 import type { TreeOption } from "naive-ui";
 import type { Ref } from "vue";
+import type { AdapterConstructor } from "@photo-sphere-viewer/core";
 
 /** 响应描述错误：`status` 为 HTTP 状态码，`text` 为响应体文本（可能为空） */
 export type FetchResponseError = { status: number; text?: string };
@@ -208,6 +209,24 @@ export type FileItem = {
     /** DRM 系统配置 */
     drm?: Partial<Record<string, DrmSystemConfig>>;
   };
+  /** 是否为 360° 全景图，命中后使用 `@photo-sphere-viewer` 渲染 */
+  sphere?: boolean;
+  /**
+   * 全景适配器（如立方体 / 等距柱状投影），缺省时使用默认适配器
+   *
+   * @see https://photo-sphere-viewer.js.org/guide/adapters/cubemap.html
+   * @see https://photo-sphere-viewer.js.org/guide/adapters/cubemap-tiles.html
+   * @see https://photo-sphere-viewer.js.org/guide/adapters/equirectangular-tiles.html
+   */
+  sphereAdapter?: AdapterConstructor | [AdapterConstructor, never];
+  /**
+   * 全景图数据；缺省时取 `url` 作为全景图地址，结构随所选适配器而定。
+   *
+   * @see https://photo-sphere-viewer.js.org/guide/adapters/cubemap.html#panorama-options
+   * @see https://photo-sphere-viewer.js.org/guide/adapters/cubemap-tiles.html#panorama-options
+   * @see https://photo-sphere-viewer.js.org/guide/adapters/equirectangular-tiles.html#panorama-options
+   */
+  spherePanorama?: unknown;
 };
 
 /** 仅含资源地址的最小来源描述。 */
@@ -266,10 +285,28 @@ export type VideoSource = UrlSource & {
   subtitles?: VideoSubtitleTrack | VideoSubtitleTrack[];
 };
 
-/** 图片预览来源：在地址基础上附加图片标题。 */
+/** 图片预览来源：在地址基础上附加标题与 360° 全景配置。 */
 export type ImageSource = UrlSource & {
   /** 图片标题，叠加到尺寸说明文案中；缺省时不展示标题 */
   title?: string;
+  /** 是否为 360° 全景图，命中后使用 `@photo-sphere-viewer` 渲染 */
+  sphere?: boolean;
+  /**
+   * 全景适配器（如立方体 / 等距柱状投影），缺省时使用默认适配器
+   *
+   * @see https://photo-sphere-viewer.js.org/guide/adapters/cubemap.html
+   * @see https://photo-sphere-viewer.js.org/guide/adapters/cubemap-tiles.html
+   * @see https://photo-sphere-viewer.js.org/guide/adapters/equirectangular-tiles.html
+   */
+  sphereAdapter?: AdapterConstructor | [AdapterConstructor, never];
+  /**
+   * 全景图数据；缺省时取 `url` 作为全景图地址，结构随所选适配器而定。
+   *
+   * @see https://photo-sphere-viewer.js.org/guide/adapters/cubemap.html#panorama-options
+   * @see https://photo-sphere-viewer.js.org/guide/adapters/cubemap-tiles.html#panorama-options
+   * @see https://photo-sphere-viewer.js.org/guide/adapters/equirectangular-tiles.html#panorama-options
+   */
+  spherePanorama?: unknown;
 };
 
 /** Office 文档预览地址，在 MIME 类型基础上附加文档标识 `key` 与标题。 */

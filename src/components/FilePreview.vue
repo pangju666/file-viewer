@@ -334,12 +334,15 @@ const videoSource = computed(() => {
   }
 });
 
-/* 图片来源：地址与标题 */
+/* 图片来源：地址、标题与全景配置 */
 const imageSource = computed(
   () =>
     ({
       url: responseBlobUrl.value ?? fileUrl.value,
       title: props.source?.name,
+      sphere: props.source?.sphere === true,
+      sphereAdapter: props?.source?.sphereAdapter,
+      spherePanorama: props?.source?.spherePanorama,
     }) as ImageSource,
 );
 

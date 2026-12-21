@@ -11,7 +11,9 @@ import {
 } from "es-toolkit/predicate";
 import { NImagePreview } from "naive-ui";
 import type Viewer from "viewerjs";
+import type { Viewer as SphereViewer } from "@photo-sphere-viewer/core";
 import { getFileUrl, hasFileUrl } from "@/utils/utils.ts";
+import type { ImageSource } from "@/types/common.ts";
 
 const props = withDefaults(defineProps<ImageViewerProps>(), {
   viewerOptions: () => ({
@@ -28,6 +30,12 @@ const props = withDefaults(defineProps<ImageViewerProps>(), {
       zoomIn: true,
       zoomOut: true,
     },
+  }),
+  sphereViewerOptions: () => ({
+    loadingImg:
+      "https://photo-sphere-viewer-data.netlify.app/assets/loader.gif",
+    touchmoveTwoFingers: true,
+    mousewheelCtrlKey: true,
   }),
 });
 
@@ -50,7 +58,11 @@ watch(
 
     if (hasFileUrl(newVal)) {
       nextTick(() => {
-        initViewer();
+        if (isPlainObject(newVal) && newVal?.sphere === true) {
+          initSphereViewer(newVal);
+        } else {
+          initViewer();
+        }
       });
     } else {
       emits("empty-source");
@@ -60,19 +72,35 @@ watch(
 );
 
 onMounted(async () => {
-  try {
-    ViewerClass = (await import("viewerjs")).default;
-    await import("viewerjs/dist/viewer.css");
+  if (isPlainObject(props.source) && props.source?.sphere === true) {
+    try {
+      SpereViewerClass = (await import("@photo-sphere-viewer/core")).Viewer;
+      await import("@photo-sphere-viewer/core/index.css");
 
-    useViewerJs.value = true;
-  } catch (e) {
-    useViewerJs.value = false;
-    emits("module-load-failed", "viewerjs", e);
+      usePhotoSphereViewer.value = true;
+    } catch (e) {
+      usePhotoSphereViewer.value = false;
+      emits("module-load-failed", "@photo-sphere-viewer/core", e);
+    }
+  } else {
+    try {
+      ViewerClass = (await import("viewerjs")).default;
+      await import("viewerjs/dist/viewer.css");
+
+      useViewerJs.value = true;
+    } catch (e) {
+      useViewerJs.value = false;
+      emits("module-load-failed", "viewerjs", e);
+    }
   }
 
   if (hasFileUrl(props.source)) {
     await nextTick(() => {
-      initViewer();
+      if (isPlainObject(props.source) && props.source?.sphere === true) {
+        initSphereViewer(props.source);
+      } else {
+        initViewer();
+      }
     });
   } else {
     emits("empty-source");
@@ -82,6 +110,9 @@ onMounted(async () => {
 onUnmounted(() => {
   viewer?.destroy();
   viewer = null;
+
+  sphereViewer?.destroy();
+  sphereViewer = null;
 });
 
 /* 默认标题渲染器：在尺寸文案前附加图片标题（若有） */
@@ -106,6 +137,18 @@ let viewer: Viewer | null = null;
 
 /* 原始图片元素引用，传给 viewerjs 挂载 */
 const imageRef = ref<HTMLImageElement>();
+
+/* @photo-sphere-viewer 模块加载状态：`undefined` 加载中 / `true` 成功 / `false` 失败 */
+const usePhotoSphereViewer = ref<boolean | undefined>(undefined);
+
+/* 动态加载的全景查看器默认导出类 */
+let SpereViewerClass: typeof SphereViewer | undefined;
+
+/* 当前全景查看器实例，切源或卸载时销毁 */
+let sphereViewer: SphereViewer | null = null;
+
+/* 全景查看器挂载容器元素引用 */
+const spereViewerContainerRef = ref<HTMLElement>();
 
 /* 文件可访问地址 */
 const source = computed(() => getFileUrl(props.source));
@@ -139,6 +182,47 @@ function initViewer() {
   });
 }
 
+/* 初始化全景查看器实例；查看器类或容器缺失时直接返回 */
+function initSphereViewer(source: ImageSource | string) {
+  if (isNil(SpereViewerClass)) {
+    return;
+  }
+
+  const element = spereViewerContainerRef.value;
+  if (isNil(element)) {
+    return;
+  }
+
+  if (isPlainObject(source)) {
+    sphereViewer = new SpereViewerClass({
+      ...(props.sphereViewerOptions ?? {}),
+      adapter: isNotNil(source?.sphereAdapter)
+        ? source.sphereAdapter
+        : undefined,
+      container: element,
+      panorama: isNotNil(source?.spherePanorama)
+        ? source.spherePanorama
+        : source.url,
+      caption:
+        isPlainObject(props.source) && isNotBlankString(props.source?.title)
+          ? props.source?.title
+          : undefined,
+    });
+  } else {
+    sphereViewer = new SpereViewerClass({
+      ...(props.sphereViewerOptions ?? {}),
+      adapter: undefined,
+      container: element,
+      panorama: source,
+      caption:
+        isPlainObject(props.source) && isNotBlankString(props.source?.title)
+          ? props.source?.title
+          : undefined,
+    });
+  }
+}
+
+/* 图片元素 error 事件处理，确认错误后转发 `error` 事件 */
 function handleImageError(e: Event) {
   if (e?.type === "error") {
     emits("error");
@@ -148,15 +232,20 @@ function handleImageError(e: Event) {
 
 <template>
   <div>
+    <div
+      v-if="usePhotoSphereViewer === true"
+      ref="spereViewerContainerRef"
+      class="pangju-wh-100"
+    ></div>
     <img
-      v-if="useViewerJs === true"
+      v-else-if="useViewerJs === true"
       ref="imageRef"
       style="display: none"
       :src="source"
       @error="handleImageError"
     />
     <n-image-preview
-      v-else-if="useViewerJs === false"
+      v-else-if="useViewerJs === false || usePhotoSphereViewer === false"
       default-show
       :src="source"
       @error="handleImageError"

@@ -25,6 +25,7 @@ import type { MdPreviewProps } from "md-editor-v3";
 import type { Component, VNodeChild } from "vue";
 import type { Lang, Region } from "@onlyoffice/doceditor-types";
 import type { ArchiveOptions } from "libarchive.js";
+import type { ViewerConfig } from "@photo-sphere-viewer/core";
 
 /**
  * 音频预览配置，对应 `AudioViewer` 组件的属性。
@@ -120,6 +121,16 @@ export type ImageViewerProps = {
    * @see https://github.com/fengyuanchen/viewerjs#options
    */
   viewerOptions?: Omit<Viewer.Options, "inline" | "navbar" | "button">;
+  /**
+   * 透传给 `@photo-sphere-viewer` 的选项（剔除 `container`、`panorama`、`caption`、`adapter` 等由组件单独控制的配置）。
+   * 仅 `sphere` 为 `true` 的全景来源生效；未传入时使用内置默认项（`loadingImg`、`touchmoveTwoFingers`、`mousewheelCtrlKey`），一旦传入将整体覆盖该默认配置。
+   *
+   * @see https://photo-sphere-viewer.js.org/guide/config.html
+   */
+  sphereViewerOptions?: Omit<
+    ViewerConfig,
+    "container" | "panorama" | "caption" | "adapter"
+  >;
 };
 
 /**

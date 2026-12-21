@@ -76,6 +76,7 @@
     "@file-type/av": "^0.3.1",
     "@file-type/cfbf": "^0.2.2",
     "@onlyoffice/document-editor-vue": "^1.7.0",
+    "@photo-sphere-viewer/core": "^5.15.1",
     "@videojs/html": "10.8.0",
     "dxf-viewer": "^1.0.51",
     "md-editor-v3": "^7.1.2",
@@ -105,6 +106,9 @@
       "optional": true
     },
     "@onlyoffice/document-editor-vue": {
+      "optional": true
+    },
+    "@photo-sphere-viewer/core": {
       "optional": true
     },
     "@videojs/html": {

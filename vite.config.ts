@@ -20,6 +20,7 @@ const optionalRuntimePackages = [
   "@babylonjs/lite",
   "three",
   "@onlyoffice/document-editor-vue",
+  "@photo-sphere-viewer/core",
   "md-editor-v3",
   "vue3-json-viewer",
   "dxf-viewer",
@@ -88,6 +89,7 @@ export default defineConfig({
     include: [
       "viewerjs",
       "libarchive.js",
+      "@photo-sphere-viewer/core",
       "@videojs/html",
       "@videojs/html/i18n",
       "@videojs/html/audio/player",
