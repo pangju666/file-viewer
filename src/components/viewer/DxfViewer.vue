@@ -129,12 +129,12 @@ watch(
   { immediate: true },
 );
 
-/** 是否处于加载中（进度在 0~100 之间，不含完成态） */
+/* 是否处于加载中（进度在 0~100 之间，不含完成态） */
 const loading = computed(
   () => currentProgress.value > 0 && currentProgress.value < 100,
 );
 
-/** 初始化 DXF 查看器实例，并订阅加载完成事件以回填图层与进度 */
+/* 初始化 DXF 查看器实例，并订阅加载完成事件以回填图层与进度 */
 function initViewer(fileEncoding: string) {
   if (isNil(DxfViewerClass)) {
     return;
@@ -191,7 +191,7 @@ function initViewer(fileEncoding: string) {
   });
 }
 
-/** 加载图纸并通过回调更新进度与状态，失败时清空并抛出 `error` 事件 */
+/* 加载图纸并通过回调更新进度与状态，失败时清空并抛出 `error` 事件 */
 function loadDxf(dxfUrl: string) {
   dxfViewer
     ?.Load({
@@ -240,7 +240,7 @@ function loadDxf(dxfUrl: string) {
     });
 }
 
-/** 清空当前图纸、图层与进度状态 */
+/* 清空当前图纸、图层与进度状态 */
 function clearDxf() {
   status.value = undefined;
   currentProgress.value = 0;
@@ -250,14 +250,14 @@ function clearDxf() {
   dxfViewer?.Clear();
 }
 
-/** 切换单个图层显隐，并同步"全部图层"勾选状态 */
+/* 切换单个图层显隐，并同步"全部图层"勾选状态 */
 function handleToggleLayer(layer: DxfLayerItem, newState: boolean) {
   layer.isVisible = newState;
   dxfViewer?.ShowLayer(layer.name, newState);
   showAll.value = layers.value.every((item) => item.isVisible);
 }
 
-/** 切换全部图层显隐，逐个同步各图层状态 */
+/* 切换全部图层显隐，逐个同步各图层状态 */
 function handleToggleAll(newState: boolean) {
   showAll.value = newState;
   for (const layer of layers.value) {

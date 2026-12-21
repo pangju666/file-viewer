@@ -29,10 +29,10 @@ const emits = defineEmits<{
   (e: "module-load-failed", moduleName: string, error?: unknown): void;
 }>();
 
-/** 动态加载的 vue3-json-viewer 组件，加载前为 `undefined` */
+/* 动态加载的 vue3-json-viewer 组件，加载前为 `undefined` */
 const Vue3JsonViewer = ref<unknown>();
 
-/** 透传给 JSON 查看器的属性（剔除由组件单独控制的 `value`） */
+/* 透传给 JSON 查看器的属性（剔除由组件单独控制的 `value`） */
 const vueJsonViewerProps = computed(() =>
   omit(props.viewerProps ?? {}, ["value" as never]),
 );

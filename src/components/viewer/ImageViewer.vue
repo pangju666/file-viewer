@@ -84,7 +84,7 @@ onUnmounted(() => {
   viewer = null;
 });
 
-/** 默认标题渲染器：在尺寸文案前附加图片标题（若有） */
+/* 默认标题渲染器：在尺寸文案前附加图片标题（若有） */
 const defaultTitleRenderer = (
   _image: HTMLImageElement,
   imageData: Record<string, unknown>,
@@ -103,10 +103,10 @@ let viewer: Viewer | null = null;
 
 const imageRef = ref<HTMLImageElement>();
 
-/** 文件可访问地址 */
+/* 文件可访问地址 */
 const source = computed(() => getFileUrl(props.source));
 
-/** 初始化 viewerjs 实例；查看器类或元素缺失时直接返回 */
+/* 初始化 viewerjs 实例；查看器类或元素缺失时直接返回 */
 function initViewer() {
   if (isNil(ViewerClass)) {
     return;

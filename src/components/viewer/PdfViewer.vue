@@ -14,7 +14,7 @@ import { isNil, isNotNil, isPlainObject } from "es-toolkit/predicate";
 import { getFileUrl, hasFileUrl, parseExtension } from "@/utils/utils.ts";
 import { pdfExtension } from "@/utils/constants.ts";
 
-/** OnlyOffice 模式下按扩展名支持的清单 */
+/* OnlyOffice 模式下按扩展名支持的清单 */
 const onlyOfficeSupportedExtensions = [
   pdfExtension,
   "djvu",
@@ -102,12 +102,12 @@ onMounted(async () => {
   }
 });
 
-/** 动态加载的 OnlyOffice 编辑器组件，加载前为 `undefined` */
+/* 动态加载的 OnlyOffice 编辑器组件，加载前为 `undefined` */
 const DocumentEditor = ref<unknown>();
 
 const fileType = ref<string>();
 
-/** pdfjs 查看器拼接后的 iframe 地址（携带 `file` 参数），无有效来源时为 `undefined` */
+/* pdfjs 查看器拼接后的 iframe 地址（携带 `file` 参数），无有效来源时为 `undefined` */
 const pdfjsViewUrl = computed(() => {
   const fileUrl = getFileUrl(props.source);
   if (isNil(fileUrl)) {
@@ -116,7 +116,7 @@ const pdfjsViewUrl = computed(() => {
   return `${props.pdfjsViewBaseUrl}?file=${encodeURIComponent(fileUrl)}`;
 });
 
-/** 是否进入 OnlyOffice 服务端预览模式：`mode=onlyOffice` 且已配置服务器地址且来源有效 */
+/* 是否进入 OnlyOffice 服务端预览模式：`mode=onlyOffice` 且已配置服务器地址且来源有效 */
 const onlyOfficeMode = computed(
   () =>
     props.mode === "onlyOffice" &&
@@ -124,7 +124,7 @@ const onlyOfficeMode = computed(
     hasFileUrl(props.source),
 );
 
-/** 从来源对象中取出的文档 `key`，非对象来源或无 key 时为 `undefined` */
+/* 从来源对象中取出的文档 `key`，非对象来源或无 key 时为 `undefined` */
 const fileKey = computed(() => {
   if (isPlainObject(props.source) && isNotBlankString(props.source?.key)) {
     return props.source?.key;
@@ -132,7 +132,7 @@ const fileKey = computed(() => {
   return undefined;
 });
 
-/** OnlyOffice 编辑器配置（PDF 文档类型、权限、语言/区域、事件回调） */
+/* OnlyOffice 编辑器配置（PDF 文档类型、权限、语言/区域、事件回调） */
 const onlyOfficeConfig = computed<Config>(() => {
   return {
     //documentType: "pdf",

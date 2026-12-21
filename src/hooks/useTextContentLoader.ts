@@ -1,4 +1,5 @@
-import { onMounted, onUnmounted, ref, watch, type Ref } from "vue";
+import { ref, type Ref } from "vue";
+import { useSourceLoader } from "@/hooks/useSourceLoader.ts";
 import { getFileEncoding, getFileUrl } from "@/utils/utils.ts";
 import { utf8Charset } from "@/utils/constants.ts";
 import { isBlob, isFunction, isNil, isPromise } from "es-toolkit/predicate";
@@ -19,7 +20,7 @@ export interface UseTextContentLoaderReturn {
   currentProgress: Ref<number>;
 }
 
-/** 内置默认响应体读取：流式按块读取并累计进度，最终按编码解码为文本 */
+/* 内置默认响应体读取：流式按块读取并累计进度，最终按编码解码为文本 */
 const defaultReadResponseText: TextResponseReader = async (
   response,
   fileEncoding,
@@ -68,9 +69,9 @@ const defaultReadResponseText: TextResponseReader = async (
 /**
  * 文本类预览（纯文本 / Markdown / JSON）共享的来源加载逻辑。
  *
- * 负责：Blob 直读、地址 fetch 与编码解码、自定义加载器、代际竞态守卫、
- * 在途请求中断，以及 `watch(source)` / `onMounted` / `onUnmounted` 生命周期。
- * 对外的事件回调通过选项注入，Hook 不直接依赖组件 `emits`。
+ * 代际竞态守卫、在途请求中断与生命周期接线由底层骨架 {@link useSourceLoader} 接管；
+ * 本 hook 只负责：Blob 直读、地址 fetch 与编码解码、自定义加载器、进度上报，
+ * 以及空源 / 读取中止等文本专有分支。对外事件回调通过选项注入，Hook 不直接依赖组件 `emits`。
  *
  * @param options 加载配置与事件回调
  * @returns 文本内容、加载态与进度状态
@@ -78,36 +79,34 @@ const defaultReadResponseText: TextResponseReader = async (
 export function useTextContentLoader(
   options: UseTextContentLoaderOptions,
 ): UseTextContentLoaderReturn {
-  /** 解析后的文本内容，加载前为 `undefined` */
+  /* 解析后的文本内容，加载前为 `undefined` */
   const content = ref<string>();
 
-  /** 是否正在加载 */
-  const loading = ref<boolean>(false);
-
-  /** 当前读取进度百分比（0~100） */
+  /* 当前读取进度百分比（0~100） */
   const currentProgress = ref<number>(0);
 
-  /** 加载代际序号：每次切换来源递增，在途旧代据此丢弃过期结果 */
-  let generation = 0;
+  /* 进度上报：先按总字节数刷新百分比，再透传给外部回调 */
+  const handleProgress = (processedSize: number, totalSize: number) => {
+    if (Number.isFinite(totalSize) && totalSize > 0) {
+      const percentage = (processedSize / totalSize) * 100;
+      currentProgress.value = Math.min(Math.floor(percentage), 100);
+    }
+    options.onProgress?.(processedSize, totalSize);
+  };
 
-  /** 当前代际的 fetch 控制器，切换来源或卸载时中断旧请求 */
-  let fetchController: AbortController | undefined;
+  const { loading } = useSourceLoader<TextSource, TextReadResult>({
+    source: options.source,
+    // Blob 直读不存在地址；其余来源在无有效地址时判定为空源
+    isEmptySource: (src) => !isBlob(src) && isNil(getFileUrl(src)),
+    onEmptySource: () => {
+      content.value = "";
+      currentProgress.value = 0;
+      options.onEmptySource();
+    },
+    beforeMount: options.beforeMount,
+    load: async (src, signal) => {
+      content.value = "";
 
-  /** 读取并解析来源内容：Blob 直接读取，URL 按编码 fetch；失败时抛出交由外层捕获 */
-  async function getContent(src: TextSource, signal?: AbortSignal) {
-    loading.value = true;
-    const gen = generation;
-
-    /** 进度上报：先按总字节数刷新百分比，再透传给外部回调 */
-    const handleProgress = (processedSize: number, totalSize: number) => {
-      if (Number.isFinite(totalSize) && totalSize > 0) {
-        const percentage = (processedSize / totalSize) * 100;
-        currentProgress.value = Math.min(Math.floor(percentage), 100);
-      }
-      options.onProgress?.(processedSize, totalSize);
-    };
-
-    try {
       if (isBlob(src)) {
         let text: string;
         if (isFunction(options.contentLoader)) {
@@ -116,100 +115,40 @@ export function useTextContentLoader(
         } else {
           text = (await src.text()) ?? "";
         }
-
-        if (gen !== generation) {
-          return;
-        }
-
-        content.value = text;
-        options.onReady();
-        return;
+        return { text, aborted: false };
       }
 
-      const fileUrl: string | undefined = getFileUrl(src);
-      if (isNil(fileUrl)) {
-        options.onEmptySource();
-        return;
-      }
-
+      const fileUrl = getFileUrl(src);
       const fileEncoding = getFileEncoding(src);
 
       if (isFunction(options.contentLoader)) {
-        const result = options.contentLoader(fileUrl, fileEncoding);
+        const result = options.contentLoader(fileUrl!, fileEncoding);
         const text = (isPromise(result) ? await result : result) ?? "";
-
-        if (gen !== generation) {
-          return;
-        }
-
-        content.value = text;
-        options.onReady();
-      } else {
-        const readResponseText =
-          options.readResponseText ?? defaultReadResponseText;
-        const response = await fetch(fileUrl, { redirect: "error", signal });
-
-        if (response.ok) {
-          const { text, aborted } = await readResponseText(
-            response,
-            fileEncoding,
-            {
-              onProgress: handleProgress,
-              onError: options.onError,
-            },
-          );
-
-          if (aborted || gen !== generation) {
-            return;
-          }
-
-          content.value = text;
-          options.onReady();
-        } else if (gen === generation) {
-          options.onError({
-            status: response.status,
-            text: await response.text(),
-          });
-        }
+        return { text, aborted: false };
       }
-    } catch (e) {
-      if (gen === generation && !signal?.aborted) {
-        options.onError(e);
+
+      const readResponseText =
+        options.readResponseText ?? defaultReadResponseText;
+      const response = await fetch(fileUrl!, { redirect: "error", signal });
+
+      if (!response.ok) {
+        throw { status: response.status, text: await response.text() };
       }
-    } finally {
-      loading.value = false;
-    }
-  }
 
-  watch(
-    () => options.source(),
-    (newVal) => {
-      generation += 1;
-      content.value = "";
-
-      fetchController?.abort();
-      fetchController = new AbortController();
-
-      getContent(newVal, fetchController.signal);
+      return readResponseText(response, fileEncoding, {
+        onProgress: handleProgress,
+        onError: options.onError,
+      });
     },
-    { deep: true },
-  );
-
-  onMounted(async () => {
-    if (options.beforeMount) {
-      const ok = await options.beforeMount();
-      if (!ok) {
+    onReady: (result) => {
+      // 读取策略主动中止：不写内容、不触发就绪事件
+      if (result.aborted) {
         return;
       }
-    }
-
-    fetchController = new AbortController();
-    await getContent(options.source(), fetchController.signal);
-  });
-
-  onUnmounted(() => {
-    generation += 1;
-    fetchController?.abort();
+      content.value = result.text;
+      options.onReady();
+    },
+    onError: (error) => options.onError(error),
   });
 
   return { content, loading, currentProgress };

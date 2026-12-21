@@ -1,6 +1,7 @@
 import { mimeTypeExtensionMap, utf8Charset } from "@/utils/constants";
 import type {
   DataSource,
+  FetchResponseError,
   UrlSource,
   UrlWithFileEncodingSource,
   UrlWithMimeTypeAndExtensionSource,
@@ -136,4 +137,22 @@ export function parseExtension(source: UrlWithMimeTypeAndExtensionSource | strin
   }
 
   return extension;
+}
+
+/**
+ * 拉取远程资源：固定 `redirect: "error"`，非 2xx 响应归一化为 `FetchResponseError`。
+ *
+ * @param url 资源地址
+ * @param signal 中断信号，切源/卸载时用于取消在途请求
+ * @returns 成功响应；非 2xx 抛出 `{ status, text }` 响应描述
+ */
+export async function fetchResponse(
+  url: string,
+  signal?: AbortSignal,
+): Promise<Response> {
+  const response = await fetch(url, { redirect: "error", signal });
+  if (!response.ok) {
+    throw { status: response.status, text: await response.text() };
+  }
+  return response;
 }

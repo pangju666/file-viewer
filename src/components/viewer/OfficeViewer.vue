@@ -16,7 +16,7 @@ import { isNotBlankString } from "@pangju666/utils/predicate";
 import type { OfficeSource } from "@/types/common.ts";
 import { supportedOfficeExtensions } from "@/utils/constants.ts";
 
-/** OnlyOffice 模式下按扩展名支持的清单 */
+/* OnlyOffice 模式下按扩展名支持的清单 */
 const onlyOfficeSupportedExtensions = [
   ...supportedOfficeExtensions,
   "csv",
@@ -146,16 +146,16 @@ onMounted(async () => {
   }
 });
 
-/** 动态加载的 OnlyOffice 编辑器组件，加载前为 `undefined` */
+/* 动态加载的 OnlyOffice 编辑器组件，加载前为 `undefined` */
 const DocumentEditor = ref<unknown>();
 
-/** 解析出的扩展名（MIME 未命中文档族时兜底使用），无有效来源时为 `undefined` */
+/* 解析出的扩展名（MIME 未命中文档族时兜底使用），无有效来源时为 `undefined` */
 const fileType = ref<string>();
 
-/** MIME 解析出的文档族（`word` / `cell` / `slide` / `diagram`），无法判定时为 `undefined` */
+/* MIME 解析出的文档族（`word` / `cell` / `slide` / `diagram`），无法判定时为 `undefined` */
 const documentType = ref<string>();
 
-/** 微软在线查看器拼接后的 iframe 地址（携带 `src` 参数），无有效来源时为 `undefined` */
+/* 微软在线查看器拼接后的 iframe 地址（携带 `src` 参数），无有效来源时为 `undefined` */
 const microsoftViewUrl = computed(() => {
   const fileUrl = getFileUrl(props.source);
   if (isNil(fileUrl)) {
@@ -164,7 +164,7 @@ const microsoftViewUrl = computed(() => {
   return `${props.microsoftViewBaseUrl}?src=${encodeURIComponent(fileUrl)}`;
 });
 
-/** 是否进入 OnlyOffice 服务端预览模式：`mode=onlyOffice` 且已配置服务器地址且来源有效 */
+/* 是否进入 OnlyOffice 服务端预览模式：`mode=onlyOffice` 且已配置服务器地址且来源有效 */
 const onlyOfficeMode = computed(
   () =>
     props.mode === "onlyOffice" &&
@@ -172,7 +172,7 @@ const onlyOfficeMode = computed(
     hasFileUrl(props.source),
 );
 
-/** 从来源对象中取出的文档 `key`，非对象来源或无 key 时为 `undefined` */
+/* 从来源对象中取出的文档 `key`，非对象来源或无 key 时为 `undefined` */
 const fileKey = computed(() => {
   if (isPlainObject(props.source) && isNotBlankString(props.source?.key)) {
     return props.source?.key;
@@ -180,7 +180,7 @@ const fileKey = computed(() => {
   return undefined;
 });
 
-/** OnlyOffice 编辑器配置（文档族、扩展名、权限、语言/区域、事件回调） */
+/* OnlyOffice 编辑器配置（文档族、扩展名、权限、语言/区域、事件回调） */
 const onlyOfficeConfig = computed<Config>(() => ({
   documentType: documentType.value as DocumentType,
   token: isNotBlankString(props.token) ? props.token : undefined,
@@ -224,7 +224,7 @@ const onlyOfficeConfig = computed<Config>(() => ({
   },
 }));
 
-/** 根据来源 MIME 类型解析文档族：`word` / `cell` / `slide` / `diagram`，无法判定时返回 `undefined`。 */
+/* 根据来源 MIME 类型解析文档族：`word` / `cell` / `slide` / `diagram`，无法判定时返回 `undefined`。 */
 function parseDocumentType(source: OfficeSource | string): string | undefined {
   if (isPlainObject(source) && isNotBlankString(source?.mimeType)) {
     switch (source?.mimeType) {

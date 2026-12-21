@@ -682,3 +682,41 @@ export interface UseTextContentLoaderOptions {
   /** 成功响应体解码策略，整体解码或流式解码由调用方提供；缺省使用内置整体解码 */
   readResponseText?: TextResponseReader;
 }
+
+/**
+ * 通用来源加载骨架配置：与具体内容类型（文本 / 二进制 / 文件树）无关，
+ * 仅负责代际竞态守卫、在途请求中断与生命周期接线；实际读取由 `load` 回调注入。
+ *
+ * @template S 来源类型
+ * @template T 加载结果类型
+ */
+export interface UseSourceLoaderOptions<S, T> {
+  /** 来源 getter（通常传 `() => props.source`） */
+  source: () => S;
+  /**
+   * 实际加载逻辑：接收当前来源与本次中断信号，返回加载结果。
+   * 代际过期与中断的结果由骨架守卫，上层无需自行判代际。
+   */
+  load: (source: S, signal?: AbortSignal) => Promise<T>;
+  /** 加载成功回调（仅当前代际触发） */
+  onReady: (result: T) => void;
+  /** 加载出错回调；被中断或过期的错误不会冒泡 */
+  onError?: (error?: unknown | FetchResponseError) => void;
+  /**
+   * 来源是否为空的判断；判定为空时不进入 `load`，触发 `onEmptySource`。
+   * 缺省时不做空源判断。
+   */
+  isEmptySource?: (source: S) => boolean;
+  /** 空源回调 */
+  onEmptySource?: () => void;
+  /**
+   * 挂载前前置准备（如动态加载预览依赖模块）；返回 `false` 中止内容加载。
+   * 缺省时不做前置准备。
+   */
+  beforeMount?: () => Promise<boolean>;
+  /**
+   * 来源 watch 是否深度监听；缺省 `true`。
+   * 仅当来源为对象且内部字段可能原地变化时需要深监听，传 `false` 按引用浅比较。
+   */
+  watchDeep?: boolean;
+}

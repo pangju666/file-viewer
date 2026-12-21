@@ -8,7 +8,7 @@ import type { FetchResponseError } from "@/types/common.ts";
 import { useTextContentLoader } from "@/hooks/useTextContentLoader.ts";
 import { NProgress } from "naive-ui";
 
-/** 文章目录默认宽度（px）。 */
+/* 文章目录默认宽度（px）。 */
 const DEFAULT_CATALOG_WIDTH = 350 as const;
 
 const props = withDefaults(defineProps<MarkdownViewerProps>(), {
@@ -32,13 +32,13 @@ const emits = defineEmits<{
   (e: "module-load-failed", moduleName: string, error?: unknown): void;
 }>();
 
-/** 动态加载的 md-editor-v3 编辑器组件，加载前为 `undefined` */
+/* 动态加载的 md-editor-v3 编辑器组件，加载前为 `undefined` */
 const MdEditor = ref<unknown>();
 
-/** 编辑器实例引用，用于切换预览模式与目录 */
+/* 编辑器实例引用，用于切换预览模式与目录 */
 const editorRef = ref();
 
-/** 透传给编辑器的属性（剔除由组件单独控制的受控属性） */
+/* 透传给编辑器的属性（剔除由组件单独控制的受控属性） */
 const mdEditorProps = computed(() =>
   omit(props.viewerProps ?? {}, [
     "modelValue" as never,
@@ -67,7 +67,7 @@ const mdEditorProps = computed(() =>
   ]),
 );
 
-/** 目录宽度的 CSS 取值：数字补 `px`，非空字符串原样使用，否则回退默认宽度 */
+/* 目录宽度的 CSS 取值：数字补 `px`，非空字符串原样使用，否则回退默认宽度 */
 const catalogWidthValue = computed(() => {
   if (isNumber(props.catalogWidth)) {
     return `${props.catalogWidth}px`;

@@ -96,14 +96,14 @@ watch(
   { deep: true, immediate: true },
 );
 
-/** 渲染引擎选择；Lite 模式不使用引擎，否则取 `viewerAttributes.engine` */
+/* 渲染引擎选择；Lite 模式不使用引擎，否则取 `viewerAttributes.engine` */
 const engine = computed(() =>
   isBabylonJsLite.value
     ? undefined
     : (props.viewerAttributes?.engine ?? undefined),
 );
 
-/** 透传给 `babylon-viewer` 的原生属性（剔除单独处理的 `engine`、`source`、`extension`） */
+/* 透传给 `babylon-viewer` 的原生属性（剔除单独处理的 `engine`、`source`、`extension`） */
 const babylonViewerAttributes = computed(() => {
   return omit(props.viewerAttributes ?? {}, [
     "engine" as never,

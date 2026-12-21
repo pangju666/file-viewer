@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import { NIcon, NSplit, NTree, NScrollbar, type TreeOption } from "naive-ui";
 import type { CompressionViewerProps } from "@/types/options.ts";
-import { h, onMounted, onUnmounted, ref, watch } from "vue";
-import { getExtensionByMimeType } from "@/utils/utils.ts";
+import { h, onUnmounted, ref } from "vue";
+import { getExtensionByMimeType, fetchResponse } from "@/utils/utils.ts";
 import type { Archive } from "libarchive.js";
 import type {
   CompressionFileTreeOption,
   CompressionSource,
   FetchResponseError,
 } from "@/types/common.ts";
+import { useSourceLoader } from "@/hooks/useSourceLoader.ts";
 import { isNotBlankString } from "@pangju666/utils/predicate";
 import {
   isBlob,
@@ -92,126 +93,107 @@ const emits = defineEmits<{
   ): void;
 }>();
 
-watch(
-  () => props.source,
-  async (val) => {
-    generation += 1;
+useSourceLoader<CompressionSource | Blob | File | string, boolean>({
+  source: () => props.source,
+  isEmptySource: (src) => {
+    if (isPlainObject(src)) {
+      const source = src as CompressionSource;
+      return (
+        !isNotBlankString(source?.file) &&
+        !isFile(source?.file) &&
+        !isBlob(source?.file)
+      );
+    }
+    return isNil(src) || (isString(src) && !isNotBlankString(src));
+  },
+  onEmptySource: () => emits("empty-source"),
+  beforeMount: async () => {
+    try {
+      const Archive = (await import("libarchive.js")).Archive;
+      Archive.init(props.archiveOptions);
+      ArchiveClass.value = Archive;
+      useLibArchive.value = true;
+      return true;
+    } catch (e) {
+      emits("module-load-failed", "libarchive.js", e);
+      return false;
+    }
+  },
+  load: async (source, signal) => {
     treeData.value = [];
     await closeReader();
-
-    fetchController?.abort();
-    fetchController = new AbortController();
-
-    await extract(val, fetchController.signal);
+    return extract(source, signal);
   },
-  { deep: true },
-);
-
-onMounted(async () => {
-  try {
-    const Archive = (await import("libarchive.js")).Archive;
-    Archive.init(props.archiveOptions);
-    ArchiveClass.value = Archive;
-
-    useLibArchive.value = true;
-  } catch (e) {
-    useLibArchive.value = false;
-    emits("module-load-failed", "libarchive.js", e);
-    return;
-  }
-
-  fetchController = new AbortController();
-  await extract(props.source, fetchController.signal);
+  onReady: (ready) => {
+    if (ready) {
+      emits("ready");
+    }
+  },
+  onError: (error) => emits("error", error),
 });
 
 onUnmounted(() => {
-  generation += 1;
-  fetchController?.abort();
   void closeReader();
 });
 
-/** libarchive.js 是否已就绪（模块加载成功，可用于解析压缩包） */
+/* libarchive.js 是否已就绪（模块加载成功，可用于解析压缩包） */
 const useLibArchive = ref<boolean>(false);
 
-/** libarchive.js 构造类（动态加载后赋值），未加载完成时为 `undefined` */
+/* libarchive.js 构造类（动态加载后赋值），未加载完成时为 `undefined` */
 const ArchiveClass = ref<typeof Archive>();
 
-/** 当前最新一代的归档读取器，未打开时为 `undefined` */
+/* 当前最新一代的归档读取器，未打开时为 `undefined` */
 let reader: ArchiveReader | undefined;
 
-/** 提取代际序号：每次切换来源递增，在途旧代据此丢弃过期结果 */
-let generation = 0;
-
-/** 当前代际的 fetch 控制器，切换来源或卸载时中断旧请求 */
-let fetchController: AbortController | undefined;
-
-/** 文件树数据源 */
+/* 文件树数据源 */
 const treeData = ref<CompressionFileTreeOption[]>([]);
 
-/** 当前选中（预览）的叶子节点 */
+/* 当前选中（预览）的叶子节点 */
 const currentNode = ref<CompressionFileTreeOption>();
 
-/**
+/*
  * 解析压缩包并构建文件树。
- *
- * @param source 压缩包来源（地址 / File / Blob / 描述对象）
- * @param signal 用于中断本次在途 fetch 的 AbortSignal
+ * 接收压缩包来源（地址 / File / Blob / 描述对象）与本次中断信号；
+ * 返回是否成功解析并渲染文件树，早退（类型不支持 / 需密码 / 空源）为 `false`。
  */
 async function extract(
   source: CompressionSource | Blob | File | string,
   signal?: AbortSignal,
-) {
+): Promise<boolean> {
   if (isNil(ArchiveClass.value)) {
-    return;
+    return false;
   }
 
-  const gen = generation;
   let currentReader: ArchiveReader | undefined;
 
   try {
     let compressionFile: File | undefined;
 
     if (isNotBlankString(source)) {
-      const result = await fetchFile(source, undefined, signal);
-      if (isFile(result)) {
-        compressionFile = result;
-      } else {
-        emits("error", result);
-        return;
-      }
+      compressionFile = await fetchFile(source, undefined, signal);
     } else if (isFile(source)) {
       compressionFile = source;
     } else if (isBlob(source)) {
       compressionFile = await getFile(source);
     } else if (isPlainObject(source)) {
       if (isNotBlankString(source?.file)) {
-        const result = await fetchFile(source?.file, source?.mimeType, signal);
-        if (isFile(result)) {
-          compressionFile = result;
-        } else {
-          emits("error", result);
-          return;
-        }
+        compressionFile = await fetchFile(source?.file, source?.mimeType, signal);
       } else if (isFile(source?.file)) {
         compressionFile = source?.file;
       } else if (isBlob(source?.file)) {
         compressionFile = await getFile(source?.file, source?.mimeType);
       } else {
         emits("empty-source");
-        return;
+        return false;
       }
     } else {
       emits("empty-source");
-      return;
+      return false;
     }
 
     if (!supportedCompressionMimeTypes.includes(compressionFile.type)) {
       emits("unsupported-type");
-      return;
-    }
-
-    if (gen !== generation) {
-      return;
+      return false;
     }
 
     currentReader = await ArchiveClass.value.open(compressionFile);
@@ -224,7 +206,7 @@ async function extract(
           reader = undefined;
         }
         emits("password-required");
-        return;
+        return false;
       } else if (isPlainObject(source) && isNotBlankString(source?.password)) {
         await currentReader.usePassword(source.password);
       } else {
@@ -233,37 +215,33 @@ async function extract(
           reader = undefined;
         }
         emits("password-required");
-        return;
+        return false;
       }
     }
 
     const result = await currentReader.extractFiles();
 
-    if (gen !== generation) {
-      await currentReader.close();
-      return;
-    }
-
     await currentReader.close();
     reader = undefined;
 
     treeData.value = await toTree(result);
-    emits("ready");
+    return true;
   } catch (e) {
-    if (gen === generation && !signal?.aborted) {
-      emits("error", e);
+    if (currentReader) {
+      await currentReader.close().catch(() => undefined);
     }
+    throw e;
   }
 }
 
-/** 将 libarchive 解出的扁平/嵌套结果转换为树节点列表 */
+/* 将 libarchive 解出的扁平/嵌套结果转换为树节点列表 */
 async function toTree(archives: Record<string, unknown>) {
   const nodes: CompressionFileTreeOption[] = [];
   await setChildren(nodes, archives);
   return nodes;
 }
 
-/** 递归把归档条目写入树节点数组：叶子挂文件与类型信息，目录递归填充子节点 */
+/* 递归把归档条目写入树节点数组：叶子挂文件与类型信息，目录递归填充子节点 */
 async function setChildren(
   nodes: CompressionFileTreeOption[],
   archives: Record<string, unknown>,
@@ -314,7 +292,7 @@ async function setChildren(
   }
 }
 
-/** 展开/折叠节点时同步切换文件夹图标（折叠态 ↔ 展开态） */
+/* 展开/折叠节点时同步切换文件夹图标（折叠态 ↔ 展开态） */
 function updatePrefixWithExpand(
   _keys: Array<string | number>,
   _option: Array<TreeOption | null>,
@@ -345,7 +323,7 @@ function updatePrefixWithExpand(
   }
 }
 
-/** 树节点属性回调：点击叶子文件时记录当前节点并触发 `click-file` 事件 */
+/* 树节点属性回调：点击叶子文件时记录当前节点并触发 `click-file` 事件 */
 function nodeProps({ option }: { option: TreeOption }) {
   return {
     onClick() {
@@ -366,9 +344,7 @@ function nodeProps({ option }: { option: TreeOption }) {
   };
 }
 
-/**
- * 将 Blob 规整为 `File`：优先使用传入的 MIME 类型，否则嗅探二进制内容推断类型与扩展名。
- */
+/* 将 Blob 规整为 `File`：优先使用传入的 MIME 类型，否则嗅探二进制内容推断类型与扩展名。 */
 async function getFile(file: Blob | File, mimeType?: string): Promise<File> {
   if (isFile(file)) {
     return file;
@@ -403,43 +379,31 @@ async function getFile(file: Blob | File, mimeType?: string): Promise<File> {
   }
 }
 
-/**
- * 拉取远程压缩包并规整为 `File`；非 2xx 响应返回 `FetchResponseError`。
- *
- * @param url 资源地址
- * @param mimeType 传入的 MIME 类型，缺省时由响应体嗅探推断
- * @param signal 用于中断请求的 AbortSignal
+/*
+ * 拉取远程压缩包并规整为 `File`；非 2xx 响应会抛出 `FetchResponseError`，
+ * 网络/中断等异常由骨架统一拦截上报。
+ * 接收资源地址、传入的 MIME 类型（缺省时由响应体嗅探推断）与中断信号。
  */
 async function fetchFile(
   url: string,
   mimeType?: string,
   signal?: AbortSignal,
-): Promise<File | FetchResponseError> {
-  const response = await fetch(url, { redirect: "error", signal });
-  if (response.ok) {
-    const blob = await response.blob();
-    const fileMimeType = isNotBlankString(mimeType)
-      ? mimeType
-      : await getMimeType(blob);
-    const extension = getExtensionByMimeType(fileMimeType);
-    if (isNotBlankString(extension)) {
-      return new File([blob], filenameNanoid() + "." + extension, {
-        type: fileMimeType,
-      });
-    } else {
-      return new File([blob], filenameNanoid(), {
-        type: fileMimeType,
-      });
-    }
-  } else {
-    return {
-      status: response.status,
-      text: await response.text(),
-    };
+): Promise<File> {
+  const response = await fetchResponse(url, signal);
+  const blob = await response.blob();
+  const fileMimeType = isNotBlankString(mimeType)
+    ? mimeType
+    : await getMimeType(blob);
+  const extension = getExtensionByMimeType(fileMimeType);
+  if (isNotBlankString(extension)) {
+    return new File([blob], filenameNanoid() + "." + extension, {
+      type: fileMimeType,
+    });
   }
+  return new File([blob], filenameNanoid(), { type: fileMimeType });
 }
 
-/** 关闭并清空当前最新的归档读取器 */
+/* 关闭并清空当前最新的归档读取器 */
 async function closeReader() {
   if (isNotNil(reader)) {
     await reader.close();
@@ -459,22 +423,24 @@ async function closeReader() {
       :min="minSplitSize"
     >
       <template #1>
-        <n-scrollbar>
-          <n-tree
-            class="pangju-h-100"
-            block-line
-            expand-on-click
-            ellipsis
-            :data="treeData"
-            :show-line="showLine"
-            :accordion="accordion"
-            :render-switcher-icon="renderSwitcherIcon"
-            :default-expand-all="defaultExpandAll"
-            :render-suffix="renderSuffix"
-            :node-props="nodeProps"
-            :on-update:expanded-keys="updatePrefixWithExpand"
-          />
-        </n-scrollbar>
+        <slot name="tree" :tree-data="treeData">
+          <n-scrollbar>
+            <n-tree
+              class="pangju-h-100"
+              block-line
+              expand-on-click
+              ellipsis
+              :data="treeData"
+              :show-line="showLine"
+              :accordion="accordion"
+              :render-switcher-icon="renderSwitcherIcon"
+              :default-expand-all="defaultExpandAll"
+              :render-suffix="renderSuffix"
+              :node-props="nodeProps"
+              :on-update:expanded-keys="updatePrefixWithExpand"
+            />
+          </n-scrollbar>
+        </slot>
       </template>
       <template #2>
         <slot
@@ -488,21 +454,23 @@ async function closeReader() {
         </slot>
       </template>
     </n-split>
-    <n-scrollbar v-else-if="useLibArchive">
-      <n-tree
-        class="pangju-wh-100"
-        block-line
-        ellipsis
-        expand-on-click
-        :data="treeData"
-        :show-line="showLine"
-        :accordion="accordion"
-        :render-switcher-icon="renderSwitcherIcon"
-        :default-expand-all="defaultExpandAll"
-        :node-props="nodeProps"
-        :render-suffix="renderSuffix"
-        :on-update:expanded-keys="updatePrefixWithExpand"
-      />
-    </n-scrollbar>
+    <slot v-else-if="useLibArchive" name="tree" :tree-data="treeData">
+      <n-scrollbar>
+        <n-tree
+          class="pangju-wh-100"
+          block-line
+          ellipsis
+          expand-on-click
+          :data="treeData"
+          :show-line="showLine"
+          :accordion="accordion"
+          :render-switcher-icon="renderSwitcherIcon"
+          :default-expand-all="defaultExpandAll"
+          :node-props="nodeProps"
+          :render-suffix="renderSuffix"
+          :on-update:expanded-keys="updatePrefixWithExpand"
+        />
+      </n-scrollbar>
+    </slot>
   </div>
 </template>

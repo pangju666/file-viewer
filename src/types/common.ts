@@ -359,3 +359,13 @@ export interface UseTextContentLoaderReturn {
   /** 当前读取进度百分比（0~100），仅流式读取时更新 */
   currentProgress: Ref<number>;
 }
+
+/** 通用来源加载骨架返回值：与具体内容类型（文本 / 二进制 / 文件树）无关 */
+export interface UseSourceLoaderReturn {
+  /** 是否正在加载（当前代际） */
+  loading: Ref<boolean>;
+  /** 中断当前在途请求并使在途结果失效 */
+  abort: () => void;
+  /** 判断当前代际是否仍有效；旧代在异步回调中据此丢弃过期写入 */
+  isCurrent: () => boolean;
+}

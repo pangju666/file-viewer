@@ -62,7 +62,7 @@ const useVideoJs = ref<boolean | undefined>(undefined);
 
 const readyEmitted = ref(false);
 
-/** 规范化后的字幕轨道列表（单条归一为数组、过滤空地址、补默认 kind） */
+/* 规范化后的字幕轨道列表（单条归一为数组、过滤空地址、补默认 kind） */
 const subtitleTracks = computed(() => {
   if (!isPlainObject(props.source) || isNil(props.source?.subtitles)) {
     return [];
@@ -96,7 +96,7 @@ const subtitleTracks = computed(() => {
     });
 });
 
-/** 是否为 HLS 流式来源 */
+/* 是否为 HLS 流式来源 */
 const isHls = computed(() => {
   return (
     isPlainObject(props.source) &&
@@ -104,10 +104,10 @@ const isHls = computed(() => {
   );
 });
 
-/** 文件可访问地址 */
+/* 文件可访问地址 */
 const source = computed(() => getFileUrl(props.source));
 
-/** HLS 播放配置（地址、流媒体类型、DRM） */
+/* HLS 播放配置（地址、流媒体类型、DRM） */
 const hlsSource = computed(() => {
   if (isPlainObject(props.source) && isPlainObject(props.source?.hls)) {
     return {
@@ -125,14 +125,14 @@ const hlsSource = computed(() => {
   };
 });
 
-/** 视频封面海报地址；缺省时不展示 */
+/* 视频封面海报地址；缺省时不展示 */
 const poster = computed(() =>
   isPlainObject(props.source) && isNotBlankString(props.source?.poster)
     ? props.source?.poster
     : undefined,
 );
 
-/** 视频标题；缺省时不展示 */
+/* 视频标题；缺省时不展示 */
 const title = computed(() =>
   isPlainObject(props.source) && isNotBlankString(props.source?.title)
     ? props.source?.title

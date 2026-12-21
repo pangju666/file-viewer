@@ -70,7 +70,7 @@ onMounted(async () => {
 const playing = ref(false);
 const readyEmitted = ref(false);
 
-/** 是否为 HLS 流式来源 */
+/* 是否为 HLS 流式来源 */
 const isHls = computed(() => {
   return (
     isPlainObject(props.source) &&
@@ -78,10 +78,10 @@ const isHls = computed(() => {
   );
 });
 
-/** 文件可访问地址 */
+/* 文件可访问地址 */
 const source = computed(() => getFileUrl(props.source));
 
-/** HLS 播放配置（地址、流媒体类型、DRM） */
+/* HLS 播放配置（地址、流媒体类型、DRM） */
 const hlsSource = computed(() => {
   if (isPlainObject(props.source) && isPlainObject(props.source?.hls)) {
     return {
@@ -99,14 +99,14 @@ const hlsSource = computed(() => {
   };
 });
 
-/** 封面图地址；缺省时使用占位图标 */
+/* 封面图地址；缺省时使用占位图标 */
 const cover = computed(() =>
   isPlainObject(props.source) && isNotBlankString(props.source?.cover)
     ? props.source?.cover
     : undefined,
 );
 
-/** 音频标题；缺省时不展示 */
+/* 音频标题；缺省时不展示 */
 const title = computed(() =>
   isPlainObject(props.source) && isNotBlankString(props.source?.title)
     ? props.source?.title
