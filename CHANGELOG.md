@@ -10,6 +10,8 @@
 - feat: 新增各个文件类型预览组件在文件地址为`null`、`undefined`、`空字符串`或`空白字符串`时发送`empty-source`事件
 - feat: 新增各个文件类型预览组件在依赖模块加载失败时，发送`module-load-failed`事件
 - feat: 新增压缩文件预览组件`CompressionViewer`
+- feat: 新增`useSourceLoader`Hook文件，用于解决文件源切换时的竞态问题
+- feat: 新增`useTextContentLoader`Hook文件，用于统一封装文本型文件的读取逻辑
 - fix(AudioViewer): 修正暂停操作时封面动画旋转角度清零问题
 - refactor(AudioViewer): 新增`coverSize`属性，删除废弃的`coverHeight`属性
 - refactor(AudioViewer): 删除`controls`属性
@@ -58,16 +60,26 @@
 - refactor(MarkdownViewer): `mdPreviewProps`属性更名为`viewerProps`
 - refactor(MarkdownViewer): `source`属性类型改为`UrlWithFileEncoding | string | Blob`，支持传入`Blob`
 - refactor(MarkdownViewer): `catalogWidth`属性类型改为`string | number`，支持传入`CSS`字面量`
+- feat(MarkdownViewer): 新增加载进度条
+- feat(MarkdownViewer): 新增`progress`事件，发送加载进度
+- feat(MarkdownViewer): 新增`showProgressBar`属性，用来控制是否显式加载进度条
+- feat(MarkdownViewer): 新增`progressBarHeight`属性，表示加载进度条高度
 - fix(JsonViewer): 修复使用`fetch`执行下载文件操作时没有判断响应状态码的问题
 - refactor(JsonViewer): `jsonViewerProps`属性更名为`viewerProps`
 - refactor(JsonViewer): `source`属性类型改为`UrlWithFileEncoding | string | Blob`，支持传入`Blob`
 - perf(JsonViewer): 在`source`更改后，中断之前未完成的下载
-- perf(MarkdownViewer): 使用`fetch`执行下载文件操作时禁用重定向
+- perf(JsonViewer): 使用`fetch`执行下载文件操作时禁用重定向
+- feat(JsonViewer): 新增`progress`事件，发送加载进度
+- feat(JsonViewer): 新增`showProgressBar`属性，用来控制是否显式加载进度条
+- feat(JsonViewer): 新增`progressBarHeight`属性，表示加载进度条高度
 - fix(TextViewer): 修复使用`fetch`执行下载文件操作时没有判断响应状态码的问题
 - refactor(TextViewer): `source`属性类型改为`UrlWithFileEncoding | string | Blob`，支持传入`Blob`
 - perf(TextViewer): 在`source`更改后，中断之前未完成的下载
-- perf(MarkdownViewer): 使用`fetch`执行下载文件操作时禁用重定向
-- perf(MarkdownViewer): 在`source`更改后，中断之前未完成的下载
+- perf(TextViewer): 使用`fetch`执行下载文件操作时禁用重定向
+- perf(TextViewer): 在`source`更改后，中断之前未完成的下载
+- feat(TextViewer): 新增`progress`事件，发送加载进度
+- feat(TextViewer): 新增`showProgressBar`属性，用来控制是否显式加载进度条
+- feat(TextViewer): 新增`progressBarHeight`属性，表示加载进度条高度
 - perf(OfficeViewer): 去除默认文件名
 - feat(OfficeViewer): 新增`unsupported-type`事件，在文件类型不被`onlyOffice`支持时发出
 - perf(PdfViewer): 去除默认文件名
@@ -85,6 +97,7 @@
 - perf(FilePreview): 优化自定义类型匹配逻辑
 - perf(FilePreview): 针对纯文本文件（json、md、dxf和部分3D模型文件类型），新增后缀名称获取，配合`MIME 类型`正确判断文件类型
 - perf(FilePreview): `loading-error`事件增加`error`和`reason`参数，用于传递`Error`和原因
+- perf(FilePreview): 子组件的`showProgressBar`统一设置为`false`，由`FilePreview`发送的事件让用户自行设置进度条
 - feat(FilePreview): 新增`enableError`属性，用来控制是否显示渲染错误信息
 - feat(FilePreview): 新增`preloadModules`属性，用来控制是否在初始化时预热各文件类型依赖的外部依赖
 - feat(FilePreview): 新增`detectFileType`属性，配置自定义文件类型检测逻辑

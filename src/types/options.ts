@@ -16,7 +16,7 @@ import type {
   TextSource,
   TextContentLoader,
   TextResponseReader,
-  CompressionFileLoader,
+  FileLoader,
 } from "@/types/common.ts";
 import type { DxfViewerOptions } from "dxf-viewer";
 import type Viewer from "viewerjs";
@@ -354,7 +354,7 @@ export type CompressionViewerProps = {
   /** 进度条高度（单位 px），默认未设置 */
   progressBarHeight?: number;
   /** 自定义内容加载器，缺省走内置读取逻辑 */
-  fileLoader?: CompressionFileLoader;
+  fileLoader?: FileLoader;
   /**
    * 左右拆分面板的默认占比（0~1 之间的小数，或合法 CSS 长度），默认 `0.8`。
    * 仅在 `showPreview` 为 `true` 时生效。
@@ -607,15 +607,15 @@ export type FilePreviewProps = {
     /** 音频预览配置 */
     audio?: Omit<AudioViewerProps, "source">;
     /** DXF 图纸预览配置 */
-    dxf?: Omit<DxfViewerProps, "source">;
+    dxf?: Omit<DxfViewerProps, "source" | "showProgressBar">;
     /** 图片预览配置 */
     image?: Omit<ImageViewerProps, "source">;
     /** JSON 预览配置 */
-    json?: Omit<JsonViewerProps, "source">;
+    json?: Omit<JsonViewerProps, "source" | "showProgressBar">;
     /** Markdown 预览配置 */
-    markdown?: Omit<MarkdownViewerProps, "source">;
+    markdown?: Omit<MarkdownViewerProps, "source" | "showProgressBar">;
     /** 3D 模型预览配置 */
-    model?: Omit<ModelViewerProps, "source">;
+    model?: Omit<ModelViewerProps, "source" | "showProgressBar">;
     /** Office 文档预览配置 */
     office?: Omit<OfficeViewerProps, "source">;
     /** PDF 预览配置 */
@@ -623,9 +623,9 @@ export type FilePreviewProps = {
     /** 视频预览配置 */
     video?: Omit<VideoViewerProps, "source">;
     /** 纯文本预览配置 */
-    text?: Omit<TextViewerProps, "source">;
+    text?: Omit<TextViewerProps, "source" | "showProgressBar">;
     /** 压缩包预览配置 */
-    compression?: Omit<CompressionViewerProps, "source">;
+    compression?: Omit<CompressionViewerProps, "source" | "showProgressBar">;
   };
 };
 
@@ -692,10 +692,15 @@ export interface UseSourceLoaderOptions<S, T> {
   /** 来源 getter（通常传 `() => props.source`） */
   source: () => S;
   /**
-   * 实际加载逻辑：接收当前来源与本次中断信号，返回加载结果。
-   * 代际过期与中断的结果由骨架守卫，上层无需自行判代际。
+   * 实际加载逻辑：接收当前来源、本次中断信号与本代际校验函数，返回加载结果。
+   * 代际过期与中断的结果由骨架守卫；`isCurrent` 为本代际闭包判断，旧代在异步回调
+   * （如晚到的解压 / 探测结果）中据此丢弃过期写入，不会被更新的代际覆盖。
    */
-  load: (source: S, signal?: AbortSignal) => Promise<T>;
+  load: (
+    source: S,
+    signal?: AbortSignal,
+    isCurrent?: () => boolean,
+  ) => Promise<T>;
   /** 加载成功回调（仅当前代际触发） */
   onReady: (result: T) => void;
   /** 加载出错回调；被中断或过期的错误不会冒泡 */

@@ -9,12 +9,16 @@ import {
 } from "naive-ui";
 import type { CompressionViewerProps } from "@/types/options.ts";
 import { h, onUnmounted, ref } from "vue";
-import { getExtensionByMimeType, fetchResponse } from "@/utils/utils.ts";
+import {
+  getExtensionByMimeType,
+  readResponseBytesWithProgress,
+} from "@/utils/utils.ts";
 import type { Archive } from "libarchive.js";
 import type {
   CompressionFileTreeOption,
   CompressionSource,
   FetchResponseError,
+  ProgressCallback,
 } from "@/types/common.ts";
 import { useSourceLoader } from "@/hooks/useSourceLoader.ts";
 import { isNotBlankString } from "@pangju666/utils/predicate";
@@ -43,7 +47,10 @@ import {
 } from "@vicons/ionicons5";
 import "@/assets/css/pangju.css";
 import type { ArchiveReader } from "libarchive.js/dist/build/compiled/archive-reader";
-import { supportedCompressionMimeTypes } from "@/utils/constants.ts";
+import {
+  supportedCompressionExtensions,
+  supportedCompressionMimeTypes,
+} from "@/utils/constants.ts";
 
 const filenameNanoid = customAlphabet(
   "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ",
@@ -60,7 +67,7 @@ const props = withDefaults(defineProps<CompressionViewerProps>(), {
   showPreview: false,
   showProgressBar: true,
   progressBarHeight: undefined,
-  webCompressionFileLoader: undefined,
+  fileLoader: undefined,
   renderFolderIcon: (isCollapse: boolean) =>
     h(NIcon, null, {
       default: () => h(isCollapse ? Folder : FolderOpenOutline),
@@ -91,11 +98,14 @@ const emits = defineEmits<{
   (e: "password-required"): void;
   /** 运行依赖模块动态加载失败，`moduleName` 为模块标识，`error` 为加载错误 */
   (e: "module-load-failed", moduleName: string, error?: unknown): void;
+  /**
+   * 解析进度。`phase` 为当前阶段（`fetch` 读取压缩文件 / `extract` 解压 / `build` 构建文件树），
+   * `loadingProgress` 为当前进度百分比（0~100）。
+   */
   (
     e: "progress",
-    phase: "fetch" | "parse" | "prepare",
-    processedSize: number,
-    totalSize: number,
+    phase: "fetch" | "extract" | "build",
+    loadingProgress: number,
   ): void;
   /**
    * 点击叶子文件触发，依次回传文件对象、MIME 类型、扩展名与文件编码。
@@ -136,10 +146,19 @@ useSourceLoader<CompressionSource | Blob | File | string, boolean>({
       return false;
     }
   },
-  load: async (source, signal) => {
+  load: async (source, signal, isCurrent) => {
     treeData.value = [];
     await closeReader();
-    return extract(source, signal);
+    try {
+      return extract(source, signal, isCurrent);
+    } catch (e) {
+      if (isPlainObject(e)) {
+        emits("error", e as FetchResponseError);
+      } else {
+        emits("error", e);
+      }
+      return false;
+    }
   },
   onReady: (ready) => {
     if (ready) {
@@ -174,6 +193,17 @@ const loadingText = ref<string>();
 
 const currentProgress = ref<number>(0);
 
+/* 下载进度：按总字节换算为百分比后刷新进度条，并上报 fetch 阶段进度事件 */
+const handleFetchProgress: ProgressCallback = (processedSize, totalSize) => {
+  if (Number.isFinite(totalSize) && totalSize > 0) {
+    currentProgress.value = Math.min(
+      Math.floor((processedSize / totalSize) * 100),
+      100,
+    );
+  }
+  emits("progress", "fetch", currentProgress.value);
+};
+
 /*
  * 解析压缩包并构建文件树。
  * 接收压缩包来源（地址 / File / Blob / 描述对象）与本次中断信号；
@@ -182,6 +212,7 @@ const currentProgress = ref<number>(0);
 async function extract(
   source: CompressionSource | Blob | File | string,
   signal?: AbortSignal,
+  isCurrent?: () => boolean,
 ): Promise<boolean> {
   if (isNil(ArchiveClass.value)) {
     return false;
@@ -189,15 +220,35 @@ async function extract(
 
   let currentReader: ArchiveReader | undefined;
 
+  /* 校验是否仍为最新一代：过期则关闭本次读取器并清空全局引用，避免旧代结果覆盖新代状态 */
+  const ensureCurrent = async (): Promise<boolean> => {
+    if (isCurrent?.() ?? true) {
+      return true;
+    }
+    if (currentReader) {
+      await currentReader.close().catch(() => undefined);
+    }
+    if (reader === currentReader) {
+      reader = undefined;
+    }
+    return false;
+  };
+
   try {
+    loading.value = true;
+
     let compressionFile: File | undefined;
 
     if (isNotBlankString(source)) {
       compressionFile = await loadWebFile(source, undefined, signal);
     } else if (isFile(source)) {
       compressionFile = source;
+      currentProgress.value = 100;
+      emits("progress", "fetch", currentProgress.value);
     } else if (isBlob(source)) {
       compressionFile = await getFile(source);
+      currentProgress.value = 100;
+      emits("progress", "fetch", currentProgress.value);
     } else if (isPlainObject(source)) {
       if (isNotBlankString(source?.file)) {
         compressionFile = await loadWebFile(
@@ -207,8 +258,12 @@ async function extract(
         );
       } else if (isFile(source?.file)) {
         compressionFile = source?.file;
+        currentProgress.value = 100;
+        emits("progress", "fetch", currentProgress.value);
       } else if (isBlob(source?.file)) {
         compressionFile = await getFile(source?.file, source?.mimeType);
+        currentProgress.value = 100;
+        emits("progress", "fetch", currentProgress.value);
       } else {
         emits("empty-source");
         return false;
@@ -218,13 +273,24 @@ async function extract(
       return false;
     }
 
-    if (!supportedCompressionMimeTypes.includes(compressionFile.type)) {
-      emits("unsupported-type");
+    if (!(await ensureCurrent())) {
       return false;
+    }
+
+    if (!supportedCompressionMimeTypes.includes(compressionFile.type)) {
+      const extension = getExtensionSync(compressionFile?.name);
+      if (!supportedCompressionExtensions.includes(extension ?? "")) {
+        emits("unsupported-type");
+        return false;
+      }
     }
 
     currentReader = await ArchiveClass.value.open(compressionFile);
     reader = currentReader;
+
+    if (!(await ensureCurrent())) {
+      return false;
+    }
 
     if (await currentReader.hasEncryptedData()) {
       if (isBlob(source) || isString(source)) {
@@ -246,30 +312,33 @@ async function extract(
       }
     }
 
-    loading.value = true;
+    if (!(await ensureCurrent())) {
+      return false;
+    }
+
     currentProgress.value = 0;
-    loadingText.value = "解压中...";
-    emits("progress", "parse", 0, compressionFile?.size);
-
+    loadingText.value = "文件解压中...";
+    emits("progress", "extract", currentProgress.value);
     const result = await currentReader.extractFiles();
-
+    if (!(await ensureCurrent())) {
+      return false;
+    }
     currentProgress.value = 100;
-    loading.value = false;
-    emits("progress", "parse", compressionFile?.size, compressionFile?.size);
+    emits("progress", "extract", currentProgress.value);
 
     await currentReader.close();
     reader = undefined;
 
-    loading.value = true;
     currentProgress.value = 0;
-    loadingText.value = "解析中...";
-    emits("progress", "prepare", 0, compressionFile?.size);
-
-    treeData.value = await toTree(result);
-
+    loadingText.value = "构建目录树...";
+    emits("progress", "build", currentProgress.value);
+    const tree = await toTree(result);
+    if (!(await ensureCurrent())) {
+      return false;
+    }
+    treeData.value = tree;
     currentProgress.value = 100;
-    loading.value = false;
-    emits("progress", "prepare", compressionFile?.size, compressionFile?.size);
+    emits("progress", "build", currentProgress.value);
 
     return true;
   } catch (e) {
@@ -277,6 +346,8 @@ async function extract(
       await currentReader.close().catch(() => undefined);
     }
     throw e;
+  } finally {
+    loading.value = false;
   }
 }
 
@@ -396,7 +467,7 @@ async function getFile(source: Blob | File, mimeType?: string): Promise<File> {
     return source;
   } else {
     if (isFunction(props.fileLoader)) {
-      const result = props.fileLoader(source, mimeType);
+      const result = props.fileLoader(source, mimeType, handleFetchProgress);
       const file = isPromise(result) ? await result : result;
       if (isNotNil(file)) {
         return file;
@@ -446,7 +517,7 @@ async function loadWebFile(
   signal?: AbortSignal,
 ): Promise<File> {
   if (isFunction(props.fileLoader)) {
-    const result = props.fileLoader(url, mimeType);
+    const result = props.fileLoader(url, mimeType, handleFetchProgress);
     const file = isPromise(result) ? await result : result;
     if (isNotNil(file)) {
       return file;
@@ -455,18 +526,29 @@ async function loadWebFile(
     }
   }
 
-  const response = await fetchResponse(url, signal);
-  const blob = await response.blob();
+  const response = await fetch(url, { redirect: "error", signal });
+  if (!response.ok) {
+    throw { status: response.status, text: await response.text() };
+  }
+
+  const bytes = await readResponseBytesWithProgress(
+    response,
+    handleFetchProgress,
+  );
+  if (isNil(bytes)) {
+    throw { status: response.status, text: "无法读取响应内容" };
+  }
+
   const fileMimeType = isNotBlankString(mimeType)
     ? mimeType
-    : await getMimeType(blob);
+    : await getMimeType(bytes);
   const extension = getExtensionByMimeType(fileMimeType);
   if (isNotBlankString(extension)) {
-    return new File([blob], filenameNanoid() + "." + extension, {
+    return new File([bytes], filenameNanoid() + "." + extension, {
       type: fileMimeType,
     });
   }
-  return new File([blob], filenameNanoid(), { type: fileMimeType });
+  return new File([bytes], filenameNanoid(), { type: fileMimeType });
 }
 
 /* 关闭并清空当前最新的归档读取器 */

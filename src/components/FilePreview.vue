@@ -187,7 +187,7 @@ const { isCurrent } = useSourceLoader<FileItem, void>({
     }
     return true;
   },
-  load: async (file, signal) => {
+  load: async (file, signal, isCurrent) => {
     resetState();
     await loadFile(file, signal, isCurrent);
   },
@@ -543,9 +543,10 @@ const isCustom = computed(() => {
 });
 
 /* 压缩包预览器配置（剔除 `source`，由组件内部装配来源） */
-const compressionViewerOptions = computed(() =>
-  omit(props.viewerOptions?.compression ?? {}, ["source" as never]),
-);
+const compressionViewerOptions = computed(() => ({
+  ...omit(props.viewerOptions?.compression ?? {}, ["source" as never]),
+  showProgressBar: false,
+}));
 
 /* 音频预览器配置（剔除 `source`，由组件内部装配来源） */
 const audioViewerOptions = computed(() =>
@@ -553,9 +554,10 @@ const audioViewerOptions = computed(() =>
 );
 
 /* DXF 预览器配置（剔除 `source`，由组件内部装配来源） */
-const dxfViewerOptions = computed(() =>
-  omit(props.viewerOptions?.dxf ?? {}, ["source" as never]),
-);
+const dxfViewerOptions = computed(() => ({
+  ...omit(props.viewerOptions?.dxf ?? {}, ["source" as never]),
+  showProgressBar: false,
+}));
 
 /* 图片预览器配置（剔除 `source`，由组件内部装配来源） */
 const imageViewerOptions = computed(() =>
@@ -563,24 +565,28 @@ const imageViewerOptions = computed(() =>
 );
 
 /* JSON 预览器配置（剔除 `source`，由组件内部装配来源） */
-const jsonViewerOptions = computed(() =>
-  omit(props.viewerOptions?.json ?? {}, ["source" as never]),
-);
+const jsonViewerOptions = computed(() => ({
+  ...omit(props.viewerOptions?.json ?? {}, ["source" as never]),
+  showProgressBar: false,
+}));
 
 /* 纯文本预览器配置（剔除 `source`，由组件内部装配来源） */
-const textViewerOptions = computed(() =>
-  omit(props.viewerOptions?.text ?? {}, ["source" as never]),
-);
+const textViewerOptions = computed(() => ({
+  ...omit(props.viewerOptions?.text ?? {}, ["source" as never]),
+  showProgressBar: false,
+}));
 
 /* Markdown 预览器配置（剔除 `source`，由组件内部装配来源） */
-const markdownViewerOptions = computed(() =>
-  omit(props.viewerOptions?.markdown ?? {}, ["source" as never]),
-);
+const markdownViewerOptions = computed(() => ({
+  ...omit(props.viewerOptions?.markdown ?? {}, ["source" as never]),
+  showProgressBar: false,
+}));
 
 /* 3D 模型预览器配置（剔除 `source`，由组件内部装配来源） */
-const modelViewerOptions = computed(() =>
-  omit(props.viewerOptions?.model ?? {}, ["source" as never]),
-);
+const modelViewerOptions = computed(() => ({
+  ...omit(props.viewerOptions?.model ?? {}, ["source" as never]),
+  showProgressBar: false,
+}));
 
 /* Office 文档预览器配置（剔除 `source`，由组件内部装配来源） */
 const officeViewerOptions = computed(() =>

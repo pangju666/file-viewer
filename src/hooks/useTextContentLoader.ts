@@ -1,9 +1,12 @@
 import { ref, type Ref } from "vue";
 import { useSourceLoader } from "@/hooks/useSourceLoader.ts";
-import { getFileEncoding, getFileUrl } from "@/utils/utils.ts";
+import {
+  getFileEncoding,
+  getFileUrl,
+  readResponseBytesWithProgress,
+} from "@/utils/utils.ts";
 import { utf8Charset } from "@/utils/constants.ts";
 import { isBlob, isFunction, isNil, isPromise } from "es-toolkit/predicate";
-import { isNotBlankString } from "@pangju666/utils/predicate";
 import type {
   TextReadResult,
   TextResponseReader,
@@ -26,44 +29,15 @@ const defaultReadResponseText: TextResponseReader = async (
   fileEncoding,
   helpers,
 ): Promise<TextReadResult> => {
-  const reader = response.body?.getReader();
-  if (isNil(reader)) {
+  const bytes = await readResponseBytesWithProgress(
+    response,
+    helpers.onProgress,
+  );
+  if (isNil(bytes)) {
     helpers.onError({ status: response.status, text: "无法读取响应内容" });
     return { text: "", aborted: true };
   }
-
-  let contentLength: number | undefined;
-  const contentLengthHeader = response.headers.get("Content-Length");
-  if (isNotBlankString(contentLengthHeader)) {
-    contentLength = parseInt(contentLengthHeader, 10);
-  } else {
-    contentLength = 0;
-  }
-
-  let receivedLength = 0;
-  const chunks: Uint8Array[] = [];
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) {
-      break;
-    }
-    if (isNil(value)) {
-      continue;
-    }
-
-    chunks.push(value);
-    receivedLength += value.length;
-    helpers.onProgress?.(receivedLength, contentLength);
-  }
-
-  const chunksAll = new Uint8Array(receivedLength);
-  let position = 0;
-  for (const chunk of chunks) {
-    chunksAll.set(chunk, position);
-    position += chunk.length;
-  }
-
-  return { text: new TextDecoder(fileEncoding).decode(chunksAll) };
+  return { text: new TextDecoder(fileEncoding).decode(bytes) };
 };
 
 /**
@@ -110,7 +84,11 @@ export function useTextContentLoader(
       if (isBlob(src)) {
         let text: string;
         if (isFunction(options.contentLoader)) {
-          const result = options.contentLoader(src, utf8Charset, handleProgress);
+          const result = options.contentLoader(
+            src,
+            utf8Charset,
+            handleProgress,
+          );
           text = (isPromise(result) ? await result : result) ?? "";
         } else {
           text = (await src.text()) ?? "";
@@ -122,7 +100,11 @@ export function useTextContentLoader(
       const fileEncoding = getFileEncoding(src);
 
       if (isFunction(options.contentLoader)) {
-        const result = options.contentLoader(fileUrl!, fileEncoding, handleProgress);
+        const result = options.contentLoader(
+          fileUrl!,
+          fileEncoding,
+          handleProgress,
+        );
         const text = (isPromise(result) ? await result : result) ?? "";
         return { text, aborted: false };
       }

@@ -324,13 +324,20 @@ export type TextSource = UrlWithFileEncodingSource | string | Blob;
 export type TextContentLoader = (
   source: string | Blob,
   fileEncoding: string,
-  onProgress?: (processedSize: number, totalSize: number) => void,
+  onProgress?: ProgressCallback,
 ) => string | Promise<string>;
 
-export type CompressionFileLoader = (
+export type FileLoader = (
   source: string | Blob,
   mimeType?: string,
+  onProgress?: ProgressCallback,
 ) => File | Promise<File>;
+
+/** 下载/读取进度回调：`processedSize` 为已处理字节数，`totalSize` 为总字节数（未知为 0） */
+export type ProgressCallback = (
+  processedSize: number,
+  totalSize: number,
+) => void;
 
 /** 成功响应体的读取结果：`aborted` 为 `true` 时表示本次读取已中止，不再触发就绪事件 */
 export interface TextReadResult {
@@ -343,7 +350,7 @@ export interface TextReadResult {
 /** 响应体读取辅助回调集合，供自定义读取策略上报进度或错误 */
 export interface TextReadHelpers {
   /** 读取进度回调：`processedSize` 为已接收字节数，`totalSize` 为总字节数（未知为 0） */
-  onProgress?: (processedSize: number, totalSize: number) => void;
+  onProgress?: ProgressCallback;
   /** 响应描述错误回调，载荷为 `{ status, text }` */
   onError: (error: FetchResponseError) => void;
 }

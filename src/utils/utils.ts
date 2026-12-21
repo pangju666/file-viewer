@@ -1,7 +1,7 @@
 import { mimeTypeExtensionMap, utf8Charset } from "@/utils/constants";
 import type {
   DataSource,
-  FetchResponseError,
+  ProgressCallback,
   UrlSource,
   UrlWithFileEncodingSource,
   UrlWithMimeTypeAndExtensionSource,
@@ -117,7 +117,9 @@ export async function getData<T>(value: DataSource<T>): Promise<T[]> {
  * @param source 资源地址（字符串或带 MIME/扩展名/地址的来源对象）
  * @returns 小写、不含点的扩展名；无法解析时返回 `undefined`
  */
-export function parseExtension(source: UrlWithMimeTypeAndExtensionSource | string) {
+export function parseExtension(
+  source: UrlWithMimeTypeAndExtensionSource | string,
+) {
   let extension;
 
   if (isPlainObject(source)) {
@@ -140,19 +142,47 @@ export function parseExtension(source: UrlWithMimeTypeAndExtensionSource | strin
 }
 
 /**
- * 拉取远程资源：固定 `redirect: "error"`，非 2xx 响应归一化为 `FetchResponseError`。
+ * 流式读取响应体为字节数组，并按分块累计上报下载进度。
+ * 响应体不可读（无可用 reader）时返回 `null`，由调用方按错误处理。
  *
- * @param url 资源地址
- * @param signal 中断信号，切源/卸载时用于取消在途请求
- * @returns 成功响应；非 2xx 抛出 `{ status, text }` 响应描述
+ * @param response 成功响应
+ * @param onProgress 进度回调：`processedSize` 为已读字节数，`totalSize` 为总字节数（未知为 `NaN`）
+ * @returns 响应体字节数组；不可读时返回 `null`
  */
-export async function fetchResponse(
-  url: string,
-  signal?: AbortSignal,
-): Promise<Response> {
-  const response = await fetch(url, { redirect: "error", signal });
-  if (!response.ok) {
-    throw { status: response.status, text: await response.text() };
+export async function readResponseBytesWithProgress(
+  response: Response,
+  onProgress?: ProgressCallback,
+): Promise<Uint8Array<ArrayBuffer> | null> {
+  const reader = response.body?.getReader();
+  if (isNil(reader)) {
+    return null;
   }
-  return response;
+
+  const contentLengthHeader = response.headers.get("Content-Length");
+  const totalSize = isNotBlankString(contentLengthHeader)
+    ? parseInt(contentLengthHeader, 10)
+    : NaN;
+
+  const chunks: Uint8Array[] = [];
+  let receivedSize = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) {
+      break;
+    }
+    if (isNil(value)) {
+      continue;
+    }
+    chunks.push(value);
+    receivedSize += value.length;
+    onProgress?.(receivedSize, totalSize);
+  }
+
+  const all = new Uint8Array(receivedSize);
+  let position = 0;
+  for (const chunk of chunks) {
+    all.set(chunk, position);
+    position += chunk.length;
+  }
+  return all;
 }

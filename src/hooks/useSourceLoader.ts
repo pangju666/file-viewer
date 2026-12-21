@@ -33,7 +33,9 @@ export function useSourceLoader<S, T>(
    */
   async function run(source: S, signal?: AbortSignal) {
     const gen = generation;
-    isCurrentFn = () => generation === gen;
+    /* 本代际校验闭包：固定绑定本次 `gen`，旧代异步回调据此判断是否已被新代取代 */
+    const isCurrentGen = () => generation === gen;
+    isCurrentFn = isCurrentGen;
     loading.value = true;
 
     if (options.isEmptySource?.(source)) {
@@ -43,7 +45,7 @@ export function useSourceLoader<S, T>(
     }
 
     try {
-      const result = await options.load(source, signal);
+      const result = await options.load(source, signal, isCurrentGen);
       if (gen !== generation) {
         return;
       }
