@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { NIcon, NSplit, NTree, NScrollbar, type TreeOption } from "naive-ui";
 import type { CompressionViewerProps } from "@/types/options.ts";
-import { computed, h, onMounted, onUnmounted, ref, watch } from "vue";
+import { h, onMounted, onUnmounted, ref, watch } from "vue";
 import { getExtensionByMimeType } from "@/utils/utils.ts";
 import type { Archive } from "libarchive.js";
 import type {
@@ -16,7 +16,6 @@ import {
   isFunction,
   isNil,
   isNotNil,
-  isNumber,
   isPlainObject,
   isString,
 } from "es-toolkit/predicate";
@@ -41,15 +40,12 @@ const filenameNanoid = customAlphabet(
   "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ",
 );
 
-const DEFAULT_HEIGHT = 300 as const;
-
 const props = withDefaults(defineProps<CompressionViewerProps>(), {
   minSplitSize: 0.1,
   maxSplitSize: 0.9,
   defaultSplitSize: 0.8,
   defaultExpandAll: true,
   renderSwitcherIcon: undefined,
-  treeHeight: 350,
   accordion: false,
   showLine: false,
   showPreview: false,

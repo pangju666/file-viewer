@@ -54,7 +54,6 @@ const props = withDefaults(defineProps<FileListProps>(), {
   debounce: true,
   debounceMs: 300,
   title: "文件列表",
-  height: undefined,
   showDescriptions: true,
   showId: true,
   showCover: true,
