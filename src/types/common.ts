@@ -296,7 +296,7 @@ export type CompressionSource = {
   file: File | Blob | string;
   /** 文件的 MIME 类型，用于在嗅探缺失时兜底；缺省时由二进制内容嗅探推断 */
   mimeType?: string;
-  /** 加密压缩包的解压密码；缺省时遇到加密包会触发 `require-password` 事件 */
+  /** 加密压缩包的解压密码；缺省时遇到加密包会触发 `password-required` 事件 */
   password?: string;
 };
 

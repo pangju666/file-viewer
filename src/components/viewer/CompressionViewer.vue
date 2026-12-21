@@ -155,16 +155,6 @@ const treeData = ref<CompressionFileTreeOption[]>([]);
 /** 当前选中（预览）的叶子节点 */
 const currentNode = ref<CompressionFileTreeOption>();
 
-const scrollbarStyle = computed(() => {
-  if (isNumber(props.treeHeight)) {
-    return `max-height: ${props.treeHeight}px`;
-  } else if (isNotBlankString(props.treeHeight)) {
-    return `max-height: ${props.treeHeight}`;
-  } else {
-    return `max-height: ${DEFAULT_HEIGHT}px`;
-  }
-});
-
 /**
  * 解析压缩包并构建文件树。
  *
@@ -473,7 +463,7 @@ async function closeReader() {
       :min="minSplitSize"
     >
       <template #1>
-        <n-scrollbar :style="scrollbarStyle">
+        <n-scrollbar>
           <n-tree
             class="pangju-h-100"
             block-line
@@ -502,7 +492,7 @@ async function closeReader() {
         </slot>
       </template>
     </n-split>
-    <n-scrollbar v-else-if="useLibArchive" :style="scrollbarStyle">
+    <n-scrollbar v-else-if="useLibArchive">
       <n-tree
         class="pangju-wh-100"
         block-line

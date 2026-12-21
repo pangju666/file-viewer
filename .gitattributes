@@ -62,3 +62,11 @@
 *.usdz  binary
 *.off   binary
 *.fbx   binary
+# Compression
+*.zip   binary
+*.7z    binary
+*.rar   binary
+*.tar   binary
+*.tar.gz binary
+*.tar.bz2 binary
+*.tar.xz binary

@@ -319,6 +319,12 @@ export const supportedCompressionMimeTypes: string[] = Object.freeze([
   "application/x-compressed",
   "application/x-gtar",
   "multipart/x-tar",
+  "application/gzip",
+  "application/gzip-compressed",
+  "application/gzipped",
+  "application/x-gunzip",
+  "application/x-gzip",
+  "application/x-gzip-compressed",
 ]) as string[];
 
 export const supportedCompressionExtensions: string[] = Object.freeze([
@@ -327,12 +333,7 @@ export const supportedCompressionExtensions: string[] = Object.freeze([
   "rar",
   "tar",
   "tgz",
-  "txz",
-  "tz",
-  "tbz",
-  "taz",
-  "tsz",
-  "tlz",
+  "gz",
 ]) as string[];
 
 /** 纯文本文件扩展名列表。 */

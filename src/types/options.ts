@@ -468,8 +468,6 @@ export type FileListProps = {
   debounceMs?: number;
   /** 列表标题，默认 `"文件列表"` */
   title?: string;
-  /** 文件卡片列表区域高度，用于设置可展示列表区域的高度；数字按 px 处理，也可传合法 CSS 长度，默认 `300`（px） */
-  height?: number | string;
   /** 搜索框占位文案，默认 `"请输入文件名或文件编号"` */
   searchPlaceholder?: string;
   /** 文件 ID 在描述区展示时的 label 信息，默认 `"文件编号"` */

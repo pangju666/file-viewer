@@ -24,6 +24,7 @@ const optionalRuntimePackages = [
   "vue3-json-viewer",
   "dxf-viewer",
   "viewerjs",
+  "libarchive.js",
   "@videojs/html",
 ];
 
@@ -86,6 +87,7 @@ export default defineConfig({
   optimizeDeps: {
     include: [
       "viewerjs",
+      "libarchive.js",
       "@videojs/html",
       "@videojs/html/i18n",
       "@videojs/html/audio/player",

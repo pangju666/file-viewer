@@ -101,7 +101,6 @@
 - perf(FileList): 下载时如果未设置原始文件名或文件来源不是`File`类型，则不再设置下载文件名，交给浏览器自行推导
 - perf(FileList): 如果未设置文件名称，则卡片上不再显示文件名称
 - perf(FileList): 如果描述项的`Label`为空，则卡片上不显示该项
-- feat(FileList): 新增`height`属性，用于设置文件卡片可展示列表区域的高度
 - feat(FileList): 新增`searchPlaceholder`属性，用于设置搜索框占位文案
 - feat(FileList): 新增`idLabel`属性，用于设置`文件 ID`在描述区展示时的 label 信息
 - feat(FileList): 新增`emptyDescriptionContent`属性，用于设置描述信息的内容为空时的兜底文案

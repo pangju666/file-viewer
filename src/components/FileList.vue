@@ -45,9 +45,6 @@ import {
 } from "@pangju666/utils/predicate";
 import { getData } from "@/utils/utils.ts";
 
-/** 列表区域默认高度（px）。 */
-const DEFAULT_HEIGHT = 300 as const;
-
 const props = withDefaults(defineProps<FileListProps>(), {
   data: undefined,
   types: undefined,
@@ -57,7 +54,7 @@ const props = withDefaults(defineProps<FileListProps>(), {
   debounce: true,
   debounceMs: 300,
   title: "文件列表",
-  height: DEFAULT_HEIGHT,
+  height: undefined,
   showDescriptions: true,
   showId: true,
   showCover: true,
@@ -211,16 +208,6 @@ const isNoMore = computed(() => {
     return props.noMore;
   }
   return internalNoMore.value;
-});
-
-const fileCardListHeightValue = computed(() => {
-  if (isNumber(props.height)) {
-    return `${props.height}px`;
-  } else if (isNotBlankString(props.height)) {
-    return props.height;
-  } else {
-    return `${DEFAULT_HEIGHT}px`;
-  }
 });
 
 async function setFileTagsOptions(data: DataSource<string>) {
@@ -714,227 +701,219 @@ defineExpose({
         />
       </div>
     </slot>
-    <div class="file-card-list">
-      <n-infinite-scroll
-        class="pangju-h-100"
-        :distance="10"
-        @load="handleLoadScroll"
-      >
-        <slot name="list" :file-list="fileItemList">
-          <n-card
-            v-for="(fileItem, index) in fileItemList"
-            :key="getFileItemCardKey(fileItem, index)"
-            class="file-card pangju-cursor-pointer"
-            :hoverable="cardHoverable"
-            :bordered="cardBordered"
-            embedded
-            :size="cardSize"
-            :segmented="{
-              content: true,
-              footer: true,
-              action: true,
-            }"
-          >
-            <template #header>
-              <slot name="card-header" :file-item="fileItem">
-                <div
-                  v-if="getFileItemName(fileItem)"
-                  style="margin-right: 10px"
+    <n-infinite-scroll
+      :distance="10"
+      class="file-card-list"
+      @load="handleLoadScroll"
+    >
+      <slot name="list" :file-list="fileItemList">
+        <n-card
+          v-for="(fileItem, index) in fileItemList"
+          :key="getFileItemCardKey(fileItem, index)"
+          class="file-card pangju-cursor-pointer"
+          :hoverable="cardHoverable"
+          :bordered="cardBordered"
+          embedded
+          :size="cardSize"
+          :segmented="{
+            content: true,
+            footer: true,
+            action: true,
+          }"
+        >
+          <template #header>
+            <slot name="card-header" :file-item="fileItem">
+              <div v-if="getFileItemName(fileItem)" style="margin-right: 10px">
+                <n-ellipsis>
+                  {{ getFileItemName(fileItem) }}
+                </n-ellipsis>
+              </div>
+            </slot>
+          </template>
+          <template #header-extra>
+            <slot name="card-header-extra" :file-item="fileItem">
+              <n-tag
+                v-if="showType && getFileItemType(fileItem?.type)"
+                :bordered="false"
+                type="info"
+                size="small"
+              >
+                {{ getFileItemType(fileItem?.type) }}
+              </n-tag>
+            </slot>
+          </template>
+          <template #cover>
+            <slot name="card-cover" :file-item="fileItem">
+              <div
+                v-if="showCover"
+                class="pangju-h-center"
+                style="padding: 10px"
+              >
+                <n-image
+                  :lazy="coverLazy"
+                  preview-disabled
+                  :object-fit="coverObjectFit"
+                  :height="coverHeight"
+                  :src="
+                    isNotBlankString(fileItem?.cover)
+                      ? fileItem?.cover
+                      : undefined
+                  "
+                  @click="emits('click-file', fileItem)"
                 >
-                  <n-ellipsis>
-                    {{ getFileItemName(fileItem) }}
-                  </n-ellipsis>
-                </div>
-              </slot>
-            </template>
-            <template #header-extra>
-              <slot name="card-header-extra" :file-item="fileItem">
+                  <template #placeholder>
+                    <n-icon
+                      :size="coverHeight"
+                      :component="coverPlaceholderIcon"
+                    />
+                  </template>
+                  <template #error>
+                    <img
+                      v-if="isNotBlankString(coverFallbackSrc)"
+                      :src="coverFallbackSrc"
+                      :height="coverHeight"
+                      :style="{ objectFit: coverObjectFit }"
+                    />
+                    <n-icon
+                      v-else
+                      :size="coverHeight"
+                      :component="coverFallbackIcon"
+                    />
+                  </template>
+                </n-image>
+              </div>
+            </slot>
+          </template>
+          <template #footer>
+            <slot name="card-footer" :file-item="fileItem">
+              <n-space
+                v-if="showTags && isNotEmptyArray(fileItem?.tags)"
+                class="file-tags"
+              >
                 <n-tag
-                  v-if="showType && getFileItemType(fileItem?.type)"
-                  :bordered="false"
-                  type="info"
+                  v-for="(tag, j) in getFileItemTags(fileItem)"
+                  :key="'file-item-tag-' + index + '-' + j"
+                  :type="getFileTagType(tag)"
                   size="small"
                 >
-                  {{ getFileItemType(fileItem?.type) }}
+                  <span>{{ isString(tag) ? tag : tag?.value }}</span>
                 </n-tag>
-              </slot>
-            </template>
-            <template #cover>
-              <slot name="card-cover" :file-item="fileItem">
-                <div
-                  v-if="showCover"
-                  class="pangju-h-center"
-                  style="padding: 10px"
-                >
-                  <n-image
-                    :lazy="coverLazy"
-                    preview-disabled
-                    :object-fit="coverObjectFit"
-                    :height="coverHeight"
-                    :src="
-                      isNotBlankString(fileItem?.cover)
-                        ? fileItem?.cover
-                        : undefined
-                    "
-                    @click="emits('click-file', fileItem)"
+              </n-space>
+            </slot>
+          </template>
+          <template #action>
+            <slot name="card-action" :file-item="fileItem">
+              <div class="pangju-flex-space-between">
+                <div>
+                  <n-button
+                    size="tiny"
+                    style="margin-right: 10px"
+                    type="info"
+                    @click.stop="emits('click-file', fileItem)"
+                    >查看</n-button
                   >
-                    <template #placeholder>
-                      <n-icon
-                        :size="coverHeight"
-                        :component="coverPlaceholderIcon"
-                      />
-                    </template>
-                    <template #error>
-                      <img
-                        v-if="isNotBlankString(coverFallbackSrc)"
-                        :src="coverFallbackSrc"
-                        :height="coverHeight"
-                        :style="{ objectFit: coverObjectFit }"
-                      />
-                      <n-icon
-                        v-else
-                        :size="coverHeight"
-                        :component="coverFallbackIcon"
-                      />
-                    </template>
-                  </n-image>
+                  <n-button
+                    size="tiny"
+                    type="success"
+                    @click.stop="handleClickDownload(fileItem)"
+                    >下载</n-button
+                  >
+                  <slot name="card-action-extra" :file-item="fileItem"></slot>
                 </div>
-              </slot>
-            </template>
-            <template #footer>
-              <slot name="card-footer" :file-item="fileItem">
-                <n-space
-                  v-if="showTags && isNotEmptyArray(fileItem?.tags)"
-                  class="file-tags"
-                >
-                  <n-tag
-                    v-for="(tag, j) in getFileItemTags(fileItem)"
-                    :key="'file-item-tag-' + index + '-' + j"
-                    :type="getFileTagType(tag)"
-                    size="small"
-                  >
-                    <span>{{ isString(tag) ? tag : tag?.value }}</span>
-                  </n-tag>
-                </n-space>
-              </slot>
-            </template>
-            <template #action>
-              <slot name="card-action" :file-item="fileItem">
-                <div class="pangju-flex-space-between">
-                  <div>
-                    <n-button
-                      size="tiny"
-                      style="margin-right: 10px"
-                      type="info"
-                      @click.stop="emits('click-file', fileItem)"
-                      >查看</n-button
-                    >
-                    <n-button
-                      size="tiny"
-                      type="success"
-                      @click.stop="handleClickDownload(fileItem)"
-                      >下载</n-button
-                    >
-                    <slot name="card-action-extra" :file-item="fileItem"></slot>
+                <slot name="card-action-right" :file-item="fileItem">
+                  <div v-if="getFileItemSize(fileItem) > 0">
+                    {{ formatByteSize(getFileItemSize(fileItem)) }}
                   </div>
-                  <slot name="card-action-right" :file-item="fileItem">
-                    <div v-if="getFileItemSize(fileItem) > 0">
-                      {{ formatByteSize(getFileItemSize(fileItem)) }}
-                    </div>
-                  </slot>
-                </div>
-              </slot>
-            </template>
-            <template #default>
-              <slot name="card-default" :file-item="fileItem">
-                <div v-if="showDescriptions" class="file-descriptions">
-                  <div
-                    v-if="showId && isNotBlankString(fileItem?.id)"
-                    class="file-description-item"
-                  >
-                    <div class="file-description-item-label">
-                      {{ idLabel }}
-                    </div>
-                    <n-ellipsis>
-                      {{ fileItem?.id }}
-                    </n-ellipsis>
-                  </div>
-                  <div
-                    v-for="(description, j) in getFileItemDescriptions(
-                      fileItem,
-                    )"
-                    :key="'file-item-description-' + index + '-' + j"
-                    class="file-description-item"
-                  >
-                    <div class="file-description-item-label">
-                      {{ description.label }}
-                    </div>
-                    <n-ellipsis>
-                      {{
-                        isNotEmptyString(description?.content)
-                          ? description.content
-                          : emptyDescriptionContent
-                      }}
-                    </n-ellipsis>
-                  </div>
-                </div>
-              </slot>
-            </template>
-          </n-card>
-        </slot>
-        <slot v-if="fileItemListLoading" name="loading">
-          <n-card
-            :hoverable="cardHoverable"
-            :bordered="cardBordered"
-            embedded
-            :size="cardSize"
-            :segmented="{
-              content: true,
-              footer: true,
-              action: true,
-            }"
-          >
-            <template #header>
-              <n-skeleton width="90%"> </n-skeleton>
-            </template>
-            <template #header-extra>
-              <n-skeleton width="50px"> </n-skeleton>
-            </template>
-            <template #cover>
-              <n-skeleton :height="coverHeight"> </n-skeleton>
-            </template>
-            <template #footer>
-              <n-skeleton> </n-skeleton>
-            </template>
-            <template #action>
-              <div style="display: flex">
-                <n-skeleton width="30px" style="margin-right: 10px">
-                </n-skeleton>
-                <n-skeleton width="30px"> </n-skeleton>
+                </slot>
               </div>
-            </template>
-            <template #default>
-              <n-skeleton style="margin-bottom: 5px"> </n-skeleton>
-              <n-skeleton style="margin-bottom: 5px"> </n-skeleton>
-              <n-skeleton> </n-skeleton>
-            </template>
-          </n-card>
-        </slot>
-        <slot v-if="isEmpty" name="empty">
-          <n-empty
-            class="pangju-h-100 pangju-flex-center"
-            description="文件列表为空"
-          >
-          </n-empty>
-        </slot>
-        <slot v-if="isNoMore && !isEmpty" name="no-more">
-          <div class="pangju-h-center">没有更多了</div>
-        </slot>
-        <slot v-if="showBackTop" name="back-top">
-          <n-back-top :right="20" style="z-index: 9999" />
-        </slot>
-      </n-infinite-scroll>
-    </div>
+            </slot>
+          </template>
+          <template #default>
+            <slot name="card-default" :file-item="fileItem">
+              <div v-if="showDescriptions" class="file-descriptions">
+                <div
+                  v-if="showId && isNotBlankString(fileItem?.id)"
+                  class="file-description-item"
+                >
+                  <div class="file-description-item-label">
+                    {{ idLabel }}
+                  </div>
+                  <n-ellipsis>
+                    {{ fileItem?.id }}
+                  </n-ellipsis>
+                </div>
+                <div
+                  v-for="(description, j) in getFileItemDescriptions(fileItem)"
+                  :key="'file-item-description-' + index + '-' + j"
+                  class="file-description-item"
+                >
+                  <div class="file-description-item-label">
+                    {{ description.label }}
+                  </div>
+                  <n-ellipsis>
+                    {{
+                      isNotEmptyString(description?.content)
+                        ? description.content
+                        : emptyDescriptionContent
+                    }}
+                  </n-ellipsis>
+                </div>
+              </div>
+            </slot>
+          </template>
+        </n-card>
+      </slot>
+      <slot v-if="fileItemListLoading" name="loading">
+        <n-card
+          :hoverable="cardHoverable"
+          :bordered="cardBordered"
+          embedded
+          :size="cardSize"
+          :segmented="{
+            content: true,
+            footer: true,
+            action: true,
+          }"
+        >
+          <template #header>
+            <n-skeleton width="90%"> </n-skeleton>
+          </template>
+          <template #header-extra>
+            <n-skeleton width="50px"> </n-skeleton>
+          </template>
+          <template #cover>
+            <n-skeleton :height="coverHeight"> </n-skeleton>
+          </template>
+          <template #footer>
+            <n-skeleton> </n-skeleton>
+          </template>
+          <template #action>
+            <div style="display: flex">
+              <n-skeleton width="30px" style="margin-right: 10px"> </n-skeleton>
+              <n-skeleton width="30px"> </n-skeleton>
+            </div>
+          </template>
+          <template #default>
+            <n-skeleton style="margin-bottom: 5px"> </n-skeleton>
+            <n-skeleton style="margin-bottom: 5px"> </n-skeleton>
+            <n-skeleton> </n-skeleton>
+          </template>
+        </n-card>
+      </slot>
+      <slot v-if="isEmpty" name="empty">
+        <n-empty
+          class="pangju-h-100 pangju-flex-center"
+          description="文件列表为空"
+        >
+        </n-empty>
+      </slot>
+      <slot v-if="isNoMore && !isEmpty" name="no-more">
+        <div class="pangju-h-center">没有更多了</div>
+      </slot>
+      <slot v-if="showBackTop" name="back-top">
+        <n-back-top :right="20" style="z-index: 9999" />
+      </slot>
+    </n-infinite-scroll>
   </div>
 </template>
 
@@ -965,7 +944,6 @@ defineExpose({
 
   .file-card-list {
     flex: 1;
-    max-height: v-bind(fileCardListHeightValue);
 
     .file-card {
       margin-bottom: 10px;
