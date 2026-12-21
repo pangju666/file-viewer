@@ -67,7 +67,7 @@ const props = withDefaults(defineProps<CompressionViewerProps>(), {
   showPreview: false,
   showProgressBar: true,
   progressBarHeight: undefined,
-  fileLoader: undefined,
+  fileResolver: undefined,
   renderFolderIcon: (isCollapse: boolean) =>
     h(NIcon, null, {
       default: () => h(isCollapse ? Folder : FolderOpenOutline),
@@ -466,8 +466,8 @@ async function getFile(source: Blob | File, mimeType?: string): Promise<File> {
   if (isFile(source)) {
     return source;
   } else {
-    if (isFunction(props.fileLoader)) {
-      const result = props.fileLoader(source, mimeType, handleFetchProgress);
+    if (isFunction(props.fileResolver)) {
+      const result = props.fileResolver(source, mimeType, handleFetchProgress);
       const file = isPromise(result) ? await result : result;
       if (isNotNil(file)) {
         return file;
@@ -516,8 +516,8 @@ async function loadWebFile(
   mimeType?: string,
   signal?: AbortSignal,
 ): Promise<File> {
-  if (isFunction(props.fileLoader)) {
-    const result = props.fileLoader(url, mimeType, handleFetchProgress);
+  if (isFunction(props.fileResolver)) {
+    const result = props.fileResolver(url, mimeType, handleFetchProgress);
     const file = isPromise(result) ? await result : result;
     if (isNotNil(file)) {
       return file;

@@ -126,18 +126,19 @@ const props = withDefaults(defineProps<FilePreviewProps>(), {
 });
 
 const emits = defineEmits<{
+  /** 开始检测文件类型（仅在未手动传入 mimeType 且开启自动嗅探时触发） */
+  (e: "file-type-detect-start"): void;
+  (e: "file-type-detect-end", mimeType: string): void;
   /** 预览模块开始按需动态加载，`moduleName` 为模块标识 */
   (e: "module-loading-start", moduleName: string): void;
   /** 预览模块加载完成，`moduleName` 为模块标识 */
   (e: "module-loading-end", moduleName: string): void;
   /** 预览内容开始加载 */
-  (e: "file-loading-start"): void;
+  (e: "preview-loading-start"): void;
   /** 预览内容加载结束 */
-  (e: "file-loading-end"): void;
+  (e: "preview-loading-end"): void;
   /** 预览加载出错，`error` 为错误对象，`reason` 为可读错误原因 */
-  (e: "file-loading-error", error: unknown, reason?: string): void;
-  /** 文件类型检测完成，`mimeType` 为检测到的 MIME 类型 */
-  (e: "file-type-detected", mimeType: string): void;
+  (e: "error", error: unknown, reason?: string): void;
 }>();
 
 /* 释放仍持有的 Object URL（响应 Blob URL 优先，其次本地 Blob 生成的地址） */
@@ -610,7 +611,7 @@ const compressionViewerPreviewProps = computed(() =>
 
 /* 子预览器就绪：透传 `file-loading-end` 事件 */
 function handleViewerReady() {
-  emits("file-loading-end");
+  emits("preview-loading-end");
 }
 
 /* 置错误态并向外抛出 `file-loading-error`，`reason` 为可读原因，`error` 为原始错误 */
@@ -619,7 +620,7 @@ function setError(reason?: string, error?: unknown) {
   viewerError.value = error;
   hasError.value = true;
 
-  emits("file-loading-error", viewerError.value, errorReason.value);
+  emits("error", viewerError.value, errorReason.value);
 }
 
 /* 通用预览器错误：响应错误对象取下载失败文案，原生 Error 取加载失败文案 */
@@ -708,6 +709,8 @@ async function loadFile(
   if (isNotBlankString(file?.mimeType)) {
     mimeType.value = file.mimeType;
   } else if (props.autoDetectType) {
+    emits("file-type-detect-start");
+
     try {
       if (isFunction(props.detectFileType)) {
         const result = props.detectFileType(file);
@@ -790,7 +793,7 @@ async function loadFile(
       }
 
       if (effective()) {
-        emits("file-type-detected", mimeType.value ?? OCTET_STREAM_MIME_TYPE);
+        emits("file-type-detect-end", mimeType.value ?? OCTET_STREAM_MIME_TYPE);
       }
     } catch (e) {
       if (effective() && !signal?.aborted) {
@@ -821,7 +824,7 @@ async function loadFile(
 
   isModuleReady.value = true;
 
-  emits("file-loading-start");
+  emits("preview-loading-start");
 }
 
 /*
@@ -1213,20 +1216,17 @@ function isMatch(
 
 /* 内嵌压缩包内层预览：转发开始加载事件 */
 function handleCompressionPreviewLoadingStart(): void {
-  emits("file-loading-start");
+  emits("preview-loading-start");
 }
 
 /* 内嵌压缩包内层预览：转发加载结束事件 */
 function handleCompressionPreviewLoadingEnd(): void {
-  emits("file-loading-end");
+  emits("preview-loading-end");
 }
 
 /* 内嵌压缩包内层预览：转发加载错误事件 */
-function handleCompressionPreviewLoadingError(
-  error: unknown,
-  reason?: string,
-): void {
-  emits("file-loading-error", error, reason);
+function handleCompressionPreviewError(error: unknown, reason?: string): void {
+  emits("error", error, reason);
 }
 
 /* 内嵌压缩包内层预览：转发模块开始加载事件 */
@@ -1239,9 +1239,12 @@ function handleCompressionPreviewModuleLoadingEnd(moduleName: string) {
   emits("module-loading-end", moduleName);
 }
 
-/* 内嵌压缩包内层预览：转发类型检测完成事件 */
-function handleCompressionPreviewFileTypeDetected(mimeType: string) {
-  emits("file-type-detected", mimeType);
+function handleCompressionPreviewFileTypeDetectStart() {
+  emits("file-type-detect-start");
+}
+
+function handleCompressionPreviewFileTypeDetectEnd(mimeType: string) {
+  emits("file-type-detect-end", mimeType);
 }
 
 /* 压缩包需要密码：置错误态并提示未设置密码 */
@@ -1324,14 +1327,19 @@ defineExpose({
                   originalName: compressionFile.originalName,
                   encoding: compressionFile.fileEncoding,
                 }"
-                @file-loading-start="handleCompressionPreviewLoadingStart"
-                @file-loading-end="handleCompressionPreviewLoadingEnd"
-                @file-loading-error="handleCompressionPreviewLoadingError"
+                @preview-loading-start="handleCompressionPreviewLoadingStart"
+                @preview-loading-end="handleCompressionPreviewLoadingEnd"
+                @error="handleCompressionPreviewError"
                 @module-loading-start="
                   handleCompressionPreviewModuleLoadingStart
                 "
                 @module-loading-end="handleCompressionPreviewModuleLoadingEnd"
-                @file-type-detected="handleCompressionPreviewFileTypeDetected"
+                @file-type-detect-start="
+                  handleCompressionPreviewFileTypeDetectStart
+                "
+                @file-type-detect-end="
+                  handleCompressionPreviewFileTypeDetectEnd
+                "
               />
             </slot>
           </template>

@@ -16,7 +16,7 @@ import type {
   TextSource,
   TextContentLoader,
   TextResponseReader,
-  FileLoader,
+  FileResolver,
 } from "@/types/common.ts";
 import type { DxfViewerOptions } from "dxf-viewer";
 import type Viewer from "viewerjs";
@@ -354,7 +354,7 @@ export type CompressionViewerProps = {
   /** 进度条高度（单位 px），默认未设置 */
   progressBarHeight?: number;
   /** 自定义内容加载器，缺省走内置读取逻辑 */
-  fileLoader?: FileLoader;
+  fileResolver?: FileResolver;
   /**
    * 左右拆分面板的默认占比（0~1 之间的小数，或合法 CSS 长度），默认 `0.8`。
    * 仅在 `showPreview` 为 `true` 时生效。
@@ -654,7 +654,9 @@ export type FileViewerProps = Omit<FilePreviewProps, "source"> &
      * 加载遮罩文案，默认 `"正在加载中..."`；
      * 预览组件模块加载中会显示「正在载入 xx 预览组件中...」，覆盖该文案
      */
-    loadingText?: string;
+    filePreviewLoadingText?: string | ((file: FileItem) => string);
+    moduleLoadingText?: string | ((moduleName: string) => string);
+    fileTypeDetectLoadingText?: string | ((file: FileItem) => string);
     /** 加载指示器尺寸，可选 `"small"`、`"medium"`、`"large"` 或像素数值，默认 `"large"` */
     loadingSize?: "small" | "medium" | "large" | number;
   };

@@ -6,7 +6,7 @@ import type { FileItem } from "@/types/common.ts";
 import FilePreview from "@/components/FilePreview.vue";
 import type { FileViewerProps } from "@/types/options.ts";
 import "@/assets/css/pangju.css";
-import { isNotNil } from "es-toolkit/predicate";
+import { isFunction, isNotNil } from "es-toolkit/predicate";
 import { omit } from "es-toolkit/object";
 
 const props = withDefaults(defineProps<FileViewerProps>(), {
@@ -14,6 +14,10 @@ const props = withDefaults(defineProps<FileViewerProps>(), {
   maxSplitSize: 0.9,
   defaultSplitSize: 0.8,
   showLoading: true,
+  filePreviewLoadingText: "正在渲染文件中...",
+  moduleLoadingText: (moduleName: string) =>
+    `正在加载${moduleName}预览组件中...`,
+  fileTypeDetectLoadingText: "正在解析文件中...",
   loadingText: "正在加载中...",
   loadingSize: "large",
   /* File Preview 属性 */
@@ -73,19 +77,21 @@ const props = withDefaults(defineProps<FileViewerProps>(), {
 
 const emits = defineEmits<{
   /** 预览内容开始加载 */
-  (e: "file-loading-start"): void;
+  (e: "preview-loading-start"): void;
   /** 预览内容加载结束 */
-  (e: "file-loading-end"): void;
+  (e: "preview-loading-end"): void;
   /** 预览加载出错，`error` 为错误对象，`reason` 为可读错误原因 */
-  (e: "file-loading-error", error: unknown, reason?: string): void;
+  (e: "error", error: unknown, reason?: string): void;
   /** 预览模块开始按需动态加载，`moduleName` 为模块标识 */
   (e: "module-loading-start", moduleName: string): void;
   /** 预览模块加载完成，`moduleName` 为模块标识 */
   (e: "module-loading-end", moduleName: string): void;
   /** 点击列表项，`file` 为当前文件项 */
   (e: "click-file", file: FileItem): void;
+  /** 开始检测文件类型（仅在未手动传入 mimeType 且开启自动嗅探时触发） */
+  (e: "file-type-detect-start"): void;
   /** 文件类型检测完成，`mimeType` 为检测到的 MIME 类型 */
-  (e: "file-type-detected", mimeType: string): void;
+  (e: "file-type-detect-end", mimeType: string): void;
 }>();
 
 const previewProps = computed(() =>
@@ -94,7 +100,9 @@ const previewProps = computed(() =>
     "maxSplitSize" as never,
     "defaultSplitSize" as never,
     "showLoading" as never,
-    "loadingText" as never,
+    "filePreviewLoadingText" as never,
+    "moduleLoadingText" as never,
+    "fileTypeDetectLoadingText" as never,
     "loadingSize" as never,
     /* File List 属性 */
     "data" as never,
@@ -139,7 +147,9 @@ const listProps = computed(() =>
     "maxSplitSize" as never,
     "defaultSplitSize" as never,
     "showLoading" as never,
-    "loadingText" as never,
+    "filePreviewLoadingText" as never,
+    "moduleLoadingText" as never,
+    "fileTypeDetectLoadingText" as never,
     "loadingSize" as never,
     /* File Preview 属性 */
     "enableError" as never,
@@ -163,53 +173,67 @@ const listProps = computed(() =>
   ]),
 );
 
-const currentLoadingText = computed(() => {
-  if (moduleLoading.value) {
-    return `正在载入${loadingModuleName.value}预览组件中...`;
-  } else {
-    return props.loadingText;
-  }
-});
+const loadingText = ref<string>();
 
 const fileSeq = ref(0);
-const loading = ref(false);
 const currentFile = ref<FileItem>();
 
 let loadingSeq = -1;
-const moduleLoading = ref(false);
+const previewLoading = ref(false);
 
 let moduleSeq = -1;
+const moduleLoading = ref(false);
 const loadingModuleName = ref<string>();
 
-function handleLoadingStart(): void {
+let fileTypeSeq = -1;
+const fileTypeLoading = ref(false);
+
+const loading = computed(
+  () => previewLoading.value || moduleLoading.value || fileTypeLoading.value,
+);
+
+function handlePreviewLoadingStart(): void {
   loadingSeq = fileSeq.value;
-  loading.value = true;
+  previewLoading.value = true;
+  loadingText.value = isFunction(props.filePreviewLoadingText)
+    ? props.filePreviewLoadingText(currentFile.value as FileItem)
+    : props.filePreviewLoadingText;
 
-  emits("file-loading-start");
+  emits("preview-loading-start");
 }
 
-function handleLoadingEnd(): void {
+function handlePreviewLoadingEnd(): void {
   if (loadingSeq !== fileSeq.value) {
     return;
   }
-  loading.value = false;
+  previewLoading.value = false;
 
-  emits("file-loading-end");
+  emits("preview-loading-end");
 }
 
-function handleLoadingError(error: unknown, reason?: string): void {
-  if (loadingSeq !== fileSeq.value) {
+function handlePreviewError(error: unknown, reason?: string): void {
+  /* 任一阶段代际属于当前文件即视为当代错误；三者均失配说明是旧代迟到事件 */
+  const isCurrent =
+    loadingSeq === fileSeq.value ||
+    moduleSeq === fileSeq.value ||
+    fileTypeSeq === fileSeq.value;
+  if (!isCurrent) {
     return;
   }
-  loading.value = false;
+  previewLoading.value = false;
+  moduleLoading.value = false;
+  fileTypeLoading.value = false;
+  loadingModuleName.value = undefined;
 
-  emits("file-loading-error", error, reason);
+  emits("error", error, reason);
 }
 
 function handleModuleLoadingStart(moduleName: string) {
   moduleSeq = fileSeq.value;
   moduleLoading.value = true;
-  loadingModuleName.value = moduleName;
+  loadingText.value = isFunction(props.moduleLoadingText)
+    ? props.moduleLoadingText(moduleName)
+    : props.moduleLoadingText;
 
   emits("module-loading-start", moduleName);
 }
@@ -224,18 +248,34 @@ function handleModuleLoadingEnd(moduleName: string) {
   emits("module-loading-end", moduleName);
 }
 
-function handleFileTypeDetected(mimeType: string) {
+function handleFileTypeDetectStart(): void {
+  fileTypeSeq = fileSeq.value;
+  fileTypeLoading.value = true;
+  loadingText.value = isFunction(props.fileTypeDetectLoadingText)
+    ? props.fileTypeDetectLoadingText(currentFile.value as FileItem)
+    : props.fileTypeDetectLoadingText;
+
+  emits("file-type-detect-start");
+}
+
+function handleFileTypeDetectEnd(mimeType: string): void {
+  if (fileTypeSeq !== fileSeq.value) {
+    return;
+  }
+  fileTypeLoading.value = false;
+
   if (isNotNil(currentFile.value)) {
     currentFile.value.mimeType = mimeType;
   }
 
-  emits("file-type-detected", mimeType);
+  emits("file-type-detect-end", mimeType);
 }
 
 function changeFile(file: FileItem) {
   fileSeq.value += 1;
-  loading.value = false;
+  previewLoading.value = false;
   moduleLoading.value = false;
+  fileTypeLoading.value = false;
   loadingModuleName.value = undefined;
 
   currentFile.value = file;
@@ -261,21 +301,22 @@ defineExpose({
           v-if="showLoading"
           :size="loadingSize"
           class="pangju-wh-100"
-          :description="currentLoadingText"
+          :description="loadingText"
           content-class="pangju-wh-100"
-          :show="loading || moduleLoading"
+          :show="loading"
         >
           <file-preview
             v-if="currentFile"
             :key="fileSeq"
             v-bind="previewProps"
             :source="currentFile"
-            @file-loading-start="handleLoadingStart"
-            @file-loading-end="handleLoadingEnd"
-            @file-loading-error="handleLoadingError"
+            @preview-loading-start="handlePreviewLoadingStart"
+            @preview-loading-end="handlePreviewLoadingEnd"
+            @error="handlePreviewError"
             @module-loading-start="handleModuleLoadingStart"
             @module-loading-end="handleModuleLoadingEnd"
-            @file-type-detected="handleFileTypeDetected"
+            @file-type-detect-start="handleFileTypeDetectStart"
+            @file-type-detect-end="handleFileTypeDetectEnd"
           />
         </n-spin>
         <slot v-else name="preview" :current-file="currentFile">
@@ -284,12 +325,13 @@ defineExpose({
             :key="fileSeq"
             v-bind="previewProps"
             :source="currentFile"
-            @file-loading-start="handleLoadingStart"
-            @file-loading-end="handleLoadingEnd"
-            @file-loading-error="handleLoadingError"
+            @preview-loading-start="handlePreviewLoadingStart"
+            @preview-loading-end="handlePreviewLoadingEnd"
+            @error="handlePreviewError"
             @module-loading-start="handleModuleLoadingStart"
             @module-loading-end="handleModuleLoadingEnd"
-            @file-type-detected="handleFileTypeDetected"
+            @file-type-detect-start="handleFileTypeDetectStart"
+            @file-type-detect-end="handleFileTypeDetectEnd"
           />
         </slot>
       </template>

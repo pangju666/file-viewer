@@ -327,7 +327,7 @@ export type TextContentLoader = (
   onProgress?: ProgressCallback,
 ) => string | Promise<string>;
 
-export type FileLoader = (
+export type FileResolver = (
   source: string | Blob,
   mimeType?: string,
   onProgress?: ProgressCallback,
