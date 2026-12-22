@@ -27,6 +27,7 @@ const optionalRuntimePackages = [
   "viewerjs",
   "libarchive.js",
   "@videojs/html",
+  "pretty-xml-vue3",
 ];
 
 const externalPackages = [

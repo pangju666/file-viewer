@@ -15,6 +15,8 @@ const props = withDefaults(defineProps<AudioViewerProps>(), {
   coverFallbackIcon: MusicalNote,
   coverPlaceholderIcon: MusicalNote,
   language: "zh-CN",
+  showCover: true,
+  showTitle: true,
   /* audio 标签原生属性 */
   autoplay: false,
   crossorigin: "anonymous",
@@ -145,6 +147,7 @@ function handleAudioError(e: Event) {
 <template>
   <div class="audio-viewer">
     <n-image
+      v-if="showCover"
       :src="cover"
       :style="{
         animationPlayState: playing ? 'running' : 'paused',
@@ -169,7 +172,10 @@ function handleAudioError(e: Event) {
         <n-icon :size="coverSize" :component="coverPlaceholderIcon" />
       </template>
     </n-image>
-    <n-ellipsis v-if="isNotBlankString(title)" style="margin-bottom: 20px">
+    <n-ellipsis
+      v-if="isNotBlankString(title) && showTitle"
+      style="margin-bottom: 20px"
+    >
       <span class="title">{{ title }}</span>
     </n-ellipsis>
     <media-i18n v-if="useVideoJs === true" :lang="props.language">

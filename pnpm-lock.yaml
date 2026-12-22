@@ -59,6 +59,9 @@ importers:
       nanoid:
         specifier: ^6.0.2
         version: 6.0.2
+      pretty-xml-vue3:
+        specifier: ^1.0.6
+        version: 1.0.6
       three:
         specifier: ^0.186.0
         version: 0.186.1
@@ -2991,6 +2994,9 @@ packages:
     resolution: {integrity: sha512-VQGIFOC0JNYLvfT57+Tre9wvgpc1Njx0JcnTDwRD6IFQGPTfPMghvi2A7gSwa/I0emKTK4KpBIN4mWYHyCDNDQ==}
     engines: {node: '>=14'}
     hasBin: true
+
+  pretty-xml-vue3@1.0.6:
+    resolution: {integrity: sha512-Nj2HWJKC6mStirCuNAAPMHaYxLSz2+sMysGmz3Wg9w2O6rEDoz3XJ3piia8LT45Mj2rNeINItLKEkvJs+BzSvw==}
 
   probe-image-size@7.5.0:
     resolution: {integrity: sha512-ietdx4XPgmnzHRZOq1/KtcnsBkL4bRsBe+Szj5Tuq1/KPqDG42OspG1IhJb7vz6Z9pSzhp0J6UPnw6hujJTWoQ==}
@@ -6764,6 +6770,8 @@ snapshots:
   prelude-ls@1.2.1: {}
 
   prettier@3.10.2: {}
+
+  pretty-xml-vue3@1.0.6: {}
 
   probe-image-size@7.5.0:
     dependencies:

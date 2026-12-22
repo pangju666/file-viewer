@@ -30,6 +30,8 @@ import {
   hlsExtension,
   supportedCompressionMimeTypes,
   supportedCompressionExtensions,
+  xmlMimeTypes,
+  xmlExtensions,
 } from "@/utils/constants.ts";
 import type {
   AudioViewerSource,
@@ -64,6 +66,7 @@ import TextViewer from "@/components/viewer/TextViewer.vue";
 import ErrorViewer from "@/components/viewer/ErrorViewer.vue";
 import OfficeViewer from "@/components/viewer/OfficeViewer.vue";
 import CompressionViewer from "@/components/viewer/CompressionViewer.vue";
+import XmlViewer from "@/components/viewer/XmlViewer.vue";
 import type { FilePreviewProps } from "@/types/options.ts";
 import { nanoid } from "nanoid";
 import "@/assets/css/pangju.css";
@@ -107,6 +110,8 @@ const VIDEO_ERROR_MESSAGES: MediaErrorMessages = {
 
 const props = withDefaults(defineProps<FilePreviewProps>(), {
   enableError: true,
+  enableCompressionPreview: true,
+  enableXml: true,
   enableCompression: true,
   enableImage: true,
   enableVideo: true,
@@ -427,6 +432,14 @@ const isAudio = computed(
     ),
 );
 
+/* 是否命中 XML 类型（受 `enableXml` 开关与模块就绪态约束） */
+const isXml = computed(
+  () =>
+    props.enableXml &&
+    isSupported.value &&
+    isMatch(xmlMimeTypes, xmlExtensions, mimeType.value, extension.value),
+);
+
 /* 是否命中压缩包类型（受 `enableCompression` 开关与模块就绪态约束） */
 const isCompression = computed(
   () =>
@@ -611,6 +624,12 @@ const pdfViewerOptions = computed(() =>
 const videoViewerOptions = computed(() =>
   omit(props.viewerOptions?.video ?? {}, ["source" as never]),
 );
+
+/* XML 预览器配置（剔除 `source`，由组件内部装配来源） */
+const xmlViewerOptions = computed(() => ({
+  ...omit(props.viewerOptions?.xml ?? {}, ["source" as never]),
+  showProgressBar: false,
+}));
 
 /* 递归内嵌预览时透传给内层 `FilePreview` 的属性（剔除外层 `source`，由压缩条目装配） */
 const compressionViewerPreviewProps = computed(() =>
@@ -902,6 +921,26 @@ async function loadModule(
       setSupported(true);
     }
   } else if (
+    isMatch(xmlMimeTypes, xmlExtensions, mimeType, extension) &&
+    props.enableXml
+  ) {
+    emits("module-loading-start", "XML");
+
+    try {
+      // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+      // @ts-expect-error
+      await import("pretty-xml-vue3");
+      await import("pretty-xml-vue3/style.css");
+
+      setSupported(true);
+      emits("module-loading-end", "XML");
+    } catch (e) {
+      setSupported(false);
+      emits("module-loading-end", "XML");
+
+      console.error("pretty-xml-vue3 模块加载失败", e);
+    }
+  } else if (
     isMatch(
       supportedCompressionMimeTypes,
       supportedCompressionExtensions,
@@ -1121,6 +1160,13 @@ function preloadModules() {
     import("libarchive.js");
   }
 
+  if (props.enableXml) {
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    // @ts-expect-error
+    import("pretty-xml-vue3");
+    import("pretty-xml-vue3/style.css");
+  }
+
   if (props.enableMarkdown) {
     import("md-editor-v3");
     import("md-editor-v3/lib/style.css");
@@ -1308,6 +1354,38 @@ defineExpose({
         />
       </slot>
       <slot
+        v-else-if="isDxf"
+        name="dxf"
+        :extension="extension"
+        :file-url="fileUrl"
+        :mime-type="mimeType"
+        :file-encoding="fileEncoding"
+      >
+        <dxf-viewer
+          v-bind="dxfViewerOptions"
+          :source="dxfSource"
+          class="pangju-wh-100"
+          @ready="handleViewerReady"
+          @error="handleViewerError"
+        />
+      </slot>
+      <slot
+        v-else-if="isModel"
+        name="model"
+        :extension="extension"
+        :file-url="fileUrl"
+        :mime-type="mimeType"
+        :file-encoding="fileEncoding"
+      >
+        <model-viewer
+          v-bind="modelViewerOptions"
+          :source="modelSource"
+          class="pangju-wh-100"
+          @ready="handleViewerReady"
+          @error="handleModelViewerError"
+        />
+      </slot>
+      <slot
         v-else-if="isCompression"
         name="compression"
         :extension="extension"
@@ -1318,12 +1396,14 @@ defineExpose({
         <compression-viewer
           v-bind="compressionViewerOptions"
           :source="compressionSource"
+          class="pangju-wh-100"
           @ready="handleViewerReady"
           @error="handleViewerError"
           @password-required="handleCompressionPasswordRequired"
         >
           <template #preview="compressionFile">
             <slot
+              v-if="enableCompressionPreview"
               name="compression-preview"
               :extension="compressionFile.extension"
               :file="compressionFile.file"
@@ -1356,38 +1436,6 @@ defineExpose({
             </slot>
           </template>
         </compression-viewer>
-      </slot>
-      <slot
-        v-else-if="isDxf"
-        name="dxf"
-        :extension="extension"
-        :file-url="fileUrl"
-        :mime-type="mimeType"
-        :file-encoding="fileEncoding"
-      >
-        <dxf-viewer
-          v-bind="dxfViewerOptions"
-          :source="dxfSource"
-          class="pangju-wh-100"
-          @ready="handleViewerReady"
-          @error="handleViewerError"
-        />
-      </slot>
-      <slot
-        v-else-if="isModel"
-        name="model"
-        :extension="extension"
-        :file-url="fileUrl"
-        :mime-type="mimeType"
-        :file-encoding="fileEncoding"
-      >
-        <model-viewer
-          v-bind="modelViewerOptions"
-          :source="modelSource"
-          class="pangju-wh-100"
-          @ready="handleViewerReady"
-          @error="handleModelViewerError"
-        />
       </slot>
       <slot
         v-else-if="isAudio"
@@ -1499,6 +1547,22 @@ defineExpose({
           class="pangju-wh-100"
           @ready="handleViewerReady"
           @error="handleDocumentViewerError"
+        />
+      </slot>
+      <slot
+        v-else-if="isXml"
+        name="xml"
+        :extension="extension"
+        :file-url="fileUrl"
+        :mime-type="mimeType"
+        :file-encoding="fileEncoding"
+      >
+        <xml-viewer
+          v-bind="xmlViewerOptions"
+          class="pangju-wh-100"
+          :source="textSource"
+          @ready="handleViewerReady"
+          @error="handleViewerError"
         />
       </slot>
       <slot

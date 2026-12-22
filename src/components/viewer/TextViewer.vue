@@ -6,9 +6,11 @@ import { useTextContentLoader } from "@/hooks/useTextContentLoader.ts";
 import { computed } from "vue";
 import { isPlainObject } from "es-toolkit/predicate";
 import { isNotBlankString } from "@pangju666/utils/predicate";
+import "@/assets/css/pangju.css";
 
 const props = withDefaults(defineProps<TextViewerProps>(), {
   showProgressBar: true,
+  showTitle: true,
   progressBarHeight: undefined,
   contentLoader: undefined,
   loadingText: "下载中...",
@@ -63,7 +65,7 @@ const { content, loading, currentProgress } = useTextContentLoader({
     <!--    <div class="text-content pangju-wh-100">
       <pre>{{ content }}</pre>
     </div>-->
-    <n-h1 v-if="isNotBlankString(title)">{{ title }}</n-h1>
+    <n-h1 v-if="isNotBlankString(title) && showTitle">{{ title }}</n-h1>
     <n-p :depth="depth" class="text-content pangju-wh-100">
       {{ content }}
     </n-p>

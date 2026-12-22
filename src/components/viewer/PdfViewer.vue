@@ -30,6 +30,7 @@ const props = withDefaults(defineProps<PdfViewerProps>(), {
   region: "zh-CN",
   lang: "zh",
   mode: "pdfjs",
+  showTitle: true,
   onlyOfficeServerUrl: undefined,
   pdfjsViewBaseUrl: "https://mozilla.github.io/pdf.js/web/viewer.html",
 });
@@ -143,7 +144,9 @@ const onlyOfficeConfig = computed<Config>(() => {
       fileType: fileType.value as FileType,
       key: fileKey.value ?? nanoid(),
       title:
-        isPlainObject(props.source) && isNotBlankString(props.source?.title)
+        props.showTitle &&
+        isPlainObject(props.source) &&
+        isNotBlankString(props.source?.title)
           ? props.source?.title
           : undefined,
       url: getFileUrl(props.source) ?? "",

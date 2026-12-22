@@ -34,6 +34,10 @@ import type { ViewerConfig } from "@photo-sphere-viewer/core";
 export type AudioViewerProps = {
   /** 文件来源：地址字符串或音频来源对象 */
   source: AudioViewerSource | string;
+  /** 是否显示封面，默认 `true` */
+  showCover?: boolean;
+  /** 是否显示标题，默认 `true` */
+  showTitle?: boolean;
   /** 封面尺寸（正方形边长，单位 px），默认值 `180` */
   coverSize?: number;
   /** 封面图片填充方式，默认值 `"cover"` */
@@ -114,6 +118,7 @@ export type DxfViewerProps = {
 export type ImageViewerProps = {
   /** 文件来源：地址字符串或图片来源对象 */
   source: ImageViewerSource | string;
+  showTitle?: boolean;
   /**
    * 透传给 `viewerjs` 的选项（剔除内联、导航栏、按钮相关配置）。
    *
@@ -167,6 +172,35 @@ export type JsonViewerProps = {
 };
 
 /**
+ * XML 预览配置，对应 `XmlViewer` 组件的属性。
+ */
+export type XmlViewerProps = {
+  /** 文件来源：文本来源对象，`file` 为本地 `Blob` 或资源地址，可附带 `fileEncoding` 编码 */
+  source: TextSource;
+  /** 是否显示加载进度条，默认 `true` */
+  showProgressBar?: boolean;
+  /** 进度条高度（单位 px），默认未设置 */
+  progressBarHeight?: number;
+  /** 加载遮罩文案，默认 `"下载中..."` */
+  loadingText?: string;
+  /**
+   * 自定义内容加载器：根据来源与文件编码读取并返回 `XML` 文本，可异步；
+   * 返回值作为展示内容。默认 `undefined`（使用内置加载逻辑）。
+   *
+   * 当来源为 `Blob` 时，第二个参数 `fileEncoding` 固定为 UTF-8。
+   */
+  contentLoader?: TextContentLoader;
+  /**
+   * 透传给 `pretty-xml-vue3` 查看器的选项。
+   *
+   * 未传入时使用内置默认 `{ shortRecord: true }`；一旦传入，将整体覆盖该默认配置。
+   *
+   * @see https://amfeon.github.io/PrettyXml/
+   */
+  viewerOptions?: { shortRecord: boolean };
+};
+
+/**
  * Markdown 预览配置，对应 `MarkdownViewer` 组件的属性。
  */
 export type MarkdownViewerProps = {
@@ -204,6 +238,8 @@ export type MarkdownViewerProps = {
 export type TextViewerProps = {
   /** 文件来源：纯文本来源对象，`file` 为本地 `Blob` 或资源地址，可附带编码与标题 */
   source: TextViewerSource;
+  /** 是否显示标题，默认 `true` */
+  showTitle?: boolean;
   /** 是否显示加载进度条，默认 `true` */
   showProgressBar?: boolean;
   /** 进度条高度（单位 px），默认未设置 */
@@ -217,7 +253,7 @@ export type TextViewerProps = {
    * 当来源为 `Blob` 时，第二个参数 `fileEncoding` 固定为 UTF-8。
    */
   contentLoader?: TextContentLoader;
-  /** 文本段落层级，取值 `1` / `2` / `3`（或其字符串形式），缺省使用组件默认 */
+  /** 文本段落层级，取值 `1` / `2` / `3`（或其字符串形式），默认 `undefined`（缺省时不绑定，使用 `naive-ui` 段落自身默认层级） */
   depth?: 1 | 2 | 3 | "1" | "2" | "3";
 };
 
@@ -241,6 +277,8 @@ export type ModelViewerProps = {
 export type OfficeViewerProps = {
   /** 文件来源：地址字符串或 Office 来源对象 */
   source: OfficeViewerSource | string;
+  /** 是否显示标题，默认 `true` */
+  showTitle?: boolean;
   /** 容器 id，默认 `"only-office-editor"` */
   id?: string;
   /**
@@ -283,6 +321,8 @@ export type OfficeViewerProps = {
 export type PdfViewerProps = {
   /** 文件来源：地址字符串或 PDF 来源对象 */
   source: PdfViewerSource | string;
+  /** 是否显示标题，默认 `true` */
+  showTitle?: boolean;
   /** 容器 id，默认 `"only-office-pdf-editor"` */
   id?: string;
   /**
@@ -346,6 +386,10 @@ export type VideoViewerProps = {
   width?: number | string;
   /** 原生属性：播放器高度（px 或合法 CSS 长度） */
   height?: number | string;
+  /** 是否显示封面，默认 `true` */
+  showPoster?: boolean;
+  /** 是否显示标题，默认 `true` */
+  showTitle?: boolean;
 };
 
 /**
@@ -580,6 +624,10 @@ export type FilePreviewProps = {
    * - `"mixed"`：MIME 与扩展名任一命中即匹配。
    */
   matchMode?: "mime" | "extension" | "mixed";
+  /** 是否启用压缩包内子文件的嵌套预览，默认 `true` */
+  enableCompressionPreview?: boolean;
+  /** 是否启用 XML 预览，默认 `true` */
+  enableXml?: boolean;
   /** 是否启用压缩包预览，默认 `true` */
   enableCompression?: boolean;
   /** 是否启用错误预览，默认 `true` */
@@ -646,6 +694,8 @@ export type FilePreviewProps = {
     text?: Omit<TextViewerProps, "source" | "showProgressBar">;
     /** 压缩包预览配置 */
     compression?: Omit<CompressionViewerProps, "source" | "showProgressBar">;
+    /** XML 预览配置 */
+    xml?: Omit<XmlViewerProps, "source" | "showProgressBar">;
   };
 };
 

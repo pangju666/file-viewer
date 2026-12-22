@@ -79,8 +79,9 @@
     "@photo-sphere-viewer/core": "^5.15.1",
     "@videojs/html": "10.8.0",
     "dxf-viewer": "^1.0.51",
-    "md-editor-v3": "^7.1.2",
     "libarchive.js": "^2.0.2",
+    "md-editor-v3": "^7.1.2",
+    "pretty-xml-vue3": "^1.0.6",
     "three": "^0.186.0",
     "viewerjs": "^1.15.2",
     "vue": "^3.5.16",
@@ -117,10 +118,13 @@
     "dxf-viewer": {
       "optional": true
     },
+    "libarchive.js": {
+      "optional": true
+    },
     "md-editor-v3": {
       "optional": true
     },
-    "libarchive.js": {
+    "pretty-xml-vue3": {
       "optional": true
     },
     "three": {

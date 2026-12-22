@@ -16,6 +16,7 @@ import { getFileUrl, hasFileUrl } from "@/utils/utils.ts";
 import type { ImageViewerSource } from "@/types/common.ts";
 
 const props = withDefaults(defineProps<ImageViewerProps>(), {
+  showTitle: true,
   viewerOptions: () => ({
     toolbar: {
       flipHorizontal: true,
@@ -172,9 +173,11 @@ function initViewer() {
     inline: true,
     navbar: false,
     button: false,
-    title: isNotNil(props.viewerOptions?.title)
-      ? props.viewerOptions?.title
-      : defaultTitleRenderer,
+    title: props.showTitle
+      ? isNotNil(props.viewerOptions?.title)
+        ? props.viewerOptions?.title
+        : defaultTitleRenderer
+      : null,
     viewed: (event: CustomEvent) => {
       if (isFunction(props.viewerOptions?.viewed)) {
         props.viewerOptions.viewed(event);
@@ -207,7 +210,9 @@ function initSphereViewer(source: ImageViewerSource | string) {
         ? source.spherePanorama
         : source.url,
       caption:
-        isPlainObject(props.source) && isNotBlankString(props.source?.title)
+        props.showTitle &&
+        isPlainObject(props.source) &&
+        isNotBlankString(props.source?.title)
           ? props.source?.title
           : undefined,
     });

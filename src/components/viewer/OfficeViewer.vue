@@ -64,6 +64,7 @@ const props = withDefaults(defineProps<OfficeViewerProps>(), {
   region: "zh-CN",
   lang: "zh",
   mode: "microsoft",
+  showTitle: true,
   onlyOfficeServerUrl: undefined,
   //microsoftViewBaseUrl: "https://view.officeapps.live.com/op/view.aspx",
   microsoftViewBaseUrl: "https://view.officeapps.live.com/op/embed.aspx",
@@ -189,7 +190,9 @@ const onlyOfficeConfig = computed<Config>(() => ({
     fileType: fileType.value as FileType,
     key: fileKey.value ?? nanoid(),
     title:
-      isPlainObject(props.source) && isNotBlankString(props.source?.title)
+      props.showTitle &&
+      isPlainObject(props.source) &&
+      isNotBlankString(props.source?.title)
         ? props.source?.title
         : undefined,
     url: getFileUrl(props.source) ?? "",

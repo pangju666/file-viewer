@@ -51,6 +51,7 @@ import {
   supportedCompressionExtensions,
   supportedCompressionMimeTypes,
 } from "@/utils/constants.ts";
+import "@/assets/css/pangju.css";
 
 const filenameNanoid = customAlphabet(
   "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ",

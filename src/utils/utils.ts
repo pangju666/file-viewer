@@ -1,4 +1,4 @@
-import { mimeTypeExtensionMap, utf8Charset } from "@/utils/constants";
+import { mimeTypeExtensionMap } from "@/utils/constants";
 import type {
   DataSource,
   ProgressCallback,
@@ -11,7 +11,6 @@ import {
   isNotNil,
   isPlainObject,
   isPromise,
-  isString,
 } from "es-toolkit/predicate";
 import { isNotBlankString } from "@pangju666/utils/predicate";
 import { OCTET_STREAM_MIME_TYPE } from "@pangju666/utils/file";

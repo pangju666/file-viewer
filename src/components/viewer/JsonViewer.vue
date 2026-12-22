@@ -5,6 +5,7 @@ import { omit } from "es-toolkit/object";
 import type { FetchResponseError } from "@/types/common.ts";
 import { useTextContentLoader } from "@/hooks/useTextContentLoader.ts";
 import { NProgress } from "naive-ui";
+import "@/assets/css/pangju.css";
 
 const props = withDefaults(defineProps<JsonViewerProps>(), {
   showProgressBar: true,

@@ -9,6 +9,8 @@ import { isNil, isNotNil, isPlainObject } from "es-toolkit/predicate";
 
 const props = withDefaults(defineProps<VideoViewerProps>(), {
   language: "zh-CN",
+  showPoster: true,
+  showTitle: true,
   /* video 标签原生属性 */
   autoplay: false,
   loop: false,
@@ -136,7 +138,9 @@ const poster = computed(() =>
 
 /* 视频标题；缺省时不展示 */
 const title = computed(() =>
-  isPlainObject(props.source) && isNotBlankString(props.source?.title)
+  props.showTitle &&
+  isPlainObject(props.source) &&
+  isNotBlankString(props.source?.title)
     ? props.source?.title
     : undefined,
 );
@@ -162,6 +166,8 @@ const handleVideoError = (e: Event) => {
   <div class="video-viewer">
     <media-i18n v-if="useVideoJs === true" :lang="props.language">
       <video-player :content-title="title" :poster="poster">
+        <!-- eslint-disable-next-line vue/no-deprecated-slot-attribute -->
+        <div v-if="!showPoster" slot="poster"></div>
         <video-neutral-skin class="html-video-skin">
           <hls-video
             v-if="isHls"

@@ -22,6 +22,20 @@ export const markdownExtensions: string[] = Object.freeze([
   "mdown",
 ]) as string[];
 
+/** XML 文件的 MIME 类型列表。 */
+export const xmlMimeTypes: string[] = Object.freeze([
+  "application/xml",
+  "text/xml",
+]) as string[];
+
+/** XML 文件扩展名列表。 */
+export const xmlExtensions: string[] = Object.freeze([
+  "xml",
+  "xsd",
+  "kml",
+  "uml",
+]) as string[];
+
 /** DXF 图纸的 MIME 类型列表。 */
 export const dxfMimeTypes: string[] = Object.freeze([
   "image/vnd.dxf",
@@ -354,6 +368,8 @@ export const utf8Charset = "utf-8" as const;
 export const mimeTypeExtensionMap: Readonly<Map<string, string>> =
   Object.freeze(
     new Map([
+      ["application/xml", "xml"],
+      ["text/xml", "xml"],
       [pdfMimeType, "pdf"],
       [jsonMimeType, "json"],
       ["text/markdown", "md"],

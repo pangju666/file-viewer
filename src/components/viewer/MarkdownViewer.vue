@@ -7,6 +7,7 @@ import { isNotBlankString } from "@pangju666/utils/predicate";
 import type { FetchResponseError } from "@/types/common.ts";
 import { useTextContentLoader } from "@/hooks/useTextContentLoader.ts";
 import { NProgress } from "naive-ui";
+import "@/assets/css/pangju.css";
 
 /* 文章目录默认宽度（px）。 */
 const DEFAULT_CATALOG_WIDTH = 350 as const;

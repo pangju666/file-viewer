@@ -21,6 +21,8 @@ const props = withDefaults(defineProps<FileViewerProps>(), {
   loadingSize: "large",
   /* File Preview 属性 */
   enableError: undefined,
+  enableXml: undefined,
+  enableCompressionPreview: undefined,
   enableCompression: undefined,
   enableImage: undefined,
   enableVideo: undefined,
@@ -152,6 +154,8 @@ const listProps = computed(() =>
     "loadingSize" as never,
     /* File Preview 属性 */
     "enableError" as never,
+    "enableXml" as never,
+    "enableCompressionPreview" as never,
     "enableImage" as never,
     "enableVideo" as never,
     "enableAudio" as never,

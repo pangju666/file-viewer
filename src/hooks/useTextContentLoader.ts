@@ -69,7 +69,7 @@ export function useTextContentLoader(
   const { loading } = useSourceLoader<TextSource, TextReadResult>({
     source: options.source,
     // Blob 直读不存在地址；其余来源在无有效地址时判定为空源
-    isEmptySource: (src) => !isBlob(src) && !isNotBlankString(src?.file),
+    isEmptySource: (src) => !isBlob(src?.file) && !isNotBlankString(src?.file),
     onEmptySource: () => {
       content.value = "";
       currentProgress.value = 0;
