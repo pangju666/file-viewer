@@ -41,6 +41,11 @@ const MdEditor = ref<unknown>();
 /* 编辑器实例引用，用于切换预览模式与目录 */
 const editorRef = ref();
 
+/* 进度条状态：加载中为 `default`，完成 / 出错等分别置 `success` / `error` 等 */
+const progressStatus = ref<
+  "default" | "success" | "error" | "warning" | "info"
+>("default");
+
 /* 透传给编辑器的属性（剔除由组件单独控制的受控属性） */
 const mdEditorProps = computed(() =>
   omit(props.viewerProps ?? {}, [
@@ -85,7 +90,13 @@ const { content, loading, currentProgress } = useTextContentLoader({
   source: () => props.source,
   contentLoader: props.contentLoader,
   onReady: () => emits("ready"),
-  onError: (error) => emits("error", error),
+  onReset: () => {
+    progressStatus.value = "default";
+  },
+  onError: (error) => {
+    progressStatus.value = "error";
+    emits("error", error);
+  },
   onEmptySource: () => emits("empty-source"),
   beforeMount: async () => {
     try {
@@ -121,6 +132,7 @@ const { content, loading, currentProgress } = useTextContentLoader({
         :height="progressBarHeight"
         :border-radius="0"
         processing
+        :status="progressStatus"
       >
         {{ loadingText }}
       </n-progress>

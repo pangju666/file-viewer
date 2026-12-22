@@ -3,7 +3,7 @@ import type { TextViewerProps } from "@/types/options.ts";
 import type { FetchResponseError } from "@/types/common.ts";
 import { NProgress, NP, NH1 } from "naive-ui";
 import { useTextContentLoader } from "@/hooks/useTextContentLoader.ts";
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import { isPlainObject } from "es-toolkit/predicate";
 import { isNotBlankString } from "@pangju666/utils/predicate";
 import "@/assets/css/pangju.css";
@@ -28,6 +28,11 @@ const emits = defineEmits<{
   (e: "progress", processedSize: number, totalSize: number): void;
 }>();
 
+/* 进度条状态：加载中为 `default`，完成 / 出错等分别置 `success` / `error` 等 */
+const progressStatus = ref<
+  "default" | "success" | "error" | "warning" | "info"
+>("default");
+
 /* 文本标题：来源对象携带非空 `title` 时取之，否则不展示标题 */
 const title = computed(() =>
   isPlainObject(props.source) && isNotBlankString(props.source?.title)
@@ -39,7 +44,13 @@ const { content, loading, currentProgress } = useTextContentLoader({
   source: () => props.source,
   contentLoader: props.contentLoader,
   onReady: () => emits("ready"),
-  onError: (error) => emits("error", error),
+  onReset: () => {
+    progressStatus.value = "default";
+  },
+  onError: (error) => {
+    progressStatus.value = "error";
+    emits("error", error);
+  },
   onEmptySource: () => emits("empty-source"),
   onProgress: (processedSize, totalSize) =>
     emits("progress", processedSize, totalSize),
@@ -58,6 +69,7 @@ const { content, loading, currentProgress } = useTextContentLoader({
         :height="progressBarHeight"
         :border-radius="0"
         processing
+        :status="progressStatus"
       >
         {{ loadingText }}
       </n-progress>

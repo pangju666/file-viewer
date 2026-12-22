@@ -45,6 +45,7 @@ export const dxfMimeTypes: string[] = Object.freeze([
 /** DXF 图纸的扩展名。 */
 export const dxfExtension = "dxf" as const;
 
+/** DWG 图纸的 MIME 类型列表。 */
 export const dwgMimeTypes: string[] = Object.freeze([
   "application/acad",
   "application/autocad_dwg",
@@ -56,6 +57,7 @@ export const dwgMimeTypes: string[] = Object.freeze([
   "image/x-dwg",
 ]) as string[];
 
+/** DWG 图纸的扩展名列表。 */
 export const dwgExtensions = Object.freeze(["dwg"]) as string[];
 
 /** PDF 文档的 MIME 类型。 */
@@ -238,7 +240,7 @@ export const supportedImageExtensions: string[] = Object.freeze([
 ]) as string[];
 
 /** 支持的 Office 文档 MIME 类型列表。 */
-export const supportedOfficeMimeTypes: string[] = Object.freeze([
+export const officeMimeTypes: string[] = Object.freeze([
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   "application/vnd.openxmlformats-officedocument.presentationml.presentation",
@@ -254,7 +256,7 @@ export const supportedOfficeMimeTypes: string[] = Object.freeze([
 ]) as string[];
 
 /** Word 文档（微软原生）扩展名列表。 */
-export const supportedWordExtensions: string[] = Object.freeze([
+export const wordExtensions: string[] = Object.freeze([
   "doc",
   "docm",
   "docx",
@@ -264,7 +266,7 @@ export const supportedWordExtensions: string[] = Object.freeze([
 ]) as string[];
 
 /** 电子表格（微软原生）扩展名列表。 */
-export const supportedCellExtensions: string[] = Object.freeze([
+export const excelExtensions: string[] = Object.freeze([
   "xls",
   "xlsb",
   "xlsm",
@@ -275,7 +277,7 @@ export const supportedCellExtensions: string[] = Object.freeze([
 ]) as string[];
 
 /** 演示文稿（微软原生）扩展名列表。 */
-export const supportedSlideExtensions: string[] = Object.freeze([
+export const powerPointExtensions: string[] = Object.freeze([
   "pot",
   "potm",
   "potx",
@@ -299,9 +301,9 @@ export const supportedDiagramExtensions: string[] = Object.freeze([
 
 /** 支持的 Office 文档扩展名列表（Word / 电子表格 / 演示文稿 / 流程图汇总）。 */
 export const supportedOfficeExtensions: string[] = Object.freeze([
-  ...supportedWordExtensions,
-  ...supportedCellExtensions,
-  ...supportedSlideExtensions,
+  ...wordExtensions,
+  ...excelExtensions,
+  ...powerPointExtensions,
   ...supportedDiagramExtensions,
 ]) as string[];
 
@@ -400,6 +402,14 @@ export const mimeTypeExtensionMap: Readonly<Map<string, string>> =
       ["text/x-web-markdown", "md"],
       ["image/vnd.dxf", "dxf"],
       ["application/dxf", "dxf"],
+      ["application/acad", "dwg"],
+      ["application/autocad_dwg", "dwg"],
+      ["application/dwg", "dwg"],
+      ["application/x-acad", "dwg"],
+      ["application/x-autocad", "dwg"],
+      ["application/x-dwg", "dwg"],
+      ["image/vnd.dwg", "dwg"],
+      ["image/x-dwg", "dwg"],
       [
         "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         "docx",

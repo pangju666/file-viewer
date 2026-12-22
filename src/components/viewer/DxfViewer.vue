@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { computed, onMounted, onUnmounted, ref, watch } from "vue";
+import { computed, nextTick, onUnmounted, ref, watch } from "vue";
 import {
   NCheckbox,
   NEllipsis,
@@ -19,6 +19,7 @@ import { isNil, isNotNil, isString } from "es-toolkit/predicate";
 import { getFileUrl } from "@/utils/utils.ts";
 import { utf8Charset } from "@/utils/constants.ts";
 import { isNotBlankString } from "@pangju666/utils/predicate";
+import { useSourceLoader } from "@/hooks/useSourceLoader.ts";
 
 const props = withDefaults(defineProps<DxfViewerProps>(), {
   showProgressBar: true,
@@ -49,49 +50,57 @@ const emits = defineEmits<{
   (e: "module-load-failed", moduleName: string, error?: unknown): void;
 }>();
 
-watch(
-  () => props.source,
-  (newVal, oldVal) => {
-    const fileUrl = getFileUrl(newVal);
-    if (isNil(fileUrl)) {
-      clearDxf();
-      emits("empty-source");
-      return;
+const { isCurrent } = useSourceLoader<DxfViewerSource | string, void>({
+  source: () => props.source,
+  watchDeep: true,
+  isEmptySource: (src) => isNil(getFileUrl(src)),
+  onEmptySource: () => {
+    emits("empty-source");
+  },
+  onReset: () => {
+    progressText.value = undefined;
+    currentProgress.value = 0;
+    progressStatus.value = "default";
+    clearDxf();
+  },
+  beforeMount: async () => {
+    try {
+      ThreeColorClass = (await import("three")).Color;
+    } catch (e) {
+      console.warn("three 模块加载失败", e);
     }
 
-    const oldFileEncoding = getFileEncoding(oldVal);
-    const newFileEncoding = getFileEncoding(newVal);
-    if (oldFileEncoding !== newFileEncoding) {
-      dxfViewer?.Destroy();
-      dxfViewer = null;
+    try {
+      DxfViewerClass = (await import("dxf-viewer")).DxfViewer;
+      hasDxfViewer.value = true;
+    } catch (e) {
+      hasDxfViewer.value = false;
+      emits("module-load-failed", "dxf-viewer", e);
+      return false;
+    }
 
-      if (isNotNil(dxfContainerRef.value)) {
-        initViewer(newFileEncoding);
-        loadDxf(fileUrl);
-      }
+    return true;
+  },
+  load: async (src) => {
+    await nextTick();
+
+    ensureViewer(getFileEncoding(src));
+
+    const fileUrl = getFileUrl(src);
+    if (isNil(fileUrl)) {
+      emits("empty-source");
     } else {
-      clearDxf();
-      loadDxf(fileUrl);
+      await loadDxf(fileUrl);
     }
   },
-  { deep: true },
-);
+  onReady: () => {
+    emits("ready");
+  },
+  onError: (error) => {
+    progressStatus.value = "error";
 
-onMounted(async () => {
-  try {
-    ThreeColorClass = (await import("three")).Color;
-  } catch (e) {
-    console.warn("three 模块加载失败", e);
-  }
-
-  try {
-    DxfViewerClass = (await import("dxf-viewer")).DxfViewer;
-    hasDxfViewer.value = true;
-  } catch (e) {
-    hasDxfViewer.value = false;
-    emits("module-load-failed", "dxf-viewer", e);
-    return;
-  }
+    emits("error", error instanceof Error ? error : new Error(String(error)));
+  },
 });
 
 onUnmounted(() => {
@@ -119,22 +128,24 @@ const layers = ref<DxfLayerItem[]>([]);
 
 /* 当前加载进度（0~100） */
 const currentProgress = ref<number>(0);
-/* 当前阶段标识（`font` / `fetch` / `parse` / `prepare`） */
-const status = ref<string>();
+/* 当前阶段提示文案 */
+const progressText = ref<string>();
 
+/* 进度条状态：加载中为 `default`，完成 / 出错等分别置 `success` / `error` 等 */
+const progressStatus = ref<
+  "default" | "success" | "error" | "warning" | "info"
+>("default");
+
+/* 当前实例使用的文件编码，编码变化时据此判断是否需要重建实例 */
+let currentEncoding: string | undefined;
+
+/* 容器元素出现后初始化查看器实例：空源场景骨架 `load` 不执行，由此先建立空画布实例；
+ * 非空源的图纸加载仍由骨架 `load` 发起，实例化保持幂等复用 */
 watch(
   () => dxfContainerRef.value,
   (val) => {
     if (isNotNil(val)) {
-      const fileUrl = getFileUrl(props.source);
-
-      if (isNil(fileUrl)) {
-        emits("empty-source");
-        return;
-      }
-
-      initViewer(getFileEncoding(props.source));
-      loadDxf(fileUrl);
+      ensureViewer(getFileEncoding(props.source));
     }
   },
   { immediate: true },
@@ -147,11 +158,11 @@ const loading = computed(
 
 /* 初始化 DXF 查看器实例，并订阅加载完成事件以回填图层与进度 */
 function initViewer(fileEncoding: string) {
-  if (isNil(DxfViewerClass)) {
+  if (isNil(DxfViewerClass) || isNil(dxfContainerRef.value)) {
     return;
   }
 
-  dxfViewer = new DxfViewerClass(dxfContainerRef.value as HTMLElement, {
+  dxfViewer = new DxfViewerClass(dxfContainerRef.value, {
     ...(props.viewerOptions ?? {
       clearColor: isNotNil(ThreeColorClass)
         ? new ThreeColorClass("#fff")
@@ -166,6 +177,11 @@ function initViewer(fileEncoding: string) {
   });
 
   dxfViewer.Subscribe("loaded", () => {
+    /* 旧代际的加载完成回调直接丢弃，不覆盖新代图层与进度 */
+    if (!isCurrent()) {
+      return;
+    }
+
     if (props.showAllLayers) {
       layers.value = Array.from(dxfViewer?.GetLayers(true) ?? []).map(
         (layerInfo) => {
@@ -196,65 +212,73 @@ function initViewer(fileEncoding: string) {
     }
 
     currentProgress.value = 100;
-    status.value = undefined;
-
-    emits("ready");
+    progressText.value = undefined;
   });
 }
 
-/* 加载图纸并通过回调更新进度与状态，失败时清空并抛出 `error` 事件 */
-function loadDxf(dxfUrl: string) {
-  dxfViewer
-    ?.Load({
-      url: dxfUrl,
-      fonts: props.fonts,
-      workerFactory: props.workerFactory,
-      progressCbk: (
-        phase: "font" | "fetch" | "parse" | "prepare",
-        processedSize: number,
-        totalSize: number,
-      ) => {
-        if (Number.isFinite(totalSize) && totalSize > 0) {
-          const percentage = (processedSize / totalSize) * 100;
-          currentProgress.value = Math.min(Math.floor(percentage), 100);
-        }
+/* 按文件编码确保查看器实例可用：编码变化时销毁旧实例并重建，否则复用 */
+function ensureViewer(encoding: string) {
+  if (isNotNil(dxfViewer) && currentEncoding !== encoding) {
+    dxfViewer.Destroy();
+    dxfViewer = null;
+  }
 
-        if (currentProgress.value === 100) {
-          status.value = undefined;
-        } else {
-          switch (phase) {
-            case "font":
-              status.value = "正在加载字体...";
-              break;
-            case "prepare":
-              status.value = "正在渲染数据...";
-              break;
-            case "fetch":
-              status.value = "正在加载文件...";
-              break;
-            case "parse":
-              status.value = "正在解析文件...";
-              break;
-          }
-        }
-
-        emits("progress", phase, processedSize, totalSize);
-      },
-    })
-    .catch((reason) => {
-      clearDxf();
-
-      emits(
-        "error",
-        reason instanceof Error ? reason : new Error(String(reason)),
-      );
-    });
+  if (isNil(dxfViewer)) {
+    initViewer(encoding);
+    currentEncoding = encoding;
+  }
 }
 
-/* 清空当前图纸、图层与进度状态 */
+/* 发起图纸加载，进度回调经代际守卫后转发；加载失败交由骨架 `onError` 统一处理 */
+function loadDxf(dxfUrl: string): Promise<void> {
+  if (isNil(dxfViewer)) {
+    return Promise.resolve();
+  }
+
+  return dxfViewer.Load({
+    url: dxfUrl,
+    fonts: props.fonts,
+    workerFactory: props.workerFactory,
+    progressCbk: (
+      phase: "font" | "fetch" | "parse" | "prepare",
+      processedSize: number,
+      totalSize: number,
+    ) => {
+      if (!isCurrent()) {
+        return;
+      }
+
+      if (Number.isFinite(totalSize) && totalSize > 0) {
+        const percentage = (processedSize / totalSize) * 100;
+        currentProgress.value = Math.min(Math.floor(percentage), 100);
+      }
+
+      if (currentProgress.value === 100) {
+        progressText.value = undefined;
+      } else {
+        switch (phase) {
+          case "font":
+            progressText.value = "正在加载字体...";
+            break;
+          case "prepare":
+            progressText.value = "正在渲染数据...";
+            break;
+          case "fetch":
+            progressText.value = "正在加载文件...";
+            break;
+          case "parse":
+            progressText.value = "正在解析文件...";
+            break;
+        }
+      }
+
+      emits("progress", phase, processedSize, totalSize);
+    },
+  });
+}
+
+/* 清空当前图纸的图层与画布 */
 function clearDxf() {
-  status.value = undefined;
-  currentProgress.value = 0;
   showAll.value = true;
   layers.value = [];
 
@@ -282,7 +306,7 @@ function handleToggleAll(newState: boolean) {
  * 读取文件编码：字符串源使用默认编码，对象取 `fileEncoding`，缺失时回退默认编码。
  */
 function getFileEncoding(
-  src: DxfViewerSource | string,
+  src?: DxfViewerSource | string,
   defaultEncoding: string = utf8Charset,
 ) {
   if (isString(src)) {
@@ -299,7 +323,7 @@ function getFileEncoding(
   <div>
     <div v-if="showProgressBar" style="position: relative">
       <n-progress
-        v-show="loading || !!status"
+        v-show="loading"
         class="pangju-progress-bar"
         type="line"
         :percentage="currentProgress"
@@ -307,8 +331,9 @@ function getFileEncoding(
         :height="progressBarHeight"
         :border-radius="0"
         processing
+        :status="progressStatus"
       >
-        {{ status }}
+        {{ progressText }}
       </n-progress>
     </div>
     <n-layout

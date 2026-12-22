@@ -32,11 +32,22 @@ const emits = defineEmits<{
 /* 动态加载的 pretty-xml-vue3 组件，加载前为 `undefined` */
 const PrettyXml = ref<unknown>();
 
+/* 进度条状态：加载中为 `default`，完成 / 出错等分别置 `success` / `error` 等 */
+const progressStatus = ref<
+  "default" | "success" | "error" | "warning" | "info"
+>("default");
+
 const { content, loading, currentProgress } = useTextContentLoader({
   source: () => props.source,
   contentLoader: props.contentLoader,
   onReady: () => emits("ready"),
-  onError: (error) => emits("error", error),
+  onReset: () => {
+    progressStatus.value = "default";
+  },
+  onError: (error) => {
+    progressStatus.value = "error";
+    emits("error", error);
+  },
   onEmptySource: () => emits("empty-source"),
   beforeMount: async () => {
     try {
@@ -67,6 +78,7 @@ const { content, loading, currentProgress } = useTextContentLoader({
         :height="progressBarHeight"
         :border-radius="0"
         processing
+        :status="progressStatus"
       >
         {{ loadingText }}
       </n-progress>

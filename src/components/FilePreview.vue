@@ -6,7 +6,7 @@ import {
   dxfMimeTypes,
   supportedVideoMimeTypes,
   markdownMimTypes,
-  supportedOfficeMimeTypes,
+  officeMimeTypes,
   pdfMimeType,
   supportedAudioMimeTypes,
   utf8Charset,
@@ -32,6 +32,8 @@ import {
   xmlExtensions,
   jsonMimeTypes,
   jsonExtensions,
+  dwgMimeTypes,
+  dwgExtensions,
 } from "@/utils/constants.ts";
 import type {
   AudioViewerSource,
@@ -83,6 +85,7 @@ import { omit } from "es-toolkit/object";
 import { isNotBlankString } from "@pangju666/utils/predicate";
 import { getExtensionByMimeType } from "@/utils/utils.ts";
 import { useSourceLoader } from "@/hooks/useSourceLoader.ts";
+import DwgViewer from "@/components/viewer/DwgViewer.vue";
 
 /* 媒体错误码到对应提示文案的映射类型 */
 type MediaErrorMessages = {
@@ -123,6 +126,7 @@ const props = withDefaults(defineProps<FilePreviewProps>(), {
   enableText: true,
   enableJson: true,
   enableDxf: true,
+  enableDwg: true,
   customViewerMatcher: undefined,
   viewerOptions: undefined,
   preloadModules: true,
@@ -383,6 +387,14 @@ const officeSource = computed(
     }) as OfficeViewerSource,
 );
 
+/* DWG 来源：本地 Blob 或 Blob URL 透传本体，否则回退响应 Blob URL / 原始地址 */
+const dwgSource = computed(() => {
+  if (isBlob(props.source?.source) || fileUrl.value?.startsWith("blob:")) {
+    return props.source.source as Blob | string;
+  }
+  return (responseBlobUrl.value ?? fileUrl.value) as string;
+});
+
 /* PDF 来源：OnlyOffice 模式用响应 Blob URL 并生成文档标识 `key`，
  * 本地模式回退原始地址、不带 `key`。
  */
@@ -458,6 +470,14 @@ const isDxf = computed(
     isMatch(dxfMimeTypes, [dxfExtension], mimeType.value, extension.value),
 );
 
+/* 是否命中 DWG 图纸类型（受 `enableDwg` 开关与模块就绪态约束） */
+const isDwg = computed(
+  () =>
+    props.enableDwg &&
+    isSupported.value &&
+    isMatch(dwgMimeTypes, dwgExtensions, mimeType.value, extension.value),
+);
+
 /* 是否命中图片类型（受 `enableImage` 开关与模块就绪态约束） */
 const isImage = computed(
   () =>
@@ -498,7 +518,7 @@ const isOffice = computed(
     props.enableOffice &&
     isSupported.value &&
     isMatch(
-      supportedOfficeMimeTypes,
+      officeMimeTypes,
       supportedOfficeExtensions,
       mimeType.value,
       extension.value,
@@ -575,6 +595,12 @@ const audioViewerOptions = computed(() =>
 /* DXF 预览器配置（剔除 `source`，由组件内部装配来源） */
 const dxfViewerOptions = computed(() => ({
   ...omit(props.viewerOptions?.dxf ?? {}, ["source" as never]),
+  showProgressBar: false,
+}));
+
+/* DWG 预览器配置（剔除 `source`，由组件内部装配来源） */
+const dwgViewerOptions = computed(() => ({
+  ...omit(props.viewerOptions?.dwg ?? {}, ["source" as never]),
   showProgressBar: false,
 }));
 
@@ -870,12 +896,7 @@ async function loadModule(
     }
   };
   if (
-    isMatch(
-      supportedOfficeMimeTypes,
-      supportedOfficeExtensions,
-      mimeType,
-      extension,
-    ) &&
+    isMatch(officeMimeTypes, supportedOfficeExtensions, mimeType, extension) &&
     props.enableOffice
   ) {
     if (props.viewerOptions?.office?.mode === "onlyOffice") {
@@ -958,6 +979,23 @@ async function loadModule(
       emits("module-loading-end", "压缩包");
 
       console.error("libarchive.js 模块加载失败", e);
+    }
+  } else if (
+    isMatch(dwgMimeTypes, dwgExtensions, mimeType, extension) &&
+    props.enableCompression
+  ) {
+    emits("module-loading-start", "DWG");
+
+    try {
+      await import("@mlightcad/libredwg-web");
+
+      setSupported(true);
+      emits("module-loading-end", "DWG");
+    } catch (e) {
+      setSupported(false);
+      emits("module-loading-end", "DWG");
+
+      console.error("@mlightcad/libredwg-web 模块加载失败", e);
     }
   } else if (
     isMatch(markdownMimTypes, markdownExtensions, mimeType, extension) &&
@@ -1157,6 +1195,10 @@ function preloadModules() {
     import("libarchive.js");
   }
 
+  if (props.enableDwg) {
+    import("@mlightcad/libredwg-web");
+  }
+
   if (props.enableXml) {
     // eslint-disable-next-line @typescript-eslint/ban-ts-comment
     // @ts-expect-error
@@ -1348,6 +1390,22 @@ defineExpose({
           :src="fileUrl"
           :mime-type="mimeType"
           @ready="handleViewerReady"
+        />
+      </slot>
+      <slot
+        v-else-if="isDwg"
+        name="dwg"
+        :extension="extension"
+        :file-url="fileUrl"
+        :mime-type="mimeType"
+        :file-encoding="fileEncoding"
+      >
+        <dwg-viewer
+          v-bind="dwgViewerOptions"
+          :source="dwgSource"
+          class="pangju-wh-100"
+          @ready="handleViewerReady"
+          @error="handleViewerError"
         />
       </slot>
       <slot

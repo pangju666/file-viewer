@@ -112,14 +112,21 @@ export type DxfViewerProps = {
   viewerOptions?: Omit<DxfViewerOptions, "fileEncoding">;
 };
 
+/**
+ * DWG 预览配置，对应 `DwgViewer` 组件的属性。
+ */
 export type DwgViewerProps = {
+  /** 文件来源：DWG 的 `Blob` 或资源地址字符串 */
   source: Blob | string;
+  /** LibreDWG wasm 资源地址，缺省 `undefined`（使用模块内置默认地址） */
   libreDwgWasmUrl?: string;
   /** 是否显示加载进度条，默认 `true` */
   showProgressBar?: boolean;
   /** 进度条高度（单位 px），默认未设置 */
   progressBarHeight?: number;
+  /** 透传给内嵌 DXF 预览器的属性（剔除受控 `source` 与进度条配置） */
   dxfViewerOptions?: Omit<DxfViewerProps, "source" | "showProgressBar">;
+  /** 透传给内嵌图片预览器（SVG 兜底预览）的属性（剔除受控 `source`） */
   imageViewerOptions?: Omit<ImageViewerProps, "source">;
 };
 
@@ -664,6 +671,8 @@ export type FilePreviewProps = {
   enableJson?: boolean;
   /** 是否启用 DXF 图纸预览，默认 `true` */
   enableDxf?: boolean;
+  /** 是否启用 DWG 图纸预览，默认 `true` */
+  enableDwg?: boolean;
   /**
    * 初始化时是否预热各预览类型对应的外部第三方依赖（按需动态加载的包及其样式等），默认 `true`。
    *
@@ -688,6 +697,8 @@ export type FilePreviewProps = {
     audio?: Omit<AudioViewerProps, "source">;
     /** DXF 图纸预览配置 */
     dxf?: Omit<DxfViewerProps, "source" | "showProgressBar">;
+    /** DWG 图纸预览配置 */
+    dwg?: Omit<DxfViewerProps, "source" | "showProgressBar">;
     /** 图片预览配置 */
     image?: Omit<ImageViewerProps, "source">;
     /** JSON 预览配置 */
@@ -759,6 +770,8 @@ export interface UseTextContentLoaderOptions {
   onError: (error?: unknown | FetchResponseError) => void;
   /** 来源地址为空、未进入加载流程回调 */
   onEmptySource: () => void;
+  /** 重置回调：每次开始加载前调用，用于清理上一代遗留的内容与进度，支持同步或异步实现 */
+  onReset?: () => void | Promise<void>;
   /** 读取进度回调（仅流式读取时触发） */
   onProgress?: (processedSize: number, totalSize: number) => void;
   /**

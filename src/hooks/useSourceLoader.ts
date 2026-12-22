@@ -1,6 +1,7 @@
 import { onMounted, onUnmounted, ref, watch } from "vue";
 import type { UseSourceLoaderReturn } from "@/types/common.ts";
 import type { UseSourceLoaderOptions } from "@/types/options.ts";
+import { isFunction } from "es-toolkit/predicate";
 
 /**
  * 通用来源加载骨架：与具体内容类型（文本 / 二进制 / 文件树）无关。
@@ -45,11 +46,11 @@ export function useSourceLoader<S, T>(
     }
 
     try {
-      const result = await options.load(source, signal, isCurrentGen);
+      const result = await options.load?.(source, signal, isCurrentGen);
       if (gen !== generation) {
         return;
       }
-      options.onReady(result);
+      options.onReady?.(result);
     } catch (e) {
       if (gen === generation && !signal?.aborted) {
         options.onError?.(e);
@@ -75,7 +76,7 @@ export function useSourceLoader<S, T>(
   );
 
   onMounted(async () => {
-    if (options.beforeMount) {
+    if (isFunction(options.beforeMount)) {
       const ok = await options.beforeMount();
       if (!ok) {
         return;

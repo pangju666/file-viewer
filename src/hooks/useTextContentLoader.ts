@@ -71,11 +71,12 @@ export function useTextContentLoader(
     // Blob 直读不存在地址；其余来源在无有效地址时判定为空源
     isEmptySource: (src) => !isBlob(src?.file) && !isNotBlankString(src?.file),
     onEmptySource: () => {
-      options.onEmptySource();
+      options.onEmptySource?.();
     },
     onReset: () => {
       content.value = "";
       currentProgress.value = 0;
+      options.onReset?.();
     },
     beforeMount: options.beforeMount,
     load: async (src, signal) => {
@@ -140,9 +141,9 @@ export function useTextContentLoader(
         return;
       }
       content.value = result.text;
-      options.onReady();
+      options.onReady?.();
     },
-    onError: (error) => options.onError(error),
+    onError: (error) => options.onError?.(error),
   });
 
   return { content, loading, currentProgress };
