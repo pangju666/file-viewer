@@ -1,84 +1,84 @@
 import type { FileItem } from "@/types/common.ts";
+import glb from "../assets/model/sample-medium-poly.glb?url";
+import dae from "../assets/model/sample-model.dae?url";
+import off from "../assets/model/sample-model.off?url";
+import fbx from "../assets/model/sample-model-ascii.fbx?url";
+import usdz from "../assets/model/sample-model-ascii-usda.usdz?url";
+import gltf from "../assets/model/sample-model-embedded.gltf?url";
+import stl from "../assets/model/sample-model-high-poly-binary.stl?url";
+import obj from "../assets/model/sample-model-positions-only.obj?url";
+import fm3 from "../assets/model/sample-multi-object-colors.3mf?url";
+import ply from "../assets/model/sample-point-cloud-100k-binary.ply?url";
 
 export const modelFixtures: FileItem[] = [
   {
     name: "sample-model-high-poly-binary",
     originalName: "sample-model-high-poly-binary.stl",
     mimeType: "model/stl",
-    source:
-      "https://pnb-freetoolsforweb.s3.us-east-2.amazonaws.com/samples/3d/stl/sample-model-high-poly-binary.stl",
+    source: stl,
     size: 26214484,
   },
   {
     name: "sample-model-positions-only",
     originalName: "sample-model-positions-only.obj",
     mimeType: "model/obj",
-    source:
-      "https://pnb-freetoolsforweb.s3.us-east-2.amazonaws.com/samples/3d/obj/sample-model-positions-only.obj",
+    source: obj,
     size: 1729421,
   },
   {
     name: "sample-model-embedded",
     originalName: "sample-model-embedded.gltf",
     mimeType: "model/gltf+json",
-    source:
-      "https://pnb-freetoolsforweb.s3.us-east-2.amazonaws.com/samples/3d/gltf/sample-model-embedded.gltf",
+    source: gltf,
     size: 177797,
   },
   {
     name: "sample-medium-poly",
     originalName: "sample-medium-poly.glb",
     mimeType: "model/gltf-binary",
-    source:
-      "https://pnb-freetoolsforweb.s3.us-east-2.amazonaws.com/samples/3d/glb/sample-medium-poly.glb",
+    source: glb,
     size: 922752,
   },
   {
     name: "sample-point-cloud-100k-binary",
     originalName: "sample-point-cloud-100k-binary.ply",
     mimeType: "application/octet-stream",
-    source:
-      "https://pnb-freetoolsforweb.s3.us-east-2.amazonaws.com/samples/3d/ply/sample-point-cloud-100k-binary.ply",
+    source: ply,
     size: 2700329,
   },
   {
     name: "sample-multi-object-colors",
     originalName: "sample-multi-object-colors.3mf",
     mimeType: "model/3mf",
-    source:
-      "https://pnb-freetoolsforweb.s3.us-east-2.amazonaws.com/samples/3d/3mf/sample-multi-object-colors.3mf",
+    source: fm3,
     size: 22754,
   },
   {
     name: "ssample-model-ascii-usda",
     originalName: "sample-model-ascii-usda.usdz",
     mimeType: "model/vnd.usdz+zip",
-    source:
-      "https://pnb-freetoolsforweb.s3.us-east-2.amazonaws.com/samples/3d/usdz/sample-model-ascii-usda.usdz",
+    source: usdz,
     size: 304025,
   },
   {
     name: "sample-model",
     originalName: "sample-model.dae",
     mimeType: "model/vnd.collada+xml",
-    source:
-      "https://pnb-freetoolsforweb.s3.us-east-2.amazonaws.com/samples/3d/dae/sample-model.dae",
+    source: dae,
     size: 314531,
   },
   {
     name: "sample-model",
     originalName: "sample-model.off",
     mimeType: "application/octet-stream",
-    source:
-      "https://pnb-freetoolsforweb.s3.us-east-2.amazonaws.com/samples/3d/off/sample-model.off",
+    source: off,
     size: 28072,
   },
   {
     name: "sample-model-ascii",
     originalName: "sample-model-ascii.fbx",
     mimeType: "application/octet-stream",
-    source:
-      "https://pnb-freetoolsforweb.s3.us-east-2.amazonaws.com/samples/3d/fbx/sample-model-ascii.fbx",
+    source: fbx,
     size: 686230,
   },
 ];

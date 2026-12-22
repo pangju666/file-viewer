@@ -1,4 +1,8 @@
 import type { FileItem } from "@/types/common.ts";
+import SampleA4 from "../assets/pdf/sample-a4.pdf?url";
+import SampleDocument60Pages from "../assets/pdf/sample-document-60-pages.pdf?url";
+import SampleImagesFit from "../assets/pdf/sample-images-fit.pdf?url";
+import SampleMultilingualText from "../assets/pdf/sample-multilingual-text.pdf?url";
 
 /**
  * PDF 在线预览样本。
@@ -13,26 +17,25 @@ export const pdfFixtures: PdfFixture[] = [
     name: "Sample A4 PDF",
     originalName: "sample-a4.pdf",
     mimeType: "application/pdf",
-    source: "https://disk.sample.cat/samples/pdf/sample-a4.pdf",
+    source: SampleA4,
   },
   {
     name: "Sample PDF with fit size images",
     originalName: "sample-images-fit.pdf",
     mimeType: "application/pdf",
-    source: "https://disk.sample.cat/samples/pdf/sample-images-fit.pdf",
+    source: SampleImagesFit,
   },
   {
     name: "Sample Multilingual Texts PDF",
     originalName: "sample-multilingual-text.pdf",
     mimeType: "application/pdf",
-    source: "https://disk.sample.cat/samples/pdf/sample-multilingual-text.pdf",
+    source: SampleMultilingualText,
   },
   {
     name: "sample-document-60-pages",
     originalName: "sample-document-60-pages.pdf",
     mimeType: "application/pdf",
-    source:
-      "https://pnb-freetoolsforweb.s3.us-east-2.amazonaws.com/samples/documents/pdf/sample-document-60-pages.pdf",
+    source: SampleDocument60Pages,
     size: 670340,
   },
 ];

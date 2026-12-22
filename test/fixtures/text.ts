@@ -1,20 +1,20 @@
 import type { FileItem } from "@/types/common.ts";
+import SampleText1Mb from "../assets/text/sample-text-1mb.txt?url";
+import SampleText10Mb from "../assets/text/sample-text-10mb.txt?url";
 
 export const textFixtures: FileItem[] = [
   {
     name: "sample-text-100mb",
     originalName: "sample-text-100mb.txt",
     mimeType: "text/plain",
-    source:
-      "https://pnb-freetoolsforweb.s3.us-east-2.amazonaws.com/samples/documents/txt/sample-text-100mb.txt",
-    size: 100000000,
+    source: SampleText1Mb,
+    size: 1000118,
   },
   {
     name: "ample-text-10mb",
     originalName: "ample-text-10mb.txt",
     mimeType: "text/plain",
-    source:
-      "https://pnb-freetoolsforweb.s3.us-east-2.amazonaws.com/samples/documents/txt/sample-text-10mb.txt",
+    source: SampleText10Mb,
     size: 10000000,
   },
 ];

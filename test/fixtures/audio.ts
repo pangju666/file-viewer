@@ -1,11 +1,37 @@
 import type { FileItem } from "@/types/common.ts";
+import mp3 from "../assets/audio/suzume_no_tojimari.mp3?url";
+import m4a from "../assets/audio/sample-audio-60s-192kbps.m4a?url";
+import aac from "../assets/audio/sample-audio-60s-128kbps.aac?url";
+import wav from "../assets/audio/suzume_no_tojimari_2.wav?url";
+import ogg from "../assets/audio/suzume_no_tojimari_2.ogg?url";
+import flac from "../assets/audio/suzume_no_tojimari.flac?url";
+import opus from "../assets/audio/sample-audio-60s-96kbps.opus?url";
+import aiff from "../assets/audio/sample-audio-10s.aiff?url";
+import wma from "../assets/audio/sample-audio-60s.wma?url";
 
-export const audioFixtures: FileItem[] = [
+/**
+ * 预期在浏览器中的原生音频支持性。
+ *
+ * - `playable`：主流浏览器普遍可解码，用例期望进入可播放态且不报错；
+ * - `unsupported`：主流浏览器普遍不支持，用例期望进入错误态并透传 error；
+ * - 缺省：跨浏览器支持情况不确定，用例只记录实测结果、不断言方向。
+ *
+ * 标注为经验基线，可对照浏览器测试结束后输出的支持矩阵（console.log 逐行打印）按实测结果调整。
+ */
+export type ExpectedAudioSupport = "playable" | "unsupported";
+
+export type AudioFixture = FileItem & {
+  /** 预期原生支持性；缺省表示跨浏览器不确定，仅记录实测结果 */
+  expectedSupport?: ExpectedAudioSupport;
+};
+
+export const audioFixtures: AudioFixture[] = [
   {
     name: "Suzume No Tojimari",
     originalName: "suzume_no_tojimari.mp3",
     mimeType: "audio/mpeg",
-    source: "https://disk.sample.cat/samples/mp3/suzume_no_tojimari.mp3",
+    source: mp3,
+    expectedSupport: "playable",
     cover:
       "https://pnb-freetoolsforweb.s3.us-east-2.amazonaws.com/samples/images/jpg/sample-image-640x480-100kb.jpg",
   },
@@ -13,65 +39,61 @@ export const audioFixtures: FileItem[] = [
     name: "sample-audio-60s-192kbps",
     originalName: "sample-audio-60s-192kbps.m4a",
     mimeType: "audio/mp4",
-    source:
-      "https://pnb-freetoolsforweb.s3.us-east-2.amazonaws.com/samples/audio/m4a/sample-audio-60s-192kbps.m4a",
+    source: m4a,
     size: 1460801,
+    expectedSupport: "playable",
   },
   {
     name: "sample-audio-60s-128kbps",
     originalName: "sample-audio-60s-192kbps.aac",
     mimeType: "audio/aac",
-    source:
-      "https://pnb-freetoolsforweb.s3.us-east-2.amazonaws.com/samples/audio/aac/sample-audio-60s-128kbps.aac",
+    source: aac,
     size: 988671,
+    expectedSupport: "playable",
   },
   {
     name: "Suzume No Tojimari",
     originalName: "suzume_no_tojimari.wav",
     mimeType: "audio/wav",
-    source: "https://disk.sample.cat/samples/wav/suzume_no_tojimari.wav",
+    source: wav,
+    expectedSupport: "playable",
   },
   {
     name: "Suzume No Tojimari",
     originalName: "suzume_no_tojimari.ogg",
     mimeType: "audio/ogg",
-    source: "https://disk.sample.cat/samples/ogg-audio/suzume_no_tojimari.ogg",
+    source: ogg,
   },
   {
     name: "Suzume No Tojimari",
     originalName: "suzume_no_tojimari.flac",
     mimeType: "audio/flac",
-    source: "https://disk.sample.cat/samples/flac/suzume_no_tojimari.flac",
+    source: flac,
   },
   {
-    name: "sample-audio-60s-96kbps",
-    originalName: "sample-audio-60s-96kbps.opus",
+    name: "sample-1MB",
+    originalName: "sample-1MB.opus",
     mimeType: "audio/opus",
-    source:
-      "https://pnb-freetoolsforweb.s3.us-east-2.amazonaws.com/samples/audio/opus/sample-audio-60s-96kbps.opus",
-    size: 1039703,
+    source: opus,
   },
   {
     name: "sample-audio-60s",
     originalName: "sample-audio-60s.wma",
     mimeType: "audio/x-ms-wma",
-    source:
-      "https://pnb-freetoolsforweb.s3.us-east-2.amazonaws.com/samples/audio/wma/sample-audio-60s.wma",
+    source: wma,
     size: 1034490,
   },
   {
     name: "sample-audio-10s",
     originalName: "sample-audio-10s.aiff",
     mimeType: "audio/aiff",
-    source:
-      "https://pnb-freetoolsforweb.s3.us-east-2.amazonaws.com/samples/audio/aiff/sample-audio-10s.aiff",
+    source: aiff,
     size: 1764134,
   },
   {
-    name: "示例 M3U8",
-    originalName: "BV3YZtogl89mg9VcNBhhnHm02Y34zI1nlMuMQfAbl3dM.m3u8",
+    name: "sample-1MB",
+    originalName: "sample-1MB.m3u8",
     mimeType: "application/x-mpegurl",
-    source:
-      "https://stream.mux.com/BV3YZtogl89mg9VcNBhhnHm02Y34zI1nlMuMQfAbl3dM.m3u8",
+    source: "https://cdn.ai2done.com/sample-file/video/sample-1MB.m3u8",
   },
-] as const;
+];

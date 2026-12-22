@@ -118,6 +118,7 @@ export type DxfViewerProps = {
 export type ImageViewerProps = {
   /** 文件来源：地址字符串或图片来源对象 */
   source: ImageViewerSource | string;
+  /** 是否显示标题，默认 `true` */
   showTitle?: boolean;
   /**
    * 透传给 `viewerjs` 的选项（剔除内联、导航栏、按钮相关配置）。
