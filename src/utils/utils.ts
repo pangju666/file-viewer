@@ -3,18 +3,10 @@ import type {
   DataSource,
   ProgressCallback,
   UrlSource,
-  UrlWithMimeTypeAndExtensionSource,
 } from "@/types/common.ts";
-import {
-  isFunction,
-  isNil,
-  isNotNil,
-  isPlainObject,
-  isPromise,
-} from "es-toolkit/predicate";
+import { isFunction, isNil, isNotNil, isPromise } from "es-toolkit/predicate";
 import { isNotBlankString } from "@pangju666/utils/predicate";
 import { OCTET_STREAM_MIME_TYPE } from "@pangju666/utils/file";
-import { getExtensionSync } from "@pangju666/utils/file";
 
 /**
  * 从字符串或带 `url` 的对象中提取可访问的文件地址。
@@ -84,39 +76,6 @@ export async function getData<T>(value: DataSource<T>): Promise<T[]> {
   }
 
   return (result as T[]) ?? [];
-}
-
-/**
- * 解析资源的文件扩展名（小写、不含前导点）。
- *
- * 解析顺序：来源对象优先取 `mimeType` 映射表 → 显式 `extension` → `url` 后缀；
- * 字符串来源按后缀解析。全部缺失时返回 `undefined`。
- *
- * @param source 资源地址（字符串或带 MIME/扩展名/地址的来源对象）
- * @returns 小写、不含点的扩展名；无法解析时返回 `undefined`
- */
-export function parseExtension(
-  source: UrlWithMimeTypeAndExtensionSource | string,
-) {
-  let extension;
-
-  if (isPlainObject(source)) {
-    extension = getExtensionByMimeType(source?.mimeType);
-
-    if (isNil(extension) && isNotBlankString(source?.extension)) {
-      extension = source?.extension.startsWith(".")
-        ? source?.extension.substring(1, source?.extension.length).toLowerCase()
-        : source.extension.toLowerCase();
-    }
-
-    if (isNil(extension) && isNotBlankString(source?.url)) {
-      extension = getExtensionSync(source?.url);
-    }
-  } else if (isNotBlankString(source)) {
-    extension = getExtensionSync(source);
-  }
-
-  return extension;
 }
 
 /**

@@ -1,3 +1,5 @@
+import { difference } from "es-toolkit/array";
+
 /* 当前浏览器 UA 字符串，用于特征嗅探 */
 const userAgent = navigator.userAgent;
 
@@ -65,6 +67,25 @@ export const pdfMimeType = "application/pdf" as const;
 
 /** PDF 文档的扩展名。 */
 export const pdfExtension = "pdf" as const;
+
+/** OnlyOffice 可预览的 PDF / 电子文档类 MIME 类型列表。 */
+export const onlyOfficeSupportedPdfMimeTypes: string[] = Object.freeze([
+  pdfMimeType,
+  "image/vnd.djvu",
+  "image/x-djvu",
+  "application/oxps",
+  "application/vnd.ms-xpsdocument",
+]) as string[];
+
+/** OnlyOffice 可预览的 PDF / 电子文档类扩展名列表。 */
+export const onlyOfficeSupportedPdfExtensions = Object.freeze([
+  pdfExtension,
+  "djvu",
+  "ofd",
+  "oxps",
+  "pdf",
+  "xps",
+]) as string[];
 
 /** JSON 文件的 MIME 类型列表。 */
 export const jsonMimeTypes: string[] = Object.freeze([
@@ -239,74 +260,6 @@ export const supportedImageExtensions: string[] = Object.freeze([
   "ico",
 ]) as string[];
 
-/** 支持的 Office 文档 MIME 类型列表。 */
-export const officeMimeTypes: string[] = Object.freeze([
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-  "application/msword",
-  "application/msexcel",
-  "application/mspowerpoint",
-  "application/vnd.ms-word",
-  "application/vnd.ms-excel",
-  "application/vnd.ms-powerpoint",
-  "application/vnd.ms-visio.drawing",
-  "application/vnd.ms-visio.drawing.main+xml",
-  "application/vnd.visio2013",
-]) as string[];
-
-/** Word 文档（微软原生）扩展名列表。 */
-export const wordExtensions: string[] = Object.freeze([
-  "doc",
-  "docm",
-  "docx",
-  "dot",
-  "dotm",
-  "dotx",
-]) as string[];
-
-/** 电子表格（微软原生）扩展名列表。 */
-export const excelExtensions: string[] = Object.freeze([
-  "xls",
-  "xlsb",
-  "xlsm",
-  "xlsx",
-  "xlt",
-  "xltm",
-  "xltx",
-]) as string[];
-
-/** 演示文稿（微软原生）扩展名列表。 */
-export const powerPointExtensions: string[] = Object.freeze([
-  "pot",
-  "potm",
-  "potx",
-  "pps",
-  "ppsm",
-  "ppsx",
-  "ppt",
-  "pptm",
-  "pptx",
-]) as string[];
-
-/** 流程图（Visio 原生）扩展名列表。 */
-export const supportedDiagramExtensions: string[] = Object.freeze([
-  "vsdm",
-  "vsdx",
-  "vssm",
-  "vssx",
-  "vstm",
-  "vstx",
-]) as string[];
-
-/** 支持的 Office 文档扩展名列表（Word / 电子表格 / 演示文稿 / 流程图汇总）。 */
-export const supportedOfficeExtensions: string[] = Object.freeze([
-  ...wordExtensions,
-  ...excelExtensions,
-  ...powerPointExtensions,
-  ...supportedDiagramExtensions,
-]) as string[];
-
 /** glTF 模型（glb / gltf）的 MIME 类型列表。 */
 export const gltfMimeTypes: string[] = Object.freeze([
   "model/gltf-binary",
@@ -376,6 +329,195 @@ export const supportedCompressionExtensions: string[] = Object.freeze([
   "gz",
 ]) as string[];
 
+/** Word 文档的 MIME 类型列表（含普通文档与宏模板）。 */
+export const microsoftWordMimeTypes: string[] = Object.freeze([
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/msword",
+  "application/vnd.ms-word",
+  "application/vnd.ms-word.document.macroenabled.12",
+  "application/vnd.ms-word.template.macroenabled.12",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.template",
+]) as string[];
+
+/** Excel 表格的 MIME 类型列表（含普通表格与宏模板）。 */
+export const microsoftExcelMimeTypes: string[] = Object.freeze([
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/msexcel",
+  "application/vnd.ms-excel",
+  "application/vnd.ms-excel.sheet.binary.macroenabled.12",
+  "application/vnd.ms-excel.sheet.macroenabled.12",
+  "application/vnd.ms-excel.template.macroenabled.12",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.template",
+]) as string[];
+
+/** PowerPoint 演示文稿的 MIME 类型列表（含普通文稿、幻灯片与宏模板）。 */
+export const microsoftPowerPointMimeTypes: string[] = Object.freeze([
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  "application/mspowerpoint",
+  "application/vnd.ms-powerpoint",
+  "application/vnd.ms-powerpoint.template.macroenabled.12",
+  "application/vnd.openxmlformats-officedocument.presentationml.template",
+  "application/vnd.ms-powerpoint.slideshow.macroenabled.12",
+  "application/vnd.openxmlformats-officedocument.presentationml.slideshow",
+  "application/vnd.ms-powerpoint.presentation.macroenabled.12",
+]) as string[];
+
+/** Visio 图纸的 MIME 类型列表（含图纸、模具与宏模板）。 */
+export const microsoftVisioMimeTypes: string[] = Object.freeze([
+  "application/vnd.ms-visio.drawing",
+  "application/vnd.ms-visio.drawing.main+xml",
+  "application/vnd.visio2013",
+  "application/vnd.ms-visio.drawing.macroenabled.12",
+  "application/vnd.ms-visio.drawing.macroenabled.main+xml",
+  "application/vnd.visio",
+  "application/vnd.ms-visio",
+  "application/vnd.ms-visio.stencil.macroenabled.12",
+  "application/vnd.ms-visio.stencil.macroenabled.main+xml",
+  "application/vnd.ms-visio.stencil",
+  "application/vnd.ms-visio.stencil.main+xml",
+  "application/vnd.ms-visio.template.macroenabled.12",
+  "application/vnd.ms-visio.template.macroenabled.main+xml",
+  "application/vnd.ms-visio.template",
+  "application/vnd.ms-visio.template.main+xml",
+]) as string[];
+
+/** 微软 Office 全文档族（Word / Excel / PowerPoint / Visio）MIME 类型汇总列表。 */
+export const microsoftOfficeMimeTypes: string[] = Object.freeze([
+  ...microsoftWordMimeTypes,
+  ...microsoftExcelMimeTypes,
+  ...microsoftPowerPointMimeTypes,
+  ...microsoftVisioMimeTypes,
+]) as string[];
+
+/** 微软 Office 全文档族（Word / Excel / PowerPoint / Visio）扩展名汇总列表。 */
+export const microsoftOfficeExtensions: string[] = Object.freeze([
+  "doc",
+  "docm",
+  "docx",
+  "dot",
+  "dotm",
+  "dotx",
+  "xls",
+  "xlsb",
+  "xlsm",
+  "xlsx",
+  "xlt",
+  "xltm",
+  "xltx",
+  "pot",
+  "potm",
+  "potx",
+  "pps",
+  "ppsm",
+  "ppsx",
+  "ppt",
+  "pptm",
+  "pptx",
+  "vsdm",
+  "vsdx",
+  "vssm",
+  "vssx",
+  "vstm",
+  "vstx",
+]) as string[];
+
+/** OnlyOffice 支持的 Word 类文档 MIME 类型列表（含宏模板、EPUB、FB2、RTF、纯文本、Pages 等）。 */
+export const onlyOfficeSupportedWordMimeTypes: string[] = Object.freeze([
+  ...microsoftWordMimeTypes,
+  "application/epub+zip",
+  "application/x-fictionbook+xml",
+  "application/x-fictionbook",
+  "text/html",
+  ...markdownMimTypes,
+  "message/rfc822",
+  "application/x-mimearchive",
+  "text/rtf",
+  "multipart/related",
+  "application/rtf",
+  "text/plain",
+  "application/vnd.apple.pages",
+  "application/vnd.oasis.opendocument.text",
+  "application/vnd.oasis.opendocument.text-template",
+  "application/vnd.sun.xml.writer.template",
+  "application/vnd.sun.xml.writer",
+]) as string[];
+
+/** OnlyOffice 支持的表格类 MIME 类型列表（含 CSV、Numbers、ODS 等）。 */
+export const onlyOfficeSupportedCellMimeTypes: string[] = Object.freeze([
+  ...microsoftExcelMimeTypes,
+  "text/csv",
+  "application/vnd.apple.numbers",
+  "application/vnd.oasis.opendocument.spreadsheet",
+  "application/vnd.oasis.opendocument.spreadsheet-template",
+  "application/vnd.sun.xml.calc",
+  "application/vnd.sun.xml.impress",
+]) as string[];
+
+/** OnlyOffice 支持的演示文稿类 MIME 类型列表（含 ODP 等）。 */
+export const onlyOfficeSupportedSlideMimeTypes: string[] = Object.freeze([
+  ...microsoftPowerPointMimeTypes,
+  "application/vnd.oasis.opendocument.presentation",
+  "application/vnd.oasis.opendocument.presentation-flat-xml",
+  "application/vnd.oasis.opendocument.presentation-template",
+]) as string[];
+
+/** OnlyOffice 支持的 Visio 图纸类 MIME 类型列表。 */
+export const onlyOfficeSupportedDiagramMimeTypes: string[] = Object.freeze(
+  difference(microsoftVisioMimeTypes, [
+    "application/vnd.visio",
+    "application/vnd.ms-visio",
+  ]),
+) as string[];
+
+/** OnlyOffice 支持的全部 Office 文档族（Word / Cell / Slide / Diagram）MIME 类型汇总列表。 */
+export const onlyOfficeSupportedOfficeMimeTypes: string[] = Object.freeze([
+  ...onlyOfficeSupportedWordMimeTypes,
+  ...onlyOfficeSupportedCellMimeTypes,
+  ...onlyOfficeSupportedSlideMimeTypes,
+  ...onlyOfficeSupportedDiagramMimeTypes,
+]) as string[];
+
+/** OnlyOffice 支持的全部 Office 文档族扩展名汇总列表。 */
+export const onlyOfficeSupportedOfficeExtensions = Object.freeze([
+  ...microsoftOfficeExtensions,
+  "fodp",
+  "fods",
+  "fodt",
+  "odg",
+  "odp",
+  "ods",
+  "odt",
+  "otp",
+  "ots",
+  "ott",
+  "stw",
+  "sxc",
+  "sxi",
+  "sxw",
+  "csv",
+  "dps",
+  "dpt",
+  "epub",
+  "et",
+  "ett",
+  "fb2",
+  "hml",
+  "htm",
+  "html",
+  "hwp",
+  "hwpx",
+  "key",
+  "md",
+  "mht",
+  "mhtml",
+  "numbers",
+  "pages",
+  "rtf",
+  "txt",
+  "wps",
+  "wpt",
+]) as string[];
+
 /** 纯文本文件扩展名列表。 */
 export const textExtensions: string[] = Object.freeze([
   "text",
@@ -393,7 +535,7 @@ export const mimeTypeExtensionMap: Readonly<Map<string, string>> =
     new Map([
       ["application/xml", "xml"],
       ["text/xml", "xml"],
-      ["tes/csv", "csv"],
+      ["text/csv", "csv"],
       [pdfMimeType, "pdf"],
       ["application/json", "json"],
       ["application/geo+json", "geojson"],
@@ -410,27 +552,6 @@ export const mimeTypeExtensionMap: Readonly<Map<string, string>> =
       ["application/x-dwg", "dwg"],
       ["image/vnd.dwg", "dwg"],
       ["image/x-dwg", "dwg"],
-      [
-        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        "docx",
-      ],
-      [
-        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        "xlsx",
-      ],
-      [
-        "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-        "pptx",
-      ],
-      ["application/msword", "doc"],
-      ["application/msexcel", "xls"],
-      ["application/mspowerpoint", "ppt"],
-      ["application/vnd.ms-word", "doc"],
-      ["application/vnd.ms-excel", "xls"],
-      ["application/vnd.ms-powerpoint", "ppt"],
-      ["application/vnd.ms-visio.drawing", "vsdx"],
-      ["application/vnd.ms-visio.drawing.main+xml", "vsdx"],
-      ["application/vnd.visio2013", "vsdx"],
       ["model/gltf-binary", "glb"],
       ["model/gltf+json", "gltf"],
       ["model/obj", "obj"],
@@ -494,5 +615,62 @@ export const mimeTypeExtensionMap: Readonly<Map<string, string>> =
       ["application/x-gunzip", "gz"],
       ["application/x-gzip", "gz"],
       ["application/x-gzip-compressed", "gz"],
+      [
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "docx",
+      ],
+      [
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.template",
+        "dotx",
+      ],
+      ["application/vnd.ms-word.document.macroenabled.12", "docm"],
+      ["application/vnd.ms-word.template.macroenabled.12", "dotm"],
+      ["application/vnd.ms-word", "doc"],
+      ["application/msword", "doc"],
+      [
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "xlsx",
+      ],
+      [
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.template",
+        "xltx",
+      ],
+      ["application/vnd.ms-excel.template.macroenabled.12", "xltm"],
+      ["application/vnd.ms-excel.sheet.macroenabled.12", "xlsm"],
+      ["application/vnd.ms-excel.sheet.binary.macroenabled.12", "xlsb"],
+      ["application/vnd.ms-excel", "xls"],
+      ["application/msexcel", "xls"],
+      [
+        "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        "pptx",
+      ],
+      [
+        "application/vnd.openxmlformats-officedocument.presentationml.template",
+        "potx",
+      ],
+      ["application/vnd.ms-powerpoint.template.macroenabled.12", "potm"],
+      ["application/vnd.ms-powerpoint.slideshow.macroenabled.12", "ppsm"],
+      [
+        "application/vnd.openxmlformats-officedocument.presentationml.slideshow",
+        "ppsx",
+      ],
+      ["application/vnd.ms-powerpoint.presentation.macroenabled.12", "pptm"],
+      ["application/mspowerpoint", "ppt"],
+      ["application/vnd.ms-powerpoint", "ppt"],
+      ["application/vnd.ms-visio.drawing", "vsdx"],
+      ["application/vnd.ms-visio.drawing.main+xml", "vsdx"],
+      ["application/vnd.visio2013", "vsdx"],
+      ["application/vnd.ms-visio.drawing.macroenabled.12", "vsdm"],
+      ["application/vnd.ms-visio.drawing.macroenabled.main+xml", "vsdm"],
+      ["application/vnd.visio", "vsd"],
+      ["application/vnd.ms-visio", "vsd"],
+      ["application/vnd.ms-visio.stencil.macroenabled.12", "vssm"],
+      ["application/vnd.ms-visio.stencil.macroenabled.main+xml", "vssm"],
+      ["application/vnd.ms-visio.stencil", "vssx"],
+      ["application/vnd.ms-visio.stencil.main+xml", "vssx"],
+      ["application/vnd.ms-visio.template.macroenabled.12", "vstm"],
+      ["application/vnd.ms-visio.template.macroenabled.main+xml", "vstm"],
+      ["application/vnd.ms-visio.template", "vstx"],
+      ["application/vnd.ms-visio.template.main+xml", "vstx"],
     ]),
   );

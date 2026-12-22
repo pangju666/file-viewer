@@ -329,10 +329,8 @@ export type OfficeViewerSource = UrlWithMimeTypeAndExtensionSource & {
   title?: string;
 };
 
-/** PDF 预览地址，附加可选文档标识 `key` 与标题。 */
-export type PdfViewerSource = {
-  /** 资源地址 */
-  url: string;
+/** PDF 文档预览地址，在 MIME 类型基础上附加文档标识 `key` 与标题。 */
+export type PdfViewerSource = UrlWithMimeTypeAndExtensionSource & {
   /** 文档唯一标识，缺失时由组件自动生成 */
   key?: string;
   /** 文档标题，展示在预览区；缺省时不展示标题 */
