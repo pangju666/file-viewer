@@ -3,7 +3,6 @@ import type {
   DataSource,
   ProgressCallback,
   UrlSource,
-  UrlWithFileEncodingSource,
   UrlWithMimeTypeAndExtensionSource,
 } from "@/types/common.ts";
 import {
@@ -42,26 +41,6 @@ export function getFileUrl(src: UrlSource | string) {
  */
 export function hasFileUrl(src: UrlSource | string) {
   return isNotNil(getFileUrl(src));
-}
-
-/**
- * 读取文件编码：字符串源使用默认编码，对象取 `fileEncoding`，缺失时回退默认编码。
- *
- * @param src 资源地址（字符串或带编码的地址对象）
- * @param defaultEncoding 默认编码，默认 `utf-8`
- * @returns 文件编码
- */
-export function getFileEncoding(
-  src: UrlWithFileEncodingSource | string,
-  defaultEncoding: string = utf8Charset,
-) {
-  if (isString(src)) {
-    return defaultEncoding;
-  }
-  if (isNotBlankString(src?.fileEncoding)) {
-    return src.fileEncoding;
-  }
-  return defaultEncoding;
 }
 
 /**

@@ -11,12 +11,14 @@ import {
   NScrollbar,
 } from "naive-ui";
 import type { DxfViewerProps } from "@/types/options.ts";
-import type { DxfLayerItem } from "@/types/common.ts";
+import type { DxfLayerItem, DxfViewerSource } from "@/types/common.ts";
 import "@/assets/css/pangju.css";
 import type { DxfViewer } from "dxf-viewer";
 import type { Color } from "three";
-import { isNil, isNotNil } from "es-toolkit/predicate";
-import { getFileEncoding, getFileUrl } from "@/utils/utils.ts";
+import { isNil, isNotNil, isString } from "es-toolkit/predicate";
+import { getFileUrl } from "@/utils/utils.ts";
+import { utf8Charset } from "@/utils/constants.ts";
+import { isNotBlankString } from "@pangju666/utils/predicate";
 
 const props = withDefaults(defineProps<DxfViewerProps>(), {
   showProgressBar: true,
@@ -274,6 +276,22 @@ function handleToggleAll(newState: boolean) {
       handleToggleLayer(layer, newState);
     }
   }
+}
+
+/*
+ * 读取文件编码：字符串源使用默认编码，对象取 `fileEncoding`，缺失时回退默认编码。
+ */
+function getFileEncoding(
+  src: DxfViewerSource | string,
+  defaultEncoding: string = utf8Charset,
+) {
+  if (isString(src)) {
+    return defaultEncoding;
+  }
+  if (isNotBlankString(src?.fileEncoding)) {
+    return src.fileEncoding;
+  }
+  return defaultEncoding;
 }
 </script>
 

@@ -1,14 +1,18 @@
 <script lang="ts" setup>
 import type { TextViewerProps } from "@/types/options.ts";
 import type { FetchResponseError } from "@/types/common.ts";
-import { NProgress } from "naive-ui";
+import { NProgress, NP, NH1 } from "naive-ui";
 import { useTextContentLoader } from "@/hooks/useTextContentLoader.ts";
+import { computed } from "vue";
+import { isPlainObject } from "es-toolkit/predicate";
+import { isNotBlankString } from "@pangju666/utils/predicate";
 
 const props = withDefaults(defineProps<TextViewerProps>(), {
   showProgressBar: true,
   progressBarHeight: undefined,
   contentLoader: undefined,
   loadingText: "下载中...",
+  depth: undefined,
 });
 
 const emits = defineEmits<{
@@ -21,6 +25,13 @@ const emits = defineEmits<{
   /** 读取进度，`processedSize`/`totalSize` 为已读取与总大小（字节） */
   (e: "progress", processedSize: number, totalSize: number): void;
 }>();
+
+/* 文本标题：来源对象携带非空 `title` 时取之，否则不展示标题 */
+const title = computed(() =>
+  isPlainObject(props.source) && isNotBlankString(props.source?.title)
+    ? props.source?.title
+    : undefined,
+);
 
 const { content, loading, currentProgress } = useTextContentLoader({
   source: () => props.source,
@@ -49,9 +60,13 @@ const { content, loading, currentProgress } = useTextContentLoader({
         {{ loadingText }}
       </n-progress>
     </div>
-    <div class="text-content pangju-wh-100">
+    <!--    <div class="text-content pangju-wh-100">
       <pre>{{ content }}</pre>
-    </div>
+    </div>-->
+    <n-h1 v-if="isNotBlankString(title)">{{ title }}</n-h1>
+    <n-p :depth="depth" class="text-content pangju-wh-100">
+      {{ content }}
+    </n-p>
   </div>
 </template>
 
@@ -59,14 +74,14 @@ const { content, loading, currentProgress } = useTextContentLoader({
 .text-viewer {
   .text-content {
     overflow: hidden auto;
-    padding: 15px;
-    font-size: 16px;
-    color: #000;
+    //padding: 15px;
+    //font-size: 16px;
+    //color: #000;
 
-    > pre {
-      white-space: pre-wrap;
-      overflow-wrap: break-word;
-    }
+    //> pre {
+    //  white-space: pre-wrap;
+    //  overflow-wrap: break-word;
+    //}
   }
 }
 </style>

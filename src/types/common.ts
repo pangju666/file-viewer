@@ -235,12 +235,6 @@ export type UrlSource = {
   url: string;
 };
 
-/** 带文件编码的资源地址，用于文本、Markdown、JSON、DXF 等内容预览。 */
-export type UrlWithFileEncodingSource = UrlSource & {
-  /** 文本文件编码 */
-  fileEncoding?: string;
-};
-
 /** 带 MIME 类型与扩展名的资源地址，用于 Office、3D 模型等内容预览。 */
 export type UrlWithMimeTypeAndExtensionSource = UrlSource & {
   /** 文件扩展名；前导点可有可无，大小写不敏感 */
@@ -249,8 +243,16 @@ export type UrlWithMimeTypeAndExtensionSource = UrlSource & {
   mimeType?: string;
 };
 
+/** 文本类预览来源：文件本体（Blob）或资源地址，可附带文件编码。 */
+export type TextSource = {
+  /** 文本文件本体：本地 `Blob` 或资源地址（string） */
+  file: Blob | string;
+  /** 文本文件编码 */
+  fileEncoding?: string;
+};
+
 /** 音频预览来源：在 MIME 类型地址基础上附加标题与封面。 */
-export type AudioSource = UrlSource & {
+export type AudioViewerSource = UrlSource & {
   /** 音频标题，展示在播放器标题区；缺省时不展示标题 */
   title?: string;
   /** 封面图地址；缺省时使用占位图标 */
@@ -267,7 +269,7 @@ export type AudioSource = UrlSource & {
 };
 
 /** 视频预览来源：在 MIME 类型地址基础上附加海报、标题与字幕轨道。 */
-export type VideoSource = UrlSource & {
+export type VideoViewerSource = UrlSource & {
   /** 视频封面海报（poster）地址；缺省时不展示海报 */
   poster?: string;
   /** 视频标题，展示在播放器标题区；缺省时不展示标题 */
@@ -285,8 +287,14 @@ export type VideoSource = UrlSource & {
   subtitles?: VideoSubtitleTrack | VideoSubtitleTrack[];
 };
 
+/** DXF 图纸预览来源：在地址基础上附加文件编码。 */
+export type DxfViewerSource = UrlSource & {
+  /** 图纸文件编码 */
+  fileEncoding?: string;
+};
+
 /** 图片预览来源：在地址基础上附加标题与 360° 全景配置。 */
-export type ImageSource = UrlSource & {
+export type ImageViewerSource = UrlSource & {
   /** 图片标题，叠加到尺寸说明文案中；缺省时不展示标题 */
   title?: string;
   /** 是否为 360° 全景图，命中后使用 `@photo-sphere-viewer` 渲染 */
@@ -310,7 +318,7 @@ export type ImageSource = UrlSource & {
 };
 
 /** Office 文档预览地址，在 MIME 类型基础上附加文档标识 `key` 与标题。 */
-export type OfficeSource = UrlWithMimeTypeAndExtensionSource & {
+export type OfficeViewerSource = UrlWithMimeTypeAndExtensionSource & {
   /** 文档唯一标识，缺失时由组件自动生成 */
   key?: string;
   /** 文档标题，展示在预览区；缺省时不展示标题 */
@@ -318,7 +326,7 @@ export type OfficeSource = UrlWithMimeTypeAndExtensionSource & {
 };
 
 /** PDF 预览地址，附加可选文档标识 `key` 与标题。 */
-export type PdfSource = {
+export type PdfViewerSource = {
   /** 资源地址 */
   url: string;
   /** 文档唯一标识，缺失时由组件自动生成 */
@@ -328,16 +336,22 @@ export type PdfSource = {
 };
 
 /** 3D 模型预览来源：带 MIME 类型与扩展名的资源地址。 */
-export type ModelSource = UrlWithMimeTypeAndExtensionSource;
+export type ModelViewerSource = UrlWithMimeTypeAndExtensionSource;
 
 /** 压缩包来源描述对象：文件/Blob/地址，可携带 MIME 类型与加密密码。 */
-export type CompressionSource = {
+export type CompressionViewerSource = {
   /** 压缩包本体：本地 `File`、`Blob` 或资源地址（string） */
   file: File | Blob | string;
   /** 文件的 MIME 类型，用于在嗅探缺失时兜底；缺省时由二进制内容嗅探推断 */
   mimeType?: string;
   /** 加密压缩包的解压密码；缺省时遇到加密包会触发 `password-required` 事件 */
   password?: string;
+};
+
+/** 纯文本预览来源：在文本来源基础上附加标题。 */
+export type TextViewerSource = TextSource & {
+  /** 文本标题，展示在预览区；缺省时不展示标题 */
+  title?: string;
 };
 
 /** 压缩包树形节点：在 naive-ui `TreeOption` 上附加文件及其类型信息。 */
@@ -351,9 +365,6 @@ export type CompressionFileTreeOption = TreeOption & {
   /** 文件编码（如 `utf-8`），由 MIME 类型推断，可能为空 */
   fileEncoding?: string;
 };
-
-/** 文本类预览的文件来源：地址字符串、带编码的来源对象或二进制 Blob */
-export type TextSource = UrlWithFileEncodingSource | string | Blob;
 
 /**
  * 自定义内容加载器：根据来源与文件编码读取并返回文本，可异步。

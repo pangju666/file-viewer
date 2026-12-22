@@ -1,10 +1,6 @@
 import { ref, type Ref } from "vue";
 import { useSourceLoader } from "@/hooks/useSourceLoader.ts";
-import {
-  getFileEncoding,
-  getFileUrl,
-  readResponseBytesWithProgress,
-} from "@/utils/utils.ts";
+import { readResponseBytesWithProgress } from "@/utils/utils.ts";
 import { utf8Charset } from "@/utils/constants.ts";
 import { isBlob, isFunction, isNil, isPromise } from "es-toolkit/predicate";
 import type {
@@ -13,6 +9,7 @@ import type {
   TextSource,
 } from "@/types/common.ts";
 import type { UseTextContentLoaderOptions } from "@/types/options.ts";
+import { isNotBlankString } from "@pangju666/utils/predicate";
 
 /** {@link useTextContentLoader} 的返回状态：解析结果、加载态与读取进度。 */
 export interface UseTextContentLoaderReturn {
@@ -72,7 +69,7 @@ export function useTextContentLoader(
   const { loading } = useSourceLoader<TextSource, TextReadResult>({
     source: options.source,
     // Blob 直读不存在地址；其余来源在无有效地址时判定为空源
-    isEmptySource: (src) => !isBlob(src) && isNil(getFileUrl(src)),
+    isEmptySource: (src) => !isBlob(src) && !isNotBlankString(src?.file),
     onEmptySource: () => {
       content.value = "";
       currentProgress.value = 0;
@@ -82,46 +79,60 @@ export function useTextContentLoader(
     load: async (src, signal) => {
       content.value = "";
 
-      if (isBlob(src)) {
+      if (isBlob(src?.file)) {
         let text: string;
         if (isFunction(options.contentLoader)) {
           const result = options.contentLoader(
-            src,
-            utf8Charset,
+            src?.file,
+            isNotBlankString(src?.fileEncoding)
+              ? src.fileEncoding
+              : utf8Charset,
             handleProgress,
           );
           text = (isPromise(result) ? await result : result) ?? "";
         } else {
-          text = (await src.text()) ?? "";
+          if (
+            isNotBlankString(src?.fileEncoding) &&
+            src.fileEncoding !== utf8Charset
+          ) {
+            text = new TextDecoder(src?.fileEncoding).decode(
+              await src?.file.arrayBuffer(),
+            );
+          } else {
+            text = (await src?.file.text()) ?? "";
+          }
         }
         return { text, aborted: false };
+      } else if (isNotBlankString(src?.file)) {
+        const fileEncoding = isNotBlankString(src?.fileEncoding)
+          ? src.fileEncoding
+          : utf8Charset;
+
+        if (isFunction(options.contentLoader)) {
+          const result = options.contentLoader(
+            src?.file,
+            fileEncoding,
+            handleProgress,
+          );
+          const text = (isPromise(result) ? await result : result) ?? "";
+          return { text, aborted: false };
+        }
+
+        const readResponseText =
+          options.readResponseText ?? defaultReadResponseText;
+        const response = await fetch(src?.file, { redirect: "error", signal });
+
+        if (!response.ok) {
+          throw { status: response.status, text: await response.text() };
+        }
+
+        return readResponseText(response, fileEncoding, {
+          onProgress: handleProgress,
+          onError: options.onError,
+        });
+      } else {
+        throw new Error("文件地址为空");
       }
-
-      const fileUrl = getFileUrl(src);
-      const fileEncoding = getFileEncoding(src);
-
-      if (isFunction(options.contentLoader)) {
-        const result = options.contentLoader(
-          fileUrl!,
-          fileEncoding,
-          handleProgress,
-        );
-        const text = (isPromise(result) ? await result : result) ?? "";
-        return { text, aborted: false };
-      }
-
-      const readResponseText =
-        options.readResponseText ?? defaultReadResponseText;
-      const response = await fetch(fileUrl!, { redirect: "error", signal });
-
-      if (!response.ok) {
-        throw { status: response.status, text: await response.text() };
-      }
-
-      return readResponseText(response, fileEncoding, {
-        onProgress: handleProgress,
-        onError: options.onError,
-      });
     },
     onReady: (result) => {
       // 读取策略主动中止：不写内容、不触发就绪事件

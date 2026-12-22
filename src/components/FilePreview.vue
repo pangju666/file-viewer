@@ -32,16 +32,17 @@ import {
   supportedCompressionExtensions,
 } from "@/utils/constants.ts";
 import type {
-  AudioSource,
+  AudioViewerSource,
   FileItem,
-  PdfSource,
-  OfficeSource,
-  VideoSource,
-  ImageSource,
-  UrlWithFileEncodingSource,
-  ModelSource,
-  CompressionSource,
+  PdfViewerSource,
+  OfficeViewerSource,
+  VideoViewerSource,
+  ImageViewerSource,
+  ModelViewerSource,
+  CompressionViewerSource,
   FetchResponseError,
+  TextViewerSource,
+  DxfViewerSource,
 } from "@/types/common.ts";
 import {
   detectFileType,
@@ -248,13 +249,13 @@ const previewFlag = computed(
     !hasError.value,
 );
 
-/* 带编码的文本类来源：优先用响应 Blob URL，回退原始地址 */
-const fileEncodingSource = computed(
+/* DXF 图纸来源：响应 Blob URL 优先，回退原始地址，并携带文件编码 */
+const dxfSource = computed(
   () =>
     ({
       url: responseBlobUrl.value ?? fileUrl.value,
       fileEncoding: fileEncoding.value,
-    }) as UrlWithFileEncodingSource,
+    }) as DxfViewerSource,
 );
 
 /* 压缩包来源：远程嗅探走响应 Blob，本地 Blob/Blob URL 透传本体，否则回退地址，并携带密码 */
@@ -266,7 +267,7 @@ const compressionSource = computed(() => {
       password: isNotBlankString(props.source?.password)
         ? props.source?.password
         : undefined,
-    } as CompressionSource;
+    } as CompressionViewerSource;
   } else if (
     isBlob(props.source?.source) ||
     fileUrl.value?.startsWith("blob:")
@@ -277,7 +278,7 @@ const compressionSource = computed(() => {
       password: isNotBlankString(props.source?.password)
         ? props.source?.password
         : undefined,
-    } as CompressionSource;
+    } as CompressionViewerSource;
   } else {
     return {
       file: responseBlobUrl.value ?? fileUrl.value,
@@ -285,7 +286,7 @@ const compressionSource = computed(() => {
       password: isNotBlankString(props.source?.password)
         ? props.source?.password
         : undefined,
-    } as CompressionSource;
+    } as CompressionViewerSource;
   }
 });
 
@@ -297,13 +298,13 @@ const audioSource = computed(() => {
       title: props.source?.name,
       cover: props.source?.cover,
       hls: isPlainObject(props?.source?.hls) ? props?.source?.hls : true,
-    } as AudioSource;
+    } as AudioViewerSource;
   } else {
     return {
       url: responseBlobUrl.value ?? fileUrl.value,
       title: props.source?.name,
       cover: props.source?.cover,
-    } as AudioSource;
+    } as AudioViewerSource;
   }
 });
 
@@ -323,14 +324,14 @@ const videoSource = computed(() => {
       poster: props.source?.cover,
       subtitles: props.source?.subtitles,
       hls: isPlainObject(props?.source?.hls) ? props?.source?.hls : true,
-    } as VideoSource;
+    } as VideoViewerSource;
   } else {
     return {
       url: responseBlobUrl.value ?? fileUrl.value,
       title: props.source?.name,
       poster: props.source?.cover,
       subtitles: props.source?.subtitles,
-    } as VideoSource;
+    } as VideoViewerSource;
   }
 });
 
@@ -343,20 +344,23 @@ const imageSource = computed(
       sphere: props.source?.sphere === true,
       sphereAdapter: props?.source?.sphereAdapter,
       spherePanorama: props?.source?.spherePanorama,
-    }) as ImageSource,
+    }) as ImageViewerSource,
 );
 
-/* 文本类（Markdown/JSON/纯文本）来源：优先响应 Blob，本地 Blob 透传本体，否则回退带编码的地址 */
+/* 文本类（Markdown/JSON/纯文本）来源：本地 Blob 透传本体，否则用响应 Blob URL 或原始地址，附带编码与标题 */
 const textSource = computed(() => {
-  if (isNotBlankString(responseBlobUrl.value)) {
-    return responseBlobUrl.value;
-  } else if (
-    isBlob(props.source?.source) ||
-    fileUrl.value?.startsWith("blob:")
-  ) {
-    return props.source.source;
+  if (isBlob(props.source?.source) || fileUrl.value?.startsWith("blob:")) {
+    return {
+      file: props.source.source,
+      fileEncoding: fileEncoding.value,
+      title: props.source?.name,
+    } as TextViewerSource;
   }
-  return fileEncodingSource.value;
+  return {
+    file: responseBlobUrl.value ?? fileUrl.value,
+    fileEncoding: fileEncoding.value,
+    title: props.source?.name,
+  } as TextViewerSource;
 });
 
 /* Office 文档来源：OnlyOffice 模式用响应 Blob URL 并生成文档标识 `key`，
@@ -374,7 +378,7 @@ const officeSource = computed(
         props.viewerOptions?.office?.mode === "onlyOffice"
           ? (props.source?.id ?? nanoid())
           : undefined,
-    }) as OfficeSource,
+    }) as OfficeViewerSource,
 );
 
 /* PDF 来源：OnlyOffice 模式用响应 Blob URL 并生成文档标识 `key`，
@@ -391,7 +395,7 @@ const pdfSource = computed(
         props.viewerOptions?.pdf?.mode === "onlyOffice"
           ? (props.source?.id ?? nanoid())
           : undefined,
-    }) as PdfSource,
+    }) as PdfViewerSource,
 );
 
 /* 3D 模型来源：地址 + 扩展名；`text/*`、`application/*` 这类非模型 MIME 不下传给查看器，
@@ -407,7 +411,7 @@ const modelSource = computed(
           ? undefined
           : mimeType.value,
       extension: extension.value,
-    }) as ModelSource,
+    }) as ModelViewerSource,
 );
 
 /* 是否命中音频类型（受 `enableAudio` 开关与模块就绪态约束） */
@@ -1363,7 +1367,7 @@ defineExpose({
       >
         <dxf-viewer
           v-bind="dxfViewerOptions"
-          :source="fileEncodingSource"
+          :source="dxfSource"
           class="pangju-wh-100"
           @ready="handleViewerReady"
           @error="handleViewerError"

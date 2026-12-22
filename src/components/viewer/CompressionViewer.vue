@@ -16,7 +16,7 @@ import {
 import type { Archive } from "libarchive.js";
 import type {
   CompressionFileTreeOption,
-  CompressionSource,
+  CompressionViewerSource,
   FetchResponseError,
   ProgressCallback,
 } from "@/types/common.ts";
@@ -120,11 +120,11 @@ const emits = defineEmits<{
   ): void;
 }>();
 
-useSourceLoader<CompressionSource | Blob | File | string, boolean>({
+useSourceLoader<CompressionViewerSource | Blob | File | string, boolean>({
   source: () => props.source,
   isEmptySource: (src) => {
     if (isPlainObject(src)) {
-      const source = src as CompressionSource;
+      const source = src as CompressionViewerSource;
       return (
         !isNotBlankString(source?.file) &&
         !isFile(source?.file) &&
@@ -213,7 +213,7 @@ const handleFetchProgress: ProgressCallback = (processedSize, totalSize) => {
  * 返回是否成功解析并渲染文件树，早退（类型不支持 / 需密码 / 空源）为 `false`。
  */
 async function extract(
-  source: CompressionSource | Blob | File | string,
+  source: CompressionViewerSource | Blob | File | string,
   signal?: AbortSignal,
   isCurrent?: () => boolean,
 ): Promise<boolean> {

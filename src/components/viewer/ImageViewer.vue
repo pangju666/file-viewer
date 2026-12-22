@@ -13,7 +13,7 @@ import { NImagePreview } from "naive-ui";
 import type Viewer from "viewerjs";
 import type { Viewer as SphereViewer } from "@photo-sphere-viewer/core";
 import { getFileUrl, hasFileUrl } from "@/utils/utils.ts";
-import type { ImageSource } from "@/types/common.ts";
+import type { ImageViewerSource } from "@/types/common.ts";
 
 const props = withDefaults(defineProps<ImageViewerProps>(), {
   viewerOptions: () => ({
@@ -55,6 +55,9 @@ watch(
   (newVal) => {
     viewer?.destroy();
     viewer = null;
+
+    sphereViewer?.destroy();
+    sphereViewer = null;
 
     if (hasFileUrl(newVal)) {
       nextTick(() => {
@@ -183,7 +186,7 @@ function initViewer() {
 }
 
 /* 初始化全景查看器实例；查看器类或容器缺失时直接返回 */
-function initSphereViewer(source: ImageSource | string) {
+function initSphereViewer(source: ImageViewerSource | string) {
   if (isNil(SpereViewerClass)) {
     return;
   }
@@ -219,6 +222,14 @@ function initSphereViewer(source: ImageSource | string) {
           ? props.source?.title
           : undefined,
     });
+
+    sphereViewer.addEventListener(
+      "ready",
+      () => {
+        emits("ready");
+      },
+      { once: true },
+    );
   }
 }
 

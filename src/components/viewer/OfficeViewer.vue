@@ -13,7 +13,7 @@ import { nanoid } from "nanoid";
 import { getFileUrl, hasFileUrl, parseExtension } from "@/utils/utils.ts";
 import { isNil, isNotNil, isPlainObject } from "es-toolkit/predicate";
 import { isNotBlankString } from "@pangju666/utils/predicate";
-import type { OfficeSource } from "@/types/common.ts";
+import type { OfficeViewerSource } from "@/types/common.ts";
 import { supportedOfficeExtensions } from "@/utils/constants.ts";
 
 /* OnlyOffice 模式下按扩展名支持的清单 */
@@ -225,7 +225,9 @@ const onlyOfficeConfig = computed<Config>(() => ({
 }));
 
 /* 根据来源 MIME 类型解析文档族：`word` / `cell` / `slide` / `diagram`，无法判定时返回 `undefined`。 */
-function parseDocumentType(source: OfficeSource | string): string | undefined {
+function parseDocumentType(
+  source: OfficeViewerSource | string,
+): string | undefined {
   if (isPlainObject(source) && isNotBlankString(source?.mimeType)) {
     switch (source?.mimeType) {
       case "application/vnd.openxmlformats-officedocument.wordprocessingml.document":

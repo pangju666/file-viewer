@@ -1,22 +1,23 @@
 import type {
-  AudioSource,
+  AudioViewerSource,
   BabylonViewerAttributes,
   DataSource,
   FileItem,
   FileType,
-  VideoSource,
-  ImageSource,
-  UrlWithFileEncodingSource,
-  OfficeSource,
-  PdfSource,
-  ModelSource,
-  CompressionSource,
+  VideoViewerSource,
+  ImageViewerSource,
+  OfficeViewerSource,
+  PdfViewerSource,
+  ModelViewerSource,
+  CompressionViewerSource,
   CompressionFileTreeOption,
   FetchResponseError,
   TextSource,
   TextContentLoader,
   TextResponseReader,
   FileResolver,
+  TextViewerSource,
+  DxfViewerSource,
 } from "@/types/common.ts";
 import type { DxfViewerOptions } from "dxf-viewer";
 import type Viewer from "viewerjs";
@@ -32,7 +33,7 @@ import type { ViewerConfig } from "@photo-sphere-viewer/core";
  */
 export type AudioViewerProps = {
   /** 文件来源：地址字符串或音频来源对象 */
-  source: AudioSource | string;
+  source: AudioViewerSource | string;
   /** 封面尺寸（正方形边长，单位 px），默认值 `180` */
   coverSize?: number;
   /** 封面图片填充方式，默认值 `"cover"` */
@@ -70,7 +71,7 @@ export type AudioViewerProps = {
  */
 export type DxfViewerProps = {
   /** 文件来源：地址字符串或带文件编码的来源对象 */
-  source: UrlWithFileEncodingSource | string;
+  source: DxfViewerSource | string;
   /** 是否显示加载进度条，默认 `true` */
   showProgressBar?: boolean;
   /** 是否显示图层列表面板，默认 `true` */
@@ -112,7 +113,7 @@ export type DxfViewerProps = {
  */
 export type ImageViewerProps = {
   /** 文件来源：地址字符串或图片来源对象 */
-  source: ImageSource | string;
+  source: ImageViewerSource | string;
   /**
    * 透传给 `viewerjs` 的选项（剔除内联、导航栏、按钮相关配置）。
    *
@@ -137,7 +138,7 @@ export type ImageViewerProps = {
  * JSON 预览配置，对应 `JsonViewer` 组件的属性。
  */
 export type JsonViewerProps = {
-  /** 文件来源：地址字符串、带文件编码的来源对象，或二进制 Blob */
+  /** 文件来源：文本来源对象，`file` 为本地 `Blob` 或资源地址，可附带 `fileEncoding` 编码 */
   source: TextSource;
   /** 是否显示加载进度条，默认 `true` */
   showProgressBar?: boolean;
@@ -169,7 +170,7 @@ export type JsonViewerProps = {
  * Markdown 预览配置，对应 `MarkdownViewer` 组件的属性。
  */
 export type MarkdownViewerProps = {
-  /** 文件来源：地址字符串、带文件编码的来源对象，或二进制 Blob */
+  /** 文件来源：文本来源对象，`file` 为本地 `Blob` 或资源地址，可附带 `fileEncoding` 编码 */
   source: TextSource;
   /** 是否显示加载进度条，默认 `true` */
   showProgressBar?: boolean;
@@ -201,8 +202,8 @@ export type MarkdownViewerProps = {
  * 纯文本预览配置，对应 `TextViewer` 组件的属性。
  */
 export type TextViewerProps = {
-  /** 文件来源：地址字符串、带文件编码的来源对象，或二进制 Blob */
-  source: TextSource;
+  /** 文件来源：纯文本来源对象，`file` 为本地 `Blob` 或资源地址，可附带编码与标题 */
+  source: TextViewerSource;
   /** 是否显示加载进度条，默认 `true` */
   showProgressBar?: boolean;
   /** 进度条高度（单位 px），默认未设置 */
@@ -216,6 +217,8 @@ export type TextViewerProps = {
    * 当来源为 `Blob` 时，第二个参数 `fileEncoding` 固定为 UTF-8。
    */
   contentLoader?: TextContentLoader;
+  /** 文本段落层级，取值 `1` / `2` / `3`（或其字符串形式），缺省使用组件默认 */
+  depth?: 1 | 2 | 3 | "1" | "2" | "3";
 };
 
 /**
@@ -223,7 +226,7 @@ export type TextViewerProps = {
  */
 export type ModelViewerProps = {
   /** 文件来源：地址字符串或模型来源对象 */
-  source: ModelSource | string;
+  source: ModelViewerSource | string;
   /** 是否显示加载进度条，默认 `true` */
   showProgressBar?: boolean;
   /** 是否显示工具栏，默认 `true` */
@@ -237,7 +240,7 @@ export type ModelViewerProps = {
  */
 export type OfficeViewerProps = {
   /** 文件来源：地址字符串或 Office 来源对象 */
-  source: OfficeSource | string;
+  source: OfficeViewerSource | string;
   /** 容器 id，默认 `"only-office-editor"` */
   id?: string;
   /**
@@ -279,7 +282,7 @@ export type OfficeViewerProps = {
  */
 export type PdfViewerProps = {
   /** 文件来源：地址字符串或 PDF 来源对象 */
-  source: PdfSource | string;
+  source: PdfViewerSource | string;
   /** 容器 id，默认 `"only-office-pdf-editor"` */
   id?: string;
   /**
@@ -325,7 +328,7 @@ export type PdfViewerProps = {
  */
 export type VideoViewerProps = {
   /** 文件来源：地址字符串或视频来源对象 */
-  source: VideoSource | string;
+  source: VideoViewerSource | string;
   /** 播放器界面语言（{@link https://r12a.github.io/app-subtags/ BCP 47} 语言标签），默认值 `"zh-CN"` */
   language?: string;
   /* 下列为 HTML `<video>` 标签原生属性，透传给原生 `<video>` 元素 */
@@ -350,10 +353,10 @@ export type VideoViewerProps = {
  */
 export type CompressionViewerProps = {
   /**
-   * 压缩包来源，可为资源地址（string）、`File`、`Blob`，或描述对象 `CompressionSource`。
+   * 压缩包来源，可为资源地址（string）、`File`、`Blob`，或描述对象 `CompressionViewerSource`。
    * 描述对象可携带 MIME 类型与加密密码。
    */
-  source: CompressionSource | Blob | File | string;
+  source: CompressionViewerSource | Blob | File | string;
   /**
    * 左右拆分面板的最小占比（0~1 之间的小数，或合法 CSS 长度），默认 `0.1`。
    * 仅在 `showPreview` 为 `true` 时生效。
