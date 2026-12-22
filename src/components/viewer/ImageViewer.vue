@@ -185,7 +185,6 @@ function initViewer() {
         : defaultTitleRenderer
       : null,
     viewed: (event: CustomEvent) => {
-      /* 旧代际的查看事件直接丢弃，不覆盖新代就绪状态 */
       if (!isCurrent()) {
         return;
       }
@@ -241,7 +240,6 @@ function initSphereViewer(source: ImageViewerSource | string) {
     sphereViewer.addEventListener(
       "ready",
       () => {
-        /* 旧代际的就绪回调直接丢弃，不覆盖新代就绪状态 */
         if (!isCurrent()) {
           return;
         }

@@ -212,7 +212,6 @@ const { isCurrent } = useSourceLoader<FileItem, void>({
   },
 });
 
-/* 卸载：释放仍持有的 Object URL（在途请求由骨架中断并失效） */
 onUnmounted(() => {
   releaseObjectUrl();
 });

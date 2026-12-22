@@ -128,8 +128,6 @@ const progressStatus = ref<
 
 let currentEncoding: string | undefined;
 
-/* 容器元素出现后初始化查看器实例：空源场景骨架 `load` 不执行，由此先建立空画布实例；
- * 非空源的图纸加载仍由骨架 `load` 发起，实例化保持幂等复用 */
 watch(
   () => dxfContainerRef.value,
   (val) => {
@@ -164,7 +162,6 @@ function initViewer(fileEncoding: string) {
   });
 
   dxfViewer.Subscribe("loaded", () => {
-    /* 旧代际的加载完成回调直接丢弃，不覆盖新代图层与进度 */
     if (!isCurrent()) {
       return;
     }
