@@ -12,6 +12,7 @@ import TextViewer from "@/components/viewer/TextViewer.vue";
 import ErrorViewer from "@/components/viewer/ErrorViewer.vue";
 import OfficeViewer from "@/components/viewer/OfficeViewer.vue";
 import CompressionViewer from "@/components/viewer/CompressionViewer.vue";
+import DwgViewer from "@/components/viewer/DwgViewer.vue";
 import XmlViewer from "@/components/viewer/XmlViewer.vue";
 import FileViewer from "@/components/FileViewer.vue";
 import FilePreview from "@/components/FilePreview.vue";
@@ -43,6 +44,7 @@ export {
   UnknownViewer,
   VideoViewer,
   XmlViewer,
+  DwgViewer,
 };
 
 /**
@@ -62,6 +64,7 @@ export default (app: App): void => {
   app.component("CompressionViewer", CompressionViewer);
   app.component("XmlViewer", XmlViewer);
   app.component("PdfViewer", PdfViewer);
+  app.component("DwgViewer", DwgViewer);
   app.component("TextViewer", TextViewer);
   app.component("UnknownViewer", UnknownViewer);
   app.component("VideoViewer", VideoViewer);

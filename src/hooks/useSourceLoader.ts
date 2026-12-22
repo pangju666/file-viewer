@@ -63,11 +63,13 @@ export function useSourceLoader<S, T>(
 
   watch(
     () => options.source(),
-    (newVal) => {
+    async (newVal) => {
       generation += 1;
       controller?.abort();
       controller = new AbortController();
-      void run(newVal, controller.signal);
+      /* 开始本代际加载前重置上一代遗留的业务状态（进度、文案、旧地址等） */
+      await options.onReset?.();
+      await run(newVal, controller.signal);
     },
     { deep: options.watchDeep ?? true },
   );

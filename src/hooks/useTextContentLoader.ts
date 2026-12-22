@@ -71,14 +71,14 @@ export function useTextContentLoader(
     // Blob 直读不存在地址；其余来源在无有效地址时判定为空源
     isEmptySource: (src) => !isBlob(src?.file) && !isNotBlankString(src?.file),
     onEmptySource: () => {
+      options.onEmptySource();
+    },
+    onReset: () => {
       content.value = "";
       currentProgress.value = 0;
-      options.onEmptySource();
     },
     beforeMount: options.beforeMount,
     load: async (src, signal) => {
-      content.value = "";
-
       if (isBlob(src?.file)) {
         let text: string;
         if (isFunction(options.contentLoader)) {

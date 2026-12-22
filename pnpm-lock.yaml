@@ -29,6 +29,9 @@ importers:
       '@file-type/xml':
         specifier: ^1.2.0
         version: 1.2.1
+      '@mlightcad/libredwg-web':
+        specifier: ^0.9.17
+        version: 0.9.17
       '@onlyoffice/document-editor-vue':
         specifier: ^1.7.0
         version: 1.7.0(@onlyoffice/doceditor-types@9.4.3)(vue@3.5.47(typescript@5.9.3))
@@ -895,6 +898,10 @@ packages:
 
   '@marijn/find-cluster-break@1.0.4':
     resolution: {integrity: sha512-Wy0V7+SGUjnF9/TkiM1hKVDPj7jKXduPNboMVtHTA8dySMURWqfg/JZ9E2Sq8JgSJmkl7k7Qe9FLeMSrSraWmQ==}
+
+  '@mlightcad/libredwg-web@0.9.17':
+    resolution: {integrity: sha512-B2BbdQjNVumck7c0SbzTtOqomxcCHL9ZcpTYAYLqCxQXBs7PEhUPT6LYHq8yiqR9U7mb55HHqoGeW61j4tN4yA==}
+    engines: {node: '>=20'}
 
   '@modelcontextprotocol/core@2.2.0':
     resolution: {integrity: sha512-iLhmprRmWI8EcosOA3wVvww22z02NkgqhV4fBH6f/odQBsi7xnJc0HGmi21yWO+/iKw2yzqVE127Zhna5/+JXw==}
@@ -4619,6 +4626,8 @@ snapshots:
       vue: 3.5.47(typescript@5.9.3)
 
   '@marijn/find-cluster-break@1.0.4': {}
+
+  '@mlightcad/libredwg-web@0.9.17': {}
 
   '@modelcontextprotocol/core@2.2.0':
     dependencies:

@@ -168,26 +168,24 @@ function releaseObjectUrl() {
   }
 }
 
-/* 新一轮加载前：释放旧 Object URL 并重置全部预览状态 */
-function resetState() {
-  releaseObjectUrl();
-  hasError.value = false;
-  errorReason.value = undefined;
-  viewerError.value = undefined;
-
-  isSupported.value = false;
-  isModuleReady.value = false;
-
-  responseBlobUrl.value = undefined;
-  fileUrl.value = undefined;
-  mimeType.value = undefined;
-  extension.value = undefined;
-  fileEncoding.value = undefined;
-}
-
 const { isCurrent } = useSourceLoader<FileItem, void>({
   source: () => props.source,
   watchDeep: false,
+  onReset: () => {
+    releaseObjectUrl();
+    hasError.value = false;
+    errorReason.value = undefined;
+    viewerError.value = undefined;
+
+    isSupported.value = false;
+    isModuleReady.value = false;
+
+    responseBlobUrl.value = undefined;
+    fileUrl.value = undefined;
+    mimeType.value = undefined;
+    extension.value = undefined;
+    fileEncoding.value = undefined;
+  },
   beforeMount: async () => {
     // 预热依赖为 fire-and-forget，不阻塞首屏内容加载
     if (props.preloadModules) {
@@ -196,7 +194,6 @@ const { isCurrent } = useSourceLoader<FileItem, void>({
     return true;
   },
   load: async (file, signal, isCurrent) => {
-    resetState();
     await loadFile(file, signal, isCurrent);
   },
   onReady: () => {},

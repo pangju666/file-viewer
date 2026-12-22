@@ -45,6 +45,19 @@ export const dxfMimeTypes: string[] = Object.freeze([
 /** DXF 图纸的扩展名。 */
 export const dxfExtension = "dxf" as const;
 
+export const dwgMimeTypes: string[] = Object.freeze([
+  "application/acad",
+  "application/autocad_dwg",
+  "application/dwg",
+  "application/x-acad",
+  "application/x-autocad",
+  "application/x-dwg",
+  "image/vnd.dwg",
+  "image/x-dwg",
+]) as string[];
+
+export const dwgExtensions = Object.freeze(["dwg"]) as string[];
+
 /** PDF 文档的 MIME 类型。 */
 export const pdfMimeType = "application/pdf" as const;
 

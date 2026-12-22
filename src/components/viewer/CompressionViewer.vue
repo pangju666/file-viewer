@@ -8,7 +8,7 @@ import {
   NProgress,
 } from "naive-ui";
 import type { CompressionViewerProps } from "@/types/options.ts";
-import { h, onUnmounted, ref } from "vue";
+import { computed, h, onUnmounted, ref } from "vue";
 import {
   getExtensionByMimeType,
   readResponseBytesWithProgress,
@@ -126,15 +126,20 @@ useSourceLoader<CompressionViewerSource | Blob | File | string, boolean>({
   isEmptySource: (src) => {
     if (isPlainObject(src)) {
       const source = src as CompressionViewerSource;
-      return (
-        !isNotBlankString(source?.file) &&
-        !isFile(source?.file) &&
-        !isBlob(source?.file)
-      );
+      return !isNotBlankString(source?.file) && !isBlob(source?.file);
     }
     return isNil(src) || (isString(src) && !isNotBlankString(src));
   },
-  onEmptySource: () => emits("empty-source"),
+  onEmptySource: () => {
+    emits("empty-source");
+  },
+  onReset: async () => {
+    await closeReader();
+    currentProgress.value = 0;
+    progressText.value = undefined;
+    progressStatus.value = "default";
+    treeData.value = [];
+  },
   beforeMount: async () => {
     try {
       const Archive = (await import("libarchive.js")).Archive;
@@ -148,11 +153,11 @@ useSourceLoader<CompressionViewerSource | Blob | File | string, boolean>({
     }
   },
   load: async (source, signal, isCurrent) => {
-    treeData.value = [];
-    await closeReader();
     try {
       return extract(source, signal, isCurrent);
     } catch (e) {
+      progressStatus.value = "error";
+
       if (isPlainObject(e)) {
         emits("error", e as FetchResponseError);
       } else {
@@ -166,7 +171,10 @@ useSourceLoader<CompressionViewerSource | Blob | File | string, boolean>({
       emits("ready");
     }
   },
-  onError: (error) => emits("error", error),
+  onError: (error) => {
+    progressStatus.value = "error";
+    emits("error", error);
+  },
 });
 
 onUnmounted(() => {
@@ -188,14 +196,20 @@ const treeData = ref<CompressionFileTreeOption[]>([]);
 /* 当前选中（预览）的叶子节点 */
 const currentNode = ref<CompressionFileTreeOption>();
 
-/* 是否处于加载中 */
-const loading = ref<boolean>(false);
-
 /* 当前阶段加载提示文案 */
-const loadingText = ref<string>();
+const progressText = ref<string>();
 
 /* 当前进度百分比（0~100） */
 const currentProgress = ref<number>(0);
+
+const progressStatus = ref<
+  "default" | "success" | "error" | "warning" | "info"
+>("default");
+
+/* 是否处于加载中（进度在 0~100 之间，不含完成态） */
+const loading = computed(
+  () => currentProgress.value > 0 && currentProgress.value < 100,
+);
 
 /* 下载进度：按总字节换算为百分比后刷新进度条，并上报 fetch 阶段进度事件 */
 const handleFetchProgress: ProgressCallback = (processedSize, totalSize) => {
@@ -239,7 +253,6 @@ async function extract(
   };
 
   let compressionFile: File | undefined;
-  loading.value = true;
 
   try {
     if (isNotBlankString(source)) {
@@ -268,25 +281,21 @@ async function extract(
         currentProgress.value = 100;
         emits("progress", "fetch", currentProgress.value);
       } else {
-        loading.value = false;
         emits("empty-source");
         return false;
       }
     } else {
-      loading.value = false;
       emits("empty-source");
       return false;
     }
 
     if (!(await ensureCurrent())) {
-      loading.value = false;
       return false;
     }
 
     if (!supportedCompressionMimeTypes.includes(compressionFile.type)) {
       const extension = getExtensionSync(compressionFile?.name);
       if (!supportedCompressionExtensions.includes(extension ?? "")) {
-        loading.value = false;
         emits("unsupported-type");
         return false;
       }
@@ -296,7 +305,6 @@ async function extract(
       await currentReader.close().catch(() => undefined);
     }
 
-    loading.value = false;
     throw e;
   }
 
@@ -333,7 +341,7 @@ async function extract(
     }
 
     currentProgress.value = 0;
-    loadingText.value = "文件解压中...";
+    progressText.value = "文件解压中...";
     emits("progress", "extract", currentProgress.value);
     const result = await currentReader.extractFiles();
     if (!(await ensureCurrent())) {
@@ -346,7 +354,7 @@ async function extract(
     reader = undefined;
 
     currentProgress.value = 0;
-    loadingText.value = "构建目录树中...";
+    progressText.value = "构建目录树中...";
     emits("progress", "build", currentProgress.value);
     const tree = await toTree(result);
     if (!(await ensureCurrent())) {
@@ -363,8 +371,6 @@ async function extract(
     }
 
     throw new Error("文件解压失败");
-  } finally {
-    loading.value = false;
   }
 }
 
@@ -588,9 +594,10 @@ async function closeReader() {
         indicator-placement="inside"
         :height="progressBarHeight"
         :border-radius="0"
+        :status="progressStatus"
         processing
       >
-        {{ loadingText }}
+        {{ progressText }}
       </n-progress>
     </div>
     <div class="pangju-wh-100">

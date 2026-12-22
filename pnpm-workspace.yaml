@@ -18,6 +18,7 @@ minimumReleaseAgeExclude:
   - '@histoire/vendors@1.0.0-beta.6'
   - '@histoire/vue@1.0.0-beta.6'
   - histoire@1.0.0-beta.6
+  - '@mlightcad/libredwg-web@0.9.17'
 allowBuilds:
   esbuild: true
   msw: true

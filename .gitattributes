@@ -11,6 +11,8 @@
 *.ttf   binary
 # DXF
 *.dxf   binary
+# DWG
+*.dwg   binary
 # PDF
 *.pdf   binary
 # OFFICE

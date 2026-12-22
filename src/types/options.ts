@@ -112,6 +112,17 @@ export type DxfViewerProps = {
   viewerOptions?: Omit<DxfViewerOptions, "fileEncoding">;
 };
 
+export type DwgViewerProps = {
+  source: Blob | string;
+  libreDwgWasmUrl?: string;
+  /** 是否显示加载进度条，默认 `true` */
+  showProgressBar?: boolean;
+  /** 进度条高度（单位 px），默认未设置 */
+  progressBarHeight?: number;
+  dxfViewerOptions?: Omit<DxfViewerProps, "source" | "showProgressBar">;
+  imageViewerOptions?: Omit<ImageViewerProps, "source">;
+};
+
 /**
  * 图片预览配置，对应 `ImageViewer` 组件的属性。
  */
@@ -790,6 +801,13 @@ export interface UseSourceLoaderOptions<S, T> {
   isEmptySource?: (source: S) => boolean;
   /** 空源回调 */
   onEmptySource?: () => void;
+  /**
+   * 重置回调：每次开始加载前调用（切换来源、空源、首次挂载均触发）。
+   * 用于清理上一代遗留的业务状态（进度、提示文案、旧 Object URL、读取器等），
+   * 由骨架在 `load` 与 `onEmptySource` 之前统一触发，接入方无需在两处重复清理；
+   * 支持同步或异步实现。
+   */
+  onReset?: () => void | Promise<void>;
   /**
    * 挂载前前置准备（如动态加载预览依赖模块）；返回 `false` 中止内容加载。
    * 缺省时不做前置准备。

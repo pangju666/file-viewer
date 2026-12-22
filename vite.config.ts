@@ -31,6 +31,7 @@ const optionalRuntimePackages = [
   "@file-type/av",
   "@file-type/cfbf",
   "@file-type/xml",
+  "@mlightcad/libredwg-web",
 ];
 
 const externalPackages = [
@@ -105,6 +106,7 @@ export default defineConfig({
       "@file-type/av",
       "@file-type/cfbf",
       "@file-type/xml",
+      "@mlightcad/libredwg-web",
     ],
   },
   plugins: [
