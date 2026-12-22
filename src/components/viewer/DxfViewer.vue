@@ -67,7 +67,7 @@ const { isCurrent } = useSourceLoader<DxfViewerSource | string, void>({
     try {
       ThreeColorClass = (await import("three")).Color;
     } catch (e) {
-      console.warn("three 模块加载失败", e);
+      emits("module-load-failed", "three", e);
     }
 
     try {
@@ -108,35 +108,24 @@ onUnmounted(() => {
   dxfViewer = null;
 });
 
-/* dxf-viewer 模块是否已加载 */
 const hasDxfViewer = ref<boolean>(false);
 
-/* 动态加载的 three `Color` 类 */
 let ThreeColorClass: typeof Color | undefined;
-/* 动态加载的 dxf-viewer 默认导出类 */
 let DxfViewerClass: typeof DxfViewer | undefined;
 
-/* 当前 DXF 查看器实例 */
 let dxfViewer: DxfViewer | null = null;
 
-/* 查看器挂载容器元素引用 */
 const dxfContainerRef = ref<HTMLElement>();
-/* 图层列表是否默认勾选全部图层 */
 const showAll = ref(true);
-/* 解析出的图层条目及其可见性 */
 const layers = ref<DxfLayerItem[]>([]);
 
-/* 当前加载进度（0~100） */
 const currentProgress = ref<number>(0);
-/* 当前阶段提示文案 */
 const progressText = ref<string>();
 
-/* 进度条状态：加载中为 `default`，完成 / 出错等分别置 `success` / `error` 等 */
 const progressStatus = ref<
   "default" | "success" | "error" | "warning" | "info"
 >("default");
 
-/* 当前实例使用的文件编码，编码变化时据此判断是否需要重建实例 */
 let currentEncoding: string | undefined;
 
 /* 容器元素出现后初始化查看器实例：空源场景骨架 `load` 不执行，由此先建立空画布实例；
@@ -151,12 +140,10 @@ watch(
   { immediate: true },
 );
 
-/* 是否处于加载中（进度在 0~100 之间，不含完成态） */
 const loading = computed(
   () => currentProgress.value > 0 && currentProgress.value < 100,
 );
 
-/* 初始化 DXF 查看器实例，并订阅加载完成事件以回填图层与进度 */
 function initViewer(fileEncoding: string) {
   if (isNil(DxfViewerClass) || isNil(dxfContainerRef.value)) {
     return;
@@ -216,7 +203,6 @@ function initViewer(fileEncoding: string) {
   });
 }
 
-/* 按文件编码确保查看器实例可用：编码变化时销毁旧实例并重建，否则复用 */
 function ensureViewer(encoding: string) {
   if (isNotNil(dxfViewer) && currentEncoding !== encoding) {
     dxfViewer.Destroy();
@@ -229,7 +215,6 @@ function ensureViewer(encoding: string) {
   }
 }
 
-/* 发起图纸加载，进度回调经代际守卫后转发；加载失败交由骨架 `onError` 统一处理 */
 function loadDxf(dxfUrl: string): Promise<void> {
   if (isNil(dxfViewer)) {
     return Promise.resolve();
@@ -277,7 +262,6 @@ function loadDxf(dxfUrl: string): Promise<void> {
   });
 }
 
-/* 清空当前图纸的图层与画布 */
 function clearDxf() {
   showAll.value = true;
   layers.value = [];
@@ -285,14 +269,12 @@ function clearDxf() {
   dxfViewer?.Clear();
 }
 
-/* 切换单个图层显隐，并同步"全部图层"勾选状态 */
 function handleToggleLayer(layer: DxfLayerItem, newState: boolean) {
   layer.isVisible = newState;
   dxfViewer?.ShowLayer(layer.name, newState);
   showAll.value = layers.value.every((item) => item.isVisible);
 }
 
-/* 切换全部图层显隐，逐个同步各图层状态 */
 function handleToggleAll(newState: boolean) {
   showAll.value = newState;
   for (const layer of layers.value) {
@@ -302,9 +284,6 @@ function handleToggleAll(newState: boolean) {
   }
 }
 
-/*
- * 读取文件编码：字符串源使用默认编码，对象取 `fileEncoding`，缺失时回退默认编码。
- */
 function getFileEncoding(
   src?: DxfViewerSource | string,
   defaultEncoding: string = utf8Charset,

@@ -28,12 +28,10 @@ const emits = defineEmits<{
   (e: "progress", processedSize: number, totalSize: number): void;
 }>();
 
-/* 进度条状态：加载中为 `default`，完成 / 出错等分别置 `success` / `error` 等 */
 const progressStatus = ref<
   "default" | "success" | "error" | "warning" | "info"
 >("default");
 
-/* 文本标题：来源对象携带非空 `title` 时取之，否则不展示标题 */
 const title = computed(() =>
   isPlainObject(props.source) && isNotBlankString(props.source?.title)
     ? props.source?.title

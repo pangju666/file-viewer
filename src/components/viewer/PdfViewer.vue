@@ -11,18 +11,17 @@ import type {
 import { nanoid } from "nanoid";
 import { isNotBlankString } from "@pangju666/utils/predicate";
 import { isNil, isNotNil, isPlainObject } from "es-toolkit/predicate";
-import { getFileUrl, hasFileUrl, parseExtension } from "@/utils/utils.ts";
-import { pdfExtension } from "@/utils/constants.ts";
-
-/* OnlyOffice 模式下按扩展名支持的清单 */
-const onlyOfficeSupportedExtensions = [
-  pdfExtension,
-  "djvu",
-  "ofd",
-  "oxps",
-  "pdf",
-  "xps",
-];
+import {
+  getExtensionByMimeType,
+  getFileUrl,
+  hasFileUrl,
+} from "@/utils/utils.ts";
+import type { PdfViewerSource } from "@/types/common.ts";
+import { getExtensionSync } from "@pangju666/utils/file";
+import {
+  onlyOfficeSupportedPdfExtensions,
+  onlyOfficeSupportedPdfMimeTypes,
+} from "@/utils/constants.ts";
 
 const props = withDefaults(defineProps<PdfViewerProps>(), {
   token: undefined,
@@ -58,12 +57,11 @@ watch(
       return;
     }
 
-    fileType.value = parseExtension(newVal);
-    if (
-      isNil(fileType.value) ||
-      !onlyOfficeSupportedExtensions.includes(fileType.value)
-    ) {
-      emits("unsupported-type");
+    if (props.mode === "onlyOffice") {
+      fileType.value = getFileType(newVal);
+      if (isNil(fileType.value)) {
+        emits("unsupported-type");
+      }
     }
   },
   { deep: true },
@@ -79,11 +77,8 @@ onMounted(async () => {
       return;
     }
 
-    fileType.value = parseExtension(props.source);
-    if (
-      isNil(fileType.value) ||
-      !onlyOfficeSupportedExtensions.includes(fileType.value)
-    ) {
+    fileType.value = getFileType(props.source);
+    if (isNil(fileType.value)) {
       emits("unsupported-type");
       return;
     }
@@ -103,13 +98,10 @@ onMounted(async () => {
   }
 });
 
-/* 动态加载的 OnlyOffice 编辑器组件，加载前为 `undefined` */
 const DocumentEditor = ref<unknown>();
 
-/* 解析出的扩展名（无有效来源时为 `undefined`） */
 const fileType = ref<string>();
 
-/* pdfjs 查看器拼接后的 iframe 地址（携带 `file` 参数），无有效来源时为 `undefined` */
 const pdfjsViewUrl = computed(() => {
   const fileUrl = getFileUrl(props.source);
   if (isNil(fileUrl)) {
@@ -118,7 +110,6 @@ const pdfjsViewUrl = computed(() => {
   return `${props.pdfjsViewBaseUrl}?file=${encodeURIComponent(fileUrl)}`;
 });
 
-/* 是否进入 OnlyOffice 服务端预览模式：`mode=onlyOffice` 且已配置服务器地址且来源有效 */
 const onlyOfficeMode = computed(
   () =>
     props.mode === "onlyOffice" &&
@@ -126,7 +117,6 @@ const onlyOfficeMode = computed(
     hasFileUrl(props.source),
 );
 
-/* 从来源对象中取出的文档 `key`，非对象来源或无 key 时为 `undefined` */
 const fileKey = computed(() => {
   if (isPlainObject(props.source) && isNotBlankString(props.source?.key)) {
     return props.source?.key;
@@ -134,7 +124,6 @@ const fileKey = computed(() => {
   return undefined;
 });
 
-/* OnlyOffice 编辑器配置（PDF 文档类型、权限、语言/区域、事件回调） */
 const onlyOfficeConfig = computed<Config>(() => {
   return {
     //documentType: "pdf",
@@ -181,6 +170,33 @@ const onlyOfficeConfig = computed<Config>(() => {
     },
   };
 });
+
+function getFileType(source: PdfViewerSource | string): string | undefined {
+  if (isNotBlankString(source)) {
+    const extension = getExtensionSync(source);
+    return onlyOfficeSupportedPdfExtensions.includes(extension ?? "")
+      ? extension
+      : undefined;
+  } else if (isPlainObject(source)) {
+    if (isNotBlankString(source?.mimeType)) {
+      if (onlyOfficeSupportedPdfMimeTypes.includes(source?.mimeType)) {
+        return getExtensionByMimeType(source?.mimeType);
+      } else {
+        return undefined;
+      }
+    } else if (isNotBlankString(source?.extension)) {
+      return onlyOfficeSupportedPdfExtensions.includes(source?.extension)
+        ? source?.extension
+        : undefined;
+    } else if (isNotBlankString(source?.url)) {
+      const extension = getExtensionSync(source?.url);
+      return onlyOfficeSupportedPdfExtensions.includes(extension ?? "")
+        ? extension
+        : undefined;
+    }
+  }
+  return undefined;
+}
 </script>
 
 <template>

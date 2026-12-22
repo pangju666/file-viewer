@@ -10,53 +10,19 @@ import type {
   FileType,
 } from "@onlyoffice/doceditor-types";
 import { nanoid } from "nanoid";
-import { getFileUrl, hasFileUrl, parseExtension } from "@/utils/utils.ts";
+import { getFileUrl, hasFileUrl } from "@/utils/utils.ts";
+import { getExtensionSync } from "@pangju666/utils/file";
 import { isNil, isNotNil, isPlainObject } from "es-toolkit/predicate";
 import { isNotBlankString } from "@pangju666/utils/predicate";
-import type { OfficeViewerSource } from "@/types/common.ts";
-import { supportedOfficeExtensions } from "@/utils/constants.ts";
-
-/* OnlyOffice 模式下按扩展名支持的清单 */
-const onlyOfficeSupportedExtensions = [
-  ...supportedOfficeExtensions,
-  "csv",
-  "dps",
-  "dpt",
-  "epub",
-  "et",
-  "ett",
-  "fb2",
-  "fodp",
-  "fods",
-  "fodt",
-  "hml",
-  "htm",
-  "html",
-  "hwp",
-  "hwpx",
-  "key",
-  "md",
-  "mht",
-  "mhtml",
-  "numbers",
-  "odg",
-  "odp",
-  "ods",
-  "odt",
-  "otp",
-  "ots",
-  "ott",
-  "pages",
-  "rtf",
-  "stw",
-  "sxc",
-  "sxi",
-  "sxw",
-  "txt",
-  "wps",
-  "wpt",
-  "xml",
-];
+import type { OfficeViewerSource, PdfViewerSource } from "@/types/common.ts";
+import {
+  onlyOfficeSupportedCellMimeTypes,
+  onlyOfficeSupportedDiagramMimeTypes,
+  onlyOfficeSupportedOfficeExtensions,
+  onlyOfficeSupportedPdfExtensions,
+  onlyOfficeSupportedSlideMimeTypes,
+  onlyOfficeSupportedWordMimeTypes,
+} from "@/utils/constants.ts";
 
 const props = withDefaults(defineProps<OfficeViewerProps>(), {
   token: undefined,
@@ -95,14 +61,12 @@ watch(
     }
 
     if (props.mode === "onlyOffice") {
-      documentType.value = parseDocumentType(newVal);
+      documentType.value = getDocumentType(newVal);
       if (isNil(documentType.value)) {
-        fileType.value = parseExtension(newVal);
-        if (
-          isNil(fileType.value) ||
-          !onlyOfficeSupportedExtensions.includes(fileType.value)
-        ) {
+        fileType.value = getFileType(newVal);
+        if (isNil(fileType.value)) {
           emits("unsupported-type");
+          return;
         }
       }
     }
@@ -120,13 +84,10 @@ onMounted(async () => {
       return;
     }
 
-    documentType.value = parseDocumentType(props.source);
+    documentType.value = getDocumentType(props.source);
     if (isNil(documentType.value)) {
-      fileType.value = parseExtension(props.source);
-      if (
-        isNil(fileType.value) ||
-        !onlyOfficeSupportedExtensions.includes(fileType.value)
-      ) {
+      fileType.value = getFileType(props.source);
+      if (isNil(fileType.value)) {
         emits("unsupported-type");
         return;
       }
@@ -147,16 +108,12 @@ onMounted(async () => {
   }
 });
 
-/* 动态加载的 OnlyOffice 编辑器组件，加载前为 `undefined` */
 const DocumentEditor = ref<unknown>();
 
-/* 解析出的扩展名（MIME 未命中文档族时兜底使用），无有效来源时为 `undefined` */
 const fileType = ref<string>();
 
-/* MIME 解析出的文档族（`word` / `cell` / `slide` / `diagram`），无法判定时为 `undefined` */
 const documentType = ref<string>();
 
-/* 微软在线查看器拼接后的 iframe 地址（携带 `src` 参数），无有效来源时为 `undefined` */
 const microsoftViewUrl = computed(() => {
   const fileUrl = getFileUrl(props.source);
   if (isNil(fileUrl)) {
@@ -165,7 +122,6 @@ const microsoftViewUrl = computed(() => {
   return `${props.microsoftViewBaseUrl}?src=${encodeURIComponent(fileUrl)}`;
 });
 
-/* 是否进入 OnlyOffice 服务端预览模式：`mode=onlyOffice` 且已配置服务器地址且来源有效 */
 const onlyOfficeMode = computed(
   () =>
     props.mode === "onlyOffice" &&
@@ -173,7 +129,6 @@ const onlyOfficeMode = computed(
     hasFileUrl(props.source),
 );
 
-/* 从来源对象中取出的文档 `key`，非对象来源或无 key 时为 `undefined` */
 const fileKey = computed(() => {
   if (isPlainObject(props.source) && isNotBlankString(props.source?.key)) {
     return props.source?.key;
@@ -181,7 +136,6 @@ const fileKey = computed(() => {
   return undefined;
 });
 
-/* OnlyOffice 编辑器配置（文档族、扩展名、权限、语言/区域、事件回调） */
 const onlyOfficeConfig = computed<Config>(() => ({
   documentType: documentType.value as DocumentType,
   token: isNotBlankString(props.token) ? props.token : undefined,
@@ -227,29 +181,39 @@ const onlyOfficeConfig = computed<Config>(() => ({
   },
 }));
 
-/* 根据来源 MIME 类型解析文档族：`word` / `cell` / `slide` / `diagram`，无法判定时返回 `undefined`。 */
-function parseDocumentType(
+function getDocumentType(
   source: OfficeViewerSource | string,
 ): string | undefined {
   if (isPlainObject(source) && isNotBlankString(source?.mimeType)) {
-    switch (source?.mimeType) {
-      case "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
-      case "application/msword":
-      case "application/vnd.ms-word":
-        return "word";
-      case "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":
-      case "application/vnd.ms-excel":
-      case "application/msexcel":
-        return "cell";
-      case "application/vnd.openxmlformats-officedocument.presentationml.presentation":
-      case "application/vnd.ms-powerpoint":
-      case "application/mspowerpoint":
-        return "slide";
-      case "application/vnd.ms-visio.drawing":
-      case "application/vnd.visio":
-      case "application/vnd.ms-visio.drawing.main+xml":
-      case "application/vnd.visio2013":
-        return "diagram";
+    if (onlyOfficeSupportedWordMimeTypes.includes(source?.mimeType)) {
+      return "word";
+    } else if (onlyOfficeSupportedCellMimeTypes.includes(source?.mimeType)) {
+      return "cell";
+    } else if (onlyOfficeSupportedSlideMimeTypes.includes(source?.mimeType)) {
+      return "slide";
+    } else if (onlyOfficeSupportedDiagramMimeTypes.includes(source?.mimeType)) {
+      return "diagram";
+    }
+  }
+  return undefined;
+}
+
+function getFileType(source: PdfViewerSource | string): string | undefined {
+  if (isNotBlankString(source)) {
+    const extension = getExtensionSync(source);
+    return onlyOfficeSupportedOfficeExtensions.includes(extension ?? "")
+      ? extension
+      : undefined;
+  } else if (isPlainObject(source) && isNotBlankString(source?.mimeType)) {
+    if (isNotBlankString(source?.extension)) {
+      return onlyOfficeSupportedOfficeExtensions.includes(source?.extension)
+        ? source?.extension
+        : undefined;
+    } else if (isNotBlankString(source?.url)) {
+      const extension = getExtensionSync(source?.url);
+      return onlyOfficeSupportedOfficeExtensions.includes(extension ?? "")
+        ? extension
+        : undefined;
     }
   }
   return undefined;

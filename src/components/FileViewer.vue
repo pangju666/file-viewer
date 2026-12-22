@@ -176,32 +176,21 @@ const listProps = computed(() =>
   ]),
 );
 
-/* 当前加载遮罩文案，随加载阶段切换 */
 const loadingText = ref<string>();
 
-/* 当前文件项代际序号，每次切换文件递增，用于丢弃过期结果 */
 const fileSeq = ref(0);
-/* 当前正在预览的文件项 */
 const currentFile = ref<FileItem>();
 
-/* 预览加载代际序号 */
 let loadingSeq = -1;
-/* 预览内容是否加载中 */
 const previewLoading = ref(false);
 
-/* 模块加载代际序号 */
 let moduleSeq = -1;
-/* 预览模块是否加载中 */
 const moduleLoading = ref(false);
-/* 当前加载模块所属的文件分类 */
 const loadingCategory = ref<string>();
 
-/* 类型识别代际序号 */
 let fileTypeSeq = -1;
-/* 文件类型识别是否进行中 */
 const fileTypeLoading = ref(false);
 
-/* 任一处加载阶段进行中即视为整体加载中 */
 const loading = computed(
   () => previewLoading.value || moduleLoading.value || fileTypeLoading.value,
 );
@@ -226,7 +215,6 @@ function handlePreviewLoadingEnd(): void {
 }
 
 function handlePreviewError(error: unknown, reason?: string): void {
-  /* 任一阶段代际属于当前文件即视为当代错误；三者均失配说明是旧代迟到事件 */
   const isCurrent =
     loadingSeq === fileSeq.value ||
     moduleSeq === fileSeq.value ||

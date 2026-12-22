@@ -16,22 +16,14 @@ import { isFunction } from "es-toolkit/predicate";
 export function useSourceLoader<S, T>(
   options: UseSourceLoaderOptions<S, T>,
 ): UseSourceLoaderReturn {
-  /* 是否正在加载（当前代际） */
   const loading = ref<boolean>(false);
 
-  /* 加载代际序号：每次切换来源递增，在途旧代据此丢弃过期结果 */
   let generation = 0;
 
-  /* 当前代际的中断控制器，切换来源或卸载时中断旧请求 */
   let controller: AbortController | undefined;
 
-  /* 当前代际有效性判断，由每次 `run` 绑定到对应代际号 */
   let isCurrentFn: () => boolean = () => true;
 
-  /*
-   * 执行本次加载：记录代际，完成后写状态前校验是否仍为当前代际；
-   * 被中断或过期的错误不向外冒泡。
-   */
   async function run(source: S, signal?: AbortSignal) {
     const gen = generation;
     /* 本代际校验闭包：固定绑定本次 `gen`，旧代异步回调据此判断是否已被新代取代 */
@@ -92,13 +84,11 @@ export function useSourceLoader<S, T>(
     controller?.abort();
   });
 
-  /* 中断当前在途请求并使在途结果失效 */
   const abort = () => {
     generation += 1;
     controller?.abort();
   };
 
-  /* 判断当前代际是否仍有效（旧代在异步回调中据此丢弃过期写入） */
   const isCurrent = () => isCurrentFn();
 
   return { loading, abort, isCurrent };

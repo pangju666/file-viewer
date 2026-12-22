@@ -29,10 +29,8 @@ const emits = defineEmits<{
   (e: "progress", processedSize: number, totalSize: number): void;
 }>();
 
-/* 动态加载的 pretty-xml-vue3 组件，加载前为 `undefined` */
 const PrettyXml = ref<unknown>();
 
-/* 进度条状态：加载中为 `default`，完成 / 出错等分别置 `success` / `error` 等 */
 const progressStatus = ref<
   "default" | "success" | "error" | "warning" | "info"
 >("default");

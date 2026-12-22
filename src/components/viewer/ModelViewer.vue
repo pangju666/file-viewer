@@ -1,11 +1,14 @@
 <script lang="ts" setup>
 import { computed, onMounted, ref, watch } from "vue";
 import type { ModelViewerProps } from "@/types/options.ts";
-import { isNil, isNotNil, isNumber } from "es-toolkit/predicate";
+import { isNil, isNotNil, isNumber, isPlainObject } from "es-toolkit/predicate";
 import { type HTML3DElement } from "@babylonjs/viewer";
-import { getFileUrl, parseExtension } from "@/utils/utils.ts";
+import { getExtensionByMimeType, getFileUrl } from "@/utils/utils.ts";
 import "@/assets/css/pangju.css";
 import { omit } from "es-toolkit/object";
+import type { ModelViewerSource } from "@/types/common.ts";
+import { isNotBlankString } from "@pangju666/utils/predicate";
+import { getExtensionSync } from "@pangju666/utils/file";
 
 const props = withDefaults(defineProps<ModelViewerProps>(), {
   showProgressBar: true,
@@ -68,19 +71,13 @@ onMounted(async () => {
   }
 });
 
-/* Babylon.js 运行时是否已加载 */
 const hasBabylonJs = ref(false);
-/* 是否为 Lite 模式（轻量运行时，无完整渲染引擎） */
 const isBabylonJsLite = ref(false);
 
-/* `babylon-viewer` 元素引用 */
 const viewerRef = ref<HTML3DElement>();
 
-/* 模型与引擎是否就绪 */
 const isReady = ref(false);
-/* 可访问的模型地址，就绪后才赋值给元素 */
 const source = ref<string>();
-/* 模型扩展名（带前导点） */
 const extension = ref<string>();
 
 watch(
@@ -102,14 +99,12 @@ watch(
   { deep: true, immediate: true },
 );
 
-/* 渲染引擎选择；Lite 模式不使用引擎，否则取 `viewerAttributes.engine` */
 const engine = computed(() =>
   isBabylonJsLite.value
     ? undefined
     : (props.viewerAttributes?.engine ?? undefined),
 );
 
-/* 透传给 `babylon-viewer` 的原生属性（剔除单独处理的 `engine`、`source`、`extension`） */
 const babylonViewerAttributes = computed(() => {
   return omit(props.viewerAttributes ?? {}, [
     "engine" as never,
@@ -155,6 +150,28 @@ function handleViewerReady() {
   } else {
     source.value = fileUrl;
   }
+}
+
+function parseExtension(source: ModelViewerSource | string) {
+  let extension;
+
+  if (isPlainObject(source)) {
+    extension = getExtensionByMimeType(source?.mimeType);
+
+    if (isNil(extension) && isNotBlankString(source?.extension)) {
+      extension = source?.extension.startsWith(".")
+        ? source?.extension.substring(1, source?.extension.length).toLowerCase()
+        : source.extension.toLowerCase();
+    }
+
+    if (isNil(extension) && isNotBlankString(source?.url)) {
+      extension = getExtensionSync(source?.url);
+    }
+  } else if (isNotBlankString(source)) {
+    extension = getExtensionSync(source);
+  }
+
+  return extension;
 }
 </script>
 

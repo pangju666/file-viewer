@@ -21,7 +21,6 @@ export interface UseTextContentLoaderReturn {
   currentProgress: Ref<number>;
 }
 
-/* 内置默认响应体读取：流式按块读取并累计进度，最终按编码解码为文本 */
 const defaultReadResponseText: TextResponseReader = async (
   response,
   fileEncoding,
@@ -51,13 +50,10 @@ const defaultReadResponseText: TextResponseReader = async (
 export function useTextContentLoader(
   options: UseTextContentLoaderOptions,
 ): UseTextContentLoaderReturn {
-  /* 解析后的文本内容，加载前为 `undefined` */
   const content = ref<string>();
 
-  /* 当前读取进度百分比（0~100） */
   const currentProgress = ref<number>(0);
 
-  /* 进度上报：先按总字节数刷新百分比，再透传给外部回调 */
   const handleProgress = (processedSize: number, totalSize: number) => {
     if (Number.isFinite(totalSize) && totalSize > 0) {
       const percentage = (processedSize / totalSize) * 100;
@@ -68,7 +64,6 @@ export function useTextContentLoader(
 
   const { loading } = useSourceLoader<TextSource, TextReadResult>({
     source: options.source,
-    // Blob 直读不存在地址；其余来源在无有效地址时判定为空源
     isEmptySource: (src) => !isBlob(src?.file) && !isNotBlankString(src?.file),
     onEmptySource: () => {
       options.onEmptySource?.();
@@ -136,7 +131,6 @@ export function useTextContentLoader(
       }
     },
     onReady: (result) => {
-      // 读取策略主动中止：不写内容、不触发就绪事件
       if (result.aborted) {
         return;
       }

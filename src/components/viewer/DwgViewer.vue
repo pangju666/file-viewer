@@ -188,33 +188,24 @@ onUnmounted(() => {
   releaseBlobUrl();
 });
 
-/* @mlightcad/libredwg-web 模块是否就绪（wasm 实例创建成功，可用于解析 DWG） */
 const hasLibreDwg = ref<boolean>(false);
 
-/* LibreDwgEx 实例，模块加载成功后赋值，未就绪为 `undefined` */
 let libreDwg: LibreDwgEx;
 
-/* DWG 文件类型枚举，读取图纸数据时使用 */
 let dwgFileType: Dwg_File_Type;
 
-/* 转换后 DXF / SVG 预览内容的 Object URL */
 const blobUrl = ref<string>();
 
-/* dxf-viewer 依赖是否加载成功，命中则优先走内嵌 DXF 预览 */
 const canUseDxf = ref<boolean>(false);
 
-/* 当前加载进度（0~100） */
 const currentProgress = ref<number>(0);
 
-/* 当前阶段状态文案（加载字体 / 加载文件 / 解析文件 / 渲染数据 / 转换图纸） */
 const progressText = ref<string>();
 
-/* 进度条状态：加载中为 `default`，完成 / 出错等分别置 `success` / `error` 等 */
 const progressStatus = ref<
   "default" | "success" | "error" | "warning" | "info"
 >("default");
 
-/* 透传给内嵌 DxfViewer 的属性（剔除受控 `source`，并强制关闭其子进度条） */
 const dxfViewerProps = computed(() => ({
   ...omit(props.dxfViewerOptions ?? {}, [
     "source" as never,
@@ -223,23 +214,19 @@ const dxfViewerProps = computed(() => ({
   showProgressBar: false,
 }));
 
-/* 透传给内嵌 ImageViewer（SVG 兜底预览）的属性 */
 const imageViewerProps = computed(() =>
   omit(props?.imageViewerOptions ?? {}, ["source" as never]),
 );
 
-/* 是否处于加载中（进度在 0~100 之间，不含完成态） */
 const loading = computed(
   () => currentProgress.value > 0 && currentProgress.value < 100,
 );
 
-/* 内嵌 DxfViewer 的来源：预览地址与 UTF-8 编码 */
 const dxfSource = computed(() => ({
   url: blobUrl.value ?? "",
   fileEncoding: utf8Charset,
 }));
 
-/* 释放当前持有的 DXF Object URL 并清空引用 */
 function releaseBlobUrl() {
   if (isNotBlankString(blobUrl.value)) {
     try {
@@ -251,12 +238,10 @@ function releaseBlobUrl() {
   blobUrl.value = undefined;
 }
 
-/* 下载进度：按总字节换算百分比后刷新进度条，并以百分比上报 fetch 阶段进度事件 */
 const handleFetchProgress: ProgressCallback = (processedSize, totalSize) => {
   reportProgress("fetch", processedSize, totalSize);
 };
 
-/* 统一进度回写：字节换算百分比并刷新状态文案，再以百分比向上转发 `progress` 事件 */
 function reportProgress(
   phase: "font" | "fetch" | "parse" | "prepare" | "convert",
   processedSize: number,
@@ -294,14 +279,12 @@ function reportProgress(
   emits("progress", phase, currentProgress.value);
 }
 
-/* 子预览器就绪：完成进度条并转发 `ready` 事件 */
 function handleReady() {
   currentProgress.value = 100;
   progressText.value = undefined;
   emits("ready");
 }
 
-/* 子预览器出错：清空进度状态并转发 `error` 事件 */
 function handleError(error?: unknown) {
   progressStatus.value = "error";
   emits("error", error);

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
+import { computed, nextTick, onUnmounted, ref } from "vue";
 import "@/assets/css/pangju.css";
 import type { ImageViewerProps } from "@/types/options.ts";
 import { isNotBlankString } from "@pangju666/utils/predicate";
@@ -12,8 +12,9 @@ import {
 import { NImagePreview } from "naive-ui";
 import type Viewer from "viewerjs";
 import type { Viewer as SphereViewer } from "@photo-sphere-viewer/core";
-import { getFileUrl, hasFileUrl } from "@/utils/utils.ts";
+import { getFileUrl } from "@/utils/utils.ts";
 import type { ImageViewerSource } from "@/types/common.ts";
+import { useSourceLoader } from "@/hooks/useSourceLoader.ts";
 
 const props = withDefaults(defineProps<ImageViewerProps>(), {
   showTitle: true,
@@ -44,82 +45,66 @@ const emits = defineEmits<{
   /** 图片预览就绪 */
   (e: "ready"): void;
   /** 图片加载出错 */
-  (e: "error"): void;
+  (e: "error", error?: Error): void;
   /** 文件来源为空，未进入加载流程 */
   (e: "empty-source"): void;
   /** 依赖模块加载失败，`moduleName` 为模块标识，`error` 为加载错误 */
   (e: "module-load-failed", moduleName: string, error?: unknown): void;
 }>();
 
-watch(
-  () => props.source,
-  (newVal) => {
-    viewer?.destroy();
-    viewer = null;
-
-    sphereViewer?.destroy();
-    sphereViewer = null;
-
-    if (hasFileUrl(newVal)) {
-      nextTick(() => {
-        if (isPlainObject(newVal) && newVal?.sphere === true) {
-          initSphereViewer(newVal);
-        } else {
-          initViewer();
-        }
-      });
-    } else {
-      emits("empty-source");
-    }
+const { isCurrent } = useSourceLoader<ImageViewerSource | string, void>({
+  source: () => props.source,
+  watchDeep: true,
+  isEmptySource: (src) => isNil(getFileUrl(src)),
+  onEmptySource: () => emits("empty-source"),
+  onReset: () => {
+    destroyViewers();
   },
-  { deep: true },
-);
-
-onMounted(async () => {
-  if (isPlainObject(props.source) && props.source?.sphere === true) {
+  beforeMount: async () => {
     try {
       SpereViewerClass = (await import("@photo-sphere-viewer/core")).Viewer;
       await import("@photo-sphere-viewer/core/index.css");
 
-      usePhotoSphereViewer.value = true;
+      hasPhotoSphereViewer.value = true;
     } catch (e) {
-      usePhotoSphereViewer.value = false;
+      hasPhotoSphereViewer.value = false;
       emits("module-load-failed", "@photo-sphere-viewer/core", e);
     }
-  } else {
+
     try {
       ViewerClass = (await import("viewerjs")).default;
       await import("viewerjs/dist/viewer.css");
 
-      useViewerJs.value = true;
+      hasViewerJs.value = true;
     } catch (e) {
-      useViewerJs.value = false;
+      hasViewerJs.value = false;
       emits("module-load-failed", "viewerjs", e);
     }
-  }
 
-  if (hasFileUrl(props.source)) {
-    await nextTick(() => {
-      if (isPlainObject(props.source) && props.source?.sphere === true) {
-        initSphereViewer(props.source);
-      } else {
-        initViewer();
-      }
-    });
-  } else {
-    emits("empty-source");
-  }
+    return true;
+  },
+  load: async (src) => {
+    await nextTick();
+
+    if (
+      hasPhotoSphereViewer.value &&
+      isPlainObject(src) &&
+      src?.sphere === true
+    ) {
+      initSphereViewer(src);
+    } else if (hasViewerJs.value === true) {
+      initViewer();
+    }
+  },
+  onError: (error) => {
+    emits("error", error instanceof Error ? error : new Error(String(error)));
+  },
 });
 
 onUnmounted(() => {
-  viewer?.destroy();
-  viewer = null;
-
-  sphereViewer?.destroy();
-  sphereViewer = null;
+  destroyViewers();
 });
 
-/* 默认标题渲染器：在尺寸文案前附加图片标题（若有） */
 const defaultTitleRenderer = (
   _image: HTMLImageElement,
   imageData: Record<string, unknown>,
@@ -130,34 +115,55 @@ const defaultTitleRenderer = (
   return `(${imageData.naturalWidth} × ${imageData.naturalHeight})`;
 };
 
-/* viewerjs 模块加载状态：`undefined` 加载中 / `true` 成功 / `false` 失败 */
-const useViewerJs = ref<boolean | undefined>(undefined);
+const hasViewerJs = ref<boolean | undefined>(undefined);
 
-/* 动态加载的 viewerjs 默认导出类 */
 let ViewerClass: typeof Viewer | undefined;
 
-/* 当前 viewerjs 实例，切源或卸载时销毁 */
 let viewer: Viewer | null = null;
 
-/* 原始图片元素引用，传给 viewerjs 挂载 */
 const imageRef = ref<HTMLImageElement>();
 
-/* @photo-sphere-viewer 模块加载状态：`undefined` 加载中 / `true` 成功 / `false` 失败 */
-const usePhotoSphereViewer = ref<boolean | undefined>(undefined);
+const hasPhotoSphereViewer = ref<boolean | undefined>(undefined);
 
-/* 动态加载的全景查看器默认导出类 */
 let SpereViewerClass: typeof SphereViewer | undefined;
 
-/* 当前全景查看器实例，切源或卸载时销毁 */
 let sphereViewer: SphereViewer | null = null;
 
-/* 全景查看器挂载容器元素引用 */
 const spereViewerContainerRef = ref<HTMLElement>();
 
-/* 文件可访问地址 */
 const source = computed(() => getFileUrl(props.source));
 
-/* 初始化 viewerjs 实例；查看器类或元素缺失时直接返回 */
+const usePhotoSphereViewer = computed(
+  () =>
+    hasPhotoSphereViewer.value === true &&
+    isPlainObject(props.source) &&
+    props.source?.sphere === true,
+);
+
+const useViewerJs = computed(
+  () =>
+    hasViewerJs.value === true &&
+    (hasPhotoSphereViewer.value === false ||
+      !isPlainObject(props.source) ||
+      !props.source?.sphere),
+);
+
+const isDefault = computed(
+  () =>
+    hasViewerJs.value === false &&
+    (hasPhotoSphereViewer.value === false ||
+      !isPlainObject(props.source) ||
+      !props.source?.sphere),
+);
+
+function destroyViewers() {
+  viewer?.destroy();
+  viewer = null;
+
+  sphereViewer?.destroy();
+  sphereViewer = null;
+}
+
 function initViewer() {
   if (isNil(ViewerClass)) {
     return;
@@ -179,6 +185,11 @@ function initViewer() {
         : defaultTitleRenderer
       : null,
     viewed: (event: CustomEvent) => {
+      /* 旧代际的查看事件直接丢弃，不覆盖新代就绪状态 */
+      if (!isCurrent()) {
+        return;
+      }
+
       if (isFunction(props.viewerOptions?.viewed)) {
         props.viewerOptions.viewed(event);
       }
@@ -188,7 +199,6 @@ function initViewer() {
   });
 }
 
-/* 初始化全景查看器实例；查看器类或容器缺失时直接返回 */
 function initSphereViewer(source: ImageViewerSource | string) {
   if (isNil(SpereViewerClass)) {
     return;
@@ -231,6 +241,11 @@ function initSphereViewer(source: ImageViewerSource | string) {
     sphereViewer.addEventListener(
       "ready",
       () => {
+        /* 旧代际的就绪回调直接丢弃，不覆盖新代就绪状态 */
+        if (!isCurrent()) {
+          return;
+        }
+
         emits("ready");
       },
       { once: true },
@@ -238,7 +253,6 @@ function initSphereViewer(source: ImageViewerSource | string) {
   }
 }
 
-/* 图片元素 error 事件处理，确认错误后转发 `error` 事件 */
 function handleImageError(e: Event) {
   if (e?.type === "error") {
     emits("error");
@@ -249,19 +263,19 @@ function handleImageError(e: Event) {
 <template>
   <div>
     <div
-      v-if="usePhotoSphereViewer === true"
+      v-if="usePhotoSphereViewer"
       ref="spereViewerContainerRef"
       class="pangju-wh-100"
     ></div>
     <img
-      v-else-if="useViewerJs === true"
+      v-else-if="useViewerJs"
       ref="imageRef"
       style="display: none"
       :src="source"
       @error="handleImageError"
     />
     <n-image-preview
-      v-else-if="useViewerJs === false || usePhotoSphereViewer === false"
+      v-else-if="isDefault"
       default-show
       :src="source"
       @error="handleImageError"

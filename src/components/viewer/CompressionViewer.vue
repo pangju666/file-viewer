@@ -181,37 +181,28 @@ onUnmounted(() => {
   void closeReader();
 });
 
-/* libarchive.js 是否已就绪（模块加载成功，可用于解析压缩包） */
 const useLibArchive = ref<boolean>(false);
 
-/* libarchive.js 构造类（动态加载后赋值），未加载完成时为 `undefined` */
 const ArchiveClass = ref<typeof Archive>();
 
-/* 当前最新一代的归档读取器，未打开时为 `undefined` */
 let reader: ArchiveReader | undefined;
 
-/* 文件树数据源 */
 const treeData = ref<CompressionFileTreeOption[]>([]);
 
-/* 当前选中（预览）的叶子节点 */
 const currentNode = ref<CompressionFileTreeOption>();
 
-/* 当前阶段加载提示文案 */
 const progressText = ref<string>();
 
-/* 当前进度百分比（0~100） */
 const currentProgress = ref<number>(0);
 
 const progressStatus = ref<
   "default" | "success" | "error" | "warning" | "info"
 >("default");
 
-/* 是否处于加载中（进度在 0~100 之间，不含完成态） */
 const loading = computed(
   () => currentProgress.value > 0 && currentProgress.value < 100,
 );
 
-/* 下载进度：按总字节换算为百分比后刷新进度条，并上报 fetch 阶段进度事件 */
 const handleFetchProgress: ProgressCallback = (processedSize, totalSize) => {
   if (Number.isFinite(totalSize) && totalSize > 0) {
     currentProgress.value = Math.min(
@@ -222,11 +213,6 @@ const handleFetchProgress: ProgressCallback = (processedSize, totalSize) => {
   emits("progress", "fetch", currentProgress.value);
 };
 
-/*
- * 解析压缩包并构建文件树。
- * 接收压缩包来源（地址 / File / Blob / 描述对象）与本次中断信号；
- * 返回是否成功解析并渲染文件树，早退（类型不支持 / 需密码 / 空源）为 `false`。
- */
 async function extract(
   source: CompressionViewerSource | Blob | File | string,
   signal?: AbortSignal,
@@ -238,7 +224,6 @@ async function extract(
 
   let currentReader: ArchiveReader | undefined;
 
-  /* 校验是否仍为最新一代：过期则关闭本次读取器并清空全局引用，避免旧代结果覆盖新代状态 */
   const ensureCurrent = async (): Promise<boolean> => {
     if (isCurrent?.() ?? true) {
       return true;
@@ -374,14 +359,12 @@ async function extract(
   }
 }
 
-/* 将 libarchive 解出的扁平/嵌套结果转换为树节点列表 */
 async function toTree(archives: Record<string, unknown>) {
   const nodes: CompressionFileTreeOption[] = [];
   await setChildren(nodes, archives);
   return nodes;
 }
 
-/* 递归把归档条目写入树节点数组：叶子挂文件与类型信息，目录递归填充子节点 */
 async function setChildren(
   nodes: CompressionFileTreeOption[],
   archives: Record<string, unknown>,
@@ -432,7 +415,6 @@ async function setChildren(
   }
 }
 
-/* 展开/折叠节点时同步切换文件夹图标（折叠态 ↔ 展开态） */
 function updatePrefixWithExpand(
   _keys: Array<string | number>,
   _option: Array<TreeOption | null>,
@@ -463,7 +445,6 @@ function updatePrefixWithExpand(
   }
 }
 
-/* 树节点属性回调：点击叶子文件时记录当前节点并触发 `click-file` 事件 */
 function nodeProps({ option }: { option: TreeOption }) {
   return {
     onClick() {
@@ -484,7 +465,6 @@ function nodeProps({ option }: { option: TreeOption }) {
   };
 }
 
-/* 将 Blob 规整为 `File`：优先使用传入的 MIME 类型，否则嗅探二进制内容推断类型与扩展名。 */
 async function getFile(source: Blob | File, mimeType?: string): Promise<File> {
   if (isFile(source)) {
     return source;
@@ -529,11 +509,6 @@ async function getFile(source: Blob | File, mimeType?: string): Promise<File> {
   }
 }
 
-/*
- * 拉取远程压缩包并规整为 `File`；非 2xx 响应会抛出 `FetchResponseError`，
- * 网络/中断等异常由骨架统一拦截上报。
- * 接收资源地址、传入的 MIME 类型（缺省时由响应体嗅探推断）与中断信号。
- */
 async function loadWebFile(
   url: string,
   mimeType?: string,
@@ -574,7 +549,6 @@ async function loadWebFile(
   return new File([bytes], filenameNanoid(), { type: fileMimeType });
 }
 
-/* 关闭并清空当前最新的归档读取器 */
 async function closeReader() {
   if (isNotNil(reader)) {
     await reader.close();

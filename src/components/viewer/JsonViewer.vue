@@ -32,15 +32,12 @@ const emits = defineEmits<{
   (e: "progress", processedSize: number, totalSize: number): void;
 }>();
 
-/* 动态加载的 vue3-json-viewer 组件，加载前为 `undefined` */
 const Vue3JsonViewer = ref<unknown>();
 
-/* 进度条状态：加载中为 `default`，完成 / 出错等分别置 `success` / `error` 等 */
 const progressStatus = ref<
   "default" | "success" | "error" | "warning" | "info"
 >("default");
 
-/* 透传给 JSON 查看器的属性（剔除由组件单独控制的 `value`） */
 const vueJsonViewerProps = computed(() =>
   omit(props.viewerProps ?? {}, ["value" as never]),
 );

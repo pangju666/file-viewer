@@ -6,7 +6,7 @@ import {
   dxfMimeTypes,
   supportedVideoMimeTypes,
   markdownMimTypes,
-  officeMimeTypes,
+  microsoftOfficeMimeTypes,
   pdfMimeType,
   supportedAudioMimeTypes,
   utf8Charset,
@@ -18,7 +18,7 @@ import {
   supportedModelExtensions,
   supportedAudioExtensions,
   dxfExtension,
-  supportedOfficeExtensions,
+  microsoftOfficeExtensions,
   pdfExtension,
   supportedVideoExtensions,
   supportedImageExtensions,
@@ -34,6 +34,10 @@ import {
   jsonExtensions,
   dwgMimeTypes,
   dwgExtensions,
+  onlyOfficeSupportedPdfMimeTypes,
+  onlyOfficeSupportedPdfExtensions,
+  onlyOfficeSupportedOfficeMimeTypes,
+  onlyOfficeSupportedOfficeExtensions,
 } from "@/utils/constants.ts";
 import type {
   AudioViewerSource,
@@ -97,14 +101,12 @@ type MediaErrorMessages = {
   srcNotSupported: string;
 };
 
-/* 音频各错误码对应的提示文案 */
 const AUDIO_ERROR_MESSAGES: MediaErrorMessages = {
   network: "音频加载失败，请检查网络后重试",
   decode: "音频文件损坏或格式不支持",
   srcNotSupported: "音频地址无效或格式不支持",
 };
 
-/* 视频各错误码对应的提示文案 */
 const VIDEO_ERROR_MESSAGES: MediaErrorMessages = {
   network: "视频加载失败，请检查网络后重试",
   decode: "视频文件损坏或格式不支持",
@@ -152,7 +154,6 @@ const emits = defineEmits<{
   (e: "error", error: unknown, reason?: string): void;
 }>();
 
-/* 释放仍持有的 Object URL（响应 Blob URL 优先，其次本地 Blob 生成的地址） */
 function releaseObjectUrl() {
   if (isNotBlankString(responseBlobUrl.value)) {
     try {
@@ -216,37 +217,26 @@ onUnmounted(() => {
   releaseObjectUrl();
 });
 
-/* 当前文件类型是否被识别为受支持（模块加载完成后置位） */
 const isSupported = ref(false);
 
-/* 识别到的预览模块是否已就绪，控制预览区是否渲染 */
 const isModuleReady = ref(false);
 
-/* 可直接用于预览的文件地址（原始 URL 或 Blob URL） */
 const fileUrl = ref<string>();
 
-/* 检测到的 MIME 类型 */
 const mimeType = ref<string>();
 
-/* 解析出的扩展名（小写、不含点），可能为 `undefined` */
 const extension = ref<string | undefined>();
 
-/* 文本类文件的编码（如 `utf-8`、`gbk`） */
 const fileEncoding = ref<string>();
 
-/* 远程文件下载后生成的 Blob URL，用于嗅探与回传给子预览器 */
 const responseBlobUrl = ref<string>();
 
-/* 是否处于错误态 */
 const hasError = ref(false);
 
-/* 可读错误原因（展示在错误视图/插槽） */
 const errorReason = ref<string | undefined>(undefined);
 
-/* 原始错误对象，随错误事件与插槽回传 */
 const viewerError = ref<unknown>();
 
-/* 是否满足渲染预览区的条件：有地址、有 MIME、模块就绪且无错误 */
 const previewFlag = computed(
   () =>
     isNotBlankString(fileUrl.value) &&
@@ -255,7 +245,6 @@ const previewFlag = computed(
     !hasError.value,
 );
 
-/* DXF 图纸来源：响应 Blob URL 优先，回退原始地址，并携带文件编码 */
 const dxfSource = computed(
   () =>
     ({
@@ -264,7 +253,6 @@ const dxfSource = computed(
     }) as DxfViewerSource,
 );
 
-/* 压缩包来源：远程嗅探走响应 Blob，本地 Blob/Blob URL 透传本体，否则回退地址，并携带密码 */
 const compressionSource = computed(() => {
   if (isNotBlankString(responseBlobUrl.value)) {
     return {
@@ -296,7 +284,6 @@ const compressionSource = computed(() => {
   }
 });
 
-/* 音频来源：HLS 类型附加 `hls` 配置，否则为普通音频地址，附带标题与封面 */
 const audioSource = computed(() => {
   if (isMatch(hlsAudioMimeTypes, [], mimeType.value, extension.value)) {
     return {
@@ -314,7 +301,6 @@ const audioSource = computed(() => {
   }
 });
 
-/* 视频来源：HLS 类型附加 `hls` 配置，否则为普通视频地址，附带标题、封面与字幕 */
 const videoSource = computed(() => {
   if (
     isMatch(
@@ -341,7 +327,6 @@ const videoSource = computed(() => {
   }
 });
 
-/* 图片来源：地址、标题与全景配置 */
 const imageSource = computed(
   () =>
     ({
@@ -353,7 +338,6 @@ const imageSource = computed(
     }) as ImageViewerSource,
 );
 
-/* 文本类（Markdown/JSON/纯文本）来源：本地 Blob 透传本体，否则用响应 Blob URL 或原始地址，附带编码与标题 */
 const textSource = computed(() => {
   if (isBlob(props.source?.source) || fileUrl.value?.startsWith("blob:")) {
     return {
@@ -369,9 +353,6 @@ const textSource = computed(() => {
   } as TextViewerSource;
 });
 
-/* Office 文档来源：OnlyOffice 模式用响应 Blob URL 并生成文档标识 `key`，
- * 本地模式回退原始地址、不带 `key`。
- */
 const officeSource = computed(
   () =>
     ({
@@ -387,7 +368,6 @@ const officeSource = computed(
     }) as OfficeViewerSource,
 );
 
-/* DWG 来源：本地 Blob 或 Blob URL 透传本体，否则回退响应 Blob URL / 原始地址 */
 const dwgSource = computed(() => {
   if (isBlob(props.source?.source) || fileUrl.value?.startsWith("blob:")) {
     return props.source.source as Blob | string;
@@ -395,9 +375,6 @@ const dwgSource = computed(() => {
   return (responseBlobUrl.value ?? fileUrl.value) as string;
 });
 
-/* PDF 来源：OnlyOffice 模式用响应 Blob URL 并生成文档标识 `key`，
- * 本地模式回退原始地址、不带 `key`。
- */
 const pdfSource = computed(
   () =>
     ({
@@ -412,9 +389,6 @@ const pdfSource = computed(
     }) as PdfViewerSource,
 );
 
-/* 3D 模型来源：地址 + 扩展名；`text/*`、`application/*` 这类非模型 MIME 不下传给查看器，
- * 交由扩展名识别模型类型。
- */
 const modelSource = computed(
   () =>
     ({
@@ -428,7 +402,6 @@ const modelSource = computed(
     }) as ModelViewerSource,
 );
 
-/* 是否命中音频类型（受 `enableAudio` 开关与模块就绪态约束） */
 const isAudio = computed(
   () =>
     props.enableAudio &&
@@ -441,7 +414,6 @@ const isAudio = computed(
     ),
 );
 
-/* 是否命中 XML 类型（受 `enableXml` 开关与模块就绪态约束） */
 const isXml = computed(
   () =>
     props.enableXml &&
@@ -449,7 +421,6 @@ const isXml = computed(
     isMatch(xmlMimeTypes, xmlExtensions, mimeType.value, extension.value),
 );
 
-/* 是否命中压缩包类型（受 `enableCompression` 开关与模块就绪态约束） */
 const isCompression = computed(
   () =>
     props.enableCompression &&
@@ -462,7 +433,6 @@ const isCompression = computed(
     ),
 );
 
-/* 是否命中 DXF 图纸类型（受 `enableDxf` 开关与模块就绪态约束） */
 const isDxf = computed(
   () =>
     props.enableDxf &&
@@ -470,7 +440,6 @@ const isDxf = computed(
     isMatch(dxfMimeTypes, [dxfExtension], mimeType.value, extension.value),
 );
 
-/* 是否命中 DWG 图纸类型（受 `enableDwg` 开关与模块就绪态约束） */
 const isDwg = computed(
   () =>
     props.enableDwg &&
@@ -478,7 +447,6 @@ const isDwg = computed(
     isMatch(dwgMimeTypes, dwgExtensions, mimeType.value, extension.value),
 );
 
-/* 是否命中图片类型（受 `enableImage` 开关与模块就绪态约束） */
 const isImage = computed(
   () =>
     props.enableImage &&
@@ -491,7 +459,6 @@ const isImage = computed(
     ),
 );
 
-/* 是否命中 JSON 类型（受 `enableJson` 开关与模块就绪态约束） */
 const isJson = computed(
   () =>
     props.enableJson &&
@@ -499,7 +466,6 @@ const isJson = computed(
     isMatch(jsonMimeTypes, jsonExtensions, mimeType.value, extension.value),
 );
 
-/* 是否命中 Markdown 类型（受 `enableMarkdown` 开关与模块就绪态约束） */
 const isMarkdown = computed(
   () =>
     props.enableMarkdown &&
@@ -512,28 +478,38 @@ const isMarkdown = computed(
     ),
 );
 
-/* 是否命中 Office 文档类型（受 `enableOffice` 开关与模块就绪态约束） */
 const isOffice = computed(
   () =>
     props.enableOffice &&
     isSupported.value &&
     isMatch(
-      officeMimeTypes,
-      supportedOfficeExtensions,
+      props.viewerOptions?.office?.mode === "onlyOffice"
+        ? onlyOfficeSupportedOfficeMimeTypes
+        : microsoftOfficeMimeTypes,
+      props.viewerOptions?.office?.mode === "onlyOffice"
+        ? onlyOfficeSupportedOfficeExtensions
+        : microsoftOfficeExtensions,
       mimeType.value,
       extension.value,
     ),
 );
 
-/* 是否命中 PDF 类型（受 `enablePdf` 开关与模块就绪态约束） */
 const isPdf = computed(
   () =>
     props.enablePdf &&
     isSupported.value &&
-    isMatch([pdfMimeType], [pdfExtension], mimeType.value, extension.value),
+    isMatch(
+      props.viewerOptions?.pdf?.mode === "onlyOffice"
+        ? onlyOfficeSupportedPdfMimeTypes
+        : [pdfMimeType],
+      props.viewerOptions?.pdf?.mode === "onlyOffice"
+        ? onlyOfficeSupportedPdfExtensions
+        : [pdfExtension],
+      mimeType.value,
+      extension.value,
+    ),
 );
 
-/* 是否命中纯文本类型（受 `enableText` 开关与模块就绪态约束） */
 const isText = computed(
   () =>
     props.enableText &&
@@ -541,7 +517,6 @@ const isText = computed(
     isMatch(["text/*"], textExtensions, mimeType.value, extension.value),
 );
 
-/* 是否命中视频类型（受 `enableVideo` 开关与模块就绪态约束） */
 const isVideo = computed(
   () =>
     props.enableVideo &&
@@ -554,7 +529,6 @@ const isVideo = computed(
     ),
 );
 
-/* 是否命中 3D 模型类型（受 `enableModel` 开关与模块就绪态约束） */
 const isModel = computed(
   () =>
     props.enableModel &&
@@ -567,7 +541,6 @@ const isModel = computed(
     ),
 );
 
-/* 是否命中自定义匹配规则：由 `customViewerMatcher` 判定，未配置时为 `false` */
 const isCustom = computed(() => {
   if (isFunction(props.customViewerMatcher)) {
     return props.customViewerMatcher(
@@ -581,90 +554,74 @@ const isCustom = computed(() => {
   }
 });
 
-/* 压缩包预览器配置（剔除 `source`，由组件内部装配来源） */
 const compressionViewerOptions = computed(() => ({
   ...omit(props.viewerOptions?.compression ?? {}, ["source" as never]),
   showProgressBar: false,
 }));
 
-/* 音频预览器配置（剔除 `source`，由组件内部装配来源） */
 const audioViewerOptions = computed(() =>
   omit(props.viewerOptions?.audio ?? {}, ["source" as never]),
 );
 
-/* DXF 预览器配置（剔除 `source`，由组件内部装配来源） */
 const dxfViewerOptions = computed(() => ({
   ...omit(props.viewerOptions?.dxf ?? {}, ["source" as never]),
   showProgressBar: false,
 }));
 
-/* DWG 预览器配置（剔除 `source`，由组件内部装配来源） */
 const dwgViewerOptions = computed(() => ({
   ...omit(props.viewerOptions?.dwg ?? {}, ["source" as never]),
   showProgressBar: false,
 }));
 
-/* 图片预览器配置（剔除 `source`，由组件内部装配来源） */
 const imageViewerOptions = computed(() =>
   omit(props.viewerOptions?.image ?? {}, ["source" as never]),
 );
 
-/* JSON 预览器配置（剔除 `source`，由组件内部装配来源） */
 const jsonViewerOptions = computed(() => ({
   ...omit(props.viewerOptions?.json ?? {}, ["source" as never]),
   showProgressBar: false,
 }));
 
-/* 纯文本预览器配置（剔除 `source`，由组件内部装配来源） */
 const textViewerOptions = computed(() => ({
   ...omit(props.viewerOptions?.text ?? {}, ["source" as never]),
   showProgressBar: false,
 }));
 
-/* Markdown 预览器配置（剔除 `source`，由组件内部装配来源） */
 const markdownViewerOptions = computed(() => ({
   ...omit(props.viewerOptions?.markdown ?? {}, ["source" as never]),
   showProgressBar: false,
 }));
 
-/* 3D 模型预览器配置（剔除 `source`，由组件内部装配来源） */
 const modelViewerOptions = computed(() => ({
   ...omit(props.viewerOptions?.model ?? {}, ["source" as never]),
   showProgressBar: false,
 }));
 
-/* Office 文档预览器配置（剔除 `source`，由组件内部装配来源） */
 const officeViewerOptions = computed(() =>
   omit(props.viewerOptions?.office ?? {}, ["source" as never]),
 );
 
-/* PDF 预览器配置（剔除 `source`，由组件内部装配来源） */
 const pdfViewerOptions = computed(() =>
   omit(props.viewerOptions?.pdf ?? {}, ["source" as never]),
 );
 
-/* 视频预览器配置（剔除 `source`，由组件内部装配来源） */
 const videoViewerOptions = computed(() =>
   omit(props.viewerOptions?.video ?? {}, ["source" as never]),
 );
 
-/* XML 预览器配置（剔除 `source`，由组件内部装配来源） */
 const xmlViewerOptions = computed(() => ({
   ...omit(props.viewerOptions?.xml ?? {}, ["source" as never]),
   showProgressBar: false,
 }));
 
-/* 递归内嵌预览时透传给内层 `FilePreview` 的属性（剔除外层 `source`，由压缩条目装配） */
 const compressionViewerPreviewProps = computed(() =>
   omit(props ?? {}, ["source" as never]),
 );
 
-/* 子预览器就绪：透传 `preview-loading-end` 事件 */
 function handleViewerReady() {
   emits("preview-loading-end");
 }
 
-/* 置错误态并向外抛出 `error` 事件，`reason` 为可读原因，`error` 为原始错误 */
 function setError(reason?: string, error?: unknown) {
   errorReason.value = reason;
   viewerError.value = error;
@@ -673,7 +630,6 @@ function setError(reason?: string, error?: unknown) {
   emits("error", viewerError.value, errorReason.value);
 }
 
-/* 通用预览器错误：响应错误对象取下载失败文案，原生 Error 取加载失败文案 */
 function handleViewerError(error?: unknown | FetchResponseError) {
   if (isPlainObject(error)) {
     if (isNotBlankString(error?.text)) {
@@ -686,17 +642,14 @@ function handleViewerError(error?: unknown | FetchResponseError) {
   }
 }
 
-/* 图片预览器错误回调 */
-function handleImageViewerError() {
-  setError("图片加载失败");
+function handleImageViewerError(error?: unknown) {
+  setError("图片加载失败", error);
 }
 
-/* 3D 模型预览器错误回调，`message` 作为错误载荷透传 */
 function handleModelViewerError(error?: unknown, message?: string) {
-  setError("3D 模型加载失败", message);
+  setError("3D 模型加载失败", new Error(message, { cause: error }));
 }
 
-/* 按原生媒体错误码映射到对应提示文案（网络/解码/源不支持） */
 function handleMediaViewerError(
   error: MediaError,
   messages: MediaErrorMessages,
@@ -716,25 +669,18 @@ function handleMediaViewerError(
   }
 }
 
-/* 音频预览器错误回调，套用音频错误文案 */
 function handleAudioViewerError(error: MediaError) {
   handleMediaViewerError(error, AUDIO_ERROR_MESSAGES);
 }
 
-/* 视频预览器错误回调，套用视频错误文案 */
 function handleVideoViewerError(error: MediaError) {
   handleMediaViewerError(error, VIDEO_ERROR_MESSAGES);
 }
 
-/* Office/PDF 文档预览器错误回调，直接透传其给出的错误描述 */
 function handleDocumentViewerError(errorDescription?: string) {
   setError(errorDescription, undefined);
 }
 
-/*
- * 解析来源：规整地址/Blob → 取或嗅探 MIME 与扩展名、编码 → 按需加载对应预览模块。
- * 失败时置错误态并抛出 `error` 事件；切源/卸载导致的中断不冒泡。
- */
 async function loadFile(
   file: FileItem,
   signal?: AbortSignal,
@@ -881,10 +827,6 @@ async function loadFile(
   emits("preview-loading-start");
 }
 
-/*
- * 按 MIME/扩展名识别类型并按需动态加载对应预览依赖；
- * 命中并加载成功置 `isSupported=true`，未命中或必需依赖加载失败置 `false`。
- */
 async function loadModule(
   mimeType?: string,
   extension?: string,
@@ -895,143 +837,43 @@ async function loadModule(
       isSupported.value = value;
     }
   };
+
+  // 顺序 DWG -> DXF -> 模型 -> 压缩包 -> 视频 -> 音频 -> 图像 -> PDF -> Markdown -> JSON -> XML -> Office
   if (
-    isMatch(officeMimeTypes, supportedOfficeExtensions, mimeType, extension) &&
-    props.enableOffice
-  ) {
-    if (props.viewerOptions?.office?.mode === "onlyOffice") {
-      emits("module-loading-start", "Office文档");
-
-      try {
-        await import("@onlyoffice/document-editor-vue");
-
-        setSupported(true);
-        emits("module-loading-end", "Office文档");
-      } catch (e) {
-        setSupported(false);
-        emits("module-loading-end", "Office文档");
-
-        console.error("@onlyoffice/document-editor-vue 模块加载失败", e);
-        return;
-      }
-    } else {
-      setSupported(true);
-    }
-  } else if (
-    isMatch([pdfMimeType], [pdfExtension], mimeType, extension) &&
-    props.enablePdf
-  ) {
-    if (props.viewerOptions?.pdf?.mode === "onlyOffice") {
-      emits("module-loading-start", "PDF");
-
-      try {
-        await import("@onlyoffice/document-editor-vue");
-
-        setSupported(true);
-        emits("module-loading-end", "PDF");
-      } catch (e) {
-        setSupported(false);
-        emits("module-loading-end", "PDF");
-
-        console.error("@onlyoffice/document-editor-vue 模块加载失败", e);
-      }
-    } else {
-      setSupported(true);
-    }
-  } else if (
-    isMatch(xmlMimeTypes, xmlExtensions, mimeType, extension) &&
-    props.enableXml
-  ) {
-    emits("module-loading-start", "XML");
-
-    try {
-      // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-      // @ts-expect-error
-      await import("pretty-xml-vue3");
-      await import("pretty-xml-vue3/style.css");
-
-      setSupported(true);
-      emits("module-loading-end", "XML");
-    } catch (e) {
-      setSupported(false);
-      emits("module-loading-end", "XML");
-
-      console.error("pretty-xml-vue3 模块加载失败", e);
-    }
-  } else if (
-    isMatch(
-      supportedCompressionMimeTypes,
-      supportedCompressionExtensions,
-      mimeType,
-      extension,
-    ) &&
-    props.enableCompression
-  ) {
-    emits("module-loading-start", "压缩包");
-
-    try {
-      await import("libarchive.js");
-
-      setSupported(true);
-      emits("module-loading-end", "压缩包");
-    } catch (e) {
-      setSupported(false);
-      emits("module-loading-end", "压缩包");
-
-      console.error("libarchive.js 模块加载失败", e);
-    }
-  } else if (
     isMatch(dwgMimeTypes, dwgExtensions, mimeType, extension) &&
     props.enableCompression
   ) {
-    emits("module-loading-start", "DWG");
+    emits("module-loading-start", "CAD");
+
+    try {
+      await import("three");
+    } catch (e) {
+      console.warn("three 模块加载失败", e);
+    }
+
+    try {
+      await import("dxf-viewer");
+    } catch (e) {
+      console.warn("dxf-viewer 模块加载失败", e);
+
+      try {
+        await import("viewerjs");
+        await import("viewerjs/dist/viewer.css");
+      } catch (e) {
+        console.warn("viewerjs 模块加载失败", e);
+      }
+    }
 
     try {
       await import("@mlightcad/libredwg-web");
 
       setSupported(true);
-      emits("module-loading-end", "DWG");
+      emits("module-loading-end", "CAD");
     } catch (e) {
       setSupported(false);
-      emits("module-loading-end", "DWG");
+      emits("module-loading-end", "CAD");
 
       console.error("@mlightcad/libredwg-web 模块加载失败", e);
-    }
-  } else if (
-    isMatch(markdownMimTypes, markdownExtensions, mimeType, extension) &&
-    props.enableMarkdown
-  ) {
-    emits("module-loading-start", "MD文档");
-
-    try {
-      await import("md-editor-v3");
-      await import("md-editor-v3/lib/style.css");
-
-      setSupported(true);
-      emits("module-loading-end", "MD文档");
-    } catch (e) {
-      setSupported(false);
-      emits("module-loading-end", "MD文档");
-
-      console.error("md-editor-v3 模块加载失败", e);
-    }
-  } else if (
-    isMatch(jsonMimeTypes, jsonExtensions, mimeType, extension) &&
-    props.enableJson
-  ) {
-    emits("module-loading-start", "JSON");
-
-    try {
-      await import("vue3-json-viewer");
-      await import("vue3-json-viewer/dist/vue3-json-viewer.css");
-
-      setSupported(true);
-      emits("module-loading-end", "JSON");
-    } catch (e) {
-      setSupported(false);
-      emits("module-loading-end", "JSON");
-
-      console.error("vue3-json-viewer 模块加载失败", e);
     }
   } else if (
     isMatch(dxfMimeTypes, [dxfExtension], mimeType, extension) &&
@@ -1056,83 +898,6 @@ async function loadModule(
 
       console.error("dxf-viewer 模块加载失败", e);
       return;
-    }
-  } else if (
-    isMatch(
-      supportedImageMimeTypes,
-      supportedImageExtensions,
-      mimeType,
-      extension,
-    ) &&
-    props.enableImage
-  ) {
-    emits("module-loading-start", "图片");
-
-    try {
-      await import("viewerjs");
-      await import("viewerjs/dist/viewer.css");
-    } catch (e) {
-      console.warn("viewerjs 模块加载失败", e);
-    } finally {
-      setSupported(true);
-      emits("module-loading-end", "图片");
-    }
-  } else if (
-    isMatch(
-      supportedAudioMimeTypes,
-      supportedAudioExtensions,
-      mimeType,
-      extension,
-    ) &&
-    props.enableAudio
-  ) {
-    emits("module-loading-start", "音频");
-
-    try {
-      await import("@videojs/html/i18n");
-      await import("@videojs/html/audio/player");
-      await import("@videojs/html/audio/skin");
-
-      if (isMatch(hlsAudioMimeTypes, [], mimeType, extension)) {
-        await import("@videojs/html/media/hls-audio");
-      }
-    } catch (e) {
-      console.warn("@videojs/html 模块加载失败", e);
-    } finally {
-      setSupported(true);
-      emits("module-loading-end", "音频");
-    }
-  } else if (
-    isMatch(
-      supportedVideoMimeTypes,
-      supportedVideoExtensions,
-      mimeType,
-      extension,
-    ) &&
-    props.enableVideo
-  ) {
-    emits("module-loading-start", "视频");
-
-    try {
-      await import("@videojs/html/i18n");
-      await import("@videojs/html/video/player");
-      await import("@videojs/html/video/neutral-skin");
-
-      if (
-        isMatch(
-          [...hlsVideoMimeTypes, ...hlsMimeTypes],
-          [...hlsVideoExtensions, hlsExtension],
-          mimeType,
-          extension,
-        )
-      ) {
-        await import("@videojs/html/media/hls-video");
-      }
-    } catch (e) {
-      console.warn("@videojs/html 模块加载失败", e);
-    } finally {
-      setSupported(true);
-      emits("module-loading-end", "视频");
     }
   } else if (
     isMatch(
@@ -1180,12 +945,234 @@ async function loadModule(
 
     setSupported(true);
     emits("module-loading-end", "3D模型");
+  } else if (
+    isMatch(
+      supportedVideoMimeTypes,
+      supportedVideoExtensions,
+      mimeType,
+      extension,
+    ) &&
+    props.enableVideo
+  ) {
+    emits("module-loading-start", "视频");
+
+    try {
+      await import("@videojs/html/i18n");
+      await import("@videojs/html/video/player");
+      await import("@videojs/html/video/neutral-skin");
+
+      if (
+        isMatch(
+          [...hlsVideoMimeTypes, ...hlsMimeTypes],
+          [...hlsVideoExtensions, hlsExtension],
+          mimeType,
+          extension,
+        )
+      ) {
+        await import("@videojs/html/media/hls-video");
+      }
+    } catch (e) {
+      console.warn("@videojs/html 模块加载失败", e);
+    } finally {
+      setSupported(true);
+      emits("module-loading-end", "视频");
+    }
+  } else if (
+    isMatch(
+      supportedAudioMimeTypes,
+      supportedAudioExtensions,
+      mimeType,
+      extension,
+    ) &&
+    props.enableAudio
+  ) {
+    emits("module-loading-start", "音频");
+
+    try {
+      await import("@videojs/html/i18n");
+      await import("@videojs/html/audio/player");
+      await import("@videojs/html/audio/skin");
+
+      if (isMatch(hlsAudioMimeTypes, [], mimeType, extension)) {
+        await import("@videojs/html/media/hls-audio");
+      }
+    } catch (e) {
+      console.warn("@videojs/html 模块加载失败", e);
+    } finally {
+      setSupported(true);
+      emits("module-loading-end", "音频");
+    }
+  } else if (
+    isMatch(
+      supportedImageMimeTypes,
+      supportedImageExtensions,
+      mimeType,
+      extension,
+    ) &&
+    props.enableImage
+  ) {
+    emits("module-loading-start", "图片");
+
+    try {
+      await import("@photo-sphere-viewer/core");
+      await import("@photo-sphere-viewer/core/index.css");
+    } catch (e) {
+      console.warn("@photo-sphere-viewer/core 模块加载失败", e);
+    }
+
+    try {
+      await import("viewerjs");
+      await import("viewerjs/dist/viewer.css");
+    } catch (e) {
+      console.warn("viewerjs 模块加载失败", e);
+    } finally {
+      setSupported(true);
+      emits("module-loading-end", "图片");
+    }
+  } else if (
+    isMatch(
+      props.viewerOptions?.pdf?.mode === "onlyOffice"
+        ? onlyOfficeSupportedPdfMimeTypes
+        : [pdfMimeType],
+      props.viewerOptions?.pdf?.mode === "onlyOffice"
+        ? onlyOfficeSupportedPdfExtensions
+        : [pdfExtension],
+      mimeType,
+      extension,
+    ) &&
+    props.enablePdf
+  ) {
+    if (props.viewerOptions?.pdf?.mode === "onlyOffice") {
+      emits("module-loading-start", "PDF");
+
+      try {
+        await import("@onlyoffice/document-editor-vue");
+
+        setSupported(true);
+        emits("module-loading-end", "PDF");
+      } catch (e) {
+        setSupported(false);
+        emits("module-loading-end", "PDF");
+
+        console.error("@onlyoffice/document-editor-vue 模块加载失败", e);
+      }
+    } else {
+      setSupported(true);
+    }
+  } else if (
+    isMatch(markdownMimTypes, markdownExtensions, mimeType, extension) &&
+    props.enableMarkdown
+  ) {
+    emits("module-loading-start", "MD文档");
+
+    try {
+      await import("md-editor-v3");
+      await import("md-editor-v3/lib/style.css");
+
+      setSupported(true);
+      emits("module-loading-end", "MD文档");
+    } catch (e) {
+      setSupported(false);
+      emits("module-loading-end", "MD文档");
+
+      console.error("md-editor-v3 模块加载失败", e);
+    }
+  } else if (
+    isMatch(jsonMimeTypes, jsonExtensions, mimeType, extension) &&
+    props.enableJson
+  ) {
+    emits("module-loading-start", "JSON");
+
+    try {
+      await import("vue3-json-viewer");
+      await import("vue3-json-viewer/dist/vue3-json-viewer.css");
+
+      setSupported(true);
+      emits("module-loading-end", "JSON");
+    } catch (e) {
+      setSupported(false);
+      emits("module-loading-end", "JSON");
+
+      console.error("vue3-json-viewer 模块加载失败", e);
+    }
+  } else if (
+    isMatch(xmlMimeTypes, xmlExtensions, mimeType, extension) &&
+    props.enableXml
+  ) {
+    emits("module-loading-start", "XML");
+
+    try {
+      // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+      // @ts-expect-error
+      await import("pretty-xml-vue3");
+      await import("pretty-xml-vue3/style.css");
+
+      setSupported(true);
+      emits("module-loading-end", "XML");
+    } catch (e) {
+      setSupported(false);
+      emits("module-loading-end", "XML");
+
+      console.error("pretty-xml-vue3 模块加载失败", e);
+    }
+  } else if (
+    isMatch(
+      props.viewerOptions?.office?.mode === "onlyOffice"
+        ? onlyOfficeSupportedOfficeMimeTypes
+        : microsoftOfficeMimeTypes,
+      props.viewerOptions?.office?.mode === "onlyOffice"
+        ? onlyOfficeSupportedOfficeExtensions
+        : microsoftOfficeExtensions,
+      mimeType,
+      extension,
+    ) &&
+    props.enableOffice
+  ) {
+    if (props.viewerOptions?.office?.mode === "onlyOffice") {
+      emits("module-loading-start", "Office文档");
+
+      try {
+        await import("@onlyoffice/document-editor-vue");
+
+        setSupported(true);
+        emits("module-loading-end", "Office文档");
+      } catch (e) {
+        setSupported(false);
+        emits("module-loading-end", "Office文档");
+
+        console.error("@onlyoffice/document-editor-vue 模块加载失败", e);
+        return;
+      }
+    } else {
+      setSupported(true);
+    }
+  } else if (
+    isMatch(
+      supportedCompressionMimeTypes,
+      supportedCompressionExtensions,
+      mimeType,
+      extension,
+    ) &&
+    props.enableCompression
+  ) {
+    emits("module-loading-start", "压缩包");
+
+    try {
+      await import("libarchive.js");
+
+      setSupported(true);
+      emits("module-loading-end", "压缩包");
+    } catch (e) {
+      setSupported(false);
+      emits("module-loading-end", "压缩包");
+
+      console.error("libarchive.js 模块加载失败", e);
+    }
   } else {
     setSupported(false);
   }
 }
 
-/* 挂载时按各 `enable*` 开关预热对应的第三方预览依赖（fire-and-forget，不阻塞首屏） */
 function preloadModules() {
   if (props.enablePdf || props.enableOffice) {
     import("@onlyoffice/document-editor-vue");
@@ -1216,14 +1203,19 @@ function preloadModules() {
     import("vue3-json-viewer/dist/vue3-json-viewer.css");
   }
 
-  if (props.enableDxf) {
+  if (props.enableDxf || props.enableDwg) {
     import("three");
     import("dxf-viewer");
   }
 
-  if (props.enableImage) {
+  if (props.enableImage || props.enableDwg) {
     import("viewerjs");
     import("viewerjs/dist/viewer.css");
+  }
+
+  if (props.enableImage) {
+    import("@photo-sphere-viewer/core");
+    import("@photo-sphere-viewer/core/index.css");
   }
 
   if (props.enableAudio || props.enableVideo) {
@@ -1244,11 +1236,6 @@ function preloadModules() {
   }
 }
 
-/*
- * 解析文件扩展名（小写、不含点）。
- * 顺序：MIME 映射表 → `originalName` 后缀 → `name` 后缀 → 来源（File 对象名 / 地址字符串）后缀；
- * `text/*` 不参与 MIME 扩展名映射。全部缺失时返回 `undefined`。
- */
 function parseExtension(mimeType: string | undefined, file: FileItem) {
   let extension;
   if (!mimeType?.startsWith("text/")) {
@@ -1270,7 +1257,6 @@ function parseExtension(mimeType: string | undefined, file: FileItem) {
   return extension?.toLowerCase();
 }
 
-/* 解析文本文件编码：优先取 `file.encoding`，其次由 MIME 类型字符集推断，均缺失时回退 UTF-8。 */
 function parseFileEncoding(mimeType: string | undefined, file: FileItem) {
   if (isNotBlankString(file?.encoding)) {
     return file?.encoding;
@@ -1281,12 +1267,6 @@ function parseFileEncoding(mimeType: string | undefined, file: FileItem) {
   }
 }
 
-/*
- * 按当前 `matchMode` 判断 MIME 类型 / 扩展名是否命中内置清单。
- * - `extension`：仅匹配扩展名；
- * - `mime`：仅匹配 MIME 类型；
- * - `mixed`：MIME 与扩展名任一命中即匹配。
- */
 function isMatch(
   expectedMimeTypes: string[],
   expectedExtensions: string[],
@@ -1311,27 +1291,22 @@ function isMatch(
   }
 }
 
-/* 内嵌压缩包内层预览：转发开始加载事件 */
 function handleCompressionPreviewLoadingStart(): void {
   emits("preview-loading-start");
 }
 
-/* 内嵌压缩包内层预览：转发加载结束事件 */
 function handleCompressionPreviewLoadingEnd(): void {
   emits("preview-loading-end");
 }
 
-/* 内嵌压缩包内层预览：转发加载错误事件 */
 function handleCompressionPreviewError(error: unknown, reason?: string): void {
   emits("error", error, reason);
 }
 
-/* 内嵌压缩包内层预览：转发模块开始加载事件 */
 function handleCompressionPreviewModuleLoadingStart(category: string) {
   emits("module-loading-start", category);
 }
 
-/* 内嵌压缩包内层预览：转发模块加载结束事件 */
 function handleCompressionPreviewModuleLoadingEnd(category: string) {
   emits("module-loading-end", category);
 }
@@ -1344,7 +1319,6 @@ function handleCompressionPreviewFileTypeDetectEnd(mimeType: string) {
   emits("file-type-detect-end", mimeType);
 }
 
-/* 压缩包需要密码：置错误态并提示未设置密码 */
 function handleCompressionPasswordRequired() {
   setError("压缩包已加密，但未提供解压密码");
 }
@@ -1375,6 +1349,7 @@ defineExpose({
         :mime-type="mimeType"
       />
     </slot>
+    <!-- 顺序 自定义 -> DWG -> DXF -> 模型 -> 视频 -> 音频 -> 图像 -> PDF -> Markdown -> JSON -> XML -> Office -> 压缩包 -> Text -->
     <div v-if="previewFlag" class="pangju-wh-100">
       <slot
         v-if="isCustom"
@@ -1493,22 +1468,6 @@ defineExpose({
         </compression-viewer>
       </slot>
       <slot
-        v-else-if="isAudio"
-        name="audio"
-        :extension="extension"
-        :file-url="fileUrl"
-        :mime-type="mimeType"
-        :file-encoding="fileEncoding"
-      >
-        <audio-viewer
-          v-bind="audioViewerOptions"
-          class="pangju-wh-100"
-          :source="audioSource"
-          @ready="handleViewerReady"
-          @error="handleAudioViewerError"
-        />
-      </slot>
-      <slot
         v-else-if="isVideo"
         name="video"
         :extension="extension"
@@ -1522,6 +1481,22 @@ defineExpose({
           class="pangju-wh-100"
           @ready="handleViewerReady"
           @error="handleVideoViewerError"
+        />
+      </slot>
+      <slot
+        v-else-if="isAudio"
+        name="audio"
+        :extension="extension"
+        :file-url="fileUrl"
+        :mime-type="mimeType"
+        :file-encoding="fileEncoding"
+      >
+        <audio-viewer
+          v-bind="audioViewerOptions"
+          class="pangju-wh-100"
+          :source="audioSource"
+          @ready="handleViewerReady"
+          @error="handleAudioViewerError"
         />
       </slot>
       <slot
@@ -1589,22 +1564,6 @@ defineExpose({
         />
       </slot>
       <slot
-        v-else-if="isOffice"
-        name="office"
-        :extension="extension"
-        :file-url="fileUrl"
-        :mime-type="mimeType"
-        :file-encoding="fileEncoding"
-      >
-        <office-viewer
-          v-bind="officeViewerOptions"
-          :source="officeSource"
-          class="pangju-wh-100"
-          @ready="handleViewerReady"
-          @error="handleDocumentViewerError"
-        />
-      </slot>
-      <slot
         v-else-if="isXml"
         name="xml"
         :extension="extension"
@@ -1618,6 +1577,22 @@ defineExpose({
           :source="textSource"
           @ready="handleViewerReady"
           @error="handleViewerError"
+        />
+      </slot>
+      <slot
+        v-else-if="isOffice"
+        name="office"
+        :extension="extension"
+        :file-url="fileUrl"
+        :mime-type="mimeType"
+        :file-encoding="fileEncoding"
+      >
+        <office-viewer
+          v-bind="officeViewerOptions"
+          :source="officeSource"
+          class="pangju-wh-100"
+          @ready="handleViewerReady"
+          @error="handleDocumentViewerError"
         />
       </slot>
       <slot

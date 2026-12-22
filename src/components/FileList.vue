@@ -145,31 +145,20 @@ watch(
   },
 );
 
-/* 本地模式下的原始数据源 */
 const sourceFileItems = ref<FileItem[]>([]);
 
-/* 列表数据是否加载中 */
 const fileItemListLoading = ref<boolean>(false);
-/* 当前展示的列表项（过滤 / 分页后的结果） */
 const fileItemList = ref<FileItem[]>([]);
 
-/* 分页请求代际序号，用于丢弃过期响应 */
 let requestId = 0;
-/* 当前页码 */
 const currentPage = ref<number>(1);
-/* 内部兜底的「是否已无更多数据」 */
 const internalNoMore = ref<boolean>(false);
 
-/* 搜索框输入值（与输入框双向绑定） */
 const searchInputModelValue = ref<string>();
-/* 已提交检索的关键词 */
 const searchKeyword = ref<string>();
 
-/* 类型筛选项是否加载中 */
 const fileTypesLoading = ref<boolean>(false);
-/* 已选中的类型筛选值 */
 const selectFileTypes = ref<string[]>([]);
-/* 类型筛选项集合 */
 const fileTypesOptions = ref<{ label: string; value: string }[]>([]);
 
 watch(
@@ -187,11 +176,8 @@ watch(
   },
 );
 
-/* 标签筛选项是否加载中 */
 const fileTagsLoading = ref<boolean>(false);
-/* 已选中的标签筛选值 */
 const selectFileTags = ref<string[]>([]);
-/* 标签筛选项集合 */
 const fileTagsOptions = ref<{ label: string; value: string }[]>([]);
 
 watch(

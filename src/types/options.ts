@@ -804,7 +804,7 @@ export interface UseSourceLoaderOptions<S, T> {
     isCurrent?: () => boolean,
   ) => Promise<T>;
   /** 加载成功回调（仅当前代际触发） */
-  onReady: (result: T) => void;
+  onReady?: (result: T) => void;
   /** 加载出错回调；被中断或过期的错误不会冒泡 */
   onError?: (error?: unknown | FetchResponseError) => void;
   /**
