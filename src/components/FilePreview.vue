@@ -9,7 +9,6 @@ import {
   supportedOfficeMimeTypes,
   pdfMimeType,
   supportedAudioMimeTypes,
-  jsonMimeType,
   utf8Charset,
   markdownExtensions,
   hlsVideoMimeTypes,
@@ -19,7 +18,6 @@ import {
   supportedModelExtensions,
   supportedAudioExtensions,
   dxfExtension,
-  jsonExtension,
   supportedOfficeExtensions,
   pdfExtension,
   supportedVideoExtensions,
@@ -32,6 +30,8 @@ import {
   supportedCompressionExtensions,
   xmlMimeTypes,
   xmlExtensions,
+  jsonMimeTypes,
+  jsonExtensions,
 } from "@/utils/constants.ts";
 import type {
   AudioViewerSource,
@@ -479,7 +479,7 @@ const isJson = computed(
   () =>
     props.enableJson &&
     isSupported.value &&
-    isMatch([jsonMimeType], [jsonExtension], mimeType.value, extension.value),
+    isMatch(jsonMimeTypes, jsonExtensions, mimeType.value, extension.value),
 );
 
 /* 是否命中 Markdown 类型（受 `enableMarkdown` 开关与模块就绪态约束） */
@@ -981,7 +981,7 @@ async function loadModule(
       console.error("md-editor-v3 模块加载失败", e);
     }
   } else if (
-    isMatch([jsonMimeType], [jsonExtension], mimeType, extension) &&
+    isMatch(jsonMimeTypes, jsonExtensions, mimeType, extension) &&
     props.enableJson
   ) {
     emits("module-loading-start", "JSON");
@@ -1486,6 +1486,22 @@ defineExpose({
         />
       </slot>
       <slot
+        v-else-if="isPdf"
+        name="pdf"
+        :extension="extension"
+        :file-url="fileUrl"
+        :mime-type="mimeType"
+        :file-encoding="fileEncoding"
+      >
+        <pdf-viewer
+          v-bind="pdfViewerOptions"
+          :source="pdfSource"
+          class="pangju-wh-100"
+          @ready="handleViewerReady"
+          @error="handleDocumentViewerError"
+        />
+      </slot>
+      <slot
         v-else-if="isMarkdown"
         name="markdown"
         :extension="extension"
@@ -1515,22 +1531,6 @@ defineExpose({
           :source="textSource"
           @ready="handleViewerReady"
           @error="handleViewerError"
-        />
-      </slot>
-      <slot
-        v-else-if="isPdf"
-        name="pdf"
-        :extension="extension"
-        :file-url="fileUrl"
-        :mime-type="mimeType"
-        :file-encoding="fileEncoding"
-      >
-        <pdf-viewer
-          v-bind="pdfViewerOptions"
-          :source="pdfSource"
-          class="pangju-wh-100"
-          @ready="handleViewerReady"
-          @error="handleDocumentViewerError"
         />
       </slot>
       <slot

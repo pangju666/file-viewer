@@ -51,11 +51,17 @@ export const pdfMimeType = "application/pdf" as const;
 /** PDF 文档的扩展名。 */
 export const pdfExtension = "pdf" as const;
 
-/** JSON 文件的 MIME 类型。 */
-export const jsonMimeType = "application/json" as const;
+/** JSON 文件的 MIME 类型列表。 */
+export const jsonMimeTypes: string[] = Object.freeze([
+  "application/json",
+  "application/geo+json",
+]) as string[];
 
-/** JSON 文件的扩展名。 */
-export const jsonExtension = "json" as const;
+/** JSON 文件的扩展名列表。 */
+export const jsonExtensions: string[] = Object.freeze([
+  "json",
+  "geojson",
+]) as string[];
 
 /** HLS 视频分片的 MIME 类型列表。 */
 export const hlsVideoMimeTypes: string[] = Object.freeze([
@@ -359,6 +365,8 @@ export const supportedCompressionExtensions: string[] = Object.freeze([
 export const textExtensions: string[] = Object.freeze([
   "text",
   "txt",
+  "log",
+  "csv",
 ]) as string[];
 
 /** UTF-8 字符集标识。 */
@@ -370,8 +378,10 @@ export const mimeTypeExtensionMap: Readonly<Map<string, string>> =
     new Map([
       ["application/xml", "xml"],
       ["text/xml", "xml"],
+      ["tes/csv", "csv"],
       [pdfMimeType, "pdf"],
-      [jsonMimeType, "json"],
+      ["application/json", "json"],
+      ["application/geo+json", "geojson"],
       ["text/markdown", "md"],
       ["text/x-markdown", "md"],
       ["text/x-web-markdown", "md"],

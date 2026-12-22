@@ -75,6 +75,7 @@
     "@babylonjs/viewer": "^9.38.1",
     "@file-type/av": "^0.3.1",
     "@file-type/cfbf": "^0.2.2",
+    "@file-type/xml": "^1.2.0",
     "@onlyoffice/document-editor-vue": "^1.7.0",
     "@photo-sphere-viewer/core": "^5.15.1",
     "@videojs/html": "10.8.0",
@@ -104,6 +105,9 @@
       "optional": true
     },
     "@file-type/cfbf": {
+      "optional": true
+    },
+    "@file-type/xml": {
       "optional": true
     },
     "@onlyoffice/document-editor-vue": {

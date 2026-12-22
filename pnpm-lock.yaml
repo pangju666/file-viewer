@@ -26,12 +26,15 @@ importers:
       '@file-type/cfbf':
         specifier: ^0.2.2
         version: 0.2.2
+      '@file-type/xml':
+        specifier: ^1.2.0
+        version: 1.2.1
       '@onlyoffice/document-editor-vue':
         specifier: ^1.7.0
         version: 1.7.0(@onlyoffice/doceditor-types@9.4.3)(vue@3.5.47(typescript@5.9.3))
       '@pangju666/utils':
         specifier: file:.yalc/@pangju666/utils
-        version: file:.yalc/@pangju666/utils(@file-type/av@0.3.1)(@file-type/cfbf@0.2.2)
+        version: file:.yalc/@pangju666/utils(@file-type/av@0.3.1)(@file-type/cfbf@0.2.2)(@file-type/xml@1.2.1)
       '@photo-sphere-viewer/core':
         specifier: ^5.15.1
         version: 5.15.1
@@ -647,6 +650,9 @@ packages:
 
   '@file-type/cfbf@0.2.2':
     resolution: {integrity: sha512-+Vk6LMdsOFTUUYIjHY6T7ft7DfU4tKzJ8EO3eQbezCPD208rNmL396iJN6tR4mM55SeNco/nseEIbHIoKVf7IQ==}
+
+  '@file-type/xml@1.2.1':
+    resolution: {integrity: sha512-jwEbLOe+mdLsdFj9ek+WGOXgUfX8hfakmVUzfDQry4RA5yIyg/lVkHHGkO00idzdtemXtccfwES7dvOBe+sxlw==}
 
   '@floating-ui/core@1.8.0':
     resolution: {integrity: sha512-0CIZ5itps/8x7BG8dEIhs53BvCUH2PCoogtakwRTut+Arm58sJooJ0AuZhLw2HJYIR5cMLNPBSS728sPho2khQ==}
@@ -3084,6 +3090,10 @@ packages:
     resolution: {integrity: sha512-42tBVwLWnaQvW5zc4HbZrTuWccECCZfBi92FDuwtqxasH+JbPB3/FOKb1m222K42R4WxuxzzMsTswfzgtSu64Q==}
     engines: {node: '>=11.0.0'}
 
+  sax@1.8.1:
+    resolution: {integrity: sha512-eeTfYeNqx5qwVmnVcjreqzKR0tI7o/eTIKSEUjD3Wwje1jnjM0tJSvt4uCgn3HuXbBe7gC58sGhMklF6uCSOpQ==}
+    engines: {node: '>=11.0.0'}
+
   saxes@6.0.0:
     resolution: {integrity: sha512-xAg7SOnEhrm5zI3puOOKyy1OMcMlIJZYNJY7xLBwSze0UjhPLnWfj2GF2EpT0jmzaJKIWKHLsaSSajf35bcYnA==}
     engines: {node: '>=v12.22.7'}
@@ -4278,6 +4288,10 @@ snapshots:
       strtok3: 10.8.0
       win-guid: 0.2.1
 
+  '@file-type/xml@1.2.1':
+    dependencies:
+      sax: 1.8.1
+
   '@floating-ui/core@1.8.0':
     dependencies:
       '@floating-ui/utils': 0.2.12
@@ -4668,7 +4682,7 @@ snapshots:
 
   '@oxc-project/types@0.160.0': {}
 
-  '@pangju666/utils@file:.yalc/@pangju666/utils(@file-type/av@0.3.1)(@file-type/cfbf@0.2.2)':
+  '@pangju666/utils@file:.yalc/@pangju666/utils(@file-type/av@0.3.1)(@file-type/cfbf@0.2.2)(@file-type/xml@1.2.1)':
     dependencies:
       '@noble/hashes': 2.5.0
       base64-js: 1.5.1
@@ -4679,6 +4693,7 @@ snapshots:
     optionalDependencies:
       '@file-type/av': 0.3.1
       '@file-type/cfbf': 0.2.2
+      '@file-type/xml': 1.2.1
     transitivePeerDependencies:
       - supports-color
 
@@ -6888,6 +6903,8 @@ snapshots:
     optional: true
 
   sax@1.6.1: {}
+
+  sax@1.8.1: {}
 
   saxes@6.0.0:
     dependencies:

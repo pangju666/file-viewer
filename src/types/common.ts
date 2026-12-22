@@ -198,7 +198,11 @@ export type FileItem = {
   tags?: string[] | FileTag[];
   /** 附加描述信息集合 */
   descriptions?: FileDescription[];
-  /** 加密压缩包的解压密码；仅压缩包来源使用，缺省时遇到加密包不自动解压 */
+  /**
+   * 加密压缩包的解压密码；仅压缩包来源使用，缺省时遇到加密包不自动解压
+   *
+   * @remarks 受 libarchive.js wasm 能力限制，加密 7z（AES-7z）的解密/解压可能失败
+   */
   password?: string;
   /** 视频字幕（单条或多条） */
   subtitles?: VideoSubtitleTrack | VideoSubtitleTrack[];
@@ -344,7 +348,11 @@ export type CompressionViewerSource = {
   file: File | Blob | string;
   /** 文件的 MIME 类型，用于在嗅探缺失时兜底；缺省时由二进制内容嗅探推断 */
   mimeType?: string;
-  /** 加密压缩包的解压密码；缺省时遇到加密包会触发 `password-required` 事件 */
+  /**
+   * 加密压缩包的解压密码；缺省时遇到加密包会触发 `password-required` 事件。
+   *
+   * @remarks 受 libarchive.js wasm 能力限制，加密 7z（AES-7z）的解密/解压可能失败
+   */
   password?: string;
 };
 

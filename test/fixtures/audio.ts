@@ -93,7 +93,7 @@ export const audioFixtures: AudioFixture[] = [
   {
     name: "sample-1MB",
     originalName: "sample-1MB.m3u8",
-    mimeType: "application/x-mpegurl",
+    mimeType: "audio/mpegurl",
     source: "https://cdn.ai2done.com/sample-file/video/sample-1MB.m3u8",
   },
 ];

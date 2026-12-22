@@ -6,6 +6,11 @@ import tar from "../assets/compression/sample-archive-small.tar?url";
 import tarBz2 from "../assets/compression/sample-archive-small.tar.bz2?url";
 import tarXz from "../assets/compression/sample-archive-small.tar.xz?url";
 import tarGz from "../assets/compression/sample-archive-large.tar.gz?url";
+import passwordZip from "../assets/compression/sample-1MB-password.zip?url";
+import password7z from "../assets/compression/sample-1MB-password.7z?url";
+import broken7z from "../assets/compression/broken.7z?url";
+import broken7ip from "../assets/compression/broken.zip?url";
+import brokenRar from "../assets/compression/broken.rar?url";
 
 export const compressionFixtures: FileItem[] = [
   {
@@ -51,5 +56,37 @@ export const compressionFixtures: FileItem[] = [
     originalName: "sample-archive-large.tar.gz",
     mimeType: "application/gzip",
     source: tarGz,
+  },
+  {
+    name: "sample-1MB-password",
+    originalName: "sample-1MB-password.zip",
+    mimeType: "application/zip",
+    source: passwordZip,
+    password: "123456",
+  },
+  {
+    name: "sample-1MB-password",
+    originalName: "sample-1MB-password.7z",
+    mimeType: "application/x-7z-compressed",
+    source: password7z,
+    password: "123456",
+  },
+  {
+    name: "broken-7z",
+    originalName: "broken.7z",
+    mimeType: "application/x-7z-compressed",
+    source: broken7z,
+  },
+  {
+    name: "broken-rar",
+    originalName: "broken.rar",
+    mimeType: "application/vnd.rar",
+    source: brokenRar,
+  },
+  {
+    name: "broken-zip",
+    originalName: "broken.zip",
+    mimeType: "application/zip",
+    source: broken7ip,
   },
 ];

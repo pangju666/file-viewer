@@ -28,6 +28,9 @@ const optionalRuntimePackages = [
   "libarchive.js",
   "@videojs/html",
   "pretty-xml-vue3",
+  "@file-type/av",
+  "@file-type/cfbf",
+  "@file-type/xml",
 ];
 
 const externalPackages = [
@@ -99,6 +102,9 @@ export default defineConfig({
       "@videojs/html/video/player",
       "@videojs/html/video/neutral-skin",
       "@videojs/html/media/hls-video",
+      "@file-type/av",
+      "@file-type/cfbf",
+      "@file-type/xml",
     ],
   },
   plugins: [

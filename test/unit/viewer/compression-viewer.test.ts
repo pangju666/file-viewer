@@ -184,6 +184,19 @@ describe("CompressionViewer", () => {
     expect(wrapper.emitted("ready")).toBeUndefined();
   });
 
+  it("解析阶段 worker 异常时包装为“文件解压失败”Error 并发出 error", async () => {
+    const reader = makeReader(false, {});
+    reader.extractFiles.mockRejectedValueOnce(new Error("worker boom"));
+    mocks.open.mockResolvedValueOnce(reader);
+
+    const wrapper = await mountCompression({ source: makeZipFile() });
+
+    const [error] = wrapper.emitted("error")?.[0] ?? [];
+    expect(error).toBeInstanceOf(Error);
+    expect((error as Error).message).toBe("文件解压失败");
+    expect(wrapper.emitted("ready")).toBeUndefined();
+  });
+
   it("描述对象携带密码时使用密码并解析完成", async () => {
     const inner = new File(["hello"], "note.txt", { type: "text/plain" });
     const reader = makeReader(true, { "note.txt": inner });

@@ -238,11 +238,10 @@ async function extract(
     return false;
   };
 
+  let compressionFile: File | undefined;
+  loading.value = true;
+
   try {
-    loading.value = true;
-
-    let compressionFile: File | undefined;
-
     if (isNotBlankString(source)) {
       compressionFile = await loadWebFile(source, undefined, signal);
     } else if (isFile(source)) {
@@ -269,26 +268,39 @@ async function extract(
         currentProgress.value = 100;
         emits("progress", "fetch", currentProgress.value);
       } else {
+        loading.value = false;
         emits("empty-source");
         return false;
       }
     } else {
+      loading.value = false;
       emits("empty-source");
       return false;
     }
 
     if (!(await ensureCurrent())) {
+      loading.value = false;
       return false;
     }
 
     if (!supportedCompressionMimeTypes.includes(compressionFile.type)) {
       const extension = getExtensionSync(compressionFile?.name);
       if (!supportedCompressionExtensions.includes(extension ?? "")) {
+        loading.value = false;
         emits("unsupported-type");
         return false;
       }
     }
+  } catch (e) {
+    if (currentReader) {
+      await currentReader.close().catch(() => undefined);
+    }
 
+    loading.value = false;
+    throw e;
+  }
+
+  try {
     currentReader = await ArchiveClass.value.open(compressionFile);
     reader = currentReader;
 
@@ -345,11 +357,12 @@ async function extract(
     emits("progress", "build", currentProgress.value);
 
     return true;
-  } catch (e) {
+  } catch {
     if (currentReader) {
       await currentReader.close().catch(() => undefined);
     }
-    throw e;
+
+    throw new Error("文件解压失败");
   } finally {
     loading.value = false;
   }
