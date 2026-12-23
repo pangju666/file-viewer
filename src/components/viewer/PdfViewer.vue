@@ -59,15 +59,16 @@ watch(
 
     if (props.mode === "onlyOffice") {
       fileType.value = getFileType(newVal);
-      if (isNil(fileType.value)) {
-        emits("unsupported-type");
-      }
     }
   },
   { deep: true },
 );
 
 onMounted(async () => {
+  if (!hasFileUrl(props.source)) {
+    emits("empty-source");
+  }
+
   if (props.mode === "onlyOffice") {
     if (!isNotBlankString(props.onlyOfficeServerUrl)) {
       console.warn(
@@ -78,10 +79,6 @@ onMounted(async () => {
     }
 
     fileType.value = getFileType(props.source);
-    if (isNil(fileType.value)) {
-      emits("unsupported-type");
-      return;
-    }
 
     try {
       DocumentEditor.value = (
@@ -90,10 +87,6 @@ onMounted(async () => {
     } catch (e) {
       emits("module-load-failed", "@onlyoffice/document-editor-vue", e);
       return;
-    }
-
-    if (!hasFileUrl(props.source)) {
-      emits("empty-source");
     }
   }
 });
@@ -121,17 +114,17 @@ const fileKey = computed(() => {
   if (isPlainObject(props.source) && isNotBlankString(props.source?.key)) {
     return props.source?.key;
   }
-  return undefined;
+  return nanoid();
 });
 
 const onlyOfficeConfig = computed<Config>(() => {
   return {
-    //documentType: "pdf",
+    documentType: "pdf",
     token: isNotBlankString(props.token) ? props.token : undefined,
     type: "embedded",
     document: {
       fileType: fileType.value as FileType,
-      key: fileKey.value ?? nanoid(),
+      key: fileKey.value,
       title:
         props.showTitle &&
         isPlainObject(props.source) &&

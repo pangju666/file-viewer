@@ -10,7 +10,11 @@ import type {
   FileType,
 } from "@onlyoffice/doceditor-types";
 import { nanoid } from "nanoid";
-import { getFileUrl, hasFileUrl } from "@/utils/utils.ts";
+import {
+  getExtensionByMimeType,
+  getFileUrl,
+  hasFileUrl,
+} from "@/utils/utils.ts";
 import { getExtensionSync } from "@pangju666/utils/file";
 import { isNil, isNotNil, isPlainObject } from "es-toolkit/predicate";
 import { isNotBlankString } from "@pangju666/utils/predicate";
@@ -19,7 +23,6 @@ import {
   onlyOfficeSupportedCellMimeTypes,
   onlyOfficeSupportedDiagramMimeTypes,
   onlyOfficeSupportedOfficeExtensions,
-  onlyOfficeSupportedPdfExtensions,
   onlyOfficeSupportedSlideMimeTypes,
   onlyOfficeSupportedWordMimeTypes,
 } from "@/utils/constants.ts";
@@ -62,12 +65,11 @@ watch(
 
     if (props.mode === "onlyOffice") {
       documentType.value = getDocumentType(newVal);
-      if (isNil(documentType.value)) {
-        fileType.value = getFileType(newVal);
-        if (isNil(fileType.value)) {
-          emits("unsupported-type");
-          return;
-        }
+      fileType.value = getFileType(newVal);
+
+      if (isNil(fileType.value) && isNil(documentType.value)) {
+        emits("unsupported-type");
+        return;
       }
     }
   },
@@ -75,6 +77,10 @@ watch(
 );
 
 onMounted(async () => {
+  if (!hasFileUrl(props.source)) {
+    emits("empty-source");
+  }
+
   if (props.mode === "onlyOffice") {
     if (!isNotBlankString(props.onlyOfficeServerUrl)) {
       console.warn(
@@ -85,12 +91,11 @@ onMounted(async () => {
     }
 
     documentType.value = getDocumentType(props.source);
-    if (isNil(documentType.value)) {
-      fileType.value = getFileType(props.source);
-      if (isNil(fileType.value)) {
-        emits("unsupported-type");
-        return;
-      }
+    fileType.value = getFileType(props.source);
+
+    if (isNil(fileType.value) && isNil(documentType.value)) {
+      emits("unsupported-type");
+      return;
     }
 
     try {
@@ -102,17 +107,13 @@ onMounted(async () => {
       return;
     }
   }
-
-  if (!hasFileUrl(props.source)) {
-    emits("empty-source");
-  }
 });
 
 const DocumentEditor = shallowRef<unknown>();
 
 const fileType = ref<string>();
 
-const documentType = ref<string>();
+const documentType = ref<DocumentType | undefined>();
 
 const microsoftViewUrl = computed(() => {
   const fileUrl = getFileUrl(props.source);
@@ -126,23 +127,24 @@ const onlyOfficeMode = computed(
   () =>
     props.mode === "onlyOffice" &&
     isNotBlankString(props.onlyOfficeServerUrl) &&
-    hasFileUrl(props.source),
+    hasFileUrl(props.source) &&
+    (isNotNil(fileType.value) || isNotNil(documentType.value)),
 );
 
 const fileKey = computed(() => {
   if (isPlainObject(props.source) && isNotBlankString(props.source?.key)) {
     return props.source?.key;
   }
-  return undefined;
+  return nanoid();
 });
 
 const onlyOfficeConfig = computed<Config>(() => ({
-  documentType: documentType.value as DocumentType,
+  documentType: documentType.value,
   token: isNotBlankString(props.token) ? props.token : undefined,
   type: "embedded",
   document: {
     fileType: fileType.value as FileType,
-    key: fileKey.value ?? nanoid(),
+    key: fileKey.value,
     title:
       props.showTitle &&
       isPlainObject(props.source) &&
@@ -183,7 +185,7 @@ const onlyOfficeConfig = computed<Config>(() => ({
 
 function getDocumentType(
   source: OfficeViewerSource | string,
-): string | undefined {
+): DocumentType | undefined {
   if (isPlainObject(source) && isNotBlankString(source?.mimeType)) {
     if (onlyOfficeSupportedWordMimeTypes.includes(source?.mimeType)) {
       return "word";
@@ -204,10 +206,15 @@ function getFileType(source: PdfViewerSource | string): string | undefined {
     return onlyOfficeSupportedOfficeExtensions.includes(extension ?? "")
       ? extension
       : undefined;
-  } else if (isPlainObject(source) && isNotBlankString(source?.mimeType)) {
+  } else if (isPlainObject(source)) {
     if (isNotBlankString(source?.extension)) {
       return onlyOfficeSupportedOfficeExtensions.includes(source?.extension)
         ? source?.extension
+        : undefined;
+    } else if (isNotBlankString(source?.mimeType)) {
+      const extension = getExtensionByMimeType(source?.mimeType);
+      return onlyOfficeSupportedOfficeExtensions.includes(extension ?? "")
+        ? extension
         : undefined;
     } else if (isNotBlankString(source?.url)) {
       const extension = getExtensionSync(source?.url);
