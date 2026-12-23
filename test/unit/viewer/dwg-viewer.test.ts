@@ -201,6 +201,24 @@ describe("DwgViewer", () => {
       expect(wrapper.emitted("error")).toHaveLength(1);
     });
 
+    it("响应体不可读时发出 error", async () => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => ({
+          ok: true,
+          status: 200,
+          headers: { get: () => String(DWG_BYTES.length) },
+          body: null,
+          text: async () => "",
+        })),
+      );
+
+      const wrapper = await mountDwg();
+
+      expect(wrapper.emitted("ready")).toBeUndefined();
+      expect(wrapper.emitted("error")).toHaveLength(1);
+    });
+
     it("空地址发出 empty-source 且不调用转换方法", async () => {
       const wrapper = await mountDwg({ source: "" });
 

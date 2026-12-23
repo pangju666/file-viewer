@@ -588,10 +588,10 @@ describe("DxfViewer", () => {
       expect(params.fonts).toEqual([]);
     });
 
-    it.each(remoteSamples)("$name 在 Load 未完成前不触发 ready", async ({
+    it.each(remoteSamples)("$name 在渲染完成前不触发 ready", async ({
       source,
     }) => {
-      // 挂起 Load：模拟图纸仍在解析，就绪事件应等加载 Promise 完成后才发出
+      // 挂起 Load：模拟图纸仍在解析，未派发 loaded 事件前不发出 ready
       let resolveLoad: () => void;
       mocks.loadImpl = () =>
         new Promise<void>((resolve) => {
@@ -603,8 +603,14 @@ describe("DxfViewer", () => {
 
       expect(wrapper.emitted("ready")).toBeUndefined();
 
+      // Load Promise 完成不等于渲染完成，此时仍不应发出 ready
       resolveLoad!();
       await flushPromises();
+
+      expect(wrapper.emitted("ready")).toBeUndefined();
+
+      // 派发 loaded 事件（图纸渲染完成）后才发出 ready
+      await triggerLoaded();
 
       expect(wrapper.emitted("ready")).toHaveLength(1);
     });

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { computed, nextTick, onUnmounted, ref } from "vue";
+import { computed, onUnmounted, ref, watch } from "vue";
 import "@/assets/css/pangju.css";
 import type { ImageViewerProps } from "@/types/options.ts";
 import { isNotBlankString } from "@pangju666/utils/predicate";
@@ -8,6 +8,7 @@ import {
   isNil,
   isNotNil,
   isPlainObject,
+  isError,
 } from "es-toolkit/predicate";
 import { NImagePreview } from "naive-ui";
 import type Viewer from "viewerjs";
@@ -58,6 +59,7 @@ const { isCurrent } = useSourceLoader<ImageViewerSource | string, void>({
   onEmptySource: () => emits("empty-source"),
   onReset: () => {
     destroyViewers();
+    pendingSource = undefined;
   },
   onMounted: async () => {
     try {
@@ -83,16 +85,11 @@ const { isCurrent } = useSourceLoader<ImageViewerSource | string, void>({
     return true;
   },
   load: async (src) => {
-    await nextTick();
+    pendingSource = src;
+    ensureViewer();
 
-    if (
-      hasPhotoSphereViewer.value &&
-      isPlainObject(src) &&
-      src?.sphere === true
-    ) {
-      initSphereViewer(src);
-    } else if (hasViewerJs.value === true) {
-      initViewer();
+    if (isNotNil(viewer) || isNotNil(sphereViewer)) {
+      pendingSource = undefined;
     }
   },
   onError: (error) => {
@@ -128,6 +125,8 @@ let SpereViewerClass: typeof SphereViewer | undefined;
 
 let sphereViewer: SphereViewer | null = null;
 
+let pendingSource: ImageViewerSource | string | undefined;
+
 const spereViewerContainerRef = ref<HTMLElement>();
 
 const source = computed(() => getFileUrl(props.source));
@@ -162,6 +161,34 @@ function destroyViewers() {
   sphereViewer?.destroy();
   sphereViewer = null;
 }
+
+function ensureViewer() {
+  if (usePhotoSphereViewer.value) {
+    if (isNotNil(spereViewerContainerRef.value)) {
+      initSphereViewer(props.source);
+    }
+  } else if (useViewerJs.value) {
+    if (isNotNil(imageRef.value)) {
+      initViewer();
+    }
+  }
+}
+
+watch(
+  () => [imageRef.value, spereViewerContainerRef.value],
+  () => {
+    if (isNil(pendingSource)) {
+      return;
+    }
+
+    ensureViewer();
+
+    if (isNotNil(viewer) || isNotNil(sphereViewer)) {
+      pendingSource = undefined;
+    }
+  },
+  { immediate: true },
+);
 
 function initViewer() {
   if (isNil(ViewerClass)) {
@@ -235,19 +262,28 @@ function initSphereViewer(source: ImageViewerSource | string) {
           ? props.source?.title
           : undefined,
     });
-
-    sphereViewer.addEventListener(
-      "ready",
-      () => {
-        if (!isCurrent()) {
-          return;
-        }
-
-        emits("ready");
-      },
-      { once: true },
-    );
   }
+
+  sphereViewer.addEventListener(
+    "ready",
+    () => {
+      if (!isCurrent()) {
+        return;
+      }
+
+      emits("ready");
+    },
+    { once: true },
+  );
+
+  sphereViewer.addEventListener("panorama-error", (event) => {
+    if (!isCurrent()) {
+      return;
+    }
+
+    const error = event?.error;
+    emits("error", isError(error) ? error : new Error(String(error)));
+  });
 }
 
 function handleImageError(e: Event) {

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { computed, nextTick, onUnmounted, ref, watch } from "vue";
+import { computed, onUnmounted, ref, watch } from "vue";
 import {
   NCheckbox,
   NEllipsis,
@@ -56,11 +56,27 @@ const { isCurrent } = useSourceLoader<DxfViewerSource | string, void>({
   onEmptySource: () => {
     emits("empty-source");
   },
-  onReset: () => {
+  onReset: (src) => {
     progressText.value = undefined;
     currentProgress.value = 0;
     progressStatus.value = "default";
-    clearDxf();
+    showAll.value = true;
+    layers.value = [];
+    pendingUrl = undefined;
+
+    const encoding = getFileEncoding(src);
+    if (currentEncoding !== encoding) {
+      currentEncoding = encoding;
+
+      dxfViewer?.Destroy();
+      dxfViewer = null;
+
+      if (isNotNil(dxfContainerRef.value)) {
+        initViewer();
+      }
+    } else {
+      dxfViewer?.Clear();
+    }
   },
   onMounted: async () => {
     try {
@@ -78,22 +94,25 @@ const { isCurrent } = useSourceLoader<DxfViewerSource | string, void>({
       return false;
     }
 
+    currentEncoding = getFileEncoding(props.source);
+
+    if (isNotNil(dxfContainerRef.value)) {
+      initViewer();
+    }
+
     return true;
   },
   load: async (src) => {
-    await nextTick();
-
-    ensureViewer(getFileEncoding(src));
-
     const fileUrl = getFileUrl(src);
     if (isNil(fileUrl)) {
-      emits("empty-source");
-    } else {
-      await loadDxf(fileUrl);
+      return;
     }
-  },
-  onReady: () => {
-    emits("ready");
+
+    if (isNotNil(dxfViewer)) {
+      await loadDxf(fileUrl);
+    } else {
+      pendingUrl = fileUrl;
+    }
   },
   onError: (error) => {
     progressStatus.value = "error";
@@ -125,13 +144,23 @@ const progressStatus = ref<
   "default" | "success" | "error" | "warning" | "info"
 >("default");
 
-let currentEncoding: string | undefined;
+let currentEncoding: string = utf8Charset;
+
+let pendingUrl: string | undefined;
 
 watch(
   () => dxfContainerRef.value,
   (val) => {
-    if (isNotNil(val)) {
-      ensureViewer(getFileEncoding(props.source));
+    if (isNil(val)) {
+      return;
+    }
+
+    initViewer();
+
+    if (isNotNil(pendingUrl)) {
+      const url = pendingUrl;
+      pendingUrl = undefined;
+      loadDxf(url);
     }
   },
   { immediate: true },
@@ -141,8 +170,12 @@ const loading = computed(
   () => currentProgress.value > 0 && currentProgress.value < 100,
 );
 
-function initViewer(fileEncoding: string) {
-  if (isNil(DxfViewerClass) || isNil(dxfContainerRef.value)) {
+function initViewer() {
+  if (
+    isNil(DxfViewerClass) ||
+    isNil(dxfContainerRef.value) ||
+    isNotNil(dxfViewer)
+  ) {
     return;
   }
 
@@ -157,7 +190,7 @@ function initViewer(fileEncoding: string) {
         wireframeMesh: true,
       },
     }),
-    fileEncoding,
+    fileEncoding: currentEncoding,
   });
 
   dxfViewer.Subscribe("loaded", () => {
@@ -196,73 +229,65 @@ function initViewer(fileEncoding: string) {
 
     currentProgress.value = 100;
     progressText.value = undefined;
+
+    emits("ready");
   });
 }
 
-function ensureViewer(encoding: string) {
-  if (isNotNil(dxfViewer) && currentEncoding !== encoding) {
-    dxfViewer.Destroy();
-    dxfViewer = null;
-  }
+async function loadDxf(dxfUrl: string) {
+  try {
+    if (!isCurrent() || isNil(dxfViewer)) {
+      return;
+    }
 
-  if (isNil(dxfViewer)) {
-    initViewer(encoding);
-    currentEncoding = encoding;
-  }
-}
-
-function loadDxf(dxfUrl: string): Promise<void> {
-  if (isNil(dxfViewer)) {
-    return Promise.resolve();
-  }
-
-  return dxfViewer.Load({
-    url: dxfUrl,
-    fonts: props.fonts,
-    workerFactory: props.workerFactory,
-    progressCbk: (
-      phase: "font" | "fetch" | "parse" | "prepare",
-      processedSize: number,
-      totalSize: number,
-    ) => {
-      if (!isCurrent()) {
-        return;
-      }
-
-      if (Number.isFinite(totalSize) && totalSize > 0) {
-        const percentage = (processedSize / totalSize) * 100;
-        currentProgress.value = Math.min(Math.floor(percentage), 100);
-      }
-
-      if (currentProgress.value === 100) {
-        progressText.value = undefined;
-      } else {
-        switch (phase) {
-          case "font":
-            progressText.value = "正在加载字体...";
-            break;
-          case "prepare":
-            progressText.value = "正在渲染数据...";
-            break;
-          case "fetch":
-            progressText.value = "正在加载文件...";
-            break;
-          case "parse":
-            progressText.value = "正在解析文件...";
-            break;
+    await dxfViewer.Load({
+      url: dxfUrl,
+      fonts: props.fonts,
+      workerFactory: props.workerFactory,
+      progressCbk: (
+        phase: "font" | "fetch" | "parse" | "prepare",
+        processedSize: number,
+        totalSize: number,
+      ) => {
+        if (!isCurrent()) {
+          return;
         }
-      }
 
-      emits("progress", phase, processedSize, totalSize);
-    },
-  });
-}
+        if (Number.isFinite(totalSize) && totalSize > 0) {
+          const percentage = (processedSize / totalSize) * 100;
+          currentProgress.value = Math.min(Math.floor(percentage), 100);
+        }
 
-function clearDxf() {
-  showAll.value = true;
-  layers.value = [];
+        if (currentProgress.value === 100) {
+          progressText.value = undefined;
+        } else {
+          switch (phase) {
+            case "font":
+              progressText.value = "正在加载字体...";
+              break;
+            case "prepare":
+              progressText.value = "正在渲染数据...";
+              break;
+            case "fetch":
+              progressText.value = "正在加载文件...";
+              break;
+            case "parse":
+              progressText.value = "正在解析文件...";
+              break;
+          }
+        }
 
-  dxfViewer?.Clear();
+        emits("progress", phase, processedSize, totalSize);
+      },
+    });
+  } catch (error) {
+    if (!isCurrent()) {
+      return;
+    }
+
+    progressStatus.value = "error";
+    emits("error", error instanceof Error ? error : new Error(String(error)));
+  }
 }
 
 function handleToggleLayer(layer: DxfLayerItem, newState: boolean) {

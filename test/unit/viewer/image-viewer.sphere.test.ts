@@ -127,6 +127,39 @@ describe("ImageViewer 全景分支（@photo-sphere-viewer）", () => {
     });
   });
 
+  describe("事件", () => {
+    it("派发 ready 事件后发出 ready", async () => {
+      const wrapper = await mountSphere();
+
+      lastInstance().listeners["ready"][0]();
+
+      expect(wrapper.emitted("ready")).toHaveLength(1);
+    });
+
+    it("派发 panorama-error 事件后发出 error 并透传内层错误", async () => {
+      const wrapper = await mountSphere();
+      const fail = new Error("panorama load failed");
+
+      lastInstance().listeners["panorama-error"][0]({ error: fail });
+
+      const errors = wrapper.emitted("error");
+
+      expect(errors).toHaveLength(1);
+      expect((errors?.[0]?.[0] as Error)).toBe(fail);
+    });
+
+    it("panorama-error 未携带错误对象时兜底包装为 Error", async () => {
+      const wrapper = await mountSphere();
+
+      lastInstance().listeners["panorama-error"][0]({});
+
+      const errors = wrapper.emitted("error");
+
+      expect(errors).toHaveLength(1);
+      expect((errors?.[0]?.[0] as Error)).toBeInstanceOf(Error);
+    });
+  });
+
   describe("source 变化", () => {
     it("切换全景地址时销毁旧实例并重新构造查看器", async () => {
       const wrapper = await mountSphere();
