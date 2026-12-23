@@ -24,6 +24,14 @@ export const markdownExtensions: string[] = Object.freeze([
   "mdown",
 ]) as string[];
 
+/** XMIND 文件的 MIME 类型列表。 */
+export const xmindMimeTypes: string[] = Object.freeze([
+  "application/vnd.xmind.workbook",
+]) as string[];
+
+/** XMIND 文件扩展名列表。 */
+export const xmindExtensions: string[] = Object.freeze(["xmind"]) as string[];
+
 /** XML 文件的 MIME 类型列表。 */
 export const xmlMimeTypes: string[] = Object.freeze([
   "application/xml",
@@ -44,18 +52,28 @@ export const dxfExtension = "dxf" as const;
 
 /** DWG 图纸的 MIME 类型列表。 */
 export const dwgMimeTypes: string[] = Object.freeze([
-  "application/acad",
-  "application/autocad_dwg",
-  "application/dwg",
-  "application/x-acad",
-  "application/x-autocad",
-  "application/x-dwg",
   "image/vnd.dwg",
+  "application/acad",
+  "application/x-dwg",
+  "application/x-autocad",
   "image/x-dwg",
 ]) as string[];
 
 /** DWG 图纸的扩展名列表。 */
 export const dwgExtensions = Object.freeze(["dwg"]) as string[];
+
+/** DWF 图纸的 MIME 类型列表。 */
+export const dwfMimeTypes: string[] = Object.freeze([
+  "model/vnd.dwf",
+  "application/x-dwf",
+  "application/dwf",
+  "image/x-dwf",
+  "image/vnd.dwf",
+  "model/vnd.dwfx+xps",
+]) as string[];
+
+/** DWF 图纸的扩展名列表。 */
+export const dwfExtensions = Object.freeze(["dwf", "dwfx"]) as string[];
 
 /** PDF 文档的 MIME 类型。 */
 export const pdfMimeType = "application/pdf" as const;
@@ -526,19 +544,23 @@ export const mimeTypeExtensionMap: Readonly<Map<string, string>> =
       ["text/csv", "csv"],
       [pdfMimeType, "pdf"],
       ["application/json", "json"],
+      ["application/vnd.xmind.workbook", "xmind"],
       ["text/markdown", "md"],
       ["text/x-markdown", "md"],
       ["text/x-web-markdown", "md"],
       ["image/vnd.dxf", "dxf"],
       ["application/dxf", "dxf"],
-      ["application/acad", "dwg"],
-      ["application/autocad_dwg", "dwg"],
-      ["application/dwg", "dwg"],
-      ["application/x-acad", "dwg"],
-      ["application/x-autocad", "dwg"],
-      ["application/x-dwg", "dwg"],
       ["image/vnd.dwg", "dwg"],
+      ["application/acad", "dwg"],
+      ["application/x-dwg", "dwg"],
+      ["application/x-autocad", "dwg"],
       ["image/x-dwg", "dwg"],
+      ["model/vnd.dwf", "dwf"],
+      ["application/x-dwf", "dwf"],
+      ["application/dwf", "dwf"],
+      ["image/x-dwf", "dwf"],
+      ["image/vnd.dwf", "dwf"],
+      ["model/vnd.dwfx+xps", "dwfx"],
       ["model/gltf-binary", "glb"],
       ["model/gltf+json", "gltf"],
       ["model/obj", "obj"],

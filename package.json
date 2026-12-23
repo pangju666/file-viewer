@@ -79,6 +79,7 @@
     "@onlyoffice/document-editor-vue": "^1.7.0",
     "@photo-sphere-viewer/core": "^5.15.1",
     "@videojs/html": "10.8.0",
+    "dwf-viewer": "^0.6.9",
     "dxf-viewer": "^1.0.51",
     "libarchive.js": "^2.0.2",
     "md-editor-v3": "^7.1.2",
@@ -86,7 +87,8 @@
     "three": "^0.186.0",
     "viewerjs": "^1.15.2",
     "vue": "^3.5.16",
-    "vue3-json-viewer": "^2.4.1"
+    "vue3-json-viewer": "^2.4.1",
+    "xmind-embed-viewer": "^1.2.0"
   },
   "peerDependenciesMeta": {
     "@babylonjs/core": {
@@ -119,6 +121,9 @@
     "@videojs/html": {
       "optional": true
     },
+    "dwf-viewer": {
+      "optional": true
+    },
     "dxf-viewer": {
       "optional": true
     },
@@ -138,6 +143,9 @@
       "optional": true
     },
     "vue3-json-viewer": {
+      "optional": true
+    },
+    "xmind-embed-viewer": {
       "optional": true
     }
   },

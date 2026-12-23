@@ -13,6 +13,10 @@
 *.dxf   binary
 # DWG
 *.dwg   binary
+# DWF
+*.dwf   binary
+# XMIND
+*.xmind binary
 # PDF
 *.pdf   binary
 # OFFICE

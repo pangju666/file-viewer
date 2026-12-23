@@ -44,6 +44,9 @@ importers:
       '@videojs/html':
         specifier: 10.8.0
         version: 10.8.0
+      dwf-viewer:
+        specifier: ^0.6.9
+        version: 0.6.9(three@0.186.1)
       dxf-viewer:
         specifier: ^1.0.51
         version: 1.0.51
@@ -74,6 +77,9 @@ importers:
       vue3-json-viewer:
         specifier: ^2.4.1
         version: 2.4.1(vue@3.5.47(typescript@5.9.3))
+      xmind-embed-viewer:
+        specifier: ^1.2.0
+        version: 1.2.0
     devDependencies:
       '@eslint/js':
         specifier: ^10.0.1
@@ -1992,6 +1998,15 @@ packages:
   domutils@3.2.2:
     resolution: {integrity: sha512-6kZKyUajlDuqlHKVX1w7gyslj9MPIXzIFiz/rGu35uC1wMi+kMhQwGhl4lt9unC9Vb9INnY9Z3/ZA3+FhASLaw==}
 
+  dwf-viewer@0.6.9:
+    resolution: {integrity: sha512-HqZTMpkm9kwcdZFPJ9nFK7KQODmRVf88YihIqleVYU9rN2Q51rN0NCytROHOeITXkYvZR2tMP6AMnIP/UNad7g==}
+    engines: {node: '>=18'}
+    peerDependencies:
+      three: '>=0.150.0'
+    peerDependenciesMeta:
+      three:
+        optional: true
+
   dxf-viewer@1.0.51:
     resolution: {integrity: sha512-KCluD5hCUd/2Kn7j7tKo/e/Eq0VHlvviZ1wFAylOfzV9UcMp1uXgl05ajkp8S0rn5ACQF+3heUsA0Nsi5hXfXA==}
 
@@ -3707,6 +3722,9 @@ packages:
   wsl-utils@0.1.0:
     resolution: {integrity: sha512-h3Fbisa2nKGPxCpm89Hk33lBLsnaGBvctQopaBSOW/uIs6FTe1ATyAnKFJrzVs9vpGdsTe73WF3V4lIsk4Gacw==}
     engines: {node: '>=18'}
+
+  xmind-embed-viewer@1.2.0:
+    resolution: {integrity: sha512-dtsxbeePxhSy3g/Kyc4Oe1K3hfdCmkiyRtvONN2KZ2MqeL/QBFTvL4imCiXfAiLpincl42r87OOA3V3Shcza4A==}
 
   xml-name-validator@5.0.0:
     resolution: {integrity: sha512-EvGK8EJ3DhaHfbRlETOWAS5pO9MZITeauHKJyb8wyajUfQUenkIg2MvLDTZ4T/TgIcm3HU0TFBgWWboAZ30UHg==}
@@ -5614,6 +5632,10 @@ snapshots:
       domelementtype: 2.3.0
       domhandler: 5.0.3
 
+  dwf-viewer@0.6.9(three@0.186.1):
+    optionalDependencies:
+      three: 0.186.1
+
   dxf-viewer@1.0.51:
     dependencies:
       '@types/three': 0.186.0
@@ -7418,6 +7440,8 @@ snapshots:
   wsl-utils@0.1.0:
     dependencies:
       is-wsl: 3.1.1
+
+  xmind-embed-viewer@1.2.0: {}
 
   xml-name-validator@5.0.0: {}
 

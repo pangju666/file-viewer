@@ -19,6 +19,7 @@ minimumReleaseAgeExclude:
   - '@histoire/vue@1.0.0-beta.6'
   - histoire@1.0.0-beta.6
   - '@mlightcad/libredwg-web@0.9.17'
+  - dwf-viewer@0.6.9
 allowBuilds:
   esbuild: true
   msw: true
