@@ -1,6 +1,5 @@
 import type {
   AudioViewerSource,
-  BabylonViewerAttributes,
   DataSource,
   FileItem,
   FileType,
@@ -11,13 +10,12 @@ import type {
   ModelViewerSource,
   CompressionViewerSource,
   CompressionFileTreeOption,
-  FetchResponseError,
   TextSource,
   TextContentLoader,
-  TextResponseReader,
   FileResolver,
   TextViewerSource,
   DxfViewerSource,
+  ResetFlag,
 } from "@/types/common.ts";
 import type { DxfViewerOptions } from "dxf-viewer";
 import type Viewer from "viewerjs";
@@ -27,6 +25,70 @@ import type { Component, VNodeChild } from "vue";
 import type { Lang, Region } from "@onlyoffice/doceditor-types";
 import type { ArchiveOptions } from "libarchive.js";
 import type { ViewerConfig } from "@photo-sphere-viewer/core";
+import type { DwfViewerOptions } from "dwf-viewer";
+import type { HotSpot, ShadowQuality } from "@babylonjs/viewer";
+
+/**
+ * `babylon-viewer` 元素的原生属性
+ *
+ * @see https://doc.babylonjs.com/features/featuresDeepDive/babylonViewer/elementInterface/#attributes
+ */
+export type BabylonViewerAttributes = {
+  /** 渲染引擎选择，取值 `auto`、`WebGL`、`WebGPU`；切换后元素将整体重载，默认值 `auto` */
+  engine?: "auto" | "WebGL" | "WebGPU";
+  /** 是否在场景状态未变化时仍持续渲染；缺省时画面无变化将暂停渲染，以降低设备功耗 */
+  renderWhenIdle?: boolean;
+  /** 清屏背景色（每帧渲染前填充元素的颜色），合法 CSS 颜色字符串，默认值 `rgba(0, 0, 0, 0)`（透明） */
+  clearColor?: string;
+  /** 环境资源地址，同时用于基于图像的光照（IBL）与天空盒；`auto` 表示使用默认环境 */
+  environment?: string | "auto";
+  /** 光照环境地址，仅用于基于图像的光照（IBL）；`auto` 表示使用默认环境，默认值 `auto` */
+  environmentLighting?: string | "auto";
+  /** 天空盒环境地址，仅用于天空盒；`auto` 表示使用默认环境，默认值 `none`（不显示天空盒） */
+  environmentSkybox?: string | "auto";
+  /** 环境旋转角度，单位弧度，默认值 `0` */
+  environmentRotation?: number;
+  /** 环境光照强度，取值范围 `0` ~ `2`，默认值 `1` */
+  environmentIntensity?: number;
+  /** 环境天空盒是否可见 */
+  environmentVisible?: boolean;
+  /** 天空盒模糊度，取值范围 `0` ~ `1`，默认值 `0.3` */
+  skyboxBlur?: number;
+  /** 阴影质量，取值 `none`、`normal`、`high`；质量越高性能开销越大，默认值 `none` */
+  shadowQuality?: ShadowQuality;
+  /** 色调映射方式，取值 `neutral`、`standard`、`aces`、`none`，默认值 `neutral` */
+  toneMapping?: "neutral" | "standard" | "aces" | "none";
+  /** 场景对比度，默认值 `1` */
+  contrast?: number;
+  /** 场景曝光度，默认值 `1` */
+  exposure?: number;
+  /** 屏幕空间环境光遮蔽（SSAO），取值 `auto`、`enabled`、`disabled`，默认值 `auto` */
+  ssao?: "auto" | "enabled" | "disabled";
+  /** 场景空闲时相机是否自动环绕目标，默认值 `false` */
+  cameraAutoOrbit?: boolean;
+  /** 相机自动环绕速度，数值越大环绕越快，默认值 `0.05` */
+  cameraAutoOrbitSpeed?: number;
+  /** 自动环绕生效前的延迟，单位毫秒，默认值 `2000` */
+  cameraAutoOrbitDelay?: number;
+  /** 环绕相机位姿：[方位角 alpha, 俯仰角 beta, 半径 radius]；角度单位弧度，半径为距目标的距离 */
+  cameraOrbit?: [alpha: number, beta: number, radius: number];
+  /** 相机目标点：[x, y, z] 世界空间坐标 */
+  cameraTarget?: [x: number, y: number, z: number];
+  /** 当前选中动画的索引（从 0 起） */
+  selectedAnimation?: number;
+  /** 动画播放速度倍率，`1` 为原始速度，默认值 `1` */
+  animationSpeed?: number;
+  /** 模型加载后是否自动播放默认动画，默认值 `false` */
+  animationAutoPlay?: boolean;
+  /** 材质变体名称列表 */
+  materialVariant?: string[];
+  /** 热点（HotSpot）集合，键为热点名称 */
+  hotspots?: Record<string, HotSpot>;
+  /** 是否将模型内嵌相机转换为热点并自动加入 `hotspots` */
+  camerasAsHotspots?: boolean;
+  /** 重置视图模式：`auto`、`reframe`，或一组重置标识（详见 `ResetFlag`），默认值 `auto` */
+  resetMode?: "auto" | "reframe" | [ResetFlag, ...flags: ResetFlag[]];
+};
 
 /**
  * 音频预览配置，对应 `AudioViewer` 组件的属性。
@@ -490,6 +552,33 @@ export type CompressionViewerProps = {
   showPreview?: boolean;
 };
 
+export type DwfViewerProps = {
+  /** 文件来源：DWG 的 `Blob` 或资源地址字符串 */
+  source: Blob | string;
+  viewerOptions?: DwfViewerOptions;
+};
+
+/**
+ * XMind 思维导图预览配置，对应 `XmindViewer` 组件的属性。
+ */
+export type XmindViewerProps = {
+  /** 文件来源：XMind 文件的 `Blob` 或资源地址字符串 */
+  source: Blob | string;
+  /** 是否显示加载进度条，默认 `true` */
+  showProgressBar?: boolean;
+  /** 进度条高度（单位 px），默认未设置 */
+  progressBarHeight?: number;
+  /** 透传给 `xmind-embed-viewer` 查看器的构造配置 */
+  viewerOptions?: {
+    /** 内联样式，作用于查看器 iframe；缺省时使用第三方库默认尺寸 */
+    styles?: Partial<CSSStyleDeclaration>;
+    /** 是否禁用俯仰（Pitch）模式，缺省 `false` */
+    isPitchModeDisabled?: boolean;
+    /** 图库区域：`cn` 使用 xmind.cn 节点，`global` 使用 xmind.app 节点；缺省 `global` */
+    region?: "cn" | "global";
+  };
+};
+
 /**
  * 错误态占位配置，对应 `ErrorViewer` 组件的属性。
  */
@@ -783,80 +872,3 @@ export type FileViewerProps = Pick<
   /** 预览组件其余配置；`source` 由当前面板文件提供，此处不传入 */
   previewOptions?: Omit<FilePreviewProps, "source">;
 };
-
-/**
- * {@link useTextContentLoader} 的配置与事件回调。
- */
-export interface UseTextContentLoaderOptions {
-  /** 来源 getter（通常传 `() => props.source`） */
-  source: () => TextSource;
-  /** 自定义内容加载器，缺省走内置读取逻辑 */
-  contentLoader?: TextContentLoader;
-  /** 预览就绪回调 */
-  onReady: () => void;
-  /** 加载出错回调，`error` 为错误对象或 `{ status, text }` 响应描述 */
-  onError: (error?: unknown | FetchResponseError) => void;
-  /** 来源地址为空、未进入加载流程回调 */
-  onEmptySource: () => void;
-  /** 重置回调：每次开始加载前调用，用于清理上一代遗留的内容与进度，支持同步或异步实现 */
-  onReset?: () => void | Promise<void>;
-  /** 读取进度回调（仅流式读取时触发） */
-  onProgress?: (processedSize: number, totalSize: number) => void;
-  /**
-   * 挂载后、首次内容加载前的前置准备（如动态加载预览依赖模块）；
-   * 返回 `false` 中止内容加载。缺省时不做前置准备。
-   */
-  onMounted?: () => Promise<boolean>;
-  /** 成功响应体解码策略，整体解码或流式解码由调用方提供；缺省使用内置整体解码 */
-  readResponseText?: TextResponseReader;
-}
-
-/**
- * 通用来源加载骨架配置：与具体内容类型（文本 / 二进制 / 文件树）无关，
- * 仅负责代际竞态守卫、在途请求中断与生命周期接线；实际读取由 `load` 回调注入。
- *
- * @template S 来源类型
- * @template T 加载结果类型
- */
-export interface UseSourceLoaderOptions<S, T> {
-  /** 来源 getter（通常传 `() => props.source`） */
-  source: () => S;
-  /**
-   * 实际加载逻辑：接收当前来源、本次中断信号与本代际校验函数，返回加载结果。
-   * 代际过期与中断的结果由骨架守卫；`isCurrent` 为本代际闭包判断，旧代在异步回调
-   * （如晚到的解压 / 探测结果）中据此丢弃过期写入，不会被更新的代际覆盖。
-   */
-  load: (
-    source: S,
-    signal?: AbortSignal,
-    isCurrent?: () => boolean,
-  ) => Promise<T>;
-  /** 加载成功回调（仅当前代际触发） */
-  onReady?: (result: T) => void;
-  /** 加载出错回调；被中断或过期的错误不会冒泡 */
-  onError?: (error?: unknown | FetchResponseError) => void;
-  /**
-   * 来源是否为空的判断；判定为空时不进入 `load`，触发 `onEmptySource`。
-   * 缺省时不做空源判断。
-   */
-  isEmptySource?: (source: S) => boolean;
-  /** 空源回调 */
-  onEmptySource?: () => void;
-  /**
-   * 重置回调：每次开始加载前调用（切换来源、空源、首次挂载均触发）。
-   * 用于清理上一代遗留的业务状态（进度、提示文案、旧 Object URL、读取器等），
-   * 由骨架在 `load` 与 `onEmptySource` 之前统一触发，接入方无需在两处重复清理；
-   * 支持同步或异步实现。
-   */
-  onReset?: () => void | Promise<void>;
-  /**
-   * 挂载后、首次内容加载前的前置准备（如动态加载预览依赖模块）；
-   * 返回 `false` 中止内容加载。缺省时不做前置准备。
-   */
-  onMounted?: () => Promise<boolean>;
-  /**
-   * 来源 watch 是否深度监听；缺省 `true`。
-   * 仅当来源为对象且内部字段可能原地变化时需要深监听，传 `false` 按引用浅比较。
-   */
-  watchDeep?: boolean;
-}

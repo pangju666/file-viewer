@@ -1,8 +1,6 @@
 import type { LayerInfo } from "dxf-viewer";
-import type { HotSpot, ShadowQuality } from "@babylonjs/viewer";
 import type { DrmSystemConfig } from "@videojs/html";
 import type { TreeOption } from "naive-ui";
-import type { Ref } from "vue";
 import type { AdapterConstructor } from "@photo-sphere-viewer/core";
 
 /** 响应描述错误：`status` 为 HTTP 状态码，`text` 为响应体文本（可能为空） */
@@ -23,68 +21,6 @@ export type ResetFlag =
   | "post-processing"
   | "material-variant"
   | "shadow";
-
-/**
- * `babylon-viewer` 元素的原生属性
- *
- * @see https://doc.babylonjs.com/features/featuresDeepDive/babylonViewer/elementInterface/#attributes
- */
-export type BabylonViewerAttributes = {
-  /** 渲染引擎选择，取值 `auto`、`WebGL`、`WebGPU`；切换后元素将整体重载，默认值 `auto` */
-  engine?: "auto" | "WebGL" | "WebGPU";
-  /** 是否在场景状态未变化时仍持续渲染；缺省时画面无变化将暂停渲染，以降低设备功耗 */
-  renderWhenIdle?: boolean;
-  /** 清屏背景色（每帧渲染前填充元素的颜色），合法 CSS 颜色字符串，默认值 `rgba(0, 0, 0, 0)`（透明） */
-  clearColor?: string;
-  /** 环境资源地址，同时用于基于图像的光照（IBL）与天空盒；`auto` 表示使用默认环境 */
-  environment?: string | "auto";
-  /** 光照环境地址，仅用于基于图像的光照（IBL）；`auto` 表示使用默认环境，默认值 `auto` */
-  environmentLighting?: string | "auto";
-  /** 天空盒环境地址，仅用于天空盒；`auto` 表示使用默认环境，默认值 `none`（不显示天空盒） */
-  environmentSkybox?: string | "auto";
-  /** 环境旋转角度，单位弧度，默认值 `0` */
-  environmentRotation?: number;
-  /** 环境光照强度，取值范围 `0` ~ `2`，默认值 `1` */
-  environmentIntensity?: number;
-  /** 环境天空盒是否可见 */
-  environmentVisible?: boolean;
-  /** 天空盒模糊度，取值范围 `0` ~ `1`，默认值 `0.3` */
-  skyboxBlur?: number;
-  /** 阴影质量，取值 `none`、`normal`、`high`；质量越高性能开销越大，默认值 `none` */
-  shadowQuality?: ShadowQuality;
-  /** 色调映射方式，取值 `neutral`、`standard`、`aces`、`none`，默认值 `neutral` */
-  toneMapping?: "neutral" | "standard" | "aces" | "none";
-  /** 场景对比度，默认值 `1` */
-  contrast?: number;
-  /** 场景曝光度，默认值 `1` */
-  exposure?: number;
-  /** 屏幕空间环境光遮蔽（SSAO），取值 `auto`、`enabled`、`disabled`，默认值 `auto` */
-  ssao?: "auto" | "enabled" | "disabled";
-  /** 场景空闲时相机是否自动环绕目标，默认值 `false` */
-  cameraAutoOrbit?: boolean;
-  /** 相机自动环绕速度，数值越大环绕越快，默认值 `0.05` */
-  cameraAutoOrbitSpeed?: number;
-  /** 自动环绕生效前的延迟，单位毫秒，默认值 `2000` */
-  cameraAutoOrbitDelay?: number;
-  /** 环绕相机位姿：[方位角 alpha, 俯仰角 beta, 半径 radius]；角度单位弧度，半径为距目标的距离 */
-  cameraOrbit?: [alpha: number, beta: number, radius: number];
-  /** 相机目标点：[x, y, z] 世界空间坐标 */
-  cameraTarget?: [x: number, y: number, z: number];
-  /** 当前选中动画的索引（从 0 起） */
-  selectedAnimation?: number;
-  /** 动画播放速度倍率，`1` 为原始速度，默认值 `1` */
-  animationSpeed?: number;
-  /** 模型加载后是否自动播放默认动画，默认值 `false` */
-  animationAutoPlay?: boolean;
-  /** 材质变体名称列表 */
-  materialVariant?: string[];
-  /** 热点（HotSpot）集合，键为热点名称 */
-  hotspots?: Record<string, HotSpot>;
-  /** 是否将模型内嵌相机转换为热点并自动加入 `hotspots` */
-  camerasAsHotspots?: boolean;
-  /** 重置视图模式：`auto`、`reframe`，或一组重置标识（详见 `ResetFlag`），默认值 `auto` */
-  resetMode?: "auto" | "reframe" | [ResetFlag, ...flags: ResetFlag[]];
-};
 
 /**
  * DXF 图层条目：在 `dxf-viewer` 图层信息基础上附加当前是否可见。
@@ -240,7 +176,7 @@ export type UrlSource = {
 };
 
 /** 带 MIME 类型与扩展名的资源地址，用于 Office、3D 模型等内容预览。 */
-export type UrlWithMimeTypeAndExtensionSource = UrlSource & {
+type UrlWithMimeTypeAndExtensionSource = UrlSource & {
   /** 文件扩展名；前导点可有可无，大小写不敏感 */
   extension?: string;
   /** 文件 MIME 类型 */
@@ -399,39 +335,3 @@ export type ProgressCallback = (
   processedSize: number,
   totalSize: number,
 ) => void;
-
-/** 成功响应体的读取结果：`aborted` 为 `true` 时表示本次读取已中止，不再触发就绪事件 */
-export interface TextReadResult {
-  /** 解码后的文本内容 */
-  text: string;
-  /** 是否已中止读取（如响应体不可读），默认 `false` */
-  aborted?: boolean;
-}
-
-/** 响应体读取辅助回调集合，供自定义读取策略上报进度或错误 */
-export interface TextReadHelpers {
-  /** 读取进度回调：`processedSize` 为已接收字节数，`totalSize` 为总字节数（未知为 0） */
-  onProgress?: ProgressCallback;
-  /** 响应描述错误回调，载荷为 `{ status, text }` */
-  onError: (error: FetchResponseError) => void;
-}
-
-/**
- * 成功响应体解码策略：由调用方提供自定义读取实现。
- * 返回 {@link TextReadResult} 告知文本内容与是否中止；缺省使用内置流式读取。
- */
-export type TextResponseReader = (
-  response: Response,
-  fileEncoding: string,
-  helpers: TextReadHelpers,
-) => Promise<TextReadResult>;
-
-/** 通用来源加载骨架返回值：与具体内容类型（文本 / 二进制 / 文件树）无关 */
-export interface UseSourceLoaderReturn {
-  /** 是否正在加载（当前代际） */
-  loading: Ref<boolean>;
-  /** 中断当前在途请求并使在途结果失效 */
-  abort: () => void;
-  /** 判断当前代际是否仍有效；旧代在异步回调中据此丢弃过期写入 */
-  isCurrent: () => boolean;
-}
