@@ -806,7 +806,7 @@ export interface UseTextContentLoaderOptions {
    * 挂载前前置准备（如动态加载预览依赖模块）；返回 `false` 中止内容加载。
    * 缺省时不做前置准备。
    */
-  beforeMount?: () => Promise<boolean>;
+  onMounted?: () => Promise<boolean>;
   /** 成功响应体解码策略，整体解码或流式解码由调用方提供；缺省使用内置整体解码 */
   readResponseText?: TextResponseReader;
 }
@@ -853,7 +853,7 @@ export interface UseSourceLoaderOptions<S, T> {
    * 挂载前前置准备（如动态加载预览依赖模块）；返回 `false` 中止内容加载。
    * 缺省时不做前置准备。
    */
-  beforeMount?: () => Promise<boolean>;
+  onMounted?: () => Promise<boolean>;
   /**
    * 来源 watch 是否深度监听；缺省 `true`。
    * 仅当来源为对象且内部字段可能原地变化时需要深监听，传 `false` 按引用浅比较。

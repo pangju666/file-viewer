@@ -68,8 +68,8 @@ export function useSourceLoader<S, T>(
   );
 
   onMounted(async () => {
-    if (isFunction(options.beforeMount)) {
-      const ok = await options.beforeMount();
+    if (isFunction(options.onMounted)) {
+      const ok = await options.onMounted();
       if (!ok) {
         return;
       }

@@ -140,7 +140,7 @@ useSourceLoader<CompressionViewerSource | Blob | File | string, boolean>({
     progressStatus.value = "default";
     treeData.value = [];
   },
-  beforeMount: async () => {
+  onMounted: async () => {
     try {
       const Archive = (await import("libarchive.js")).Archive;
       Archive.init(props.archiveOptions);

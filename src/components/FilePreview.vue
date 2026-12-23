@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ref, computed, onUnmounted } from "vue";
+import { ref, computed, onUnmounted, onBeforeMount } from "vue";
 import {
   supportedImageMimeTypes,
   supportedModelMimeTypes,
@@ -188,13 +188,6 @@ const { isCurrent } = useSourceLoader<FileItem, void>({
     extension.value = undefined;
     fileEncoding.value = undefined;
   },
-  beforeMount: async () => {
-    // 预热依赖为 fire-and-forget，不阻塞首屏内容加载
-    if (props.preloadModules) {
-      preloadModules();
-    }
-    return true;
-  },
   load: async (file, signal, isCurrent) => {
     await loadFile(file, signal, isCurrent);
   },
@@ -207,6 +200,12 @@ const { isCurrent } = useSourceLoader<FileItem, void>({
       );
     }
   },
+});
+
+onBeforeMount(() => {
+  if (props.preloadModules) {
+    preloadModules();
+  }
 });
 
 onUnmounted(() => {

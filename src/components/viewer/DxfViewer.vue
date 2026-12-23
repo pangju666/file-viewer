@@ -63,7 +63,7 @@ const { isCurrent } = useSourceLoader<DxfViewerSource | string, void>({
     progressStatus.value = "default";
     clearDxf();
   },
-  beforeMount: async () => {
+  onMounted: async () => {
     try {
       ThreeColorClass = (await import("three")).Color;
     } catch (e) {

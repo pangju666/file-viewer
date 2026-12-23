@@ -333,11 +333,11 @@ describe("OfficeViewer（onlyOffice 模式）", () => {
 
 describe("OfficeViewer（地址与模式边界）", () => {
   it("缺少服务器地址时告警且不渲染任何预览", async () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
     const wrapper = await mountOffice({ source: SRC, mode: "onlyOffice" });
 
-    expect(warn).toHaveBeenCalledWith(
+    expect(errorSpy).toHaveBeenCalledWith(
       "[OfficeViewer] 未配置 OnlyOffice 服务器地址 (onlyOfficeServerUrl)。",
     );
     expect(wrapper.emitted("error")).toEqual([
@@ -346,11 +346,11 @@ describe("OfficeViewer（地址与模式边界）", () => {
     expect(findEditor(wrapper).exists()).toBe(false);
     expect(wrapper.find("iframe").exists()).toBe(false);
 
-    warn.mockRestore();
+    errorSpy.mockRestore();
   });
 
   it("缺少服务器地址时上报预览服务不可用", async () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
     const wrapper = await mountOffice({ source: "", mode: "onlyOffice" });
 
@@ -359,7 +359,7 @@ describe("OfficeViewer（地址与模式边界）", () => {
     ]);
     expect(wrapper.emitted("empty-source")).toHaveLength(1);
 
-    warn.mockRestore();
+    errorSpy.mockRestore();
   });
 
   it("地址为空时不渲染 DocumentEditor，并发出 unsupported-type", async () => {

@@ -53,7 +53,7 @@ useSourceLoader<Blob | string, boolean>({
     progressText.value = undefined;
     progressStatus.value = "default";
   },
-  beforeMount: async () => {
+  onMounted: async () => {
     try {
       const { Dwg_File_Type, LibreDwg } =
         await import("@mlightcad/libredwg-web");

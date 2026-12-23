@@ -73,7 +73,7 @@ export function useTextContentLoader(
       currentProgress.value = 0;
       options.onReset?.();
     },
-    beforeMount: options.beforeMount,
+    onMounted: options.onMounted,
     load: async (src, signal) => {
       if (isBlob(src?.file)) {
         let text: string;

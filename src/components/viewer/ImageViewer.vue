@@ -60,7 +60,7 @@ const { isCurrent } = useSourceLoader<ImageViewerSource | string, void>({
   onReset: () => {
     destroyViewers();
   },
-  beforeMount: async () => {
+  onMounted: async () => {
     try {
       SpereViewerClass = (await import("@photo-sphere-viewer/core")).Viewer;
       await import("@photo-sphere-viewer/core/index.css");

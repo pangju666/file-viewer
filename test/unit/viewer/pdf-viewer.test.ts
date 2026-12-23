@@ -250,11 +250,11 @@ describe("PdfViewer（onlyOffice 模式）", () => {
   });
 
   it("缺少服务器地址时告警且不渲染任何预览", async () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
     const wrapper = await mountPdf({ source: SRC, mode: "onlyOffice" });
 
-    expect(warn).toHaveBeenCalledWith(
+    expect(errorSpy).toHaveBeenCalledWith(
       "[PdfViewer] 未配置 OnlyOffice 服务器地址 (onlyOfficeServerUrl)。",
     );
     expect(wrapper.emitted("error")).toEqual([
@@ -263,7 +263,7 @@ describe("PdfViewer（onlyOffice 模式）", () => {
     expect(findEditor(wrapper).exists()).toBe(false);
     expect(wrapper.find("iframe").exists()).toBe(false);
 
-    warn.mockRestore();
+    errorSpy.mockRestore();
   });
 
   it("地址为空时不渲染编辑器，发出 empty-source", async () => {

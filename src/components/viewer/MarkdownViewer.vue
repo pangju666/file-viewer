@@ -92,7 +92,7 @@ const { content, loading, currentProgress } = useTextContentLoader({
     emits("error", error);
   },
   onEmptySource: () => emits("empty-source"),
-  beforeMount: async () => {
+  onMounted: async () => {
     try {
       MdEditor.value = (await import("md-editor-v3")).MdEditor;
       await import("md-editor-v3/lib/style.css");

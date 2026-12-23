@@ -54,7 +54,7 @@ const { content, loading, currentProgress } = useTextContentLoader({
     emits("error", error);
   },
   onEmptySource: () => emits("empty-source"),
-  beforeMount: async () => {
+  onMounted: async () => {
     try {
       Vue3JsonViewer.value = (await import("vue3-json-viewer")).JsonViewer;
       await import("vue3-json-viewer/dist/vue3-json-viewer.css");

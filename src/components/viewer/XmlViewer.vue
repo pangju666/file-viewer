@@ -47,7 +47,7 @@ const { content, loading, currentProgress } = useTextContentLoader({
     emits("error", error);
   },
   onEmptySource: () => emits("empty-source"),
-  beforeMount: async () => {
+  onMounted: async () => {
     try {
       // eslint-disable-next-line @typescript-eslint/ban-ts-comment
       // @ts-expect-error
