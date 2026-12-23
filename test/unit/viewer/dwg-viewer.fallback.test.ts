@@ -104,6 +104,10 @@ describe("DwgViewer 兜底分支", () => {
     const image = wrapper.findComponent(ImageStub);
     expect(image.exists()).toBe(true);
     expect(image.props("source")).toBe("blob:mock");
+
+    image.vm.$emit("ready");
+    await nextTick();
+
     expect(wrapper.emitted("ready")).toHaveLength(1);
   });
 

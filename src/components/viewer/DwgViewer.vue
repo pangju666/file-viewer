@@ -2,13 +2,12 @@
 import { computed, onUnmounted, ref } from "vue";
 import type { DwgViewerProps } from "@/types/options.ts";
 import "@/assets/css/pangju.css";
-import { isBlob, isNil } from "es-toolkit/predicate";
-import { readResponseBytesWithProgress } from "@/utils/utils.ts";
+import { isNil } from "es-toolkit/predicate";
 import type { Dwg_File_Type, LibreDwgEx } from "@mlightcad/libredwg-web";
 import { isNotBlankString } from "@pangju666/utils/predicate";
 import DxfViewer from "@/components/viewer/DxfViewer.vue";
-import type { FetchResponseError, ProgressCallback } from "@/types/common.ts";
-import { useSourceLoader } from "@/hooks/useSourceLoader.ts";
+import type { FetchResponseError } from "@/types/common.ts";
+import { useBinaryContentLoader } from "@/hooks/useBinaryContentLoader.ts";
 import { omit } from "es-toolkit/object";
 import ImageViewer from "@/components/viewer/ImageViewer.vue";
 import { NProgress } from "naive-ui";
@@ -39,10 +38,9 @@ const emits = defineEmits<{
   (e: "module-load-failed", moduleName: string, error?: unknown): void;
 }>();
 
-useSourceLoader<Blob | string, boolean>({
+const { isCurrent } = useBinaryContentLoader<boolean>({
   watchDeep: false,
   source: () => props.source,
-  isEmptySource: (src) => !isNotBlankString(src) && !isBlob(src),
   onEmptySource: () => {
     emits("empty-source");
   },
@@ -83,41 +81,14 @@ useSourceLoader<Blob | string, boolean>({
 
     return true;
   },
-  load: async (source, signal, isCurrent) => {
+  onProgress: (processedSize, totalSize) =>
+    reportProgress("fetch", processedSize, totalSize),
+  loadBytes: async (dwgBuffer, _signal, isCurrent) => {
     if (isNil(libreDwg)) {
       return false;
     }
 
     const effective = isCurrent ?? (() => true);
-
-    let dwgBuffer: ArrayBuffer;
-
-    if (isNotBlankString(source)) {
-      const response = await fetch(source, { redirect: "error", signal });
-      if (!response.ok) {
-        throw { status: response.status, text: await response.text() };
-      }
-      const bytes = await readResponseBytesWithProgress(
-        response,
-        handleFetchProgress,
-      );
-      if (!effective()) {
-        return false;
-      }
-      if (isNil(bytes)) {
-        throw { status: response.status, text: "无法读取响应内容" };
-      } else {
-        dwgBuffer = bytes.buffer;
-      }
-    } else if (isBlob(source)) {
-      dwgBuffer = await source.arrayBuffer();
-      if (!effective()) {
-        return false;
-      }
-    } else {
-      emits("empty-source");
-      return false;
-    }
 
     let blob: Blob;
     if (canUseDxf.value) {
@@ -173,14 +144,9 @@ useSourceLoader<Blob | string, boolean>({
       throw new Error("创建图纸预览地址失败", { cause: e });
     }
   },
-  onReady: (ready) => {
-    if (ready) {
-      emits("ready");
-    }
-  },
   onError: (error) => {
     progressStatus.value = "error";
-    emits("error", error);
+    emits("error", error instanceof Error ? error : new Error(String(error)));
   },
 });
 
@@ -238,10 +204,6 @@ function releaseBlobUrl() {
   blobUrl.value = undefined;
 }
 
-const handleFetchProgress: ProgressCallback = (processedSize, totalSize) => {
-  reportProgress("fetch", processedSize, totalSize);
-};
-
 function reportProgress(
   phase: "font" | "fetch" | "parse" | "prepare" | "convert",
   processedSize: number,
@@ -280,14 +242,22 @@ function reportProgress(
 }
 
 function handleReady() {
+  if (!isCurrent()) {
+    return;
+  }
+
   currentProgress.value = 100;
   progressText.value = undefined;
   emits("ready");
 }
 
 function handleError(error?: unknown) {
+  if (!isCurrent()) {
+    return;
+  }
+
   progressStatus.value = "error";
-  emits("error", error);
+  emits("error", error instanceof Error ? error : new Error(String(error)));
 }
 </script>
 
@@ -310,7 +280,7 @@ function handleError(error?: unknown) {
     </div>
     <div v-if="hasLibreDwg" class="pangju-wh-100">
       <dxf-viewer
-        v-if="canUseDxf && blobUrl"
+        v-if="canUseDxf"
         v-bind="dxfViewerProps"
         :source="dxfSource"
         class="pangju-wh-100"

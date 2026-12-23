@@ -109,8 +109,13 @@ describe("DwgViewer", () => {
 
       expect(mocks.create).toHaveBeenCalledTimes(1);
       expect(mocks.writeDxf).toHaveBeenCalledTimes(1);
-      expect(wrapper.findComponent(DxfStub).exists()).toBe(true);
+      const dxf = wrapper.findComponent(DxfStub);
+      expect(dxf.exists()).toBe(true);
       expect(wrapper.findComponent(ImageStub).exists()).toBe(false);
+
+      dxf.vm.$emit("ready");
+      await nextTick();
+
       expect(wrapper.emitted("ready")).toHaveLength(1);
     });
 
