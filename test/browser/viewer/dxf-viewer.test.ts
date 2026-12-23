@@ -20,6 +20,13 @@ describe("DxfViewer（浏览器挂载）", () => {
       { timeout: 6000 },
     );
     expect(wrapper.find(".pangju-wh-100").exists()).toBe(true);
+
+    // 图纸解析完成后抛出 ready，且期间不出现错误
+    await waitFor(
+      () => expect(wrapper.emitted("ready")).toHaveLength(1),
+      { timeout: 6000 },
+    );
+    expect(wrapper.emitted("error")).toBeUndefined();
   });
 
   it("空地址发出 empty-source，不抛错误", async () => {
