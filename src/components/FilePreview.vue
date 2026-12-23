@@ -826,10 +826,10 @@ async function loadModule(
     }
   };
 
-  // 顺序 DWG -> DXF -> 模型 -> 视频 -> 音频 -> 图像 -> PDF -> Markdown -> JSON -> XML -> Office -> 压缩包
+  // 顺序 DWG -> DXF -> 模型 -> 视频 -> 音频 -> 图像 -> PDF -> Markdown -> JSON -> XML -> Office -> 压缩包 -> 文本
   if (
     isMatch(dwgMimeTypes, dwgExtensions, mimeType, extension) &&
-    props.enableCompression
+    props.enableDwg
   ) {
     emits("module-loading-start", "CAD");
 
@@ -1331,7 +1331,7 @@ defineExpose({
         :mime-type="mimeType"
       />
     </slot>
-    <!-- 顺序 自定义 -> DWG -> DXF -> 模型 -> 视频 -> 音频 -> 图像 -> PDF -> Markdown -> JSON -> XML -> Office -> 压缩包 -> Text -->
+    <!-- 顺序 自定义 -> DWG -> DXF -> 模型 -> 视频 -> 音频 -> 图像 -> PDF -> Markdown -> JSON -> XML -> Office -> 压缩包 -> 文本 -->
     <div v-if="previewFlag" class="pangju-wh-100">
       <slot
         v-if="isCustom"
