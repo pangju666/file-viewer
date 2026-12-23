@@ -221,7 +221,6 @@ async function extract(
     if (isNotBlankString(source)) {
       reportProgress("fetch", 0);
       compressionFile = await fetchFile(source, undefined, signal);
-      reportProgress("fetch", 100);
     } else if (isFile(source)) {
       compressionFile = source;
     } else if (isBlob(source)) {
@@ -236,7 +235,6 @@ async function extract(
           source?.mimeType,
           signal,
         );
-        reportProgress("fetch", 100);
       } else if (isFile(source?.file)) {
         compressionFile = source?.file;
       } else if (isBlob(source?.file)) {

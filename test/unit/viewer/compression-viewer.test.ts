@@ -3,10 +3,7 @@ import { nextTick } from "vue";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import CompressionViewer from "@/components/viewer/CompressionViewer.vue";
 import type { CompressionViewerProps } from "@/types/options.ts";
-import {
-  detectFileType,
-  getMimeType,
-} from "@pangju666/utils/file";
+import { detectFileType, getMimeType } from "@pangju666/utils/file";
 
 // 组件 onMounted 会动态 import("libarchive.js")，这里把 Archive 构造器替换为桩，
 // 通过 open 返回的读取器桩控制加密状态与解析结果
@@ -262,6 +259,7 @@ describe("CompressionViewer", () => {
       (event) => event[0] === "fetch",
     );
     expect(fetchProgress).toEqual([
+      ["fetch", 0],
       ["fetch", 50],
       ["fetch", 100],
     ]);
@@ -290,7 +288,10 @@ describe("CompressionViewer", () => {
     mocks.open.mockResolvedValueOnce(reader);
 
     const wrapper = await mountCompression({
-      source: { file: "https://example.com/a.zip", mimeType: "application/zip" },
+      source: {
+        file: "https://example.com/a.zip",
+        mimeType: "application/zip",
+      },
     });
 
     expect(fetchMock).toHaveBeenCalledWith(
@@ -377,9 +378,10 @@ describe("CompressionViewer", () => {
       { stubs: { Tree: NTreeStub } },
     );
 
-    const data = wrapper.findComponent(NTreeStub).props(
-      "data",
-    ) as Array<{ label: string; children?: Array<unknown> }>;
+    const data = wrapper.findComponent(NTreeStub).props("data") as Array<{
+      label: string;
+      children?: Array<unknown>;
+    }>;
     expect(data[0].label).toBe("docs");
     expect(data[0].children?.length).toBe(1);
   });
@@ -412,9 +414,8 @@ describe("CompressionViewer", () => {
 
     await wrapper.find(".tree-node").trigger("click");
 
-    const [file, mimeType, extension, fileEncoding] = wrapper.emitted(
-      "click-file",
-    )?.[0] ?? [];
+    const [file, mimeType, extension, fileEncoding] =
+      wrapper.emitted("click-file")?.[0] ?? [];
     expect(file).toBe(inner);
     expect(mimeType).toBe("application/octet-stream");
     expect(extension).toBe("txt");
@@ -448,9 +449,7 @@ describe("CompressionViewer", () => {
     readerA.extractFiles.mockReturnValue(oldDeferred);
     const readerB = makeReader(false, { "b.txt": innerB });
 
-    mocks.open
-      .mockResolvedValueOnce(readerA)
-      .mockResolvedValueOnce(readerB);
+    mocks.open.mockResolvedValueOnce(readerA).mockResolvedValueOnce(readerB);
 
     const wrapper = await mountCompression(
       { source: makeZipFile() },
