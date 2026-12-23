@@ -1145,6 +1145,11 @@ async function loadModule(
 
       console.error("libarchive.js 模块加载失败", e);
     }
+  } else if (
+    isMatch(["text/*"], textExtensions, mimeType, extension) &&
+    props.enableText
+  ) {
+    setSupported(true);
   } else {
     setSupported(false);
   }
