@@ -9,8 +9,18 @@ import "@videojs/html/audio/skin";
 import "@videojs/html/media/hls-audio";
 import FilePreview from "@/components/FilePreview.vue";
 import ImageViewer from "@/components/viewer/ImageViewer.vue";
+import UnknownViewer from "@/components/viewer/UnknownViewer.vue";
 import AudioViewer from "@/components/viewer/AudioViewer.vue";
+import MarkdownViewer from "@/components/viewer/MarkdownViewer.vue";
+import JsonViewer from "@/components/viewer/JsonViewer.vue";
+import XmlViewer from "@/components/viewer/XmlViewer.vue";
+import TextViewer from "@/components/viewer/TextViewer.vue";
 import type { FileItem } from "@/types/common.ts";
+import { imageFixtures } from "../fixtures/image.ts";
+import { jsonFixtures } from "../fixtures/json.ts";
+import { markdownFixtures } from "../fixtures/markdown.ts";
+import { xmlFixtures } from "../fixtures/xml.ts";
+import { textFixtures } from "../fixtures/text.ts";
 import { mountBrowser, waitFor } from "./mount.ts";
 
 const PNG_DATA_URL =
@@ -43,6 +53,104 @@ describe("FilePreview（浏览器挂载）", () => {
     expect(
       wrapper.findComponent(ImageViewer).find("img").attributes("src"),
     ).toBe(PNG_DATA_URL);
+  });
+
+  it("图片路由下发出模块加载与预览开始事件，且不触发类型嗅探", async () => {
+    const sample = imageFixtures[1];
+    const wrapper = await mountPreview({
+      name: sample.name,
+      source: sample.source as string,
+      mimeType: sample.mimeType,
+    });
+    await flushPromises();
+
+    await waitFor(() =>
+      expect(wrapper.findComponent(ImageViewer).exists()).toBe(true),
+    );
+
+    expect(wrapper.emitted("module-loading-start")).toEqual([["图片"]]);
+    expect(wrapper.emitted("module-loading-end")).toEqual([["图片"]]);
+    expect(wrapper.emitted("preview-loading-start")).toHaveLength(1);
+    expect(wrapper.emitted("file-type-detect-start")).toBeUndefined();
+    expect(wrapper.emitted("file-type-detect-end")).toBeUndefined();
+  });
+
+  it("未知类型进入 UnknownViewer，ready 后透传 preview-loading-end", async () => {
+    const wrapper = await mountPreview({
+      name: "未知文件.bin",
+      source: "data:application/octet-stream;base64,AAAA",
+      mimeType: "application/x-unknown-custom",
+    });
+    await flushPromises();
+
+    await waitFor(() =>
+      expect(wrapper.findComponent(UnknownViewer).exists()).toBe(true),
+    );
+
+    expect(wrapper.emitted("preview-loading-start")).toHaveLength(1);
+    await waitFor(() =>
+      expect(wrapper.emitted("preview-loading-end")).toHaveLength(1),
+    );
+  });
+
+  it("按 mimeType 把 Markdown 路由到 MarkdownViewer", async () => {
+    const sample = markdownFixtures[0];
+    const wrapper = await mountPreview({
+      name: sample.name,
+      originalName: sample.originalName,
+      source: sample.source as string,
+      mimeType: sample.mimeType,
+    });
+    await flushPromises();
+
+    await waitFor(() =>
+      expect(wrapper.findComponent(MarkdownViewer).exists()).toBe(true),
+    );
+  });
+
+  it("按 mimeType 把 JSON 路由到 JsonViewer", async () => {
+    const sample = jsonFixtures[0];
+    const wrapper = await mountPreview({
+      name: sample.name,
+      originalName: sample.originalName,
+      source: sample.source as string,
+      mimeType: sample.mimeType,
+    });
+    await flushPromises();
+
+    await waitFor(() =>
+      expect(wrapper.findComponent(JsonViewer).exists()).toBe(true),
+    );
+  });
+
+  it("按 mimeType 把 XML 路由到 XmlViewer", async () => {
+    const sample = xmlFixtures[0];
+    const wrapper = await mountPreview({
+      name: sample.name,
+      originalName: sample.originalName,
+      source: sample.source as string,
+      mimeType: sample.mimeType,
+    });
+    await flushPromises();
+
+    await waitFor(() =>
+      expect(wrapper.findComponent(XmlViewer).exists()).toBe(true),
+    );
+  });
+
+  it("按 mimeType 把纯文本路由到 TextViewer", async () => {
+    const sample = textFixtures[0];
+    const wrapper = await mountPreview({
+      name: sample.name,
+      originalName: sample.originalName,
+      source: sample.source as string,
+      mimeType: sample.mimeType,
+    });
+    await flushPromises();
+
+    await waitFor(() =>
+      expect(wrapper.findComponent(TextViewer).exists()).toBe(true),
+    );
   });
 
   // 已知限制：FilePreview 内 @videojs/html 为源码动态 import，在 vitest browser dev 下

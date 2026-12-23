@@ -6,6 +6,7 @@ import "viewerjs/dist/viewer.css";
 import FileViewer from "@/components/FileViewer.vue";
 import FilePreview from "@/components/FilePreview.vue";
 import ImageViewer from "@/components/viewer/ImageViewer.vue";
+import UnknownViewer from "@/components/viewer/UnknownViewer.vue";
 import type { FileItem } from "@/types/common.ts";
 import { mountBrowser, waitFor } from "./mount.ts";
 
@@ -56,6 +57,12 @@ describe("FileViewer（浏览器挂载）", () => {
     await waitFor(() =>
       expect(wrapper.findComponent(ImageViewer).exists()).toBe(true),
     );
+
+    const clickEvents = wrapper.emitted("click-file");
+    expect(clickEvents).toHaveLength(1);
+    const clicked = clickEvents?.[0]?.[0] as FileItem;
+    expect(clicked.id).toBe(data[0].id);
+    expect(clicked.name).toBe(data[0].name);
   });
 
   it("多标签模式下点击两张文件生成两个预览面板，标签标题对应文件名", async () => {
@@ -111,5 +118,48 @@ describe("FileViewer（浏览器挂载）", () => {
     await waitFor(() =>
       expect(wrapper.findAllComponents(FilePreview)).toHaveLength(1),
     );
+  });
+
+  it("data 为空时不渲染文件卡片与预览面板", async () => {
+    const wrapper = await mountBrowser(FileViewer, {
+      props: { data: [], previewOptions: { preloadModules: false } },
+    });
+    await flushPromises();
+
+    expect(wrapper.findAll(".file-card")).toHaveLength(0);
+    expect(wrapper.findComponent(FilePreview).exists()).toBe(false);
+  });
+
+  it("未知类型文件点击后进入 UnknownViewer 兜底预览", async () => {
+    const unknown: FileItem = {
+      id: "u-1",
+      name: "未知.bin",
+      originalName: "unknown.bin",
+      source: "data:application/octet-stream;base64,AAAA",
+      mimeType: "application/x-unknown-custom",
+    };
+    const wrapper = await mountBrowser(FileViewer, {
+      props: { data: [unknown], previewOptions: { preloadModules: false } },
+    });
+    await flushPromises();
+
+    const cards = wrapper.findAll(".file-card");
+    await cards[0].findAll("button")[0].trigger("click");
+    await flushPromises();
+
+    await waitFor(() =>
+      expect(wrapper.findComponent(UnknownViewer).exists()).toBe(true),
+    );
+  });
+
+  it("自定义 list 插槽内容落位且不渲染默认文件列表", async () => {
+    const wrapper = await mountBrowser(FileViewer, {
+      props: { data, previewOptions: { preloadModules: false } },
+      slots: { list: '<div class="custom-list">自定义列表区</div>' },
+    });
+    await flushPromises();
+
+    expect(wrapper.find(".custom-list").exists()).toBe(true);
+    expect(wrapper.find(".file-card").exists()).toBe(false);
   });
 });

@@ -9,25 +9,26 @@ import {
 import { mountBrowser, waitFor } from "../mount.ts";
 
 describe("OfficeViewer（浏览器挂载）", () => {
-  it("本地文档样本拼装在线服务 iframe 并落位文件地址", async () => {
-    const sample = officeFixtures[0];
+  it.each(officeFixtures)(
+    "$name 拼装在线服务 iframe 并落位文件地址",
+    async (sample) => {
+      const wrapper = await mountBrowser(OfficeViewer, {
+        props: {
+          source: { url: sample.source, mimeType: sample.mimeType },
+        },
+      });
+      await flushPromises();
 
-    const wrapper = await mountBrowser(OfficeViewer, {
-      props: {
-        source: { url: sample.source, mimeType: sample.mimeType },
-      },
-    });
-    await flushPromises();
-
-    await waitFor(
-      () => expect(wrapper.find("iframe").exists()).toBe(true),
-      { timeout: 5000 },
-    );
-    const iframe = wrapper.find("iframe");
-    const src = iframe.attributes("src") ?? "";
-    expect(src).toContain("?src=");
-    expect(src).toContain(encodeURIComponent(sample.source));
-  });
+      await waitFor(
+        () => expect(wrapper.find("iframe").exists()).toBe(true),
+        { timeout: 5000 },
+      );
+      const iframe = wrapper.find("iframe");
+      const src = iframe.attributes("src") ?? "";
+      expect(src).toContain("?src=");
+      expect(src).toContain(encodeURIComponent(sample.source));
+    },
+  );
 
   it("空地址发出 empty-source，不抛错误", async () => {
     const wrapper = await mountBrowser(OfficeViewer, {
@@ -38,6 +39,39 @@ describe("OfficeViewer（浏览器挂载）", () => {
     await waitFor(
       () => expect(wrapper.emitted("empty-source")).toHaveLength(1),
     );
+    expect(wrapper.emitted("error")).toBeUndefined();
+  });
+});
+
+describe("OfficeViewer（onlyOffice 错误分支）", () => {
+  it("缺少服务地址时上报预览服务不可用，不渲染编辑器", async () => {
+    const wrapper = await mountBrowser(OfficeViewer, {
+      props: {
+        source: { url: officeFixtures[0].source, mimeType: officeFixtures[0].mimeType },
+        mode: "onlyOffice",
+      },
+    });
+    await flushPromises();
+
+    expect(wrapper.findComponent({ name: "DocumentEditor" }).exists()).toBe(false);
+    expect(wrapper.find("iframe").exists()).toBe(false);
+    expect(wrapper.emitted("error")).toEqual([
+      ["未配置文档预览服务地址，无法加载文档"],
+    ]);
+  });
+
+  it("未知类型时发出 unsupported-type，不渲染编辑器", async () => {
+    const wrapper = await mountBrowser(OfficeViewer, {
+      props: {
+        source: { url: officeFixtures[0].source, mimeType: "application/octet-stream" },
+        mode: "onlyOffice",
+        onlyOfficeServerUrl,
+      },
+    });
+    await flushPromises();
+
+    expect(wrapper.findComponent({ name: "DocumentEditor" }).exists()).toBe(false);
+    expect(wrapper.emitted("unsupported-type")).toHaveLength(1);
     expect(wrapper.emitted("error")).toBeUndefined();
   });
 });
