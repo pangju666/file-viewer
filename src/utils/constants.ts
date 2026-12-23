@@ -99,32 +99,29 @@ export const jsonExtensions: string[] = Object.freeze([
   "geojson",
 ]) as string[];
 
+/** HLS 播放列表的通用 MIME 类型列表。 */
+export const hlsMimeTypes: string[] = Object.freeze([
+  "application/vnd.apple.mpegurl",
+  "audio/mpegurl",
+]) as string[];
+
+/** HLS 播放列表的扩展名列表。 */
+export const hlsExtensions: string[] = Object.freeze([
+  "m3u8",
+  "m3u",
+]) as string[];
+
 /** HLS 视频分片的 MIME 类型列表。 */
 export const hlsVideoMimeTypes: string[] = Object.freeze([
+  ...hlsMimeTypes,
   "video/mp2t",
-  "video/iso.segment",
 ]) as string[];
 
 /** HLS 视频分片的扩展名列表。 */
 export const hlsVideoExtensions: string[] = Object.freeze([
+  ...hlsExtensions,
   "ts",
-  "m4s",
 ]) as string[];
-
-/** HLS 音频播放列表的 MIME 类型列表。 */
-export const hlsAudioMimeTypes: string[] = Object.freeze([
-  "audio/x-mpegurl",
-  "audio/mpegurl",
-]) as string[];
-
-/** HLS 播放列表的通用 MIME 类型列表。 */
-export const hlsMimeTypes: string[] = Object.freeze([
-  "application/x-mpegURL",
-  "application/vnd.apple.mpegurl",
-]) as string[];
-
-/** HLS 播放列表的扩展名。 */
-export const hlsExtension = "m3u8" as const;
 
 /** 支持的音频 MIME 类型列表。 */
 export const supportedAudioMimeTypes: string[] = Object.freeze([
@@ -429,7 +426,6 @@ export const onlyOfficeSupportedWordMimeTypes: string[] = Object.freeze([
   "application/x-fictionbook",
   "text/html",
   ...markdownMimTypes,
-  "message/rfc822",
   "application/x-mimearchive",
   "text/rtf",
   "multipart/related",
@@ -450,7 +446,6 @@ export const onlyOfficeSupportedCellMimeTypes: string[] = Object.freeze([
   "application/vnd.oasis.opendocument.spreadsheet",
   "application/vnd.oasis.opendocument.spreadsheet-template",
   "application/vnd.sun.xml.calc",
-  "application/vnd.sun.xml.impress",
 ]) as string[];
 
 /** OnlyOffice 支持的演示文稿类 MIME 类型列表（含 ODP 等）。 */
@@ -460,6 +455,7 @@ export const onlyOfficeSupportedSlideMimeTypes: string[] = Object.freeze([
   "application/vnd.oasis.opendocument.presentation-flat-xml",
   "application/vnd.oasis.opendocument.presentation-template",
   "application/vnd.apple.keynote",
+  "application/vnd.sun.xml.impress",
 ]) as string[];
 
 /** OnlyOffice 支持的 Visio 图纸类 MIME 类型列表。 */
@@ -560,7 +556,7 @@ export const mimeTypeExtensionMap: Readonly<Map<string, string>> =
       ["model/x.stl-ascii", "stl"],
       ["model/stl", "stl"],
       ["application/sla", "stl"],
-      ["model/vnd.usda", "usd"],
+      ["model/vnd.usda", "usda"],
       ["model/vnd.usdz+zip", "usdz"],
       ["video/mp4", "mp4"],
       ["video/webm", "webm"],
@@ -570,7 +566,6 @@ export const mimeTypeExtensionMap: Readonly<Map<string, string>> =
       ["video/3gpp", "3gp"],
       ["video/quicktime", "mov"],
       ["video/mp2t", "ts"],
-      ["video/iso.segment", "m4s"],
       ["audio/mpeg", "mp3"],
       ["audio/mp3", "mp3"],
       ["audio/x-mpeg", "mp3"],
@@ -584,10 +579,8 @@ export const mimeTypeExtensionMap: Readonly<Map<string, string>> =
       ["audio/opus", "opus"],
       ["audio/flac", "flac"],
       ["audio/x-flac", "flac"],
-      ["application/x-mpegURL", "m3u8"],
       ["application/vnd.apple.mpegurl", "m3u8"],
       ["audio/mpegurl", "m3u8"],
-      ["audio/x-mpegurl", "m3u8"],
       ["image/jpeg", "jpg"],
       ["image/png", "png"],
       ["image/gif", "gif"],
@@ -674,5 +667,31 @@ export const mimeTypeExtensionMap: Readonly<Map<string, string>> =
       ["application/vnd.ms-visio.template", "vstx"],
       ["application/vnd.ms-visio.template.main+xml", "vstx"],
       ["application/vnd.apple.keynote", "key"],
+      ["image/vnd.djvu", "djvu"],
+      ["image/x-djvu", "djvu"],
+      ["application/oxps", "oxps"],
+      ["application/vnd.ms-xpsdocument", "xps"],
+      ["application/epub+zip", "epub"],
+      ["application/x-fictionbook+xml", "fb2"],
+      ["application/x-fictionbook", "fb2"],
+      ["text/html", "html"],
+      ["application/x-mimearchive", "mhtml"],
+      ["text/rtf", "rtf"],
+      ["multipart/related", "mhtml"],
+      ["application/rtf", "rtf"],
+      ["text/plain", "txt"],
+      ["application/vnd.apple.pages", "pages"],
+      ["application/vnd.oasis.opendocument.text", "odt"],
+      ["application/vnd.oasis.opendocument.text-template", "ott"],
+      ["application/vnd.sun.xml.writer.template", "stw"],
+      ["application/vnd.sun.xml.writer", "sxw"],
+      ["application/vnd.apple.numbers", "numbers"],
+      ["application/vnd.oasis.opendocument.spreadsheet", "ods"],
+      ["application/vnd.oasis.opendocument.spreadsheet-template", "ots"],
+      ["application/vnd.sun.xml.calc", "sxc"],
+      ["application/vnd.sun.xml.impress", "sxi"],
+      ["application/vnd.oasis.opendocument.presentation", "odp"],
+      ["application/vnd.oasis.opendocument.presentation-flat-xml", "fodp"],
+      ["application/vnd.oasis.opendocument.presentation-template", "otp"],
     ]),
   );

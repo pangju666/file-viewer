@@ -183,7 +183,7 @@ onUnmounted(() => {
 
 const useLibArchive = ref<boolean>(false);
 
-let ArchiveClass: typeof Archive;
+let ArchiveClass: typeof Archive | undefined;
 
 let reader: ArchiveReader | undefined;
 

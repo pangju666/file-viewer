@@ -12,7 +12,6 @@ import {
   utf8Charset,
   markdownExtensions,
   hlsVideoMimeTypes,
-  hlsAudioMimeTypes,
   gltfMimeTypes,
   textExtensions,
   supportedModelExtensions,
@@ -24,8 +23,6 @@ import {
   supportedImageExtensions,
   gltfExtensions,
   hlsVideoExtensions,
-  hlsMimeTypes,
-  hlsExtension,
   supportedCompressionMimeTypes,
   supportedCompressionExtensions,
   xmlMimeTypes,
@@ -283,28 +280,20 @@ const compressionSource = computed(() => {
   }
 });
 
-const audioSource = computed(() => {
-  if (isMatch(hlsAudioMimeTypes, [], mimeType.value, extension.value)) {
-    return {
+const audioSource = computed(
+  () =>
+    ({
       url: responseBlobUrl.value ?? fileUrl.value,
       title: props.source?.name,
       cover: props.source?.cover,
-      hls: isPlainObject(props?.source?.hls) ? props?.source?.hls : true,
-    } as AudioViewerSource;
-  } else {
-    return {
-      url: responseBlobUrl.value ?? fileUrl.value,
-      title: props.source?.name,
-      cover: props.source?.cover,
-    } as AudioViewerSource;
-  }
-});
+    }) as AudioViewerSource,
+);
 
 const videoSource = computed(() => {
   if (
     isMatch(
-      [...hlsVideoMimeTypes, ...hlsMimeTypes],
-      [...hlsVideoExtensions, hlsExtension],
+      hlsVideoMimeTypes,
+      hlsVideoExtensions,
       mimeType.value,
       extension.value,
     )
@@ -837,7 +826,7 @@ async function loadModule(
     }
   };
 
-  // 顺序 DWG -> DXF -> 模型 -> 压缩包 -> 视频 -> 音频 -> 图像 -> PDF -> Markdown -> JSON -> XML -> Office
+  // 顺序 DWG -> DXF -> 模型 -> 视频 -> 音频 -> 图像 -> PDF -> Markdown -> JSON -> XML -> Office -> 压缩包
   if (
     isMatch(dwgMimeTypes, dwgExtensions, mimeType, extension) &&
     props.enableCompression
@@ -960,14 +949,7 @@ async function loadModule(
       await import("@videojs/html/video/player");
       await import("@videojs/html/video/neutral-skin");
 
-      if (
-        isMatch(
-          [...hlsVideoMimeTypes, ...hlsMimeTypes],
-          [...hlsVideoExtensions, hlsExtension],
-          mimeType,
-          extension,
-        )
-      ) {
+      if (isMatch(hlsVideoMimeTypes, hlsVideoExtensions, mimeType, extension)) {
         await import("@videojs/html/media/hls-video");
       }
     } catch (e) {
@@ -991,10 +973,6 @@ async function loadModule(
       await import("@videojs/html/i18n");
       await import("@videojs/html/audio/player");
       await import("@videojs/html/audio/skin");
-
-      if (isMatch(hlsAudioMimeTypes, [], mimeType, extension)) {
-        await import("@videojs/html/media/hls-audio");
-      }
     } catch (e) {
       console.warn("@videojs/html 模块加载失败", e);
     } finally {
@@ -1415,58 +1393,6 @@ defineExpose({
         />
       </slot>
       <slot
-        v-else-if="isCompression"
-        name="compression"
-        :extension="extension"
-        :file-url="fileUrl"
-        :mime-type="mimeType"
-        :file-encoding="fileEncoding"
-      >
-        <compression-viewer
-          v-bind="compressionViewerOptions"
-          :source="compressionSource"
-          class="pangju-wh-100"
-          @ready="handleViewerReady"
-          @error="handleViewerError"
-          @password-required="handleCompressionPasswordRequired"
-        >
-          <template #preview="compressionFile">
-            <slot
-              v-if="enableCompressionPreview"
-              name="compression-preview"
-              :extension="compressionFile.extension"
-              :file="compressionFile.file"
-              :original-name="compressionFile.originalName"
-              :mime-type="compressionFile.mimeType"
-              :file-encoding="compressionFile.fileEncoding"
-            >
-              <file-preview
-                v-bind="compressionViewerPreviewProps"
-                :source="{
-                  source: compressionFile.file,
-                  mimeType: compressionFile.mimeType,
-                  originalName: compressionFile.originalName,
-                  encoding: compressionFile.fileEncoding,
-                }"
-                @preview-loading-start="handleCompressionPreviewLoadingStart"
-                @preview-loading-end="handleCompressionPreviewLoadingEnd"
-                @error="handleCompressionPreviewError"
-                @module-loading-start="
-                  handleCompressionPreviewModuleLoadingStart
-                "
-                @module-loading-end="handleCompressionPreviewModuleLoadingEnd"
-                @file-type-detect-start="
-                  handleCompressionPreviewFileTypeDetectStart
-                "
-                @file-type-detect-end="
-                  handleCompressionPreviewFileTypeDetectEnd
-                "
-              />
-            </slot>
-          </template>
-        </compression-viewer>
-      </slot>
-      <slot
         v-else-if="isVideo"
         name="video"
         :extension="extension"
@@ -1593,6 +1519,58 @@ defineExpose({
           @ready="handleViewerReady"
           @error="handleDocumentViewerError"
         />
+      </slot>
+      <slot
+        v-else-if="isCompression"
+        name="compression"
+        :extension="extension"
+        :file-url="fileUrl"
+        :mime-type="mimeType"
+        :file-encoding="fileEncoding"
+      >
+        <compression-viewer
+          v-bind="compressionViewerOptions"
+          :source="compressionSource"
+          class="pangju-wh-100"
+          @ready="handleViewerReady"
+          @error="handleViewerError"
+          @password-required="handleCompressionPasswordRequired"
+        >
+          <template #preview="compressionFile">
+            <slot
+              v-if="enableCompressionPreview"
+              name="compression-preview"
+              :extension="compressionFile.extension"
+              :file="compressionFile.file"
+              :original-name="compressionFile.originalName"
+              :mime-type="compressionFile.mimeType"
+              :file-encoding="compressionFile.fileEncoding"
+            >
+              <file-preview
+                v-bind="compressionViewerPreviewProps"
+                :source="{
+                  source: compressionFile.file,
+                  mimeType: compressionFile.mimeType,
+                  originalName: compressionFile.originalName,
+                  encoding: compressionFile.fileEncoding,
+                }"
+                @preview-loading-start="handleCompressionPreviewLoadingStart"
+                @preview-loading-end="handleCompressionPreviewLoadingEnd"
+                @error="handleCompressionPreviewError"
+                @module-loading-start="
+                  handleCompressionPreviewModuleLoadingStart
+                "
+                @module-loading-end="handleCompressionPreviewModuleLoadingEnd"
+                @file-type-detect-start="
+                  handleCompressionPreviewFileTypeDetectStart
+                "
+                @file-type-detect-end="
+                  handleCompressionPreviewFileTypeDetectEnd
+                "
+              />
+            </slot>
+          </template>
+        </compression-viewer>
       </slot>
       <slot
         v-else-if="isText"
