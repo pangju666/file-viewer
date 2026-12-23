@@ -3,6 +3,11 @@ import { nextTick } from "vue";
 import { describe, expect, it, vi } from "vitest";
 import { NImagePreview } from "naive-ui";
 
+// 全景模块在本场景不参与渲染，提供成功占位避免真实包与样式被加载
+vi.mock("@photo-sphere-viewer/core", () => ({ Viewer: class {} }));
+vi.mock("@photo-sphere-viewer/core/index.css", () => ({}));
+vi.mock("viewerjs/dist/viewer.css", () => ({}));
+
 // viewerjs 模块动态 import 失败，进入 useViewerJs === false 的兜底分支
 vi.mock("viewerjs", () => Promise.reject(new Error("mock viewerjs fail")));
 

@@ -3,7 +3,12 @@ import { nextTick } from "vue";
 import { describe, expect, it, vi } from "vitest";
 import { NImagePreview } from "naive-ui";
 
-// @photo-sphere-viewer/core 动态 import 失败，进入 usePhotoSphereViewer === false 的兜底分支
+// viewerjs 模块在本场景成功加载，提供占位构造器避免真实包与样式被加载
+vi.mock("viewerjs", () => ({ default: class {} }));
+vi.mock("viewerjs/dist/viewer.css", () => ({}));
+vi.mock("@photo-sphere-viewer/core/index.css", () => ({}));
+
+// @photo-sphere-viewer/core 动态 import 失败：全景不可用，按链路退回 viewerjs
 vi.mock("@photo-sphere-viewer/core", () =>
   Promise.reject(new Error("mock photo-sphere fail")),
 );
@@ -22,12 +27,13 @@ const mountSphere = async (props: Record<string, unknown> = {}) => {
   return wrapper;
 };
 
-describe("ImageViewer 全景兜底分支（@photo-sphere-viewer/core 模块加载失败）", () => {
-  it("渲染 NImagePreview 兜底预览，不渲染全景容器与 img", async () => {
+describe("ImageViewer 全景兜底（photo-sphere 失败、viewerjs 可用 → 退回 viewerjs）", () => {
+  it("渲染 viewerjs 隐藏 img，不渲染全景容器与兜底预览", async () => {
     const wrapper = await mountSphere();
 
-    expect(wrapper.find("img").exists()).toBe(false);
-    expect(wrapper.findComponent(NImagePreview).exists()).toBe(true);
+    expect(wrapper.find("img").exists()).toBe(true);
+    expect(wrapper.find(".pangju-wh-100").exists()).toBe(false);
+    expect(wrapper.findComponent(NImagePreview).exists()).toBe(false);
 
     const [moduleName, error] =
       wrapper.emitted("module-load-failed")?.[0] ?? [];
@@ -35,9 +41,9 @@ describe("ImageViewer 全景兜底分支（@photo-sphere-viewer/core 模块加�
     expect(error).toBeInstanceOf(Error);
   });
 
-  it("兜底预览仍透传全景地址", async () => {
+  it("退回 viewerjs 时仍透传全景地址", async () => {
     const wrapper = await mountSphere();
 
-    expect(wrapper.findComponent(NImagePreview).props("src")).toBe(SPHERE_URL);
+    expect(wrapper.find("img").attributes("src")).toBe(SPHERE_URL);
   });
 });

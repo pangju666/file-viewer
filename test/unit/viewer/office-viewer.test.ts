@@ -283,7 +283,7 @@ describe("OfficeViewer（onlyOffice 模式）", () => {
   it("title 与非空 token 透传到配置", async () => {
     const wrapper = await mountOffice({
       ...onlyOfficeProps(SRC),
-      source: { url: SRC, title: "季度报告.docx" },
+      source: { url: SRC, title: "季度报告.docx", mimeType: "application/msword" },
       token: "jwt-token",
     });
 
@@ -295,7 +295,7 @@ describe("OfficeViewer（onlyOffice 模式）", () => {
   it("title 与 token 为空时不写入配置", async () => {
     const wrapper = await mountOffice({
       ...onlyOfficeProps(SRC),
-      source: { url: SRC, title: "   " },
+      source: { url: SRC, title: "   ", mimeType: "application/msword" },
       token: "",
     });
 

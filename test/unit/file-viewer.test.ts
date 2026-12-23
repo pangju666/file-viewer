@@ -36,11 +36,26 @@ const spinStub = {
   template: '<div class="spin-stub"><slot /></div>',
 };
 
+const tabsStub = {
+  name: "Tabs",
+  props: ["value"],
+  emits: ["update:value", "close"],
+  template: '<div class="tabs-stub"><slot /></div>',
+};
+
+const tabPaneStub = {
+  name: "TabPane",
+  props: ["name"],
+  template: '<div class="tab-pane-stub"><slot /></div>',
+};
+
 const stubs = {
   FileList: listStub,
   FilePreview: previewStub,
   Split: splitStub,
   Spin: spinStub,
+  Tabs: tabsStub,
+  TabPane: tabPaneStub,
 };
 
 const mountViewer = (props: Record<string, unknown> = {}) =>
@@ -107,9 +122,8 @@ describe("FileViewer", () => {
   it("preview 段与 list 段属性分别透传到对应组件", async () => {
     const customViewerMatcher = vi.fn(() => false);
     const wrapper = mountViewer({
-      enableImage: false,
-      title: "文件列表",
-      customViewerMatcher,
+      previewOptions: { enableImage: false, customViewerMatcher },
+      listOptions: { title: "文件列表" },
     });
     const file: FileItem = {
       name: "a.pdf",
@@ -129,7 +143,7 @@ describe("FileViewer", () => {
 
   it("detectFileType 透传到预览组件，识别结果经事件写回文件", async () => {
     const detectFileType = vi.fn(async () => "image/png");
-    const wrapper = mountViewer({ detectFileType });
+    const wrapper = mountViewer({ previewOptions: { detectFileType } });
     const file: FileItem = {
       name: "b.png",
       source: new File(["x"], "b.png"),
@@ -199,8 +213,8 @@ describe("FileViewer", () => {
     expect(wrapper.emitted("file-type-detect-end")).toEqual([["image/png"]]);
   });
 
-  it("切换文件后迟到的 preview-loading-end 不再触发上层事件", async () => {
-    const wrapper = mountViewer();
+  it("单预览切换文件后迟到的 preview-loading-end 不再触发上层事件", async () => {
+    const wrapper = mountViewer({ showTabs: false });
     const fileA: FileItem = {
       name: "a.pdf",
       source: "https://example.com/a.pdf",
@@ -220,13 +234,13 @@ describe("FileViewer", () => {
     wrapper.findComponent(listStub).vm.$emit("click-file", fileB);
     await flushPromises();
 
-    // 旧预览迟到的 preview-loading-end 因序号失配被忽略
+    // 旧面板已被新文件替换，迟到的 preview-loading-end 被忽略
     previewA.vm.$emit("preview-loading-end");
     expect(wrapper.emitted("preview-loading-end")).toBeUndefined();
   });
 
-  it("切换文件后迟到的 module-loading-end 不再触发上层事件", async () => {
-    const wrapper = mountViewer();
+  it("单预览切换文件后迟到的 module-loading-end 不再触发上层事件", async () => {
+    const wrapper = mountViewer({ showTabs: false });
     const fileA: FileItem = {
       name: "a.pdf",
       source: "https://example.com/a.pdf",
@@ -248,5 +262,122 @@ describe("FileViewer", () => {
 
     previewA.vm.$emit("module-loading-end", "PDF");
     expect(wrapper.emitted("module-loading-end")).toBeUndefined();
+  });
+
+  describe("多标签模式（showTabs 默认 true）", () => {
+    const makeFile = (id: string, name: string): FileItem => ({
+      id,
+      name,
+      source: `https://example.com/${name}`,
+      mimeType: "application/pdf",
+    });
+
+    it("点击不同文件新增对应面板，且激活项为最后点击的文件", async () => {
+      const wrapper = mountViewer();
+      const fileA = makeFile("a", "a.pdf");
+      const fileB = makeFile("b", "b.pdf");
+
+      wrapper.findComponent(listStub).vm.$emit("click-file", fileA);
+      wrapper.findComponent(listStub).vm.$emit("click-file", fileB);
+      await flushPromises();
+
+      const previews = wrapper.findAllComponents(previewStub);
+      expect(previews).toHaveLength(2);
+      expect(previews.map((p) => p.props("source"))).toEqual([fileA, fileB]);
+      expect(wrapper.findComponent(tabsStub).props("value")).toBe("b");
+    });
+
+    it("重复点击同一文件只复用已有面板，不重复新增", async () => {
+      const wrapper = mountViewer();
+      const fileA = makeFile("a", "a.pdf");
+
+      wrapper.findComponent(listStub).vm.$emit("click-file", fileA);
+      wrapper.findComponent(listStub).vm.$emit("click-file", fileA);
+      await flushPromises();
+
+      expect(wrapper.findAllComponents(previewStub)).toHaveLength(1);
+      expect(wrapper.findComponent(tabsStub).props("value")).toBe("a");
+    });
+
+    it("关闭非激活标签后仅移除该面板，激活项保持不变", async () => {
+      const wrapper = mountViewer();
+      const fileA = makeFile("a", "a.pdf");
+      const fileB = makeFile("b", "b.pdf");
+      const fileC = makeFile("c", "c.pdf");
+
+      [fileA, fileB, fileC].forEach((file) =>
+        wrapper.findComponent(listStub).vm.$emit("click-file", file),
+      );
+      await flushPromises();
+
+      wrapper.findComponent(tabsStub).vm.$emit("close", "b");
+      await flushPromises();
+
+      const sources = wrapper
+        .findAllComponents(previewStub)
+        .map((p) => p.props("source"));
+      expect(sources).toHaveLength(2);
+      expect(sources).not.toContainEqual(fileB);
+      expect(wrapper.findComponent(tabsStub).props("value")).toBe("c");
+    });
+
+    it("关闭当前激活标签后回退到相邻面板", async () => {
+      const wrapper = mountViewer();
+      const fileA = makeFile("a", "a.pdf");
+      const fileB = makeFile("b", "b.pdf");
+      const fileC = makeFile("c", "c.pdf");
+
+      [fileA, fileB, fileC].forEach((file) =>
+        wrapper.findComponent(listStub).vm.$emit("click-file", file),
+      );
+      await flushPromises();
+
+      // 关闭当前激活的 c，回退到相邻的 b
+      wrapper.findComponent(tabsStub).vm.$emit("close", "c");
+      await flushPromises();
+
+      expect(wrapper.findComponent(tabsStub).props("value")).toBe("b");
+    });
+
+    it("各面板的 loading 事件互不串扰", async () => {
+      const wrapper = mountViewer();
+      const fileA = makeFile("a", "a.pdf");
+      const fileB = makeFile("b", "b.pdf");
+
+      wrapper.findComponent(listStub).vm.$emit("click-file", fileA);
+      wrapper.findComponent(listStub).vm.$emit("click-file", fileB);
+      await flushPromises();
+
+      const [previewA, previewB] = wrapper.findAllComponents(previewStub);
+
+      previewA.vm.$emit("preview-loading-start");
+      previewB.vm.$emit("preview-loading-start");
+      expect(wrapper.emitted("preview-loading-start")).toHaveLength(2);
+
+      previewA.vm.$emit("preview-loading-end");
+      expect(wrapper.emitted("preview-loading-end")).toHaveLength(1);
+
+      previewB.vm.$emit("preview-loading-end");
+      expect(wrapper.emitted("preview-loading-end")).toHaveLength(2);
+    });
+
+    it("关闭标签后该面板迟到的结束事件不再转发", async () => {
+      const wrapper = mountViewer();
+      const fileA = makeFile("a", "a.pdf");
+      const fileB = makeFile("b", "b.pdf");
+
+      wrapper.findComponent(listStub).vm.$emit("click-file", fileA);
+      wrapper.findComponent(listStub).vm.$emit("click-file", fileB);
+      await flushPromises();
+
+      const [previewA] = wrapper.findAllComponents(previewStub);
+      previewA.vm.$emit("preview-loading-start");
+
+      wrapper.findComponent(tabsStub).vm.$emit("close", "a");
+      await flushPromises();
+
+      previewA.vm.$emit("preview-loading-end");
+      expect(wrapper.emitted("preview-loading-end")).toBeUndefined();
+    });
   });
 });

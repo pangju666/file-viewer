@@ -20,6 +20,10 @@ const sphereMocks = vi.hoisted(() => ({
   destroy: vi.fn(),
 }));
 
+// viewerjs 模块在本场景不参与渲染，提供成功占位避免真实包与样式被加载
+vi.mock("viewerjs", () => ({ default: class {} }));
+vi.mock("viewerjs/dist/viewer.css", () => ({}));
+
 // 拦截全景查看器构造器，避免在 jsdom 下真实初始化 WebGL 场景
 vi.mock("@photo-sphere-viewer/core", () => ({
   Viewer: class MockSphereViewer {

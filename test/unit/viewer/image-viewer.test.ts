@@ -21,6 +21,11 @@ const mocks = vi.hoisted(() => ({
 }));
 
 // 组件在 onMounted 内动态 import("viewerjs")，这里用 mock 构造器拦截
+vi.mock("@photo-sphere-viewer/core", () => ({
+  Viewer: class MockSphereViewer {},
+}));
+vi.mock("@photo-sphere-viewer/core/index.css", () => ({}));
+vi.mock("viewerjs/dist/viewer.css", () => ({}));
 vi.mock("viewerjs", () => ({
   default: class MockViewer {
     el: HTMLElement;

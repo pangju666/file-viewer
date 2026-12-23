@@ -588,16 +588,32 @@ describe("DxfViewer", () => {
       expect(params.fonts).toEqual([]);
     });
 
-    it.each(remoteSamples)("$name 挂载后不立即触发 ready", async ({ source }) => {
+    it.each(remoteSamples)("$name 在 Load 未完成前不触发 ready", async ({
+      source,
+    }) => {
+      // 挂起 Load：模拟图纸仍在解析，就绪事件应等加载 Promise 完成后才发出
+      let resolveLoad: () => void;
+      mocks.loadImpl = () =>
+        new Promise<void>((resolve) => {
+          resolveLoad = resolve;
+        });
+
       const wrapper = await mountDxf({ source: source });
+      await flushPromises();
 
       expect(wrapper.emitted("ready")).toBeUndefined();
+
+      resolveLoad!();
+      await flushPromises();
+
+      expect(wrapper.emitted("ready")).toHaveLength(1);
     });
 
     it("切换远程图纸时复用同一个查看器实例", async () => {
       const wrapper = await mountDxf({ source: remoteSamples[0].source });
 
       await wrapper.setProps({ source: remoteSamples[1].source });
+      await nextTick();
 
       expect(mocks.instances).toHaveLength(1);
       expect(mocks.spies.load).toHaveBeenCalledTimes(2);
