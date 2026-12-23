@@ -52,7 +52,6 @@ const emits = defineEmits<{
 
 const { isCurrent } = useSourceLoader<DxfViewerSource | string, void>({
   source: () => props.source,
-  watchDeep: true,
   isEmptySource: (src) => isNil(getFileUrl(src)),
   onEmptySource: () => {
     emits("empty-source");

@@ -803,8 +803,8 @@ export interface UseTextContentLoaderOptions {
   /** 读取进度回调（仅流式读取时触发） */
   onProgress?: (processedSize: number, totalSize: number) => void;
   /**
-   * 挂载前前置准备（如动态加载预览依赖模块）；返回 `false` 中止内容加载。
-   * 缺省时不做前置准备。
+   * 挂载后、首次内容加载前的前置准备（如动态加载预览依赖模块）；
+   * 返回 `false` 中止内容加载。缺省时不做前置准备。
    */
   onMounted?: () => Promise<boolean>;
   /** 成功响应体解码策略，整体解码或流式解码由调用方提供；缺省使用内置整体解码 */
@@ -850,8 +850,8 @@ export interface UseSourceLoaderOptions<S, T> {
    */
   onReset?: () => void | Promise<void>;
   /**
-   * 挂载前前置准备（如动态加载预览依赖模块）；返回 `false` 中止内容加载。
-   * 缺省时不做前置准备。
+   * 挂载后、首次内容加载前的前置准备（如动态加载预览依赖模块）；
+   * 返回 `false` 中止内容加载。缺省时不做前置准备。
    */
   onMounted?: () => Promise<boolean>;
   /**

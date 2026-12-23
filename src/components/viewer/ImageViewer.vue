@@ -54,7 +54,6 @@ const emits = defineEmits<{
 
 const { isCurrent } = useSourceLoader<ImageViewerSource | string, void>({
   source: () => props.source,
-  watchDeep: true,
   isEmptySource: (src) => isNil(getFileUrl(src)),
   onEmptySource: () => emits("empty-source"),
   onReset: () => {
