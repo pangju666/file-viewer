@@ -73,7 +73,6 @@
     "@babylonjs/lite": "^1.23.0",
     "@babylonjs/loaders": "^9.38.1",
     "@babylonjs/viewer": "^9.38.1",
-    "@file-type/av": "^0.3.1",
     "@file-type/cfbf": "^0.2.2",
     "@file-type/xml": "^1.2.0",
     "@mlightcad/libredwg-web": "^0.9.17",
@@ -100,9 +99,6 @@
       "optional": true
     },
     "@babylonjs/viewer": {
-      "optional": true
-    },
-    "@file-type/av": {
       "optional": true
     },
     "@file-type/cfbf": {
