@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { computed, ref } from "vue";
+import { computed, ref, shallowRef } from "vue";
 import type { JsonViewerProps } from "@/types/options.ts";
 import { omit } from "es-toolkit/object";
 import type { FetchResponseError } from "@/types/common.ts";
@@ -32,7 +32,7 @@ const emits = defineEmits<{
   (e: "progress", processedSize: number, totalSize: number): void;
 }>();
 
-const Vue3JsonViewer = ref<unknown>();
+const Vue3JsonViewer = shallowRef<unknown>();
 
 const progressStatus = ref<
   "default" | "success" | "error" | "warning" | "info"

@@ -459,6 +459,7 @@ export const onlyOfficeSupportedSlideMimeTypes: string[] = Object.freeze([
   "application/vnd.oasis.opendocument.presentation",
   "application/vnd.oasis.opendocument.presentation-flat-xml",
   "application/vnd.oasis.opendocument.presentation-template",
+  "application/vnd.apple.keynote",
 ]) as string[];
 
 /** OnlyOffice 支持的 Visio 图纸类 MIME 类型列表。 */
@@ -672,5 +673,6 @@ export const mimeTypeExtensionMap: Readonly<Map<string, string>> =
       ["application/vnd.ms-visio.template.macroenabled.main+xml", "vstm"],
       ["application/vnd.ms-visio.template", "vstx"],
       ["application/vnd.ms-visio.template.main+xml", "vstx"],
+      ["application/vnd.apple.keynote", "key"],
     ]),
   );

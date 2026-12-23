@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { computed, onMounted, ref, watch } from "vue";
+import { computed, onMounted, ref, shallowRef, watch } from "vue";
 import type { OfficeViewerProps } from "@/types/options.ts";
 import type {
   Config,
@@ -108,7 +108,7 @@ onMounted(async () => {
   }
 });
 
-const DocumentEditor = ref<unknown>();
+const DocumentEditor = shallowRef<unknown>();
 
 const fileType = ref<string>();
 

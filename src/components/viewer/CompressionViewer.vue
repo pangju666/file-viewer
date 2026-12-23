@@ -144,7 +144,7 @@ useSourceLoader<CompressionViewerSource | Blob | File | string, boolean>({
     try {
       const Archive = (await import("libarchive.js")).Archive;
       Archive.init(props.archiveOptions);
-      ArchiveClass.value = Archive;
+      ArchiveClass = Archive;
       useLibArchive.value = true;
       return true;
     } catch (e) {
@@ -183,7 +183,7 @@ onUnmounted(() => {
 
 const useLibArchive = ref<boolean>(false);
 
-const ArchiveClass = ref<typeof Archive>();
+let ArchiveClass: typeof Archive;
 
 let reader: ArchiveReader | undefined;
 
@@ -218,7 +218,7 @@ async function extract(
   signal?: AbortSignal,
   isCurrent?: () => boolean,
 ): Promise<boolean> {
-  if (isNil(ArchiveClass.value)) {
+  if (isNil(ArchiveClass)) {
     return false;
   }
 
@@ -294,7 +294,7 @@ async function extract(
   }
 
   try {
-    currentReader = await ArchiveClass.value.open(compressionFile);
+    currentReader = await ArchiveClass.open(compressionFile);
     reader = currentReader;
 
     if (!(await ensureCurrent())) {

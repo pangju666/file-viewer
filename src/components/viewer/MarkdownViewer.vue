@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { computed, nextTick, ref } from "vue";
+import { computed, nextTick, ref, shallowRef } from "vue";
 import { isNumber } from "es-toolkit/predicate";
 import type { MarkdownViewerProps } from "@/types/options.ts";
 import { omit } from "es-toolkit/object";
@@ -34,7 +34,7 @@ const emits = defineEmits<{
   (e: "progress", processedSize: number, totalSize: number): void;
 }>();
 
-const MdEditor = ref<unknown>();
+const MdEditor = shallowRef<unknown>();
 
 const editorRef = ref();
 

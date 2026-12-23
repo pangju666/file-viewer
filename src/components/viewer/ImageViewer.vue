@@ -252,7 +252,7 @@ function initSphereViewer(source: ImageViewerSource | string) {
 }
 
 function handleImageError(e: Event) {
-  if (e?.type === "error") {
+  if (e?.type === "error" && isNotBlankString(source.value)) {
     emits("error");
   }
 }

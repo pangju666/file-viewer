@@ -13,30 +13,9 @@ const packageConfig = createRequire(import.meta.url)("./package.json") as {
 
 const path = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 
-const optionalRuntimePackages = [
-  "@babylonjs/viewer",
-  "@babylonjs/core",
-  "@babylonjs/loaders",
-  "@babylonjs/lite",
-  "three",
-  "@onlyoffice/document-editor-vue",
-  "@photo-sphere-viewer/core",
-  "md-editor-v3",
-  "vue3-json-viewer",
-  "dxf-viewer",
-  "viewerjs",
-  "libarchive.js",
-  "@videojs/html",
-  "pretty-xml-vue3",
-  "@file-type/cfbf",
-  "@file-type/xml",
-  "@mlightcad/libredwg-web",
-];
-
 const externalPackages = [
   ...Object.keys(packageConfig.dependencies ?? {}),
   ...Object.keys(packageConfig.peerDependencies ?? {}),
-  ...optionalRuntimePackages,
 ];
 
 const external = (id: string) => {

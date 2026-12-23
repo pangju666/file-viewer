@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ref } from "vue";
+import { ref, shallowRef } from "vue";
 import type { XmlViewerProps } from "@/types/options.ts";
 import type { FetchResponseError } from "@/types/common.ts";
 import { useTextContentLoader } from "@/hooks/useTextContentLoader.ts";
@@ -29,7 +29,7 @@ const emits = defineEmits<{
   (e: "progress", processedSize: number, totalSize: number): void;
 }>();
 
-const PrettyXml = ref<unknown>();
+const PrettyXml = shallowRef<unknown>();
 
 const progressStatus = ref<
   "default" | "success" | "error" | "warning" | "info"
