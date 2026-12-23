@@ -12,7 +12,6 @@ import {
   utf8Charset,
   markdownExtensions,
   hlsVideoMimeTypes,
-  gltfMimeTypes,
   textExtensions,
   supportedModelExtensions,
   supportedAudioExtensions,
@@ -21,7 +20,6 @@ import {
   pdfExtension,
   supportedVideoExtensions,
   supportedImageExtensions,
-  gltfExtensions,
   hlsVideoExtensions,
   supportedCompressionMimeTypes,
   supportedCompressionExtensions,
@@ -35,6 +33,8 @@ import {
   onlyOfficeSupportedPdfExtensions,
   onlyOfficeSupportedOfficeMimeTypes,
   onlyOfficeSupportedOfficeExtensions,
+  gltfMimeTypes,
+  gltfExtensions,
 } from "@/utils/constants.ts";
 import type {
   AudioViewerSource,
@@ -70,6 +70,7 @@ import ErrorViewer from "@/components/viewer/ErrorViewer.vue";
 import OfficeViewer from "@/components/viewer/OfficeViewer.vue";
 import CompressionViewer from "@/components/viewer/CompressionViewer.vue";
 import XmlViewer from "@/components/viewer/XmlViewer.vue";
+import DwgViewer from "@/components/viewer/DwgViewer.vue";
 import type { FilePreviewProps } from "@/types/options.ts";
 import { nanoid } from "nanoid";
 import "@/assets/css/pangju.css";
@@ -86,7 +87,6 @@ import { omit } from "es-toolkit/object";
 import { isNotBlankString } from "@pangju666/utils/predicate";
 import { getExtensionByMimeType } from "@/utils/utils.ts";
 import { useSourceLoader } from "@/hooks/useSourceLoader.ts";
-import DwgViewer from "@/components/viewer/DwgViewer.vue";
 
 /* 媒体错误码到对应提示文案的映射类型 */
 type MediaErrorMessages = {
@@ -471,10 +471,10 @@ const isOffice = computed(
     props.enableOffice &&
     isSupported.value &&
     isMatch(
-      props.viewerOptions?.office?.mode === "onlyOffice"
+      props?.viewerOptions?.office?.mode === "onlyOffice"
         ? onlyOfficeSupportedOfficeMimeTypes
         : microsoftOfficeMimeTypes,
-      props.viewerOptions?.office?.mode === "onlyOffice"
+      props?.viewerOptions?.office?.mode === "onlyOffice"
         ? onlyOfficeSupportedOfficeExtensions
         : microsoftOfficeExtensions,
       mimeType.value,
@@ -487,10 +487,10 @@ const isPdf = computed(
     props.enablePdf &&
     isSupported.value &&
     isMatch(
-      props.viewerOptions?.pdf?.mode === "onlyOffice"
+      props?.viewerOptions?.pdf?.mode === "onlyOffice"
         ? onlyOfficeSupportedPdfMimeTypes
         : [pdfMimeType],
-      props.viewerOptions?.pdf?.mode === "onlyOffice"
+      props?.viewerOptions?.pdf?.mode === "onlyOffice"
         ? onlyOfficeSupportedPdfExtensions
         : [pdfExtension],
       mimeType.value,
@@ -522,8 +522,12 @@ const isModel = computed(
     props.enableModel &&
     isSupported.value &&
     isMatch(
-      supportedModelMimeTypes,
-      supportedModelExtensions,
+      props?.viewerOptions?.model?.babylonjsEngine === "lite"
+        ? gltfMimeTypes
+        : supportedModelMimeTypes,
+      props?.viewerOptions?.model?.babylonjsEngine === "lite"
+        ? gltfExtensions
+        : supportedModelExtensions,
       mimeType.value,
       extension.value,
     ),
@@ -867,7 +871,7 @@ async function loadModule(
     isMatch(dxfMimeTypes, [dxfExtension], mimeType, extension) &&
     props.enableDxf
   ) {
-    emits("module-loading-start", "矢量图");
+    emits("module-loading-start", "CAD");
 
     try {
       await import("three");
@@ -879,18 +883,22 @@ async function loadModule(
       await import("dxf-viewer");
 
       setSupported(true);
-      emits("module-loading-end", "矢量图");
+      emits("module-loading-end", "CAD");
     } catch (e) {
       setSupported(false);
-      emits("module-loading-end", "矢量图");
+      emits("module-loading-end", "CAD");
 
       console.error("dxf-viewer 模块加载失败", e);
       return;
     }
   } else if (
     isMatch(
-      supportedModelMimeTypes,
-      supportedModelExtensions,
+      props?.viewerOptions?.model?.babylonjsEngine === "lite"
+        ? gltfMimeTypes
+        : supportedModelMimeTypes,
+      props?.viewerOptions?.model?.babylonjsEngine === "lite"
+        ? gltfExtensions
+        : supportedModelExtensions,
       mimeType,
       extension,
     ) &&
@@ -898,35 +906,54 @@ async function loadModule(
   ) {
     emits("module-loading-start", "3D模型");
 
-    try {
-      await import("@babylonjs/viewer");
-    } catch (e) {
-      setSupported(false);
-      emits("module-loading-end", "3D模型");
-
-      console.error("@babylonjs/viewer 模块加载失败", e);
-      return;
-    }
-
-    try {
-      await import("@babylonjs/core");
-      await import("@babylonjs/loaders");
-    } catch (e) {
-      if (isMatch(gltfMimeTypes, gltfExtensions, mimeType, extension)) {
-        try {
-          await import("@babylonjs/lite");
-        } catch (e2) {
-          setSupported(false);
-          emits("module-loading-end", "3D模型");
-
-          console.error("@babylonjs/lite 模块加载失败", e2);
-          return;
-        }
-      } else {
+    if (props?.viewerOptions?.model?.babylonjsEngine === "lite") {
+      try {
+        await import("@babylonjs/lite");
+      } catch (e) {
         setSupported(false);
         emits("module-loading-end", "3D模型");
 
-        console.error("@babylonjs/core + @babylonjs/loaders 模块加载失败", e);
+        console.error("@babylonjs/lite 模块加载失败", e);
+        return;
+      }
+
+      try {
+        await import("@babylonjs/viewer/lite");
+      } catch (e) {
+        setSupported(false);
+        emits("module-loading-end", "3D模型");
+
+        console.error("@babylonjs/viewer/lite 模块加载失败", e);
+        return;
+      }
+    } else {
+      try {
+        await import("@babylonjs/core");
+      } catch (e) {
+        setSupported(false);
+        emits("module-loading-end", "3D模型");
+
+        console.error("@babylonjs/core 模块加载失败", e);
+        return;
+      }
+
+      try {
+        await import("@babylonjs/loaders");
+      } catch (e) {
+        setSupported(false);
+        emits("module-loading-end", "3D模型");
+
+        console.error("@babylonjs/loaders 模块加载失败", e);
+        return;
+      }
+
+      try {
+        await import("@babylonjs/viewer");
+      } catch (e) {
+        setSupported(false);
+        emits("module-loading-end", "3D模型");
+
+        console.error("@babylonjs/viewer 模块加载失败", e);
         return;
       }
     }
@@ -1008,10 +1035,10 @@ async function loadModule(
     }
   } else if (
     isMatch(
-      props.viewerOptions?.pdf?.mode === "onlyOffice"
+      props?.viewerOptions?.pdf?.mode === "onlyOffice"
         ? onlyOfficeSupportedPdfMimeTypes
         : [pdfMimeType],
-      props.viewerOptions?.pdf?.mode === "onlyOffice"
+      props?.viewerOptions?.pdf?.mode === "onlyOffice"
         ? onlyOfficeSupportedPdfExtensions
         : [pdfExtension],
       mimeType,
@@ -1019,7 +1046,7 @@ async function loadModule(
     ) &&
     props.enablePdf
   ) {
-    if (props.viewerOptions?.pdf?.mode === "onlyOffice") {
+    if (props?.viewerOptions?.pdf?.mode === "onlyOffice") {
       emits("module-loading-start", "PDF");
 
       try {
@@ -1094,10 +1121,10 @@ async function loadModule(
     }
   } else if (
     isMatch(
-      props.viewerOptions?.office?.mode === "onlyOffice"
+      props?.viewerOptions?.office?.mode === "onlyOffice"
         ? onlyOfficeSupportedOfficeMimeTypes
         : microsoftOfficeMimeTypes,
-      props.viewerOptions?.office?.mode === "onlyOffice"
+      props?.viewerOptions?.office?.mode === "onlyOffice"
         ? onlyOfficeSupportedOfficeExtensions
         : microsoftOfficeExtensions,
       mimeType,
@@ -1105,7 +1132,7 @@ async function loadModule(
     ) &&
     props.enableOffice
   ) {
-    if (props.viewerOptions?.office?.mode === "onlyOffice") {
+    if (props?.viewerOptions?.office?.mode === "onlyOffice") {
       emits("module-loading-start", "Office文档");
 
       try {
@@ -1211,10 +1238,14 @@ function preloadModules() {
   }
 
   if (props.enableModel) {
-    import("@babylonjs/viewer");
-    import("@babylonjs/core");
-    import("@babylonjs/loaders");
-    import("@babylonjs/lite");
+    if (props?.viewerOptions?.model?.babylonjsEngine === "lite") {
+      import("@babylonjs/lite");
+      import("@babylonjs/viewer/lite");
+    } else {
+      import("@babylonjs/viewer");
+      import("@babylonjs/core");
+      import("@babylonjs/loaders");
+    }
   }
 }
 

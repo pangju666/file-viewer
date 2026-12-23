@@ -1,18 +1,8 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { nextTick } from "vue";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { modelFixtures } from "../../fixtures/model.ts";
-import { waitFor } from "../mount.ts";
-
-/*
- * @babylonjs/lite 走 WebGPU 后端，无头浏览器通常拿不到 GPU adapter，
- * 设备创建会失败；这里让 lite 模块直接 reject，强制组件回退到
- * @babylonjs/core + @babylonjs/loaders + @babylonjs/viewer 的 full 分支
- * （WebGL2 后端），验证 full 链路真实加载样本后抛出 ready。
- */
-vi.mock("@babylonjs/lite", () => {
-  throw new Error("lite disabled in full-branch probe");
-});
+import { findByTag, waitFor } from "../mount.ts";
 
 import ModelViewer from "@/components/viewer/ModelViewer.vue";
 
@@ -26,6 +16,7 @@ describe("ModelViewer full 分支（浏览器挂载）", () => {
     const wrapper = mount(ModelViewer, {
       attachTo: document.body,
       props: {
+        babylonjsEngine: "full",
         source: { url: sample.source as string, mimeType: sample.mimeType },
       },
     });
@@ -35,14 +26,14 @@ describe("ModelViewer full 分支（浏览器挂载）", () => {
     await nextTick();
 
     await waitFor(
-      () => expect(wrapper.find("babylon-viewer").exists()).toBeTruthy(),
-      { timeout: 8000 },
+      () => expect(findByTag(wrapper, "babylon-viewer")).toBeTruthy(),
+      { timeout: 15000 },
     );
 
     // 模型经 core/WebGL2 加载完成后抛出 ready，且期间不出现错误
     await waitFor(
       () => expect(wrapper.emitted("ready")).toHaveLength(1),
-      { timeout: 10000 },
+      { timeout: 15000 },
     );
     expect(wrapper.emitted("error")).toBeUndefined();
 

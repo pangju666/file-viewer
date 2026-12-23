@@ -83,7 +83,7 @@ onMounted(async () => {
 
   if (props.mode === "onlyOffice") {
     if (!isNotBlankString(props.onlyOfficeServerUrl)) {
-      console.warn(
+      console.error(
         "[OfficeViewer] 未配置 OnlyOffice 服务器地址 (onlyOfficeServerUrl)。",
       );
       emits("error", "未配置文档预览服务地址，无法加载文档");

@@ -2,9 +2,7 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { nextTick } from "vue";
 import { describe, expect, it, vi } from "vitest";
 
-// 组件内 onMounted 会依次尝试 lite 包与 core 链；这里让 lite 不可用、core/loaders 可用、
-// 最终 viewer 模块加载失败，进入 hasBabylonJs === false 的兜底分支（不渲染 babylon-viewer）
-vi.mock("@babylonjs/lite", () => Promise.reject(new Error("lite unavailable")));
+// 默认 full 引擎；core/loaders 可用、最终 viewer 模块加载失败，进入 hasBabylonJs === false 的兜底分支（不渲染 babylon-viewer）
 vi.mock("@babylonjs/core", () => ({}));
 vi.mock("@babylonjs/loaders", () => ({}));
 vi.mock("@babylonjs/viewer", () => Promise.reject(new Error("mock viewer fail")));

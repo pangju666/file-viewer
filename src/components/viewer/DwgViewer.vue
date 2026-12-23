@@ -169,7 +169,7 @@ useSourceLoader<Blob | string, boolean>({
       emits("progress", "convert", 100);
       return true;
     } catch (e) {
-      console.warn("创建 Object URL 失败:", e);
+      console.error("创建 Object URL 失败:", e);
       throw new Error("创建图纸预览地址失败", { cause: e });
     }
   },

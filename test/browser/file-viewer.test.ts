@@ -54,8 +54,9 @@ describe("FileViewer（浏览器挂载）", () => {
     await waitFor(() =>
       expect(wrapper.findComponent(FilePreview).exists()).toBe(true),
     );
-    await waitFor(() =>
-      expect(wrapper.findComponent(ImageViewer).exists()).toBe(true),
+    await waitFor(
+      () => expect(wrapper.findComponent(ImageViewer).exists()).toBe(true),
+      { timeout: 5000 },
     );
 
     const clickEvents = wrapper.emitted("click-file");

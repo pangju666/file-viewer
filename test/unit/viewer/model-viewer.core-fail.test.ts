@@ -2,8 +2,7 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { nextTick } from "vue";
 import { describe, expect, it, vi } from "vitest";
 
-// lite 包不可用，进入 core 链；core 模块加载失败，应在 core 处中断并上报对应模块名。
-vi.mock("@babylonjs/lite", () => Promise.reject(new Error("lite unavailable")));
+// 默认 full 引擎；core 模块加载失败，应在 core 处中断并上报对应模块名。
 vi.mock("@babylonjs/core", () => Promise.reject(new Error("mock core fail")));
 vi.mock("@babylonjs/loaders", () => ({}));
 vi.mock("@babylonjs/viewer", () => ({}));

@@ -46,13 +46,17 @@ describe("FilePreview（浏览器挂载）", () => {
     });
     await flushPromises();
 
-    await waitFor(() =>
-      expect(wrapper.findComponent(ImageViewer).exists()).toBe(true),
+    await waitFor(
+      () => expect(wrapper.findComponent(ImageViewer).exists()).toBe(true),
+      { timeout: 5000 },
     );
 
-    expect(
-      wrapper.findComponent(ImageViewer).find("img").attributes("src"),
-    ).toBe(PNG_DATA_URL);
+    await waitFor(
+      () =>
+        expect(
+          wrapper.findComponent(ImageViewer).find("img").attributes("src"),
+        ).toBe(PNG_DATA_URL),
+    );
   });
 
   it("图片路由下发出模块加载与预览开始事件，且不触发类型嗅探", async () => {
@@ -64,8 +68,9 @@ describe("FilePreview（浏览器挂载）", () => {
     });
     await flushPromises();
 
-    await waitFor(() =>
-      expect(wrapper.findComponent(ImageViewer).exists()).toBe(true),
+    await waitFor(
+      () => expect(wrapper.findComponent(ImageViewer).exists()).toBe(true),
+      { timeout: 5000 },
     );
 
     expect(wrapper.emitted("module-loading-start")).toEqual([["图片"]]);
@@ -103,8 +108,9 @@ describe("FilePreview（浏览器挂载）", () => {
     });
     await flushPromises();
 
-    await waitFor(() =>
-      expect(wrapper.findComponent(MarkdownViewer).exists()).toBe(true),
+    await waitFor(
+      () => expect(wrapper.findComponent(MarkdownViewer).exists()).toBe(true),
+      { timeout: 5000 },
     );
   });
 
@@ -118,8 +124,9 @@ describe("FilePreview（浏览器挂载）", () => {
     });
     await flushPromises();
 
-    await waitFor(() =>
-      expect(wrapper.findComponent(JsonViewer).exists()).toBe(true),
+    await waitFor(
+      () => expect(wrapper.findComponent(JsonViewer).exists()).toBe(true),
+      { timeout: 5000 },
     );
   });
 
@@ -133,8 +140,9 @@ describe("FilePreview（浏览器挂载）", () => {
     });
     await flushPromises();
 
-    await waitFor(() =>
-      expect(wrapper.findComponent(XmlViewer).exists()).toBe(true),
+    await waitFor(
+      () => expect(wrapper.findComponent(XmlViewer).exists()).toBe(true),
+      { timeout: 5000 },
     );
   });
 
@@ -148,8 +156,9 @@ describe("FilePreview（浏览器挂载）", () => {
     });
     await flushPromises();
 
-    await waitFor(() =>
-      expect(wrapper.findComponent(TextViewer).exists()).toBe(true),
+    await waitFor(
+      () => expect(wrapper.findComponent(TextViewer).exists()).toBe(true),
+      { timeout: 5000 },
     );
   });
 

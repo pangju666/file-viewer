@@ -13,6 +13,7 @@ import { getExtensionSync } from "@pangju666/utils/file";
 const props = withDefaults(defineProps<ModelViewerProps>(), {
   showProgressBar: true,
   showToolBar: true,
+  babylonjsEngine: "full",
   viewerAttributes: undefined,
 });
 
@@ -30,10 +31,13 @@ const emits = defineEmits<{
 }>();
 
 onMounted(async () => {
-  try {
-    await import("@babylonjs/lite");
-
-    isBabylonJsLite.value = true;
+  if (props.babylonjsEngine === "lite") {
+    try {
+      await import("@babylonjs/lite");
+    } catch (e) {
+      emits("module-load-failed", "@babylonjs/lite", e);
+      return;
+    }
 
     try {
       await import("@babylonjs/viewer/lite");
@@ -41,14 +45,13 @@ onMounted(async () => {
       hasBabylonJs.value = true;
     } catch (e) {
       hasBabylonJs.value = false;
-      emits("module-load-failed", "@babylonjs/viewer", e);
+      emits("module-load-failed", "@babylonjs/viewer/lite", e);
     }
-  } catch {
-    isBabylonJsLite.value = false;
-
+  } else {
     try {
       await import("@babylonjs/core");
     } catch (e) {
+      hasBabylonJs.value = false;
       emits("module-load-failed", "@babylonjs/core", e);
       return;
     }
@@ -56,6 +59,7 @@ onMounted(async () => {
     try {
       await import("@babylonjs/loaders");
     } catch (e) {
+      hasBabylonJs.value = false;
       emits("module-load-failed", "@babylonjs/loaders", e);
       return;
     }
@@ -72,7 +76,6 @@ onMounted(async () => {
 });
 
 const hasBabylonJs = ref(false);
-const isBabylonJsLite = ref(false);
 
 const viewerRef = ref<HTML3DElement>();
 
@@ -99,15 +102,15 @@ watch(
   { deep: true, immediate: true },
 );
 
-const engine = computed(() =>
-  isBabylonJsLite.value
-    ? undefined
-    : (props.viewerAttributes?.engine ?? undefined),
-);
-
 const babylonViewerAttributes = computed(() => {
+  if (props.babylonjsEngine === "lite") {
+    return omit(props.viewerAttributes ?? {}, [
+      "source" as never,
+      "extension" as never,
+      "engine" as never,
+    ]);
+  }
   return omit(props.viewerAttributes ?? {}, [
-    "engine" as never,
     "source" as never,
     "extension" as never,
   ]);
@@ -182,7 +185,6 @@ function parseExtension(source: ModelViewerSource | string) {
       ref="viewerRef"
       class="pangju-wh-100"
       v-bind="babylonViewerAttributes"
-      :engine="engine"
       :source="source"
       :extension="extension"
       @loadingprogresschange="handleLoadingProgressChange"
