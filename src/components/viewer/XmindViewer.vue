@@ -11,7 +11,9 @@ import { NSpin } from "naive-ui";
 const props = withDefaults(defineProps<XmindViewerProps>(), {
   showLoading: true,
   loadingSize: "large",
-  viewerOptions: undefined,
+  viewerOptions: () => ({
+    region: "cn",
+  }),
 });
 
 const emits = defineEmits<{
@@ -19,7 +21,10 @@ const emits = defineEmits<{
   (e: "ready"): void;
   /** 加载出错，`error` 为错误对象或 `{ status, text }` 响应描述 */
   (e: "error", error?: unknown | FetchResponseError): void;
-  /** 加载进度，`phase` 为当前阶段，`loadingProgress` 为进度百分比（0~100） */
+  /**
+   * 图纸加载进度，`phase` 为当前阶段，`progressPercentage` 为进度百分比（0~100）；
+   * `render` 阶段拿不到分段进度，以 `0` 开始、`100` 结束，`fetch`阶段为连续进度。
+   */
   (e: "progress", phase: "fetch" | "render", loadingProgress: number): void;
   /** 文件来源为空，未进入加载流程 */
   (e: "empty-source"): void;
@@ -32,11 +37,13 @@ const { isCurrent, loading } = useBinaryContentLoader<boolean>({
   source: () => props.source,
   onEmptySource: () => {
     viewerReady.value = true;
+    pendingBuffer = undefined;
     emits("empty-source");
   },
   onReset: () => {
     viewerReady.value = false;
     loadingText.value = "";
+    pendingBuffer = undefined;
   },
   onMounted: async () => {
     try {

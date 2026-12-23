@@ -1,11 +1,10 @@
 import { mimeTypeExtensionMap } from "@/utils/constants";
 import type {
   DataSource,
-  FileSource,
   ProgressCallback,
   UrlSource,
 } from "@/types/common.ts";
-import { isBlob, isFunction, isNil, isNotNil, isPromise } from "es-toolkit/predicate";
+import { isFunction, isNil, isNotNil, isPromise } from "es-toolkit/predicate";
 import { isNotBlankString } from "@pangju666/utils/predicate";
 import { OCTET_STREAM_MIME_TYPE } from "@pangju666/utils/file";
 
@@ -123,43 +122,4 @@ export async function readResponseBytesWithProgress(
     position += chunk.length;
   }
   return all;
-}
-
-/**
- * 读取二进制来源为独立的 `ArrayBuffer`。
- *
- * - `Blob`：直接通过 `arrayBuffer()` 读取，不触发进度回调；
- * - 字符串地址：经 `fetch` 流式下载，按分块累计触发 `onProgress` 上报进度。
- *
- * 不做来源为空的判断，空源校验由调用方加载骨架负责；响应状态非 `ok` 或响应体不可读时，
- * 抛出 {@link FetchResponseError} 形态的 `{ status, text }`。
- *
- * @param source 文件来源，本地 `Blob` 或资源地址字符串
- * @param signal 可选中断信号，用于切换来源或组件卸载时取消在途请求
- * @param onProgress 可选下载进度回调，仅远程地址读取时触发；`processedSize` 为已读字节数，`totalSize` 为总字节数（响应未返回 `Content-Length` 时为 `NaN`）
- * @returns 与响应内部缓冲解耦的独立字节缓冲，可安全持有或结构化克隆
- */
-export async function readSourceBytes(
-  source: FileSource,
-  signal?: AbortSignal,
-  onProgress?: ProgressCallback,
-): Promise<ArrayBuffer> {
-  if (isBlob(source)) {
-    return source.arrayBuffer();
-  }
-
-  const response = await fetch(source, { redirect: "error", signal });
-  if (!response.ok) {
-    throw { status: response.status, text: await response.text() };
-  }
-
-  const bytes = await readResponseBytesWithProgress(response, onProgress);
-  if (isNil(bytes)) {
-    throw { status: response.status, text: "无法读取响应内容" };
-  }
-
-  return bytes.buffer.slice(
-    bytes.byteOffset,
-    bytes.byteOffset + bytes.byteLength,
-  );
 }

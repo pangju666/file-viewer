@@ -18,5 +18,7 @@ describe("XmindViewer 模块加载失败", () => {
     expect(failed?.[0]?.[1]).toBeInstanceOf(Error);
     expect(wrapper.emitted("ready")).toBeUndefined();
     expect(wrapper.emitted("error")).toBeUndefined();
+    // 模块加载失败后不构造查看器、不渲染嵌入 iframe
+    expect(wrapper.find("iframe").exists()).toBe(false);
   });
 });

@@ -35,6 +35,8 @@ import {
   onlyOfficeSupportedOfficeExtensions,
   gltfMimeTypes,
   gltfExtensions,
+  xmindMimeTypes,
+  xmindExtensions,
 } from "@/utils/constants.ts";
 import type {
   AudioViewerSource,
@@ -71,6 +73,7 @@ import OfficeViewer from "@/components/viewer/OfficeViewer.vue";
 import CompressionViewer from "@/components/viewer/CompressionViewer.vue";
 import XmlViewer from "@/components/viewer/XmlViewer.vue";
 import DwgViewer from "@/components/viewer/DwgViewer.vue";
+import XmindViewer from "@/components/viewer/XmindViewer.vue";
 import type { FilePreviewProps } from "@/types/options.ts";
 import { nanoid } from "nanoid";
 import "@/assets/css/pangju.css";
@@ -362,6 +365,13 @@ const dwgSource = computed(() => {
   return (responseBlobUrl.value ?? fileUrl.value) as string;
 });
 
+const xmindSource = computed(() => {
+  if (isBlob(props.source?.source) || fileUrl.value?.startsWith("blob:")) {
+    return props.source.source as Blob | string;
+  }
+  return (responseBlobUrl.value ?? fileUrl.value) as string;
+});
+
 const pdfSource = computed(
   () =>
     ({
@@ -432,6 +442,13 @@ const isDwg = computed(
     props.enableDwg &&
     isSupported.value &&
     isMatch(dwgMimeTypes, dwgExtensions, mimeType.value, extension.value),
+);
+
+const isXMind = computed(
+  () =>
+    props.enableXMind &&
+    isSupported.value &&
+    isMatch(xmindMimeTypes, xmindExtensions, mimeType.value, extension.value),
 );
 
 const isImage = computed(
@@ -603,6 +620,11 @@ const videoViewerOptions = computed(() =>
 const xmlViewerOptions = computed(() => ({
   ...omit(props.viewerOptions?.xml ?? {}, ["source" as never]),
   showProgressBar: false,
+}));
+
+const xmindViewerOptions = computed(() => ({
+  ...omit(props.viewerOptions?.xmind ?? {}, ["source" as never]),
+  showLoading: false,
 }));
 
 const compressionViewerPreviewProps = computed(() =>
@@ -829,8 +851,25 @@ async function loadModule(
     }
   };
 
-  // 顺序 DWG -> DXF -> 模型 -> 视频 -> 音频 -> 图像 -> PDF -> Markdown -> JSON -> XML -> Office -> 压缩包 -> 文本
+  // 顺序 XMind -> DWG -> DXF -> 模型 -> 视频 -> 音频 -> 图像 -> PDF -> Markdown -> JSON -> XML -> Office -> 压缩包 -> 文本
   if (
+    isMatch(xmlMimeTypes, xmlExtensions, mimeType, extension) &&
+    props.enableXMind
+  ) {
+    emits("module-loading-start", "思维导图");
+
+    try {
+      await import("xmind-embed-viewer");
+
+      setSupported(true);
+      emits("module-loading-end", "思维导图");
+    } catch (e) {
+      setSupported(false);
+      emits("module-loading-end", "思维导图");
+
+      console.error("xmind-embed-viewer 模块加载失败", e);
+    }
+  } else if (
     isMatch(dwgMimeTypes, dwgExtensions, mimeType, extension) &&
     props.enableDwg
   ) {
@@ -1182,6 +1221,10 @@ async function loadModule(
 }
 
 function preloadModules() {
+  if (props.enableXMind) {
+    import("xmind-embed-viewer");
+  }
+
   if (props.enablePdf || props.enableOffice) {
     import("@onlyoffice/document-editor-vue");
   }
@@ -1361,7 +1404,7 @@ defineExpose({
         :mime-type="mimeType"
       />
     </slot>
-    <!-- 顺序 自定义 -> DWG -> DXF -> 模型 -> 视频 -> 音频 -> 图像 -> PDF -> Markdown -> JSON -> XML -> Office -> 压缩包 -> 文本 -->
+    <!-- 顺序 自定义 -> XMind -> DWG -> DXF -> 模型 -> 视频 -> 音频 -> 图像 -> PDF -> Markdown -> JSON -> XML -> Office -> 压缩包 -> 文本 -->
     <div v-if="previewFlag" class="pangju-wh-100">
       <slot
         v-if="isCustom"
@@ -1377,6 +1420,22 @@ defineExpose({
           :src="fileUrl"
           :mime-type="mimeType"
           @ready="handleViewerReady"
+        />
+      </slot>
+      <slot
+        v-else-if="isXMind"
+        name="xmind"
+        :extension="extension"
+        :file-url="fileUrl"
+        :mime-type="mimeType"
+        :file-encoding="fileEncoding"
+      >
+        <xmind-viewer
+          v-bind="xmindViewerOptions"
+          :source="xmindSource"
+          class="pangju-wh-100"
+          @ready="handleViewerReady"
+          @error="handleViewerError"
         />
       </slot>
       <slot

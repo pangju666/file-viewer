@@ -570,11 +570,11 @@ export type XmindViewerProps = {
   loadingSize?: "small" | "medium" | "large" | number;
   /** 透传给 `xmind-embed-viewer` 查看器的构造配置 */
   viewerOptions?: {
-    /** 内联样式，作用于查看器 iframe；缺省时使用第三方库默认尺寸 */
+    /** 内联样式，作用于查看器 iframe；缺省时使用库默认设置 */
     styles?: Partial<CSSStyleDeclaration>;
-    /** 是否禁用俯仰（Pitch）模式，缺省 `false` */
+    /** 是否禁用俯仰（Pitch）模式，缺省时使用库默认设置 */
     isPitchModeDisabled?: boolean;
-    /** 图库区域：`cn` 使用 xmind.cn 节点，`global` 使用 xmind.app 节点；缺省 `global` */
+    /** 图库区域：`cn` 使用 xmind.cn 节点，`global` 使用 xmind.app 节点；默认 `cn` */
     region?: "cn" | "global";
   };
 };
@@ -770,6 +770,8 @@ export type FilePreviewProps = {
   enableDxf?: boolean;
   /** 是否启用 DWG 图纸预览，默认 `true` */
   enableDwg?: boolean;
+  /** 是否启用 XMind 思维导图预览，默认 `true` */
+  enableXMind?: boolean;
   /**
    * 初始化时是否预热各预览类型对应的外部第三方依赖（按需动态加载的包及其样式等），默认 `true`。
    *
@@ -816,6 +818,8 @@ export type FilePreviewProps = {
     compression?: Omit<CompressionViewerProps, "source" | "showLoading">;
     /** XML 预览配置 */
     xml?: Omit<XmlViewerProps, "source" | "showProgressBar">;
+    /** XMind 预览配置 */
+    xmind?: Omit<XmindViewerProps, "source" | "showLoading">;
   };
 };
 
