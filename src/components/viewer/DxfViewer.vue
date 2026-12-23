@@ -68,14 +68,14 @@ const { isCurrent } = useSourceLoader<DxfViewerSource | string, void>({
     if (currentEncoding !== encoding) {
       currentEncoding = encoding;
 
-      dxfViewer?.Destroy();
-      dxfViewer = null;
+      viewer?.Destroy();
+      viewer = null;
 
-      if (isNotNil(dxfContainerRef.value)) {
+      if (isNotNil(containerRef.value)) {
         initViewer();
       }
     } else {
-      dxfViewer?.Clear();
+      viewer?.Clear();
     }
   },
   onMounted: async () => {
@@ -96,7 +96,7 @@ const { isCurrent } = useSourceLoader<DxfViewerSource | string, void>({
 
     currentEncoding = getFileEncoding(props.source);
 
-    if (isNotNil(dxfContainerRef.value)) {
+    if (isNotNil(containerRef.value)) {
       initViewer();
     }
 
@@ -108,7 +108,7 @@ const { isCurrent } = useSourceLoader<DxfViewerSource | string, void>({
       return;
     }
 
-    if (isNotNil(dxfViewer)) {
+    if (isNotNil(viewer)) {
       await loadDxf(fileUrl);
     } else {
       pendingUrl = fileUrl;
@@ -122,8 +122,8 @@ const { isCurrent } = useSourceLoader<DxfViewerSource | string, void>({
 });
 
 onUnmounted(() => {
-  dxfViewer?.Destroy();
-  dxfViewer = null;
+  viewer?.Destroy();
+  viewer = null;
 });
 
 const hasDxfViewer = ref<boolean>(false);
@@ -131,9 +131,9 @@ const hasDxfViewer = ref<boolean>(false);
 let ThreeColorClass: typeof Color | undefined;
 let DxfViewerClass: typeof DxfViewer | undefined;
 
-let dxfViewer: DxfViewer | null = null;
+let viewer: DxfViewer | null = null;
 
-const dxfContainerRef = ref<HTMLElement>();
+const containerRef = ref<HTMLElement>();
 const showAll = ref(true);
 const layers = ref<DxfLayerItem[]>([]);
 
@@ -149,7 +149,7 @@ let currentEncoding: string = utf8Charset;
 let pendingUrl: string | undefined;
 
 watch(
-  () => dxfContainerRef.value,
+  () => containerRef.value,
   (val) => {
     if (isNil(val)) {
       return;
@@ -171,15 +171,11 @@ const loading = computed(
 );
 
 function initViewer() {
-  if (
-    isNil(DxfViewerClass) ||
-    isNil(dxfContainerRef.value) ||
-    isNotNil(dxfViewer)
-  ) {
+  if (isNil(DxfViewerClass) || isNil(containerRef.value) || isNotNil(viewer)) {
     return;
   }
 
-  dxfViewer = new DxfViewerClass(dxfContainerRef.value, {
+  viewer = new DxfViewerClass(containerRef.value, {
     ...(props.viewerOptions ?? {
       clearColor: isNotNil(ThreeColorClass)
         ? new ThreeColorClass("#fff")
@@ -193,13 +189,13 @@ function initViewer() {
     fileEncoding: currentEncoding,
   });
 
-  dxfViewer.Subscribe("loaded", () => {
+  viewer.Subscribe("loaded", () => {
     if (!isCurrent()) {
       return;
     }
 
     if (props.showAllLayers) {
-      layers.value = Array.from(dxfViewer?.GetLayers(true) ?? []).map(
+      layers.value = Array.from(viewer?.GetLayers(true) ?? []).map(
         (layerInfo) => {
           const layer = {
             ...layerInfo,
@@ -207,7 +203,7 @@ function initViewer() {
           };
 
           if (!layer.isVisible) {
-            dxfViewer?.ShowLayer(layer.name, true);
+            viewer?.ShowLayer(layer.name, true);
             layer.isVisible = true;
           }
 
@@ -217,7 +213,7 @@ function initViewer() {
 
       showAll.value = true;
     } else {
-      layers.value = Array.from(dxfViewer?.GetLayers(true) ?? []).map(
+      layers.value = Array.from(viewer?.GetLayers(true) ?? []).map(
         (layerInfo) => ({
           ...layerInfo,
           isVisible: layerInfo.visible,
@@ -236,11 +232,11 @@ function initViewer() {
 
 async function loadDxf(dxfUrl: string) {
   try {
-    if (!isCurrent() || isNil(dxfViewer)) {
+    if (!isCurrent() || isNil(viewer)) {
       return;
     }
 
-    await dxfViewer.Load({
+    await viewer.Load({
       url: dxfUrl,
       fonts: props.fonts,
       workerFactory: props.workerFactory,
@@ -292,7 +288,7 @@ async function loadDxf(dxfUrl: string) {
 
 function handleToggleLayer(layer: DxfLayerItem, newState: boolean) {
   layer.isVisible = newState;
-  dxfViewer?.ShowLayer(layer.name, newState);
+  viewer?.ShowLayer(layer.name, newState);
   showAll.value = layers.value.every((item) => item.isVisible);
 }
 
@@ -372,7 +368,7 @@ function getFileEncoding(
         </div>
       </n-layout-sider>
       <n-layout-content class="pangju-wh-100">
-        <div ref="dxfContainerRef" class="pangju-wh-100"></div>
+        <div ref="containerRef" class="pangju-wh-100"></div>
       </n-layout-content>
     </n-layout>
   </div>

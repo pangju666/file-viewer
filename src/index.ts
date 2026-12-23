@@ -78,6 +78,7 @@ export * from "./utils/utils.ts";
 export type {
   UseSourceLoaderOptions,
   UseSourceLoaderReturn,
+  UseSourceLoaderStatus,
 } from "./hooks/useSourceLoader.ts";
 export { useSourceLoader } from "./hooks/useSourceLoader.ts";
 

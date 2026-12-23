@@ -182,10 +182,10 @@ export type DwgViewerProps = {
   source: Blob | string;
   /** LibreDWG wasm 资源地址，缺省 `undefined`（使用模块内置默认地址） */
   libreDwgWasmUrl?: string;
-  /** 是否显示加载进度条，默认 `true` */
-  showProgressBar?: boolean;
-  /** 进度条高度（单位 px），默认未设置 */
-  progressBarHeight?: number;
+  /** 是否在预览区显示加载遮罩，默认 `true` */
+  showLoading?: boolean;
+  /** 加载指示器尺寸，可选 `"small"`、`"medium"`、`"large"` 或像素数值，默认 `"large"` */
+  loadingSize?: "small" | "medium" | "large" | number;
   /** 透传给内嵌 DXF 预览器的属性（剔除受控 `source` 与进度条配置） */
   dxfViewerOptions?: Omit<DxfViewerProps, "source" | "showProgressBar">;
   /** 透传给内嵌图片预览器（SVG 兜底预览）的属性（剔除受控 `source`） */
@@ -502,10 +502,10 @@ export type CompressionViewerProps = {
    * 仅在 `showPreview` 为 `true` 时生效。
    */
   maxSplitSize?: number | string;
-  /** 是否显示加载进度条，默认 `true` */
-  showProgressBar?: boolean;
-  /** 进度条高度（单位 px），默认未设置 */
-  progressBarHeight?: number;
+  /** 是否在预览区显示加载遮罩，默认 `true` */
+  showLoading?: boolean;
+  /** 加载指示器尺寸，可选 `"small"`、`"medium"`、`"large"` 或像素数值，默认 `"large"` */
+  loadingSize?: "small" | "medium" | "large" | number;
   /** 自定义文件规整加载器：将来源读取并规整为标准 `File`，缺省走内置读取与规整逻辑 */
   fileResolver?: FileResolver;
   /**
@@ -564,10 +564,10 @@ export type DwfViewerProps = {
 export type XmindViewerProps = {
   /** 文件来源：XMind 文件的 `Blob` 或资源地址字符串 */
   source: Blob | string;
-  /** 是否显示加载进度条，默认 `true` */
-  showProgressBar?: boolean;
-  /** 进度条高度（单位 px），默认未设置 */
-  progressBarHeight?: number;
+  /** 是否在预览区显示加载遮罩，默认 `true` */
+  showLoading?: boolean;
+  /** 加载指示器尺寸，可选 `"small"`、`"medium"`、`"large"` 或像素数值，默认 `"large"` */
+  loadingSize?: "small" | "medium" | "large" | number;
   /** 透传给 `xmind-embed-viewer` 查看器的构造配置 */
   viewerOptions?: {
     /** 内联样式，作用于查看器 iframe；缺省时使用第三方库默认尺寸 */
@@ -795,7 +795,7 @@ export type FilePreviewProps = {
     /** DXF 图纸预览配置 */
     dxf?: Omit<DxfViewerProps, "source" | "showProgressBar">;
     /** DWG 图纸预览配置 */
-    dwg?: Omit<DxfViewerProps, "source" | "showProgressBar">;
+    dwg?: Omit<DxfViewerProps, "source" | "showLoading">;
     /** 图片预览配置 */
     image?: Omit<ImageViewerProps, "source">;
     /** JSON 预览配置 */
@@ -813,7 +813,7 @@ export type FilePreviewProps = {
     /** 纯文本预览配置 */
     text?: Omit<TextViewerProps, "source" | "showProgressBar">;
     /** 压缩包预览配置 */
-    compression?: Omit<CompressionViewerProps, "source" | "showProgressBar">;
+    compression?: Omit<CompressionViewerProps, "source" | "showLoading">;
     /** XML 预览配置 */
     xml?: Omit<XmlViewerProps, "source" | "showProgressBar">;
   };

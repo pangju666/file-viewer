@@ -10,15 +10,15 @@ import type { FetchResponseError } from "@/types/common.ts";
 import { useBinaryContentLoader } from "@/hooks/useBinaryContentLoader.ts";
 import { omit } from "es-toolkit/object";
 import ImageViewer from "@/components/viewer/ImageViewer.vue";
-import { NProgress } from "naive-ui";
+import { NSpin } from "naive-ui";
 import { utf8Charset } from "@/utils/constants.ts";
 
 const props = withDefaults(defineProps<DwgViewerProps>(), {
   libreDwgWasmUrl: undefined,
   dxfViewerOptions: undefined,
   imageViewerOptions: undefined,
-  showProgressBar: true,
-  progressBarHeight: undefined,
+  showLoading: true,
+  loadingSize: "large",
 });
 
 const emits = defineEmits<{
@@ -26,11 +26,14 @@ const emits = defineEmits<{
   (e: "ready"): void;
   /** 图纸加载出错，`error` 为错误对象 */
   (e: "error", error?: unknown | FetchResponseError): void;
-  /** 图纸加载进度，`phase` 为当前阶段，`loadingProgress` 为进度百分比（0~100） */
+  /**
+   * 图纸加载进度，`phase` 为当前阶段，`progressPercentage` 为进度百分比（0~100）；
+   * 仅 `convert` 阶段拿不到分段进度，以 `0` 开始、`100` 结束，其余阶段为连续进度。
+   */
   (
     e: "progress",
     phase: "font" | "fetch" | "parse" | "prepare" | "convert",
-    loadingProgress: number,
+    progressPercentage: number,
   ): void;
   /** 文件来源为空，未进入加载流程 */
   (e: "empty-source"): void;
@@ -38,18 +41,17 @@ const emits = defineEmits<{
   (e: "module-load-failed", moduleName: string, error?: unknown): void;
 }>();
 
-const { isCurrent } = useBinaryContentLoader<boolean>({
+const { isCurrent, loading } = useBinaryContentLoader<boolean>({
   watchDeep: false,
   source: () => props.source,
   onEmptySource: () => {
+    viewerReady.value = true;
     emits("empty-source");
   },
   onReset: () => {
-    // 新一轮加载前释放旧 DXF Object URL，避免旧图残留与地址泄漏
     releaseBlobUrl();
-    currentProgress.value = 0;
-    progressText.value = undefined;
-    progressStatus.value = "default";
+    viewerReady.value = false;
+    loadingText.value = "";
   },
   onMounted: async () => {
     try {
@@ -65,6 +67,7 @@ const { isCurrent } = useBinaryContentLoader<boolean>({
       hasLibreDwg.value = true;
     } catch (e) {
       hasLibreDwg.value = false;
+      viewerReady.value = true;
 
       emits("module-load-failed", "@mlightcad/libredwg-web", e);
       return false;
@@ -82,9 +85,10 @@ const { isCurrent } = useBinaryContentLoader<boolean>({
     return true;
   },
   onProgress: (processedSize, totalSize) =>
-    reportProgress("fetch", processedSize, totalSize),
+    handleProgress("fetch", processedSize, totalSize),
   loadBytes: async (dwgBuffer, _signal, isCurrent) => {
     if (isNil(libreDwg)) {
+      viewerReady.value = true;
       return false;
     }
 
@@ -92,10 +96,11 @@ const { isCurrent } = useBinaryContentLoader<boolean>({
 
     let blob: Blob;
     if (canUseDxf.value) {
-      reportProgress("convert", 0, 0);
+      reportProgress("convert", 0);
 
       const dxfBytes = libreDwg.dwg_write_dxf(dwgBuffer);
       if (!effective()) {
+        viewerReady.value = true;
         return false;
       }
       if (isNil(dxfBytes)) {
@@ -105,8 +110,10 @@ const { isCurrent } = useBinaryContentLoader<boolean>({
       blob = new Blob([dxfBytes as never], {
         type: "image/vnd.dxf",
       });
+
+      reportProgress("convert", 100);
     } else {
-      reportProgress("convert", 0, 0);
+      reportProgress("convert", 0);
       const dwgData = libreDwg.dwg_read_data(dwgBuffer, dwgFileType);
       if (isNil(dwgData)) {
         throw new Error("DWG 图纸数据解析失败");
@@ -125,19 +132,19 @@ const { isCurrent } = useBinaryContentLoader<boolean>({
       }
 
       if (!effective()) {
+        viewerReady.value = true;
         return false;
       }
 
       blob = new Blob([dwgSvg], {
         type: "image/svg+xml",
       });
+
+      reportProgress("convert", 100);
     }
 
     try {
       blobUrl.value = URL.createObjectURL(blob);
-      currentProgress.value = 100;
-      progressText.value = undefined;
-      emits("progress", "convert", 100);
       return true;
     } catch (e) {
       console.error("创建 Object URL 失败:", e);
@@ -145,7 +152,7 @@ const { isCurrent } = useBinaryContentLoader<boolean>({
     }
   },
   onError: (error) => {
-    progressStatus.value = "error";
+    viewerReady.value = true;
     emits("error", error instanceof Error ? error : new Error(String(error)));
   },
 });
@@ -164,13 +171,8 @@ const blobUrl = ref<string>();
 
 const canUseDxf = ref<boolean>(false);
 
-const currentProgress = ref<number>(0);
-
-const progressText = ref<string>();
-
-const progressStatus = ref<
-  "default" | "success" | "error" | "warning" | "info"
->("default");
+const loadingText = ref<string>("");
+const viewerReady = ref<boolean>(false);
 
 const dxfViewerProps = computed(() => ({
   ...omit(props.dxfViewerOptions ?? {}, [
@@ -182,10 +184,6 @@ const dxfViewerProps = computed(() => ({
 
 const imageViewerProps = computed(() =>
   omit(props?.imageViewerOptions ?? {}, ["source" as never]),
-);
-
-const loading = computed(
-  () => currentProgress.value > 0 && currentProgress.value < 100,
 );
 
 const dxfSource = computed(() => ({
@@ -206,39 +204,43 @@ function releaseBlobUrl() {
 
 function reportProgress(
   phase: "font" | "fetch" | "parse" | "prepare" | "convert",
+  progressPercentage: number,
+) {
+  switch (phase) {
+    case "font":
+      loadingText.value = `正在加载字体 ${progressPercentage}%`;
+      emits("progress", "font", progressPercentage);
+      break;
+    case "prepare":
+      loadingText.value = `正在渲染数据 ${progressPercentage}%`;
+      emits("progress", "prepare", progressPercentage);
+      break;
+    case "fetch":
+      loadingText.value = `正在加载文件 ${progressPercentage}%`;
+      emits("progress", "fetch", progressPercentage);
+      break;
+    case "parse":
+      loadingText.value = `正在解析文件 ${progressPercentage}%`;
+      emits("progress", "parse", progressPercentage);
+      break;
+    case "convert":
+      loadingText.value = "正在转换图纸...";
+      emits("progress", "convert", progressPercentage);
+      break;
+  }
+}
+
+function handleProgress(
+  phase: "font" | "fetch" | "parse" | "prepare" | "convert",
   processedSize: number,
   totalSize: number,
 ) {
   if (Number.isFinite(totalSize) && totalSize > 0) {
-    currentProgress.value = Math.min(
-      Math.floor((processedSize / totalSize) * 100),
-      100,
+    reportProgress(
+      phase,
+      Math.min(Math.floor((processedSize / totalSize) * 100), 100),
     );
   }
-
-  if (currentProgress.value === 100) {
-    progressText.value = undefined;
-  } else {
-    switch (phase) {
-      case "font":
-        progressText.value = "正在加载字体...";
-        break;
-      case "prepare":
-        progressText.value = "正在渲染数据...";
-        break;
-      case "fetch":
-        progressText.value = "正在加载文件...";
-        break;
-      case "parse":
-        progressText.value = "正在解析文件...";
-        break;
-      case "convert":
-        progressText.value = "正在转换图纸...";
-        break;
-    }
-  }
-
-  emits("progress", phase, currentProgress.value);
 }
 
 function handleReady() {
@@ -246,8 +248,7 @@ function handleReady() {
     return;
   }
 
-  currentProgress.value = 100;
-  progressText.value = undefined;
+  viewerReady.value = true;
   emits("ready");
 }
 
@@ -256,46 +257,61 @@ function handleError(error?: unknown) {
     return;
   }
 
-  progressStatus.value = "error";
+  viewerReady.value = true;
   emits("error", error instanceof Error ? error : new Error(String(error)));
 }
 </script>
 
 <template>
   <div>
-    <div v-if="showProgressBar" style="position: relative">
-      <n-progress
-        v-show="loading"
-        class="pangju-progress-bar"
-        type="line"
-        :percentage="currentProgress"
-        indicator-placement="inside"
-        :height="progressBarHeight"
-        :border-radius="0"
-        processing
-        :status="progressStatus"
-      >
-        {{ progressText }}
-      </n-progress>
-    </div>
-    <div v-if="hasLibreDwg" class="pangju-wh-100">
-      <dxf-viewer
-        v-if="canUseDxf"
-        v-bind="dxfViewerProps"
-        :source="dxfSource"
-        class="pangju-wh-100"
-        @error="handleError"
-        @ready="handleReady"
-        @progress="reportProgress"
-      />
-      <image-viewer
-        v-else-if="blobUrl"
-        v-bind="imageViewerProps"
-        :source="blobUrl"
-        class="pangju-wh-100"
-        @error="handleError"
-        @ready="handleReady"
-      />
+    <n-spin
+      v-if="showLoading"
+      :size="loadingSize"
+      class="pangju-wh-100"
+      :description="loadingText"
+      content-class="pangju-wh-100"
+      :show="loading || !viewerReady"
+    >
+      <div v-if="hasLibreDwg" class="pangju-wh-100">
+        <dxf-viewer
+          v-if="canUseDxf"
+          v-bind="dxfViewerProps"
+          :source="dxfSource"
+          class="pangju-wh-100"
+          @error="handleError"
+          @ready="handleReady"
+          @progress="handleProgress"
+        />
+        <image-viewer
+          v-else-if="blobUrl"
+          v-bind="imageViewerProps"
+          :source="blobUrl"
+          class="pangju-wh-100"
+          @error="handleError"
+          @ready="handleReady"
+        />
+      </div>
+    </n-spin>
+    <div v-else class="pangju-wh-100">
+      <div v-if="hasLibreDwg" class="pangju-wh-100">
+        <dxf-viewer
+          v-if="canUseDxf"
+          v-bind="dxfViewerProps"
+          :source="dxfSource"
+          class="pangju-wh-100"
+          @error="handleError"
+          @ready="handleReady"
+          @progress="handleProgress"
+        />
+        <image-viewer
+          v-else-if="blobUrl"
+          v-bind="imageViewerProps"
+          :source="blobUrl"
+          class="pangju-wh-100"
+          @error="handleError"
+          @ready="handleReady"
+        />
+      </div>
     </div>
   </div>
 </template>

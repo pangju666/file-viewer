@@ -547,7 +547,7 @@ const isCustom = computed(() => {
 
 const compressionViewerOptions = computed(() => ({
   ...omit(props.viewerOptions?.compression ?? {}, ["source" as never]),
-  showProgressBar: false,
+  showLoading: false,
 }));
 
 const audioViewerOptions = computed(() =>
@@ -561,7 +561,7 @@ const dxfViewerOptions = computed(() => ({
 
 const dwgViewerOptions = computed(() => ({
   ...omit(props.viewerOptions?.dwg ?? {}, ["source" as never]),
-  showProgressBar: false,
+  showLoading: false,
 }));
 
 const imageViewerOptions = computed(() =>

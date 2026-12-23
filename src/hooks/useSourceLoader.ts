@@ -1,7 +1,88 @@
-import { onMounted, onUnmounted, ref, watch } from "vue";
-import type { UseSourceLoaderReturn } from "@/types/common.ts";
-import type { UseSourceLoaderOptions } from "@/types/options.ts";
+import { onMounted, onUnmounted, type Ref, ref, watch } from "vue";
+import type { FetchResponseError } from "@/types/common.ts";
 import { isFunction } from "es-toolkit/predicate";
+
+/**
+ * 骨架加载阶段状态：
+ * - `idle`：未开始或已被中断复位；
+ * - `loading`：当前代际在途；
+ * - `ready`：最近一次加载成功；
+ * - `error`：最近一次加载失败；
+ * - `empty`：来源判定为空，未进入 `load`。
+ */
+export type UseSourceLoaderStatus =
+  "idle" | "loading" | "ready" | "error" | "empty";
+
+/** 通用来源加载骨架返回值：与具体内容类型（文本 / 二进制 / 文件树）无关 */
+export interface UseSourceLoaderReturn<S, T> {
+  /** 是否正在加载（当前代际） */
+  loading: Ref<boolean>;
+  /** 当前加载阶段状态；旧代际的结果不会覆盖当前状态 */
+  status: Ref<UseSourceLoaderStatus>;
+  /** 最近一次成功加载的结果；尚未成功或已复位时为 `undefined` */
+  result: Ref<T | undefined>;
+  /** 最近一次进入加载流程的来源（含空源） */
+  currentSource: Ref<S | undefined>;
+  /** 中断当前在途请求并使在途结果失效，同时复位加载态 */
+  abort: () => void;
+  /** 以当前来源重新发起一次加载（复用 `source` getter 的最新值） */
+  reload: () => void;
+  /** 判断当前代际是否仍有效；旧代在异步回调中据此丢弃过期写入 */
+  isCurrent: () => boolean;
+}
+
+/**
+ * 通用来源加载骨架配置：与具体内容类型（文本 / 二进制 / 文件树）无关，
+ * 仅负责代际竞态守卫、在途请求中断与生命周期接线；实际读取由 `load` 回调注入。
+ *
+ * @template S 来源类型
+ * @template T 加载结果类型
+ */
+export interface UseSourceLoaderOptions<S, T> {
+  /** 来源 getter（通常传 `() => props.source`） */
+  source: () => S;
+  /**
+   * 实际加载逻辑：接收当前来源、本次中断信号与本代际校验函数，返回加载结果。
+   * 代际过期与中断的结果由骨架守卫；`isCurrent` 为本代际闭包判断，旧代在异步回调
+   * （如晚到的解压 / 探测结果）中据此丢弃过期写入，不会被更新的代际覆盖。
+   */
+  load: (
+    source: S,
+    signal?: AbortSignal,
+    isCurrent?: () => boolean,
+  ) => Promise<T>;
+  /** 加载成功回调（仅当前代际触发） */
+  onReady?: (result: T) => void;
+  /** 加载出错回调；被中断或过期的错误不会冒泡 */
+  onError?: (error?: unknown | FetchResponseError) => void;
+  /**
+   * 来源是否为空的判断；判定为空时不进入 `load`，触发 `onEmptySource`。
+   * 缺省时不做空源判断。
+   */
+  isEmptySource?: (source: S) => boolean;
+  /** 空源回调 */
+  onEmptySource?: () => void;
+  /**
+   * 重置回调：每次切换来源、主动 `reload` 前调用，用于清理上一代遗留的业务状态
+   * （进度、提示文案、旧 Object URL、读取器等），由骨架在 `load` 与 `onEmptySource`
+   * 之前统一触发，接入方无需在两处重复清理；支持同步或异步实现。
+   *
+   * 注意：首次挂载不会触发本回调，仅在来源发生变化或手动重载时触发。
+   */
+  onReset?: (newSource: S) => void | Promise<void>;
+  /**
+   * 挂载后、首次内容加载前的前置准备（如动态加载预览依赖模块）；
+   * 返回 `false` 中止本次内容加载；抛错时走 `onError` 并中止加载。缺省时不做前置准备。
+   */
+  onMounted?: () => Promise<boolean>;
+  /** 卸载回调：在骨架中断在途请求之后调用，用于清理接入方持有的资源 */
+  onUnmounted?: () => void;
+  /**
+   * 来源 watch 是否深度监听；缺省 `true`。
+   * 仅当来源为对象且内部字段可能原地变化时需要深监听，传 `false` 按引用浅比较。
+   */
+  watchDeep?: boolean;
+}
 
 /**
  * 通用来源加载骨架：与具体内容类型（文本 / 二进制 / 文件树）无关。
@@ -11,12 +92,15 @@ import { isFunction } from "es-toolkit/predicate";
  * 实际读取与结果处理通过 `load` 回调注入，骨架不解析来源字段、不内置解码逻辑。
  *
  * @param options 来源 getter、加载回调与事件回调
- * @returns 加载态与中断方法
+ * @returns 加载态、阶段状态、最近结果、中断与重载方法
  */
 export function useSourceLoader<S, T>(
   options: UseSourceLoaderOptions<S, T>,
-): UseSourceLoaderReturn {
+): UseSourceLoaderReturn<S, T> {
   const loading = ref<boolean>(false);
+  const status = ref<UseSourceLoaderStatus>("idle");
+  const result = ref<T>();
+  const currentSource = ref<S>();
 
   let generation = 0;
 
@@ -26,25 +110,33 @@ export function useSourceLoader<S, T>(
 
   async function run(source: S, signal?: AbortSignal) {
     const gen = generation;
+
     /* 本代际校验闭包：固定绑定本次 `gen`，旧代异步回调据此判断是否已被新代取代 */
     const isCurrentGen = () => generation === gen;
     isCurrentFn = isCurrentGen;
+
+    currentSource.value = source;
     loading.value = true;
+    status.value = "loading";
 
     if (options.isEmptySource?.(source)) {
+      status.value = "empty";
       options.onEmptySource?.();
       loading.value = false;
       return;
     }
 
     try {
-      const result = await options.load?.(source, signal, isCurrentGen);
+      const loaded = await options.load(source, signal, isCurrentGen);
       if (gen !== generation) {
         return;
       }
-      options.onReady?.(result);
+      result.value = loaded;
+      status.value = "ready";
+      options.onReady?.(loaded);
     } catch (e) {
       if (gen === generation && !signal?.aborted) {
+        status.value = "error";
         options.onError?.(e);
       }
     } finally {
@@ -54,22 +146,33 @@ export function useSourceLoader<S, T>(
     }
   }
 
+  /* 开启新代际：使旧代失效、中断旧请求、复位上一代业务状态后加载新来源 */
+  async function startGeneration(source: S) {
+    generation += 1;
+    controller?.abort();
+    controller = new AbortController();
+    await options.onReset?.(source);
+    await run(source, controller.signal);
+  }
+
   watch(
     () => options.source(),
-    async (newVal) => {
-      generation += 1;
-      controller?.abort();
-      controller = new AbortController();
-      /* 开始本代际加载前重置上一代遗留的业务状态（进度、文案、旧地址等） */
-      await options.onReset?.();
-      await run(newVal, controller.signal);
+    (newVal) => {
+      void startGeneration(newVal);
     },
     { deep: options.watchDeep ?? true },
   );
 
   onMounted(async () => {
     if (isFunction(options.onMounted)) {
-      const ok = await options.onMounted();
+      let ok: boolean | undefined;
+      try {
+        ok = await options.onMounted();
+      } catch (e) {
+        status.value = "error";
+        options.onError?.(e);
+        return;
+      }
       if (!ok) {
         return;
       }
@@ -82,14 +185,24 @@ export function useSourceLoader<S, T>(
   onUnmounted(() => {
     generation += 1;
     controller?.abort();
+
+    if (isFunction(options.onUnmounted)) {
+      options.onUnmounted?.();
+    }
   });
 
   const abort = () => {
     generation += 1;
     controller?.abort();
+    loading.value = false;
+    status.value = "idle";
+  };
+
+  const reload = () => {
+    void startGeneration(options.source());
   };
 
   const isCurrent = () => isCurrentFn();
 
-  return { loading, abort, isCurrent };
+  return { loading, status, result, currentSource, abort, reload, isCurrent };
 }
