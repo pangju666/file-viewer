@@ -725,36 +725,56 @@ export type FilePreviewProps = {
 /**
  * 文件预览整体（文件列表 + 预览）配置，对应 `FileViewer` 组件的属性。
  *
- * 由 `FilePreviewProps`（预览）与 `FileListProps`（列表）合并，并附加分栏与加载态配置。
+ * 顶层保留列表核心字段与分栏、加载态配置；预览其余配置收纳于 `previewOptions`，
+ * 列表其余配置收纳于 `listOptions`。
  */
-export type FileViewerProps = Omit<FilePreviewProps, "source"> &
-  FileListProps & {
-    /**
-     * 分栏最小尺寸：数字为 `0 ~ 1` 的占比，字符串为 CSS 长度（如 `"200px"`），默认 `0.1`
-     */
-    minSplitSize?: number | string;
-    /**
-     * 分栏最大尺寸：数字为 `0 ~ 1` 的占比，字符串为 CSS 长度（如 `"600px"`），默认 `0.9`
-     */
-    maxSplitSize?: number | string;
-    /**
-     * 分栏初始尺寸（预览栏占比）：数字为 `0 ~ 1` 的占比，字符串为 CSS 长度（如 `"480px"`），默认 `0.8`
-     */
-    defaultSplitSize?: number | string;
-    /** 是否在预览区显示加载遮罩，默认 `true` */
-    showLoading?: boolean;
-    /**
-     * 预览阶段加载遮罩文案，默认 `"正在渲染文件..."`；
-     * 模块加载阶段由 `moduleLoadingText`、类型检测阶段由 `fileTypeDetectLoadingText` 分别覆盖。
-     */
-    previewLoadingText?: string | ((file: FileItem) => string);
-    /** 模块加载遮罩文案；回调入参为当前文件分类名，默认 `"正在加载{分类}预览组件中..."` */
-    moduleLoadingText?: string | ((category: string) => string);
-    /** 类型检测遮罩文案；回调入参为当前文件项，默认 `"正在解析文件中..."` */
-    fileTypeDetectLoadingText?: string | ((file: FileItem) => string);
-    /** 加载指示器尺寸，可选 `"small"`、`"medium"`、`"large"` 或像素数值，默认 `"large"` */
-    loadingSize?: "small" | "medium" | "large" | number;
-  };
+export type FileViewerProps = Pick<
+  FileListProps,
+  "data" | "types" | "onLoad" | "tags" | "noMore"
+> & {
+  /**
+   * 分栏最小尺寸：数字为 `0 ~ 1` 的占比，字符串为 CSS 长度（如 `"200px"`），默认 `0.1`
+   */
+  minSplitSize?: number | string;
+  /**
+   * 分栏最大尺寸：数字为 `0 ~ 1` 的占比，字符串为 CSS 长度（如 `"600px"`），默认 `0.9`
+   */
+  maxSplitSize?: number | string;
+  /**
+   * 分栏初始尺寸（预览栏占比）：数字为 `0 ~ 1` 的占比，字符串为 CSS 长度（如 `"480px"`），默认 `0.8`
+   */
+  defaultSplitSize?: number | string;
+  /** 是否在预览区显示加载遮罩，默认 `true` */
+  showLoading?: boolean;
+  /** 是否以多标签页展示预览面板，默认 `true`；`false` 时为单预览模式 */
+  showTabs?: boolean;
+  /** 标签页卡片最小宽度，单位：px，默认 `80` */
+  tabCardMinWidth?: number;
+  /** 标签页卡片最大宽度，单位：px，默认 `120` */
+  tabCardMaxWidth?: number;
+  /** 面板渲染方式：`if` 条件渲染、`show` 常驻显隐、`show:lazy` 懒挂载后常驻，默认 `"show"` */
+  tabPanelDisplayDirective?: "if" | "show" | "show:lazy";
+  /** 标签页位置，可选 `"left"`、`"right"`、`"top"`、`"bottom"`、`"start"`、`"end"`，默认 `"top"` */
+  tabsPlacement?: "left" | "right" | "top" | "bottom" | "start" | "end";
+  /**
+   * 预览阶段加载遮罩文案，默认 `"正在渲染文件..."`；
+   * 模块加载阶段由 `moduleLoadingText`、类型检测阶段由 `fileTypeDetectLoadingText` 分别覆盖。
+   */
+  previewLoadingText?: string | ((file: FileItem) => string);
+  /** 模块加载遮罩文案；回调入参为当前文件分类名，默认 `"正在加载{分类}预览组件中..."` */
+  moduleLoadingText?: string | ((category: string) => string);
+  /** 类型检测遮罩文案；回调入参为当前文件项，默认 `"正在解析文件中..."` */
+  fileTypeDetectLoadingText?: string | ((file: FileItem) => string);
+  /** 加载指示器尺寸，可选 `"small"`、`"medium"`、`"large"` 或像素数值，默认 `"large"` */
+  loadingSize?: "small" | "medium" | "large" | number;
+  /** 文件列表其余配置；`data`、`types`、`onLoad`、`tags`、`noMore` 已在顶层直绑，此处不重复传入 */
+  listOptions?: Omit<
+    FileListProps,
+    "data" | "types" | "onLoad" | "tags" | "noMore"
+  >;
+  /** 预览组件其余配置；`source` 由当前面板文件提供，此处不传入 */
+  previewOptions?: Omit<FilePreviewProps, "source">;
+};
 
 /**
  * {@link useTextContentLoader} 的配置与事件回调。
