@@ -106,7 +106,7 @@ describe("XmlViewer", () => {
     });
 
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(contentLoader).toHaveBeenCalledWith(srcFixture, "gbk", expect.any(Function));
+    expect(contentLoader).toHaveBeenCalledWith(srcFixture, "gbk", expect.any(Function), expect.any(AbortSignal));
     await vi.waitFor(() => {
       expect(wrapper.text()).toContain("news/1");
     });
@@ -195,7 +195,7 @@ describe("XmlViewer", () => {
     const blob = new Blob(["x"], { type: "application/xml" });
     const wrapper = await mountXml({ source: { file: blob }, contentLoader });
 
-    expect(contentLoader).toHaveBeenCalledWith(blob, utf8Charset, expect.any(Function));
+    expect(contentLoader).toHaveBeenCalledWith(blob, utf8Charset, expect.any(Function), expect.any(AbortSignal));
     await vi.waitFor(() => {
       expect(wrapper.text()).toContain("news/1");
     });
@@ -262,7 +262,7 @@ describe("XmlViewer", () => {
     const blob = new Blob(["x"], { type: "application/xml" });
     const wrapper = await mountXml({ source: { file: blob }, contentLoader });
 
-    expect(contentLoader).toHaveBeenCalledWith(blob, utf8Charset, expect.any(Function));
+    expect(contentLoader).toHaveBeenCalledWith(blob, utf8Charset, expect.any(Function), expect.any(AbortSignal));
     await vi.waitFor(() => {
       expect(wrapper.text()).toContain("news/1");
     });

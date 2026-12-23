@@ -439,8 +439,8 @@ async function getFile(source: Blob | File, mimeType?: string): Promise<File> {
   if (isFile(source)) {
     return source;
   } else {
-    if (isFunction(props.fileResolver)) {
-      const result = props.fileResolver(source, mimeType, handleFetchProgress);
+    if (isFunction(props.fileLoader)) {
+      const result = props.fileLoader(source, mimeType, handleFetchProgress);
       const file = isPromise(result) ? await result : result;
       if (isNotNil(file)) {
         return file;
@@ -484,8 +484,8 @@ async function fetchFile(
   mimeType?: string,
   signal?: AbortSignal,
 ): Promise<File> {
-  if (isFunction(props.fileResolver)) {
-    const result = props.fileResolver(url, mimeType, handleFetchProgress);
+  if (isFunction(props.fileLoader)) {
+    const result = props.fileLoader(url, mimeType, handleFetchProgress);
     const file = isPromise(result) ? await result : result;
     if (isNotNil(file)) {
       return file;
@@ -507,9 +507,22 @@ async function fetchFile(
     throw { status: response.status, text: "无法读取响应内容" };
   }
 
-  const fileMimeType = isNotBlankString(mimeType)
-    ? mimeType
-    : await getMimeType(bytes);
+  let fileMimeType;
+  if (isNotBlankString(mimeType)) {
+    fileMimeType = mimeType;
+  } else {
+    const contentType = response.headers.get("Content-Type");
+    if (
+      isNotBlankString(contentType) &&
+      contentType !== OCTET_STREAM_MIME_TYPE
+    ) {
+      fileMimeType = contentType;
+    }
+  }
+  if (!isNotBlankString(fileMimeType)) {
+    fileMimeType = await getMimeType(bytes);
+  }
+
   const extension = getExtensionByMimeType(fileMimeType);
   if (isNotBlankString(extension)) {
     return new File([bytes], filenameNanoid() + "." + extension, {

@@ -102,7 +102,7 @@ describe("JsonViewer", () => {
     });
 
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(contentLoader).toHaveBeenCalledWith(srcFixture, "gbk", expect.any(Function));
+    expect(contentLoader).toHaveBeenCalledWith(srcFixture, "gbk", expect.any(Function), expect.any(AbortSignal));
     await vi.waitFor(() => {
       expect(wrapper.text()).toContain("loaded");
     });
@@ -187,7 +187,7 @@ describe("JsonViewer", () => {
     const blob = new Blob(["x"], { type: "application/json" });
     const wrapper = await mountJson({ source: { file: blob }, contentLoader });
 
-    expect(contentLoader).toHaveBeenCalledWith(blob, utf8Charset, expect.any(Function));
+    expect(contentLoader).toHaveBeenCalledWith(blob, utf8Charset, expect.any(Function), expect.any(AbortSignal));
     await vi.waitFor(() => {
       expect(wrapper.text()).toContain("loader blob");
     });
@@ -280,7 +280,7 @@ describe("JsonViewer", () => {
     const blob = new Blob(["x"], { type: "application/json" });
     const wrapper = await mountJson({ source: { file: blob }, contentLoader });
 
-    expect(contentLoader).toHaveBeenCalledWith(blob, utf8Charset, expect.any(Function));
+    expect(contentLoader).toHaveBeenCalledWith(blob, utf8Charset, expect.any(Function), expect.any(AbortSignal));
     await vi.waitFor(() => {
       expect(wrapper.text()).toContain("blob-loader");
     });

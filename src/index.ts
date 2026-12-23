@@ -44,7 +44,6 @@ export type {
   TextViewerSource,
   CompressionFileTreeOption,
   TextContentLoader,
-  FileResolver,
   ProgressCallback,
 } from "./types/common.ts";
 
@@ -83,9 +82,7 @@ export type {
 export { useSourceLoader } from "./hooks/useSourceLoader.ts";
 
 export type {
-  TextReadHelpers,
   TextReadResult,
-  TextResponseReader,
   UseTextContentLoaderOptions,
   UseTextContentLoaderReturn,
 } from "./hooks/useTextContentLoader.ts";

@@ -114,7 +114,7 @@ describe("MarkdownViewer", () => {
     });
 
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(contentLoader).toHaveBeenCalledWith(srcFixture, "gbk", expect.any(Function));
+    expect(contentLoader).toHaveBeenCalledWith(srcFixture, "gbk", expect.any(Function), expect.any(AbortSignal));
     await vi.waitFor(() => {
       expect(wrapper.find(".md-editor-preview").text()).toContain("加载器内容");
     });
@@ -185,7 +185,7 @@ describe("MarkdownViewer", () => {
     const blob = new Blob(["x"], { type: "text/markdown" });
     const wrapper = await mountMarkdown({ source: { file: blob }, contentLoader });
 
-    expect(contentLoader).toHaveBeenCalledWith(blob, utf8Charset, expect.any(Function));
+    expect(contentLoader).toHaveBeenCalledWith(blob, utf8Charset, expect.any(Function), expect.any(AbortSignal));
     await vi.waitFor(() => {
       expect(wrapper.find(".md-editor-preview").text()).toContain(
         "loader blob",
@@ -252,7 +252,7 @@ describe("MarkdownViewer", () => {
     const blob = new Blob(["x"], { type: "text/markdown" });
     const wrapper = await mountMarkdown({ source: { file: blob }, contentLoader });
 
-    expect(contentLoader).toHaveBeenCalledWith(blob, utf8Charset, expect.any(Function));
+    expect(contentLoader).toHaveBeenCalledWith(blob, utf8Charset, expect.any(Function), expect.any(AbortSignal));
     await vi.waitFor(() => {
       expect(wrapper.find(".md-editor-preview").text()).toContain(
         "blob loader",

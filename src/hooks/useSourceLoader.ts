@@ -13,7 +13,7 @@ import { isFunction } from "es-toolkit/predicate";
 export type UseSourceLoaderStatus =
   "idle" | "loading" | "ready" | "error" | "empty";
 
-/** 通用来源加载骨架返回值：与具体内容类型（文本 / 二进制 / 文件树）无关 */
+/** 通用来源加载骨架返回值：与具体内容类型无关 */
 export interface UseSourceLoaderReturn<S, T> {
   /** 是否正在加载（当前代际） */
   loading: Ref<boolean>;
@@ -32,7 +32,7 @@ export interface UseSourceLoaderReturn<S, T> {
 }
 
 /**
- * 通用来源加载骨架配置：与具体内容类型（文本 / 二进制 / 文件树）无关，
+ * 通用来源加载骨架配置：与具体内容类型无关，
  * 仅负责代际竞态守卫、在途请求中断与生命周期接线；实际读取由 `load` 回调注入。
  *
  * @template S 来源类型
@@ -44,7 +44,7 @@ export interface UseSourceLoaderOptions<S, T> {
   /**
    * 实际加载逻辑：接收当前来源、本次中断信号与本代际校验函数，返回加载结果。
    * 代际过期与中断的结果由骨架守卫；`isCurrent` 为本代际闭包判断，旧代在异步回调
-   * （如晚到的解压 / 探测结果）中据此丢弃过期写入，不会被更新的代际覆盖。
+   * （如晚到的读取 / 探测结果）中据此丢弃过期写入，不会被更新的代际覆盖。
    */
   load: (
     source: S,
@@ -63,13 +63,13 @@ export interface UseSourceLoaderOptions<S, T> {
   /** 空源回调 */
   onEmptySource?: () => void;
   /**
-   * 重置回调：每次切换来源、主动 `reload` 前调用，用于清理上一代遗留的业务状态
-   * （进度、提示文案、旧 Object URL、读取器等），由骨架在 `load` 与 `onEmptySource`
-   * 之前统一触发，接入方无需在两处重复清理；支持同步或异步实现。
+   * 重置回调：每次切换来源、主动 `reload` 前调用，用于清理上一代遗留的业务状态，
+   * 由骨架在 `load` 与 `onEmptySource`之前统一触发，
+   * 接入方无需在两处重复清理；支持同步或异步实现。
    *
-   * 注意：首次挂载不会触发本回调，仅在来源发生变化或手动重载时触发。
+   * 注意：首次挂载不会触发，仅在来源发生变化或手动重载时触发。
    */
-  onReset?: (newSource: S) => void | Promise<void>;
+  onReset?: (source: S) => void | Promise<void>;
   /**
    * 挂载后、首次内容加载前的前置准备（如动态加载预览依赖模块）；
    * 返回 `false` 中止本次内容加载；抛错时走 `onError` 并中止加载。缺省时不做前置准备。
@@ -85,7 +85,7 @@ export interface UseSourceLoaderOptions<S, T> {
 }
 
 /**
- * 通用来源加载骨架：与具体内容类型（文本 / 二进制 / 文件树）无关。
+ * 通用来源加载骨架：与具体内容类型无关。
  *
  * 负责代际竞态守卫（过期结果丢弃）、在途请求中断（`AbortController`）、
  * `watch(source)` / `onMounted` / `onUnmounted` 生命周期接线；

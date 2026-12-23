@@ -175,14 +175,6 @@ export type UrlSource = {
   url: string;
 };
 
-/** 带 MIME 类型与扩展名的资源地址，用于 Office、3D 模型等内容预览。 */
-type UrlWithMimeTypeAndExtensionSource = UrlSource & {
-  /** 文件扩展名；前导点可有可无，大小写不敏感 */
-  extension?: string;
-  /** 文件 MIME 类型 */
-  mimeType?: string;
-};
-
 /** 文本类预览来源：文件本体（Blob）或资源地址，可附带文件编码。 */
 export type TextSource = {
   /** 文本文件本体：本地 `Blob` 或资源地址（string） */
@@ -257,8 +249,17 @@ export type ImageViewerSource = UrlSource & {
   spherePanorama?: unknown;
 };
 
-/** Office 文档预览地址，在 MIME 类型基础上附加文档标识 `key` 与标题。 */
-export type OfficeViewerSource = UrlWithMimeTypeAndExtensionSource & {
+/**
+ * Office 文档预览地址，附加文档标识 `key` 与标题。
+ * 文档类型（文字 / 表格 / 演示 / 图表）由 `mimeType` 判定；
+ * 文件扩展名按 `extension` → `mimeType`（反查扩展名）→ `url` 后缀的顺序解析。
+ * 使用时需保证 `mimeType` 非空，或能解析到扩展名（`extension` 字段或 `url` 后缀），二者满足其一。
+ */
+export type OfficeViewerSource = UrlSource & {
+  /** 文件扩展名；前导点可有可无，大小写不敏感，可由 `url` 后缀兜底解析 */
+  extension?: string;
+  /** 文件 MIME 类型；非空时用于判定文档类型（文字 / 表格 / 演示 / 图表）并反查扩展名，与可解析到的扩展名二者至少满足其一 */
+  mimeType?: string;
   /** 文档唯一标识，缺失时由组件自动生成 */
   key?: string;
   /** 文档标题，展示在预览区；缺省时不展示标题 */
@@ -266,15 +267,28 @@ export type OfficeViewerSource = UrlWithMimeTypeAndExtensionSource & {
 };
 
 /** PDF 文档预览地址，在 MIME 类型基础上附加文档标识 `key` 与标题。 */
-export type PdfViewerSource = UrlWithMimeTypeAndExtensionSource & {
+export type PdfViewerSource = UrlSource & {
+  /** 文件扩展名；前导点可有可无，大小写不敏感 */
+  extension?: string;
+  /** 文件 MIME 类型 */
+  mimeType?: string;
   /** 文档唯一标识，缺失时由组件自动生成 */
   key?: string;
   /** 文档标题，展示在预览区；缺省时不展示标题 */
   title?: string;
 };
 
-/** 3D 模型预览来源：带 MIME 类型与扩展名的资源地址。 */
-export type ModelViewerSource = UrlWithMimeTypeAndExtensionSource;
+/**
+ * 3D 模型预览来源：带 MIME 类型与扩展名的资源地址。
+ * 扩展名按 `mimeType`（反查扩展名）→ `extension` → `url` 后缀的顺序解析。
+ * 使用时需保证 `mimeType` 非空，或能解析到扩展名（`extension` 字段或 `url` 后缀），二者满足其一。
+ */
+export type ModelViewerSource = UrlSource & {
+  /** 文件扩展名；前导点可有可无，大小写不敏感，可由 `url` 后缀兜底解析 */
+  extension?: string;
+  /** 文件 MIME 类型；非空时优先据此反查扩展名，与可解析到的扩展名二者至少满足其一 */
+  mimeType?: string;
+};
 
 /** 压缩包来源描述对象：文件/Blob/地址，可携带 MIME 类型与加密密码。 */
 export type CompressionViewerSource = {
@@ -308,27 +322,27 @@ export type CompressionFileTreeOption = TreeOption & {
   fileEncoding?: string;
 };
 
-/**
- * 自定义内容加载器：根据来源与文件编码读取并返回文本，可异步。
- * 当来源为 `Blob` 时，第二个参数 `fileEncoding` 固定为 UTF-8。
- * 第三个参数 `onProgress` 为可选进度回调：`processedSize` 为已读取字节数，`totalSize` 为总字节数（未知为 0），由加载器在分块读取时上报。
- */
+/** 自定义文本内容加载器：根据来源与文件编码读取并返回文本，可异步。 */
 export type TextContentLoader = (
+  /** 待读取的来源：资源地址（`string`）或 `Blob` */
   source: string | Blob,
+  /** 文件编码；来源为 `Blob` 时固定为 UTF-8 */
   fileEncoding: string,
+  /** 可选进度回调：`processedSize` 为已读取字节数，`totalSize` 为总字节数（未知为 0），分块读取时上报 */
   onProgress?: ProgressCallback,
+  /** 本次加载的中断信号；换代际 / 卸载 / 主动 abort 时触发，加载器应据此取消在途读取 */
+  signal?: AbortSignal,
 ) => string | Promise<string>;
 
-/**
- * 自定义文件规整加载器：根据来源、MIME 类型读取并返回标准 `File`，可异步。
- * 第三个参数 `onProgress` 为可选进度回调：`processedSize` 为已读取字节数，
- * `totalSize` 为总字节数（未知为 0），由加载器在分块读取时上报。
- */
-export type FileResolver = (
+/** 自定义二进制内容加载器：根据来源读取并返回字节缓冲，可异步。 */
+export type BinaryContentLoader = (
+  /** 待读取的来源：资源地址（`string`）或 `Blob` */
   source: string | Blob,
-  mimeType?: string,
+  /** 可选进度回调：`processedSize` 为已读取字节数，`totalSize` 为总字节数（未知为 0），分块读取时上报 */
   onProgress?: ProgressCallback,
-) => File | Promise<File>;
+  /** 本次加载的中断信号；换代际 / 卸载 / 主动 abort 时触发，加载器应据此取消在途读取 */
+  signal?: AbortSignal,
+) => ArrayBuffer | Promise<ArrayBuffer>;
 
 /** 下载/读取进度回调：`processedSize` 为已处理字节数，`totalSize` 为总字节数（未知为 0） */
 export type ProgressCallback = (

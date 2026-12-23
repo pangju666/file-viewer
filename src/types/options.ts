@@ -12,10 +12,10 @@ import type {
   CompressionFileTreeOption,
   TextSource,
   TextContentLoader,
-  FileResolver,
   TextViewerSource,
   DxfViewerSource,
   ResetFlag,
+  ProgressCallback,
 } from "@/types/common.ts";
 import type { DxfViewerOptions } from "dxf-viewer";
 import type Viewer from "viewerjs";
@@ -235,8 +235,6 @@ export type JsonViewerProps = {
   /**
    * 自定义内容加载器：根据来源与文件编码读取并返回 `JSON` 文本，可异步；
    * 返回值作为展示内容。默认 `undefined`（使用内置加载逻辑）。
-   *
-   * 当来源为 `Blob` 时，第二个参数 `fileEncoding` 固定为 UTF-8。
    */
   contentLoader?: TextContentLoader;
   /**
@@ -267,8 +265,6 @@ export type XmlViewerProps = {
   /**
    * 自定义内容加载器：根据来源与文件编码读取并返回 `XML` 文本，可异步；
    * 返回值作为展示内容。默认 `undefined`（使用内置加载逻辑）。
-   *
-   * 当来源为 `Blob` 时，第二个参数 `fileEncoding` 固定为 UTF-8。
    */
   contentLoader?: TextContentLoader;
   /**
@@ -307,8 +303,7 @@ export type MarkdownViewerProps = {
   /**
    * 自定义内容加载器：根据来源与文件编码读取并返回 `Markdown` 文本，可异步；
    * 返回值作为展示内容。默认 `undefined`（使用内置加载逻辑）。
-   *
-   * 当来源为 `Blob` 时，第二个参数 `fileEncoding` 固定为 UTF-8。
+
    */
   contentLoader?: TextContentLoader;
 };
@@ -330,8 +325,6 @@ export type TextViewerProps = {
   /**
    * 自定义内容加载器：根据来源与文件编码读取并返回纯文本，可异步；
    * 返回值作为展示内容。默认 `undefined`（使用内置加载逻辑）。
-   *
-   * 当来源为 `Blob` 时，第二个参数 `fileEncoding` 固定为 UTF-8。
    */
   contentLoader?: TextContentLoader;
   /** 文本段落层级，取值 `1` / `2` / `3`（或其字符串形式），默认 `undefined`（缺省时不绑定，使用 `naive-ui` 段落自身默认层级） */
@@ -506,8 +499,14 @@ export type CompressionViewerProps = {
   showLoading?: boolean;
   /** 加载指示器尺寸，可选 `"small"`、`"medium"`、`"large"` 或像素数值，默认 `"large"` */
   loadingSize?: "small" | "medium" | "large" | number;
-  /** 自定义文件规整加载器：将来源读取并规整为标准 `File`，缺省走内置读取与规整逻辑 */
-  fileResolver?: FileResolver;
+  /**
+   * 自定义压缩文件加载器：将传入的 `Blob` 或资源地址（`string`）读取为压缩文件 `File`，缺省走内置读取与规整逻辑。
+   */
+  fileLoader?: (
+    source: string | Blob,
+    mimeType?: string,
+    onProgress?: ProgressCallback,
+  ) => File | Promise<File>;
   /**
    * 左右拆分面板的默认占比（0~1 之间的小数，或合法 CSS 长度），默认 `0.8`。
    * 仅在 `showPreview` 为 `true` 时生效。
@@ -539,6 +538,8 @@ export type CompressionViewerProps = {
   /**
    * libarchive.js 初始化配置，默认 `{ workerUrl: "libarchive.js/dist/worker-bundle.js" }`。
    * 用于指定 worker 脚本地址等初始化参数。
+   *
+   * @see https://www.npmjs.com/package/libarchive.js
    */
   archiveOptions?: ArchiveOptions;
   /** 是否启用手风琴模式（同一时间仅展开一个同级节点），默认 `false` */
@@ -568,7 +569,11 @@ export type XmindViewerProps = {
   showLoading?: boolean;
   /** 加载指示器尺寸，可选 `"small"`、`"medium"`、`"large"` 或像素数值，默认 `"large"` */
   loadingSize?: "small" | "medium" | "large" | number;
-  /** 透传给 `xmind-embed-viewer` 查看器的构造配置 */
+  /**
+   * 透传给 `xmind-embed-viewer` 查看器的构造配置
+   *
+   * @see https://www.npmjs.com/package/xmind-embed-viewer
+   */
   viewerOptions?: {
     /** 内联样式，作用于查看器 iframe；缺省时使用库默认设置 */
     styles?: Partial<CSSStyleDeclaration>;

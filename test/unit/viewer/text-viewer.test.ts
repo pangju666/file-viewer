@@ -150,7 +150,7 @@ describe("TextViewer", () => {
     await flushPromises();
 
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(contentLoader).toHaveBeenCalledWith(srcFixture, "gbk", expect.any(Function));
+    expect(contentLoader).toHaveBeenCalledWith(srcFixture, "gbk", expect.any(Function), expect.any(AbortSignal));
     expect(wrapper.find(".text-content").text()).toBe("loader text");
     expect(wrapper.emitted("ready")).toHaveLength(1);
   });
@@ -169,6 +169,7 @@ describe("TextViewer", () => {
       srcFixture,
       utf8Charset,
       expect.any(Function),
+      expect.any(AbortSignal),
     );
     expect(wrapper.emitted("progress") ?? []).toContainEqual([50, 100]);
     expect(wrapper.find(".text-content").text()).toBe("loader text");
@@ -250,7 +251,7 @@ describe("TextViewer", () => {
     });
     await flushPromises();
 
-    expect(contentLoader).toHaveBeenCalledWith(blob, utf8Charset, expect.any(Function));
+    expect(contentLoader).toHaveBeenCalledWith(blob, utf8Charset, expect.any(Function), expect.any(AbortSignal));
     expect(wrapper.find(".text-content").text()).toBe("loader blob text");
   });
 
@@ -283,7 +284,7 @@ describe("TextViewer", () => {
     });
     await flushPromises();
 
-    expect(contentLoader).toHaveBeenCalledWith(blob, utf8Charset, expect.any(Function));
+    expect(contentLoader).toHaveBeenCalledWith(blob, utf8Charset, expect.any(Function), expect.any(AbortSignal));
     expect(wrapper.find(".text-content").text()).toBe("async blob loader text");
   });
 });
