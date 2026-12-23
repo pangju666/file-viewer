@@ -31,12 +31,7 @@ export const xmlMimeTypes: string[] = Object.freeze([
 ]) as string[];
 
 /** XML 文件扩展名列表。 */
-export const xmlExtensions: string[] = Object.freeze([
-  "xml",
-  "xsd",
-  "kml",
-  "uml",
-]) as string[];
+export const xmlExtensions: string[] = Object.freeze(["xml"]) as string[];
 
 /** DXF 图纸的 MIME 类型列表。 */
 export const dxfMimeTypes: string[] = Object.freeze([
@@ -90,14 +85,10 @@ export const onlyOfficeSupportedPdfExtensions = Object.freeze([
 /** JSON 文件的 MIME 类型列表。 */
 export const jsonMimeTypes: string[] = Object.freeze([
   "application/json",
-  "application/geo+json",
 ]) as string[];
 
 /** JSON 文件的扩展名列表。 */
-export const jsonExtensions: string[] = Object.freeze([
-  "json",
-  "geojson",
-]) as string[];
+export const jsonExtensions: string[] = Object.freeze(["json"]) as string[];
 
 /** HLS 播放列表的通用 MIME 类型列表。 */
 export const hlsMimeTypes: string[] = Object.freeze([
@@ -535,7 +526,6 @@ export const mimeTypeExtensionMap: Readonly<Map<string, string>> =
       ["text/csv", "csv"],
       [pdfMimeType, "pdf"],
       ["application/json", "json"],
-      ["application/geo+json", "geojson"],
       ["text/markdown", "md"],
       ["text/x-markdown", "md"],
       ["text/x-web-markdown", "md"],

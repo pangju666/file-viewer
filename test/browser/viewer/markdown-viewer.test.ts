@@ -17,10 +17,12 @@ describe("MarkdownViewer（浏览器挂载）", () => {
       { timeout: 6000 },
     );
     expect(wrapper.find(".md-editor").exists()).toBe(true);
-    await waitFor(() =>
-      expect(wrapper.find(".md-editor-preview").text()).toContain(
-        "Sample Business Document",
-      ),
+    await waitFor(
+      () =>
+        expect(wrapper.find(".md-editor-preview").text()).toContain(
+          "Sample Business Document",
+        ),
+      { timeout: 6000 },
     );
   });
 

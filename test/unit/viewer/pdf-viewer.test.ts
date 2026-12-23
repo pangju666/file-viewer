@@ -141,7 +141,7 @@ describe("PdfViewer（onlyOffice 模式）", () => {
     expect(findEditor(wrapper).props("id")).toBe("pdf-editor-test");
 
     const config = getConfig(wrapper);
-    expect(config.documentType).toBeUndefined();
+    expect(config.documentType).toBe("pdf");
     expect(config.document.fileType).toBe("pdf");
     expect(config.document.url).toBe(SRC);
     expect(config.type).toBe("embedded");
@@ -266,35 +266,36 @@ describe("PdfViewer（onlyOffice 模式）", () => {
     warn.mockRestore();
   });
 
-  it("地址为空时不渲染 DocumentEditor，并发出 unsupported-type", async () => {
+  it("地址为空时不渲染编辑器，发出 empty-source", async () => {
     const wrapper = await mountPdf(onlyOfficeProps(""));
 
     expect(findEditor(wrapper).exists()).toBe(false);
     expect(wrapper.find("iframe").exists()).toBe(false);
-    expect(wrapper.emitted("unsupported-type")).toHaveLength(1);
+    expect(wrapper.emitted("empty-source")).toHaveLength(1);
+    expect(wrapper.emitted("unsupported-type")).toBeUndefined();
     expect(wrapper.emitted("error")).toBeUndefined();
   });
 });
 
 describe("PdfViewer（地址校验）", () => {
   it.each(["", "   "])(
-    "字符串地址 %j 初始为空时不渲染 iframe 且不发事件",
+    "字符串地址 %j 初始为空时不渲染 iframe 并发出 empty-source",
     async (source) => {
       const wrapper = await mountPdf({ source });
 
       expect(wrapper.find("iframe").exists()).toBe(false);
-      expect(wrapper.emitted("empty-source")).toBeUndefined();
+      expect(wrapper.emitted("empty-source")).toHaveLength(1);
       expect(wrapper.emitted("error")).toBeUndefined();
     },
   );
 
   it.each([{ url: "" }, { url: "   " }])(
-    "对象地址 %o 初始为空时不渲染 iframe 且不发事件",
+    "对象地址 %o 初始为空时不渲染 iframe 并发出 empty-source",
     async (source) => {
       const wrapper = await mountPdf({ source });
 
       expect(wrapper.find("iframe").exists()).toBe(false);
-      expect(wrapper.emitted("empty-source")).toBeUndefined();
+      expect(wrapper.emitted("empty-source")).toHaveLength(1);
       expect(wrapper.emitted("error")).toBeUndefined();
     },
   );

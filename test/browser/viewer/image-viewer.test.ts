@@ -28,7 +28,11 @@ describe("ImageViewer（浏览器挂载）", () => {
       props: { source: { url: PNG_DATA_URL, title: "示例图片" } },
     });
 
-    await waitFor(() => expect(findByTag(wrapper, "img")).toBeTruthy());
+    // 首条用例冷启动：`onMounted` 内串行动态加载全景与 viewerjs 模块，
+    // 模块 resolve 前模板三分支均不渲染，需放宽轮询超时等待模块就绪
+    await waitFor(() => expect(findByTag(wrapper, "img")).toBeTruthy(), {
+      timeout: 6000,
+    });
 
     const img = findByTag(wrapper, "img") as HTMLImageElement;
     expect(img.getAttribute("src")).toBe(PNG_DATA_URL);

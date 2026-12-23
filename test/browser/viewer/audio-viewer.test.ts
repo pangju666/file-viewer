@@ -7,7 +7,7 @@ import "@videojs/html/audio/skin";
 import "@videojs/html/media/hls-audio";
 import AudioViewer from "@/components/viewer/AudioViewer.vue";
 import { audioFixtures, type AudioFixture } from "../../fixtures/audio.ts";
-import { hlsAudioMimeTypes } from "@/utils/constants.ts";
+import { hlsMimeTypes } from "@/utils/constants.ts";
 import {
   findByTag,
   mountBrowser,
@@ -156,7 +156,7 @@ describe("AudioViewer（浏览器挂载）", () => {
         expectedSupport,
         originalName,
       }: AudioFixture) => {
-        const isHls = !!mimeType && hlsAudioMimeTypes.includes(mimeType);
+        const isHls = !!mimeType && hlsMimeTypes.includes(mimeType);
 
         // HLS 基于 MSE；浏览器无 `MediaSource`（如无头 WebKit）时不挂载组件，
         // 避免 hls-audio 内部创建 MediaSource 时抛未捕获异常，仅记录环境不支持

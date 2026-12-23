@@ -2,9 +2,7 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { nextTick } from "vue";
 import { describe, expect, it, vi } from "vitest";
 import { modelFixtures } from "../../fixtures/model.ts";
-import {
-  getExtensionSync,
-} from "@pangju666/utils/file";
+import { getExtensionSync } from "@pangju666/utils/file";
 
 // 组件的 <babylon-viewer> 是 Web Component，测试里未注册，按普通元素渲染；
 // onMounted 会动态导入 babylonjs 相关模块，这里一并 mock 掉避免在 jsdom 下加载失败
@@ -102,7 +100,7 @@ describe("ModelViewer", () => {
       ["model/gltf+json", ".gltf"],
       ["model/obj", ".obj"],
       ["model/x.stl-binary", ".stl"],
-      ["model/vnd.usda", ".usd"],
+      ["model/vnd.usda", ".usda"],
       ["model/vnd.usdz+zip", ".usdz"],
     ])("mimeType %s 对应 %s", async (mimeType, extension) => {
       const wrapper = await mountModel({ source: { url: GLB, mimeType } });
@@ -117,9 +115,9 @@ describe("ModelViewer", () => {
         source: { url: GLB, mimeType: "model/unknown" },
       });
 
-      expect(
-        wrapper.find("babylon-viewer").attributes("extension"),
-      ).toBe(".glb");
+      expect(wrapper.find("babylon-viewer").attributes("extension")).toBe(
+        ".glb",
+      );
     });
 
     it("mimeType 无映射时回退到对象上的 extension 字段", async () => {
@@ -155,9 +153,9 @@ describe("ModelViewer", () => {
     it("字符串地址按 URL 路径推断 extension", async () => {
       const wrapper = await mountModel();
 
-      expect(
-        wrapper.find("babylon-viewer").attributes("extension"),
-      ).toBe(".glb");
+      expect(wrapper.find("babylon-viewer").attributes("extension")).toBe(
+        ".glb",
+      );
     });
   });
 
@@ -179,9 +177,9 @@ describe("ModelViewer", () => {
       await wrapper.setProps({ source: GLB });
       await nextTick();
 
-      expect(
-        wrapper.find("babylon-viewer").attributes("extension"),
-      ).toBe(".glb");
+      expect(wrapper.find("babylon-viewer").attributes("extension")).toBe(
+        ".glb",
+      );
     });
 
     it("切换到空地址时发出 empty-source", async () => {
@@ -397,9 +395,9 @@ describe("ModelViewer", () => {
         });
 
         // 组件输出的扩展名统一带前导点（如 `.stl`），而 getExtension 返回不带点
-        expect(
-          wrapper.find("babylon-viewer").attributes("extension"),
-        ).toBe(`.${extension}`);
+        expect(wrapper.find("babylon-viewer").attributes("extension")).toBe(
+          `.${extension}`,
+        );
 
         await dispatch(wrapper, new Event("viewerready"));
 

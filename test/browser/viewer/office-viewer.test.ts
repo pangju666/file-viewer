@@ -2,6 +2,10 @@ import { flushPromises } from "@vue/test-utils";
 import { describe, expect, it } from "vitest";
 import OfficeViewer from "@/components/viewer/OfficeViewer.vue";
 import { officeFixtures } from "../../fixtures/office.ts";
+import {
+  isOnlyOfficeServerEnabled,
+  onlyOfficeServerUrl,
+} from "../env.ts";
 import { mountBrowser, waitFor } from "../mount.ts";
 
 describe("OfficeViewer（浏览器挂载）", () => {
@@ -37,3 +41,39 @@ describe("OfficeViewer（浏览器挂载）", () => {
     expect(wrapper.emitted("error")).toBeUndefined();
   });
 });
+
+describe.skipIf(!isOnlyOfficeServerEnabled)(
+  "OfficeViewer（onlyOffice 真实服务模式）",
+  () => {
+    it("挂载 DocumentEditor 并落位服务地址与文档配置", async () => {
+      const sample = officeFixtures[1];
+
+      const wrapper = await mountBrowser(OfficeViewer, {
+        props: {
+          source: { url: sample.source, mimeType: sample.mimeType },
+          mode: "onlyOffice",
+          onlyOfficeServerUrl,
+        },
+      });
+      await flushPromises();
+
+      await waitFor(
+        () =>
+          expect(
+            wrapper.findComponent({ name: "DocumentEditor" }).exists(),
+          ).toBe(true),
+        { timeout: 6000 },
+      );
+
+      const editor = wrapper.findComponent({ name: "DocumentEditor" });
+      expect(editor.props("documentServerUrl")).toBe(onlyOfficeServerUrl);
+      const config = editor.props("config") as {
+        documentType: string;
+        document: { url: string; fileType?: string };
+      };
+      expect(config.document.url).toContain(sample.source);
+      expect(config.documentType).toBe("word");
+      expect(config.document.fileType).toBe("docx");
+    });
+  },
+);

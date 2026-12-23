@@ -207,15 +207,15 @@ describe("OfficeViewer（onlyOffice 模式）", () => {
   });
 
   it.each(mimeTypeCases)(
-    "mimeType $mimeType 映射为 $documentType，命中文档族时不写 fileType",
-    async ({ mimeType, documentType }) => {
+    "mimeType $mimeType 映射为 $documentType，同时从 MIME 推断 fileType",
+    async ({ mimeType, documentType, fileType }) => {
       const wrapper = await mountOffice(
         onlyOfficeProps({ url: SRC, mimeType }),
       );
 
       const config = getConfig(wrapper);
       expect(config.documentType).toBe(documentType);
-      expect(config.document.fileType).toBeUndefined();
+      expect(config.document.fileType).toBe(fileType);
     },
   );
 
@@ -227,14 +227,14 @@ describe("OfficeViewer（onlyOffice 模式）", () => {
     expect(config.document.fileType).toBe("doc");
   });
 
-  it("未知 mimeType 时不写 documentType，从 URL 兜底推断 fileType", async () => {
+  it("未知 mimeType 时判为 unsupported-type，不渲染编辑器", async () => {
     const wrapper = await mountOffice(
       onlyOfficeProps({ url: SRC, mimeType: "application/octet-stream" }),
     );
 
-    const config = getConfig(wrapper);
-    expect(config.documentType).toBeUndefined();
-    expect(config.document.fileType).toBe("doc");
+    expect(findEditor(wrapper).exists()).toBe(false);
+    expect(wrapper.emitted("unsupported-type")).toHaveLength(1);
+    expect(wrapper.emitted("error")).toBeUndefined();
   });
 
   it("editorConfig 默认使用 zh / zh-CN 且处于只读模式", async () => {
@@ -357,7 +357,7 @@ describe("OfficeViewer（地址与模式边界）", () => {
     expect(wrapper.emitted("error")).toEqual([
       ["未配置文档预览服务地址，无法加载文档"],
     ]);
-    expect(wrapper.emitted("empty-source")).toBeUndefined();
+    expect(wrapper.emitted("empty-source")).toHaveLength(1);
 
     warn.mockRestore();
   });

@@ -33,9 +33,9 @@ describe("FileViewer（浏览器挂载）", () => {
   it("初始仅渲染列表，点击卡片后在预览区打开对应文件", async () => {
     const wrapper = await mountBrowser(FileViewer, {
       props: {
-        // 关闭全量外部依赖预热，避免未决动态 import 跨用例累积
-        preloadModules: false,
         data,
+        // 关闭 FilePreview 全量外部依赖预热，避免未决动态 import 跨用例累积
+        previewOptions: { preloadModules: false },
       },
     });
     await flushPromises();
@@ -55,6 +55,61 @@ describe("FileViewer（浏览器挂载）", () => {
     );
     await waitFor(() =>
       expect(wrapper.findComponent(ImageViewer).exists()).toBe(true),
+    );
+  });
+
+  it("多标签模式下点击两张文件生成两个预览面板，标签标题对应文件名", async () => {
+    const wrapper = await mountBrowser(FileViewer, {
+      props: {
+        data,
+        previewOptions: { preloadModules: false },
+      },
+    });
+    await flushPromises();
+
+    const cards = wrapper.findAll(".file-card");
+
+    await cards[0].findAll("button")[0].trigger("click");
+    await flushPromises();
+    await waitFor(() =>
+      expect(wrapper.findAllComponents(FilePreview)).toHaveLength(1),
+    );
+
+    await cards[1].findAll("button")[0].trigger("click");
+    await flushPromises();
+    await waitFor(() =>
+      expect(wrapper.findAllComponents(FilePreview)).toHaveLength(2),
+    );
+
+    const previews = wrapper.findAllComponents(FilePreview);
+    const previewNames = previews.map(
+      (panel) => (panel.props("source") as FileItem).name,
+    );
+    expect(previewNames).toEqual(["第一张图片", "第二张图片"]);
+  });
+
+  it("showTabs=false 单预览模式下切换文件只保留一个预览面板", async () => {
+    const wrapper = await mountBrowser(FileViewer, {
+      props: {
+        data,
+        showTabs: false,
+        previewOptions: { preloadModules: false },
+      },
+    });
+    await flushPromises();
+
+    const cards = wrapper.findAll(".file-card");
+
+    await cards[0].findAll("button")[0].trigger("click");
+    await flushPromises();
+    await waitFor(() =>
+      expect(wrapper.findAllComponents(FilePreview)).toHaveLength(1),
+    );
+
+    await cards[1].findAll("button")[0].trigger("click");
+    await flushPromises();
+    await waitFor(() =>
+      expect(wrapper.findAllComponents(FilePreview)).toHaveLength(1),
     );
   });
 });

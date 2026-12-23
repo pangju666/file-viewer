@@ -11,7 +11,6 @@ import {
   hlsVideoMimeTypes,
   hlsMimeTypes,
   hlsVideoExtensions,
-  hlsExtension,
 } from "@/utils/constants.ts";
 import { getExtensionSync } from "@pangju666/utils/file";
 import {
@@ -284,7 +283,7 @@ describe("VideoViewer（浏览器挂载）", () => {
         const extension = getExtensionSync(originalName ?? "")?.toLowerCase();
         const isHls =
           [...hlsVideoMimeTypes, ...hlsMimeTypes].includes(mimeType ?? "") ||
-          [...hlsVideoExtensions, hlsExtension].includes(extension ?? "");
+          hlsVideoExtensions.includes(extension ?? "");
 
         // HLS 基于 MSE；浏览器无 `MediaSource`（如无头 WebKit）时不挂载组件，
         // 避免 hls-video 内部创建 MediaSource 时抛未捕获异常，仅记录环境不支持
