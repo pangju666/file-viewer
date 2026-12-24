@@ -245,10 +245,10 @@ describe("VideoViewer（浏览器挂载）", () => {
         () => expect(findByTag(wrapper, "hls-video")).toBeTruthy(),
         { timeout: 5000 },
       );
-      const hls = findByTag(wrapper, "hls-video")!;
-      expect(
-        (hls as HTMLElement & { source?: { src?: string } }).source?.src,
-      ).toBe(MP4_DATA_URL);
+      const hls = findByTag(wrapper, "hls-video")! as HTMLElement & {
+        src?: string;
+      };
+      expect(hls.src).toBe(MP4_DATA_URL);
       expect(findByTag(wrapper, "video")).toBeNull();
     });
 
@@ -317,10 +317,10 @@ describe("VideoViewer（浏览器挂载）", () => {
             () => expect(findByTag(wrapper, "hls-video")).toBeTruthy(),
             { timeout: 5000 },
           );
-          const hls = findByTag(wrapper, "hls-video")!;
-          expect(
-            (hls as HTMLElement & { source?: { src?: string } }).source?.src,
-          ).toBe(source);
+          const hls = findByTag(wrapper, "hls-video")! as HTMLElement & {
+            src?: string;
+          };
+          expect(hls.src).toBe(source);
           expect(findByTag(wrapper, "video")).toBeNull();
 
           supportReport.push({

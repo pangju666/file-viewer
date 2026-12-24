@@ -229,10 +229,7 @@ describe("VideoViewer", () => {
       const hls = findHlsVideo(wrapper);
 
       expect(hls.exists()).toBe(true);
-      expect(
-        (hls.element as HTMLElement & { source?: { src?: string } }).source
-          ?.src,
-      ).toBe(VIDEO);
+      expect((hls.element as HTMLElement & { src?: string }).src).toBe(VIDEO);
       expect(hls.findAll("track")).toHaveLength(0);
       expect(findVideo(wrapper).exists()).toBe(false);
     });
@@ -253,35 +250,30 @@ describe("VideoViewer", () => {
       expect(readyCount(wrapper)).toBe(1);
     });
 
-    it("hls 对象配置透传流媒体类型与 DRM 到播放源", async () => {
-      const drm = { widevine: { licenseUrl: "https://example.com/license" } };
+    it("hls 对象配置透传流媒体类型到播放器", async () => {
       const wrapper = await mountVideo({
-        source: { url: VIDEO, hls: { type: "application/x-mpegURL", drm } },
+        source: { url: VIDEO, hls: { streamType: "on-demand" } },
       });
-      const source = (
-        findHlsVideo(wrapper).element as HTMLElement & {
-          source?: { src?: string; type?: string; drm?: unknown };
-        }
-      ).source;
+      const hls = findHlsVideo(wrapper).element as HTMLElement & {
+        src?: string;
+        streamType?: string;
+      };
 
-      expect(source?.src).toBe(VIDEO);
-      expect(source?.type).toBe("application/x-mpegURL");
-      expect(source?.drm).toBe(drm);
+      expect(hls.src).toBe(VIDEO);
+      expect(hls.streamType).toBe("on-demand");
     });
 
-    it("hls 对象配置未提供 type/drm 时对应字段为 undefined", async () => {
+    it("hls 对象未提供 streamType 时使用播放器默认类型", async () => {
       const wrapper = await mountVideo({
         source: { url: VIDEO, hls: {} },
       });
-      const source = (
-        findHlsVideo(wrapper).element as HTMLElement & {
-          source?: { src?: string; type?: unknown; drm?: unknown };
-        }
-      ).source;
+      const hls = findHlsVideo(wrapper).element as HTMLElement & {
+        src?: string;
+        streamType?: string;
+      };
 
-      expect(source?.src).toBe(VIDEO);
-      expect(source?.type).toBeUndefined();
-      expect(source?.drm).toBeUndefined();
+      expect(hls.src).toBe(VIDEO);
+      expect(hls.streamType).toBe("unknown");
     });
   });
 
@@ -394,6 +386,26 @@ describe("VideoViewer", () => {
 
       expect(firstError(wrapper)).toHaveLength(0);
     });
+
+    it("报错后 ready 标志复位，再次 canplay 可重新触发 ready", async () => {
+      const wrapper = await mountVideo();
+      const video = findVideo(wrapper);
+
+      await video.trigger("canplay");
+      expect(readyCount(wrapper)).toBe(1);
+
+      const mediaError = {
+        code: 4,
+        message: "MEDIA_ERR_SRC_NOT_SUPPORTED",
+      } as unknown as MediaError;
+      setMediaError(wrapper, mediaError);
+      await video.trigger("error");
+      expect(wrapper.emitted("error")).toEqual([[mediaError]]);
+
+      // 错误终态复位 ready 标志：再次 canplay 应重新发出 ready
+      await video.trigger("canplay");
+      expect(readyCount(wrapper)).toBe(2);
+    });
   });
 
   describe("autoplay", () => {
@@ -451,6 +463,36 @@ describe("VideoViewer", () => {
         label: "English",
       });
       expect(track.attributes("default")).toBeDefined();
+    });
+
+    it("无 srclang 且 kind 缺省时兜底为默认轨道语言 zh", async () => {
+      const wrapper = await mountVideo({
+        source: { url: VIDEO, subtitles: { src: VTT } },
+      });
+      const track = wrapper.find("track");
+
+      expect(track.attributes("kind")).toBe("subtitles");
+      expect(track.attributes("srclang")).toBe("zh");
+    });
+
+    it("无 srclang 且 kind 为 captions 时不兜底轨道语言", async () => {
+      const wrapper = await mountVideo({
+        source: { url: VIDEO, subtitles: { src: VTT, kind: "captions" } },
+      });
+      const track = wrapper.find("track");
+
+      expect(track.attributes("kind")).toBe("captions");
+      expect(track.attributes("srclang")).toBeUndefined();
+    });
+
+    it("无 srclang 时按 trackDefaultLang 兜底轨道语言", async () => {
+      const wrapper = await mountVideo({
+        source: { url: VIDEO, subtitles: { src: VTT } },
+        trackDefaultLang: "en",
+      });
+      const track = wrapper.find("track");
+
+      expect(track.attributes("srclang")).toBe("en");
     });
 
     it("多条字幕按声明顺序渲染", async () => {
@@ -599,24 +641,24 @@ describe("VideoViewer", () => {
       expect(customElements.get("media-i18n")).toBeTruthy();
     });
 
-    it("默认用 zh-CN 包裹播放器", async () => {
+    it("默认用 zh 包裹播放器", async () => {
       const wrapper = await mountVideo();
       const provider = wrapper.find("media-i18n");
 
-      expect((provider.element as HTMLElement).lang).toBe("zh-CN");
+      expect((provider.element as HTMLElement).lang).toBe("zh");
       expect(provider.find("video-player").exists()).toBe(true);
     });
 
-    it("language 覆盖 lang", async () => {
-      const wrapper = await mountVideo({ language: "en" });
+    it("lang 覆盖默认语言", async () => {
+      const wrapper = await mountVideo({ lang: "en" });
 
       expect((wrapper.find("media-i18n").element as HTMLElement).lang).toBe(
         "en",
       );
     });
 
-    it("language 为空时不指定语言，跟随页面语言", async () => {
-      const wrapper = await mountVideo({ language: "" });
+    it("lang 为空时不指定语言，跟随页面语言", async () => {
+      const wrapper = await mountVideo({ lang: "" });
 
       expect((wrapper.find("media-i18n").element as HTMLElement).lang).toBe("");
     });

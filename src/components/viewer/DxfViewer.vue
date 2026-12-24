@@ -11,15 +11,17 @@ import {
   NScrollbar,
 } from "naive-ui";
 import type { DxfViewerProps } from "@/types/options.ts";
-import type { DxfLayerItem, DxfViewerSource } from "@/types/common.ts";
+import type { DxfViewerSource } from "@/types/common.ts";
 import "@/assets/css/pangju.css";
-import type { DxfViewer } from "dxf-viewer";
+import type { DxfViewer, LayerInfo } from "dxf-viewer";
 import type { Color } from "three";
 import { isNil, isNotNil, isString } from "es-toolkit/predicate";
 import { getFileUrl } from "@/utils/utils.ts";
 import { utf8Charset } from "@/utils/constants.ts";
 import { isNotBlankString } from "@pangju666/utils/predicate";
 import { useSourceLoader } from "@/hooks/useSourceLoader.ts";
+
+type DxfLayerItem = LayerInfo & { isVisible: boolean };
 
 const props = withDefaults(defineProps<DxfViewerProps>(), {
   showProgressBar: true,

@@ -147,7 +147,7 @@ export default defineConfig({
     },
     viteNodeInlineDeps: [/naive-ui/, /vueuc/, /@vicons\/ionicons5/],
     vite: {
-      //base: "/file-viewer",
+      base: "/file-viewer/",
     },
   },
   test: {

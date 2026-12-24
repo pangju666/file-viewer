@@ -14,7 +14,7 @@ const props = withDefaults(defineProps<AudioViewerProps>(), {
   coverFallbackSrc: undefined,
   coverFallbackIcon: MusicalNote,
   coverPlaceholderIcon: MusicalNote,
-  language: "zh-CN",
+  lang: "zh",
   showCover: true,
   showTitle: true,
   /* audio 标签原生属性 */
@@ -82,21 +82,15 @@ const isHls = computed(() => {
 
 const source = computed(() => getFileUrl(props.source));
 
-const hlsSource = computed(() => {
-  if (isPlainObject(props.source) && isPlainObject(props.source?.hls)) {
-    return {
-      src: source.value,
-      type: isNotBlankString(props.source?.hls?.type)
-        ? props.source.hls.type
-        : undefined,
-      drm: isPlainObject(props.source?.hls?.drm)
-        ? props.source.hls.drm
-        : undefined,
-    };
+const hlsStreamType = computed(() => {
+  if (
+    isPlainObject(props.source) &&
+    isPlainObject(props.source?.hls) &&
+    isNotBlankString(props.source?.hls?.streamType)
+  ) {
+    return props.source?.hls?.streamType;
   }
-  return {
-    src: source.value,
-  };
+  return undefined;
 });
 
 const cover = computed(() =>
@@ -179,12 +173,13 @@ function handleAudioError(e: Event) {
     >
       <span class="title">{{ title }}</span>
     </n-ellipsis>
-    <media-i18n v-if="useVideoJs === true" :lang="props.language">
+    <media-i18n v-if="useVideoJs === true" :lang="props.lang">
       <audio-player class="pangju-w-100">
         <audio-skin class="html-audio-skin">
           <hls-audio
             v-if="isHls"
-            :source="hlsSource"
+            :src="source"
+            :stream-type="hlsStreamType"
             :autoplay="autoplay"
             :preload="preload"
             :crossorigin="crossorigin"

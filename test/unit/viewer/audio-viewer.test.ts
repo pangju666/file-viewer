@@ -338,10 +338,7 @@ describe("AudioViewer", () => {
       const hls = findHlsAudio(wrapper);
 
       expect(hls.exists()).toBe(true);
-      expect(
-        (hls.element as HTMLElement & { source?: { src?: string } }).source
-          ?.src,
-      ).toBe(AUDIO_SRC);
+      expect((hls.element as HTMLElement & { src?: string }).src).toBe(AUDIO_SRC);
       expect(findAudio(wrapper).exists()).toBe(false);
     });
 
@@ -361,35 +358,30 @@ describe("AudioViewer", () => {
       expect(readyCount(wrapper)).toBe(1);
     });
 
-    it("hls 对象配置透传流媒体类型与 DRM 到播放源", async () => {
-      const drm = { widevine: { licenseUrl: "https://example.com/license" } };
+    it("hls 对象配置透传流媒体类型到播放器", async () => {
       const wrapper = await mountAudio({
-        source: { url: AUDIO_SRC, hls: { type: "application/vnd.apple.mpegurl", drm } },
+        source: { url: AUDIO_SRC, hls: { streamType: "live" } },
       });
-      const source = (
-        findHlsAudio(wrapper).element as HTMLElement & {
-          source?: { src?: string; type?: string; drm?: unknown };
-        }
-      ).source;
+      const hls = findHlsAudio(wrapper).element as HTMLElement & {
+        src?: string;
+        streamType?: string;
+      };
 
-      expect(source?.src).toBe(AUDIO_SRC);
-      expect(source?.type).toBe("application/vnd.apple.mpegurl");
-      expect(source?.drm).toBe(drm);
+      expect(hls.src).toBe(AUDIO_SRC);
+      expect(hls.streamType).toBe("live");
     });
 
-    it("hls 对象配置未提供 type/drm 时对应字段为 undefined", async () => {
+    it("hls 对象未提供 streamType 时使用播放器默认类型", async () => {
       const wrapper = await mountAudio({
         source: { url: AUDIO_SRC, hls: {} },
       });
-      const source = (
-        findHlsAudio(wrapper).element as HTMLElement & {
-          source?: { src?: string; type?: unknown; drm?: unknown };
-        }
-      ).source;
+      const hls = findHlsAudio(wrapper).element as HTMLElement & {
+        src?: string;
+        streamType?: string;
+      };
 
-      expect(source?.src).toBe(AUDIO_SRC);
-      expect(source?.type).toBeUndefined();
-      expect(source?.drm).toBeUndefined();
+      expect(hls.src).toBe(AUDIO_SRC);
+      expect(hls.streamType).toBe("unknown");
     });
   });
 
@@ -538,24 +530,24 @@ describe("AudioViewer", () => {
       expect(customElements.get("media-i18n")).toBeTruthy();
     });
 
-    it("默认用 zh-CN 包裹播放器", async () => {
+    it("默认用 zh 包裹播放器", async () => {
       const wrapper = await mountAudio();
       const provider = wrapper.find("media-i18n");
 
-      expect((provider.element as HTMLElement).lang).toBe("zh-CN");
+      expect((provider.element as HTMLElement).lang).toBe("zh");
       expect(provider.find("audio-player").exists()).toBe(true);
     });
 
-    it("language 覆盖 lang", async () => {
-      const wrapper = await mountAudio({ language: "en" });
+    it("lang 覆盖默认语言", async () => {
+      const wrapper = await mountAudio({ lang: "en" });
 
       expect((wrapper.find("media-i18n").element as HTMLElement).lang).toBe(
         "en",
       );
     });
 
-    it("language 为空时不指定语言，跟随页面语言", async () => {
-      const wrapper = await mountAudio({ language: "" });
+    it("lang 为空时不指定语言，跟随页面语言", async () => {
+      const wrapper = await mountAudio({ lang: "" });
 
       expect((wrapper.find("media-i18n").element as HTMLElement).lang).toBe("");
     });

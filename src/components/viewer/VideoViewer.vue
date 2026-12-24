@@ -8,7 +8,8 @@ import { isNotBlankString } from "@pangju666/utils/predicate";
 import { isNil, isNotNil, isPlainObject } from "es-toolkit/predicate";
 
 const props = withDefaults(defineProps<VideoViewerProps>(), {
-  language: "zh-CN",
+  lang: "zh",
+  trackDefaultLang: "zh",
   showPoster: true,
   showTitle: true,
   /* video 标签原生属性 */
@@ -92,6 +93,12 @@ const subtitleTracks = computed(() => {
         kind: isNotBlankString(subtitleTrack.kind)
           ? subtitleTrack.kind
           : "subtitles",
+        srclang: isNotBlankString(subtitleTrack.srclang)
+          ? subtitleTrack.srclang
+          : !isNotBlankString(subtitleTrack.kind) ||
+              subtitleTrack.kind === "subtitles"
+            ? props.trackDefaultLang
+            : undefined,
         default: isDefault,
       };
     });
@@ -106,21 +113,15 @@ const isHls = computed(() => {
 
 const source = computed(() => getFileUrl(props.source));
 
-const hlsSource = computed(() => {
-  if (isPlainObject(props.source) && isPlainObject(props.source?.hls)) {
-    return {
-      src: source.value,
-      type: isNotBlankString(props.source?.hls?.type)
-        ? props.source.hls.type
-        : undefined,
-      drm: isPlainObject(props.source?.hls?.drm)
-        ? props.source.hls.drm
-        : undefined,
-    };
+const hlsStreamType = computed(() => {
+  if (
+    isPlainObject(props.source) &&
+    isPlainObject(props.source?.hls) &&
+    isNotBlankString(props.source?.hls?.streamType)
+  ) {
+    return props.source?.hls?.streamType;
   }
-  return {
-    src: source.value,
-  };
+  return undefined;
 });
 
 const poster = computed(() =>
@@ -147,6 +148,8 @@ const handleCanPlay = () => {
 };
 
 const handleVideoError = (e: Event) => {
+  readyEmitted.value = false;
+
   const error: MediaError | null = (e.currentTarget as HTMLVideoElement)?.error;
   if (isNotNil(error)) {
     emits("error", error);
@@ -156,14 +159,15 @@ const handleVideoError = (e: Event) => {
 
 <template>
   <div class="video-viewer">
-    <media-i18n v-if="useVideoJs === true" :lang="props.language">
+    <media-i18n v-if="useVideoJs === true" :lang="props.lang">
       <video-player :content-title="title" :poster="poster">
         <!-- eslint-disable-next-line vue/no-deprecated-slot-attribute -->
         <div v-if="!showPoster" slot="poster"></div>
         <video-neutral-skin class="html-video-skin">
           <hls-video
             v-if="isHls"
-            :source="hlsSource"
+            :src="source"
+            :stream-type="hlsStreamType"
             :autoplay="autoplay"
             :preload="preload"
             :loop="loop"

@@ -1,31 +1,8 @@
-import type { LayerInfo } from "dxf-viewer";
-import type { DrmSystemConfig } from "@videojs/html";
 import type { TreeOption } from "naive-ui";
 import type { AdapterConstructor } from "@photo-sphere-viewer/core";
 
 /** 响应描述错误：`status` 为 HTTP 状态码，`text` 为响应体文本（可能为空） */
 export type FetchResponseError = { status: number; text?: string };
-
-/**
- * 3D 模型查看器「重置视图」时可重置的项。
- *
- * 对应 `babylon-viewer` 的 `reset-mode` 属性：可传单个标识，也可传一组标识组合重置。
- *
- * @see https://doc.babylonjs.com/features/featuresDeepDive/babylonViewer/elementInterface/
- */
-export type ResetFlag =
-  | "source"
-  | "environment"
-  | "camera"
-  | "animation"
-  | "post-processing"
-  | "material-variant"
-  | "shadow";
-
-/**
- * DXF 图层条目：在 `dxf-viewer` 图层信息基础上附加当前是否可见。
- */
-export type DxfLayerItem = LayerInfo & { isVisible: boolean };
 
 /**
  * 数据源。
@@ -43,6 +20,8 @@ export type DataSource<T> =
 
 /**
  * 视频字幕（轨道）配置，透传给 `<track>` 元素。
+ *
+ * @see https://developer.mozilla.org/zh-CN/docs/Web/HTML/Reference/Elements/track
  */
 export type VideoSubtitleTrack = {
   /** 字幕文件地址 */
@@ -151,18 +130,19 @@ export type FileItem = {
    * HLS 流媒体播放配置。
    *
    * - `true`：启用 HLS 播放器；
-   * - 配置对象：按其中 `type`、`drm` 参数播放；
+   * - 配置对象：可通过 `streamType` 指定流媒体类型（点播 / 直播 / 未知）；
    * - 缺省或 `false`：走原生媒体播放器。
    *
    * 是否启用 HLS 仅依据该字段判定，不按 MIME 类型或扩展名自动推断。
+   *
+   * @see https://videojs.org/docs/framework/html/reference/components/hls-video#attributes
+   * @see https://videojs.org/docs/framework/html/reference/components/hls-audio#attributes
    */
   hls?:
     | boolean
     | {
-        /** 流媒体类型（MIME），如 `application/vnd.apple.mpegurl` */
-        type?: string;
-        /** DRM 系统及其密钥配置 */
-        drm?: Partial<Record<string, DrmSystemConfig>>;
+        /** 流媒体类型：`on-demand` 点播、`live` 直播、`unknown` 未知；缺省时由播放器使用默认类型 */
+        streamType?: "on-demand" | "live" | "unknown";
       };
   /**
    * 360° 全景图配置：`true` 使用默认全景适配器；传入适配器构造器（或适配器元组）时使用自定义适配器；
@@ -207,18 +187,18 @@ export type AudioViewerSource = UrlSource & {
    * HLS 流媒体播放配置。
    *
    * - `true`：启用 HLS 播放器；
-   * - 配置对象：按其中 `type`、`drm` 参数播放；
+   * - 配置对象：可通过 `streamType` 指定流媒体类型（点播 / 直播 / 未知）；
    * - 缺省或 `false`：走原生媒体播放器。
    *
    * 是否启用 HLS 仅依据该字段判定，不按 MIME 类型或扩展名自动推断。
+   *
+   @see https://videojs.org/docs/framework/html/reference/components/hls-audio#attributes
    */
   hls?:
     | boolean
     | {
-        /** 流媒体类型（MIME），如 `application/vnd.apple.mpegurl` */
-        type?: string;
-        /** DRM 系统及其密钥配置 */
-        drm?: Partial<Record<string, DrmSystemConfig>>;
+        /** 流媒体类型：`on-demand` 点播、`live` 直播、`unknown` 未知；缺省时由播放器使用默认类型 */
+        streamType?: "on-demand" | "live" | "unknown";
       };
 };
 
@@ -232,18 +212,18 @@ export type VideoViewerSource = UrlSource & {
    * HLS 流媒体播放配置。
    *
    * - `true`：启用 HLS 播放器；
-   * - 配置对象：按其中 `type`、`drm` 参数播放；
+   * - 配置对象：可通过 `streamType` 指定流媒体类型（点播 / 直播 / 未知）；
    * - 缺省或 `false`：走原生媒体播放器。
    *
    * 是否启用 HLS 仅依据该字段判定，不按 MIME 类型或扩展名自动推断。
+   *
+   * @see https://videojs.org/docs/framework/html/reference/components/hls-video#attributes
    */
   hls?:
     | boolean
     | {
-        /** 流媒体类型（MIME），如 `application/vnd.apple.mpegurl` */
-        type?: string;
-        /** DRM 系统及其密钥配置 */
-        drm?: Partial<Record<string, DrmSystemConfig>>;
+        /** 流媒体类型：`on-demand` 点播、`live` 直播、`unknown` 未知；缺省时由播放器使用默认类型 */
+        streamType?: "on-demand" | "live" | "unknown";
       };
   /** 视频字幕（单条或多条） */
   subtitles?: VideoSubtitleTrack | VideoSubtitleTrack[];

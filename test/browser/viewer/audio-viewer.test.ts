@@ -48,10 +48,10 @@ describe("AudioViewer（浏览器挂载）", () => {
       () => expect(findByTag(wrapper, "hls-audio")).toBeTruthy(),
       { timeout: 5000 },
     );
-    const hls = findByTag(wrapper, "hls-audio")!;
-    expect(
-      (hls as HTMLElement & { source?: { src?: string } }).source?.src,
-    ).toBe(MP3_DATA_URL);
+    const hls = findByTag(wrapper, "hls-audio")! as HTMLElement & {
+      src?: string;
+    };
+    expect(hls.src).toBe(MP3_DATA_URL);
     expect(findByTag(wrapper, "audio")).toBeNull();
   });
 
@@ -191,10 +191,10 @@ describe("AudioViewer（浏览器挂载）", () => {
             () => expect(findByTag(wrapper, "hls-audio")).toBeTruthy(),
             { timeout: 5000 },
           );
-          const hls = findByTag(wrapper, "hls-audio")!;
-          expect(
-            (hls as HTMLElement & { source?: { src?: string } }).source?.src,
-          ).toBe(source);
+          const hls = findByTag(wrapper, "hls-audio")! as HTMLElement & {
+            src?: string;
+          };
+          expect(hls.src).toBe(source);
           expect(findByTag(wrapper, "audio")).toBeNull();
 
           supportReport.push({

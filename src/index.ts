@@ -21,8 +21,6 @@ import FileList from "@/components/FileList.vue";
 
 export type {
   FetchResponseError,
-  ResetFlag,
-  DxfLayerItem,
   DataSource,
   VideoSubtitleTrack,
   FileSource,

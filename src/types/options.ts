@@ -14,7 +14,6 @@ import type {
   TextContentLoader,
   TextViewerSource,
   DxfViewerSource,
-  ResetFlag,
   ProgressCallback,
 } from "@/types/common.ts";
 import type { DxfViewerOptions } from "dxf-viewer";
@@ -85,8 +84,30 @@ export type BabylonViewerAttributes = {
   hotspots?: Record<string, HotSpot>;
   /** 是否将模型内嵌相机转换为热点并自动加入 `hotspots` */
   camerasAsHotspots?: boolean;
-  /** 重置视图模式：`auto`、`reframe`，或一组重置标识（详见 `ResetFlag`），默认值 `auto` */
-  resetMode?: "auto" | "reframe" | [ResetFlag, ...flags: ResetFlag[]];
+  /** 重置视图模式：`auto`、`reframe`，或一组重置标识，默认值 `auto` */
+  resetMode?:
+    | "auto"
+    | "reframe"
+    | [
+        (
+          | "source"
+          | "environment"
+          | "camera"
+          | "animation"
+          | "post-processing"
+          | "material-variant"
+          | "shadow"
+        ),
+        ...flags: (
+          | "source"
+          | "environment"
+          | "camera"
+          | "animation"
+          | "post-processing"
+          | "material-variant"
+          | "shadow"
+        )[],
+      ];
 };
 
 /**
@@ -116,8 +137,8 @@ export type AudioViewerProps = {
    * @see https://xicons.org/#/
    */
   coverPlaceholderIcon?: Component;
-  /** 播放器界面语言（{@link https://r12a.github.io/app-subtags/ BCP 47} 语言标签），默认值 `"zh-CN"` */
-  language?: string;
+  /** 播放器界面语言（{@link https://r12a.github.io/app-subtags/ BCP 47} 语言标签），默认值 `"zh"` */
+  lang?: string;
   /* 下列为 HTML `<audio>` 标签原生属性，透传给原生 `<audio>` 元素 */
   /** 原生属性：浏览器预加载策略，默认值 `"metadata"` */
   preload?: "metadata" | "auto" | "none";
@@ -452,8 +473,10 @@ export type PdfViewerProps = {
 export type VideoViewerProps = {
   /** 文件来源：地址字符串或视频来源对象 */
   source: VideoViewerSource | string;
-  /** 播放器界面语言（{@link https://r12a.github.io/app-subtags/ BCP 47} 语言标签），默认值 `"zh-CN"` */
-  language?: string;
+  /** 播放器界面语言（{@link https://r12a.github.io/app-subtags/ BCP 47} 语言标签），默认值 `"zh"` */
+  lang?: string;
+  /** 字幕轨道缺省语言（{@link https://r12a.github.io/app-subtags/ BCP 47} 语言标签）；字幕未提供 `srclang` 且 `kind` 为空或为 `subtitles` 时兜底到该值，默认值 `"zh"` */
+  trackDefaultLang?: string;
   /* 下列为 HTML `<video>` 标签原生属性，透传给原生 `<video>` 元素 */
   /** 原生属性：是否自动播放，默认 `false` */
   autoplay?: boolean;

@@ -5,10 +5,10 @@ import { audioFixtures } from "../fixtures/audio.ts";
 import type { AudioViewerSource, FileItem } from "@/types/common.ts";
 
 // 无效地址，用于演示 error 分支
-const brokenAudio = "https://example.invalid/broken.mp3";
+const brokenAudio: string = "https://example.invalid/broken.mp3";
 
 // 无效封面地址，用于演示封面加载失败后的兜底图标
-const brokenCover = "https://example.invalid/broken.png";
+const brokenCover: string = "https://example.invalid/broken.png";
 
 const first = audioFixtures[0];
 
@@ -133,10 +133,10 @@ const onError = (error: Error | MediaError): void => logEvent("error", error);
       />
     </Variant>
 
-    <Variant title="播放器语言（language=en）">
+    <Variant title="播放器语言（lang=en）">
       <audio-viewer
         :source="{ url: first.source as string, title: first.name }"
-        language="en"
+        lang="en"
         @ready="onReady"
         @error="onError"
       />
@@ -180,7 +180,7 @@ const onError = (error: Error | MediaError): void => logEvent("error", error);
 | `url`   | `string`                                                                       | 音频资源地址                                                                                                                                           |
 | `title` | `string`                                                                       | 音频标题，展示在播放器标题区；缺省时不展示标题                                                                                                         |
 | `cover` | `string`                                                                       | 封面图地址；缺省时使用占位图标                                                                                                                         |
-| `hls`   | `boolean \| { type?: string; drm?: Partial<Record<string, DrmSystemConfig>> }` | HLS 流媒体配置：`true` 启用 HLS 播放器；对象按其中 `type`、`drm` 播放；缺省走原生播放器。是否启用 HLS 仅依据该字段判定，不按 MIME 类型或扩展名自动推断 |
+| `hls`   | `boolean \| { streamType?: "on-demand" \| "live" \| "unknown" }` | HLS 流媒体配置：`true` 启用 HLS 播放器；对象可通过 `streamType` 指定流媒体类型（点播 / 直播 / 未知）；缺省走原生播放器。是否启用 HLS 仅依据该字段判定，不按 MIME 类型或扩展名自动推断 |
 
 ## Props
 
@@ -194,7 +194,7 @@ const onError = (error: Error | MediaError): void => logEvent("error", error);
 | `coverFallbackSrc`     | `string`                                                   | 无            | 封面加载失败时的兜底图片地址      |
 | `coverFallbackIcon`    | `Component`                                                | `MusicalNote` | 封面无图或兜底时展示的图标组件    |
 | `coverPlaceholderIcon` | `Component`                                                | `MusicalNote` | 封面加载中的占位图标组件          |
-| `language`             | `string`                                                   | `"zh-CN"`     | 播放器界面语言（BCP 47 语言标签） |
+| `lang`                | `string`                                                   | `"zh"`        | 播放器界面语言（BCP 47 语言标签） |
 | `preload`              | `"metadata" \| "auto" \| "none"`                           | `"metadata"`  | 原生属性：浏览器预加载策略        |
 | `autoplay`             | `boolean`                                                  | `false`       | 原生属性：是否自动播放            |
 | `loop`                 | `boolean`                                                  | `false`       | 原生属性：是否循环播放            |
