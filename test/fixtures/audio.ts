@@ -8,6 +8,7 @@ import flac from "../assets/audio/suzume_no_tojimari.flac?url";
 import opus from "../assets/audio/sample-audio-60s-96kbps.opus?url";
 import aiff from "../assets/audio/sample-audio-10s.aiff?url";
 import wma from "../assets/audio/sample-audio-60s.wma?url";
+import m4r from "../assets/audio/sample-1MB.m4r?url";
 
 /**
  * 预期在浏览器中的原生音频支持性。
@@ -92,9 +93,16 @@ export const audioFixtures: AudioFixture[] = [
   },
   {
     name: "sample-1MB",
-    originalName: "sample-1MB.m3u8",
+    originalName: "sample-1MB.m4r",
+    mimeType: "audio/x-m4r",
+    source: m4r,
+  },
+  {
+    name: "BV3YZtogl89mg9VcNBhhnHm02Y34zI1nlMuMQfAbl3dM",
+    originalName: "BV3YZtogl89mg9VcNBhhnHm02Y34zI1nlMuMQfAbl3dM.m3u8",
     mimeType: "audio/mpegurl",
-    source: "https://cdn.ai2done.com/sample-file/video/sample-1MB.m3u8",
+    source:
+      "https://stream.mux.com/BV3YZtogl89mg9VcNBhhnHm02Y34zI1nlMuMQfAbl3dM.m3u8",
     hls: true,
   },
 ];

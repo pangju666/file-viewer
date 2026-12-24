@@ -305,6 +305,29 @@ describe("AudioViewer", () => {
 
       expect(wrapper.emitted("error")).toBeUndefined();
     });
+
+    it("报错后 ready 标志复位，再次 canplay 可重新触发 ready", async () => {
+      const wrapper = await mountAudio();
+      const audio = findAudio(wrapper);
+
+      await audio.trigger("canplay");
+      expect(readyCount(wrapper)).toBe(1);
+
+      const mediaError = {
+        code: 4,
+        message: "MEDIA_ERR_SRC_NOT_SUPPORTED",
+      } as unknown as MediaError;
+      Object.defineProperty(audio.element, "error", {
+        value: mediaError,
+        configurable: true,
+      });
+      await audio.trigger("error");
+      expect(wrapper.emitted("error")).toEqual([[mediaError]]);
+
+      // 错误终态复位 ready 标志：再次 canplay 应重新发出 ready
+      await audio.trigger("canplay");
+      expect(readyCount(wrapper)).toBe(2);
+    });
   });
 
   describe("HLS（m3u8）", () => {
@@ -416,24 +439,31 @@ describe("AudioViewer", () => {
   });
 
   describe("播放状态", () => {
-    it("封面动画常挂，靠 animation-play-state 启停", async () => {
+    it("封面动画在就绪且播放中才转动，暂停或未就绪保持暂停", async () => {
       const wrapper = await mountWithCover();
       const cover = () => wrapper.find(".cover");
       const audio = () => wrapper.find("audio");
 
-      expect(cover().classes()).toContain("cover");
+      // 未就绪、未播放：暂停
       expect(cover().attributes("style")).toContain(
         "animation-play-state: paused",
       );
 
+      // 仅触发 play、尚未 canplay 就绪：仍暂停
       await audio().trigger("play");
-      expect(cover().classes()).toContain("cover");
+      expect(cover().attributes("style")).toContain(
+        "animation-play-state: paused",
+      );
+
+      // 就绪后播放：转动
+      await audio().trigger("canplay");
+      await audio().trigger("play");
       expect(cover().attributes("style")).toContain(
         "animation-play-state: running",
       );
 
+      // 暂停：回到暂停
       await audio().trigger("pause");
-      expect(cover().classes()).toContain("cover");
       expect(cover().attributes("style")).toContain(
         "animation-play-state: paused",
       );
@@ -441,8 +471,10 @@ describe("AudioViewer", () => {
 
     it("切换 src 后回到暂停态", async () => {
       const wrapper = await mountWithCover();
+      const audio = wrapper.find("audio");
 
-      await wrapper.find("audio").trigger("play");
+      await audio.trigger("canplay");
+      await audio.trigger("play");
       expect(wrapper.find(".cover").attributes("style")).toContain("running");
 
       await wrapper.setProps({ source: "https://example.com/other.mp3" });

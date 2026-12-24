@@ -44,9 +44,6 @@ importers:
       '@videojs/html':
         specifier: 10.8.0
         version: 10.8.0
-      dwf-viewer:
-        specifier: ^0.6.9
-        version: 0.6.9(three@0.186.1)
       dxf-viewer:
         specifier: ^1.0.51
         version: 1.0.51
@@ -1997,15 +1994,6 @@ packages:
 
   domutils@3.2.2:
     resolution: {integrity: sha512-6kZKyUajlDuqlHKVX1w7gyslj9MPIXzIFiz/rGu35uC1wMi+kMhQwGhl4lt9unC9Vb9INnY9Z3/ZA3+FhASLaw==}
-
-  dwf-viewer@0.6.9:
-    resolution: {integrity: sha512-HqZTMpkm9kwcdZFPJ9nFK7KQODmRVf88YihIqleVYU9rN2Q51rN0NCytROHOeITXkYvZR2tMP6AMnIP/UNad7g==}
-    engines: {node: '>=18'}
-    peerDependencies:
-      three: '>=0.150.0'
-    peerDependenciesMeta:
-      three:
-        optional: true
 
   dxf-viewer@1.0.51:
     resolution: {integrity: sha512-KCluD5hCUd/2Kn7j7tKo/e/Eq0VHlvviZ1wFAylOfzV9UcMp1uXgl05ajkp8S0rn5ACQF+3heUsA0Nsi5hXfXA==}
@@ -5631,10 +5619,6 @@ snapshots:
       dom-serializer: 2.0.0
       domelementtype: 2.3.0
       domhandler: 5.0.3
-
-  dwf-viewer@0.6.9(three@0.186.1):
-    optionalDependencies:
-      three: 0.186.1
 
   dxf-viewer@1.0.51:
     dependencies:

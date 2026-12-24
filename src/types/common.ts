@@ -120,9 +120,14 @@ export type FileItem = {
   encoding?: string;
   /** 唯一标识 */
   id?: string;
-  /** UI 展示用的文件名称 */
+  /** UI 展示名称，用作列表项 / 标签页 / 预览区标题；下载文件名与扩展名推断的兜底来源，映射到各 `ViewerSource` 的 `title` 字段 */
   name?: string;
-  /** 原始文件名（含扩展名），用于下载时设置文件名 */
+  /**
+   * 原始文件名（含扩展名，如 `sample-a4.pdf`）。
+   *
+   * 下载文件名首选；扩展名在 MIME 反查失败后优先从本字段解析后缀。
+   * 缺省时下载文件名与后缀分别回退到 `name`、`source` 原生文件名或地址。
+   */
   originalName?: string;
   /** UI 展示用的文件类型 */
   type?: FileType;

@@ -47,6 +47,7 @@
 *.opus  binary
 *.wma   binary
 *.aiff  binary
+*.m4r   binary
 # Video
 *.mov   binary
 *.mp4   binary

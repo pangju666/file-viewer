@@ -135,44 +135,26 @@ export const supportedAudioMimeTypes: string[] = Object.freeze([
   "audio/opus",
   "audio/flac",
   "audio/x-flac",
+  "audio/x-m4r",
 ]) as string[];
 
 /** 支持的音频扩展名列表。 */
 export const supportedAudioExtensions: string[] = Object.freeze([
   ...hlsExtensions,
-  // MPEG Audio（audio/mpeg、audio/mp3、audio/x-mpeg）
-  "mp1",
-  "mp2",
   "mp3",
-  "mp2a",
-  "mpga",
-  "m1a",
-  "m2a",
-  "m3a",
-  "mpa",
-  "mpw",
-  // MPEG-4 Audio（audio/mp4、audio/x-m4a）
+  "m4r",
+  "wav",
+  "wave",
+  "ogg",
+  "oga",
+  "flac",
+  "fla",
+  "aac",
+  "adts",
   "m4a",
   "mp4a",
   "m4b",
-  "m4p",
-  "m4r",
-  // AAC（audio/aac）
-  "aac",
-  "adts",
-  // Ogg 音频（audio/ogg）
-  "ogg",
-  "oga",
-  "spx",
-  "sb0",
-  // WAVE（audio/wav、audio/x-wav、audio/vnd.wave）
-  "wav",
-  "wave",
-  // Opus（audio/opus）
   "opus",
-  // FLAC（audio/flac、audio/x-flac）
-  "flac",
-  "fla",
 ]) as string[];
 
 /** 支持的视频 MIME 类型列表。 */
@@ -576,6 +558,7 @@ export const mimeTypeExtensionMap: Readonly<Map<string, string>> =
       ["audio/opus", "opus"],
       ["audio/flac", "flac"],
       ["audio/x-flac", "flac"],
+      ["audio/x-m4r", "m4r"],
       ["application/vnd.apple.mpegurl", "m3u8"],
       ["audio/mpegurl", "m3u8"],
       ["image/jpeg", "jpg"],

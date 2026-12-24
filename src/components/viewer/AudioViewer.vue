@@ -112,7 +112,8 @@ const title = computed(() =>
 );
 
 const coverStyle = computed(() => ({
-  animationPlayState: playing.value ? "running" : "paused",
+  animationPlayState:
+    readyEmitted.value && playing.value ? "running" : "paused",
 }));
 
 const coverErrorImageStyle = computed(() => ({
@@ -137,6 +138,8 @@ const handleAudioPause = () => {
 };
 
 function handleAudioError(e: Event) {
+  readyEmitted.value = false;
+
   const error: MediaError | null = (e.currentTarget as HTMLAudioElement)?.error;
   if (isNotNil(error)) {
     emits("error", error);
