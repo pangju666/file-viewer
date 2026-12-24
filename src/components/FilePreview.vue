@@ -194,7 +194,6 @@ const { isCurrent } = useSourceLoader<FileItem, void>({
   load: async (file, signal, isCurrent) => {
     await loadFile(file, signal, isCurrent);
   },
-  onReady: () => {},
   onError: (error) => {
     if (isCurrent()) {
       setError(

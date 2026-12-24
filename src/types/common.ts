@@ -324,23 +324,23 @@ export type CompressionFileTreeOption = TreeOption & {
 
 /** 自定义文本内容加载器：根据来源与文件编码读取并返回文本，可异步。 */
 export type TextContentLoader = (
-  /** 待读取的来源：资源地址（`string`）或 `Blob` */
+  /* 待读取的来源：资源地址（`string`）或 `Blob` */
   source: string | Blob,
-  /** 文件编码；缺省时使用 UTF-8 */
+  /* 文件编码；缺省时使用 UTF-8 */
   fileEncoding: string,
-  /** 可选进度回调：`processedSize` 为已读取字节数，`totalSize` 为总字节数（未知为 0），分块读取时上报 */
+  /* 可选进度回调：`processedSize` 为已读取字节数，`totalSize` 为总字节数（未知为 0），分块读取时上报 */
   onProgress?: ProgressCallback,
-  /** 本次加载的中断信号；换代际 / 卸载 / 主动 abort 时触发，加载器应据此取消在途读取 */
+  /* 本次加载的中断信号；换代际 / 卸载 / 主动 abort 时触发，加载器应据此取消在途读取 */
   signal?: AbortSignal,
 ) => string | Promise<string>;
 
 /** 自定义二进制内容加载器：根据来源读取并返回字节缓冲，可异步。 */
 export type BinaryContentLoader = (
-  /** 待读取的来源：资源地址（`string`）或 `Blob` */
+  /* 待读取的来源：资源地址（`string`）或 `Blob` */
   source: string | Blob,
-  /** 可选进度回调：`processedSize` 为已读取字节数，`totalSize` 为总字节数（未知为 0），分块读取时上报 */
+  /* 可选进度回调：`processedSize` 为已读取字节数，`totalSize` 为总字节数（未知为 0），分块读取时上报 */
   onProgress?: ProgressCallback,
-  /** 本次加载的中断信号；换代际 / 卸载 / 主动 abort 时触发，加载器应据此取消在途读取 */
+  /* 本次加载的中断信号；换代际 / 卸载 / 主动 abort 时触发，加载器应据此取消在途读取 */
   signal?: AbortSignal,
 ) => ArrayBuffer | Promise<ArrayBuffer>;
 

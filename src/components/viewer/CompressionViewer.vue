@@ -8,7 +8,7 @@ import {
   NSpin,
 } from "naive-ui";
 import type { CompressionViewerProps } from "@/types/options.ts";
-import { h, onUnmounted, ref } from "vue";
+import { h, onUnmounted, ref, watch } from "vue";
 import {
   getExtensionByMimeType,
   readResponseBytesWithProgress,
@@ -44,6 +44,7 @@ import {
   FileTrayFullOutline,
   Folder,
   FolderOpenOutline,
+  DownloadOutline,
 } from "@vicons/ionicons5";
 import "@/assets/css/pangju.css";
 import type { ArchiveReader } from "libarchive.js/dist/build/compiled/archive-reader";
@@ -51,7 +52,7 @@ import {
   supportedCompressionExtensions,
   supportedCompressionMimeTypes,
 } from "@/utils/constants.ts";
-import "@/assets/css/pangju.css";
+import { downloadFile } from "@pangju666/utils/dom";
 
 const filenameNanoid = customAlphabet(
   "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ",
@@ -68,7 +69,11 @@ const props = withDefaults(defineProps<CompressionViewerProps>(), {
   showPreview: false,
   showLoading: true,
   loadingSize: "large",
-  fileResolver: undefined,
+  fileLoader: undefined,
+  showIrrelevantNodes: false,
+  showSearch: true,
+  autoDetectType: true,
+  detectFileType: undefined,
   renderFolderIcon: (isCollapse: boolean) =>
     h(NIcon, null, {
       default: () => h(isCollapse ? Folder : FolderOpenOutline),
@@ -77,7 +82,30 @@ const props = withDefaults(defineProps<CompressionViewerProps>(), {
     h(NIcon, null, {
       default: () => h(FileTrayFullOutline),
     }),
-  renderSuffix: undefined,
+  renderSuffix: ({ option }: { option: TreeOption }) =>
+    h(
+      NIcon,
+      {
+        class: "pangju-cursor-pointer",
+        onClick: () => {
+          if (option.isLeaf && !option.disabled) {
+            const node = option as CompressionFileTreeOption;
+            if (isNotNil(node.file)) {
+              if (isFunction(props.customDownload)) {
+                props.customDownload(node.file);
+              } else {
+                const downloadUrl = URL.createObjectURL(node.file);
+                downloadFile(downloadUrl, node.file.name);
+                setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+              }
+            }
+          }
+        },
+      },
+      {
+        default: () => h(DownloadOutline),
+      },
+    ),
   archiveOptions: () => ({
     workerUrl: "libarchive.js/dist/worker-bundle.js",
   }),
@@ -136,9 +164,10 @@ const { loading } = useSourceLoader<
   onEmptySource: () => {
     emits("empty-source");
   },
-  onReset: async () => {
-    await closeReader();
+  onReset: () => {
+    closeReader();
     loadingText.value = "";
+    pattern.value = "";
     treeData.value = [];
   },
   onMounted: async () => {
@@ -154,16 +183,7 @@ const { loading } = useSourceLoader<
     }
   },
   load: async (source, signal, isCurrent) => {
-    try {
-      return extract(source, signal, isCurrent);
-    } catch (e) {
-      if (isPlainObject(e)) {
-        emits("error", e as FetchResponseError);
-      } else {
-        emits("error", e);
-      }
-      return false;
-    }
+    return await extract(source, signal, isCurrent);
   },
   onReady: (ready) => {
     if (ready) {
@@ -176,7 +196,7 @@ const { loading } = useSourceLoader<
 });
 
 onUnmounted(() => {
-  void closeReader();
+  closeReader();
 });
 
 const useLibArchive = ref<boolean>(false);
@@ -191,11 +211,22 @@ const currentNode = ref<CompressionFileTreeOption>();
 
 const loadingText = ref<string>("");
 
+const pattern = ref("");
+
+watch(
+  () => props.showSearch,
+  (val) => {
+    if (!val) {
+      pattern.value = "";
+    }
+  },
+);
+
 async function extract(
   source: CompressionViewerSource | Blob | File | string,
   signal?: AbortSignal,
   isCurrent?: () => boolean,
-): Promise<boolean> {
+) {
   if (isNil(ArchiveClass)) {
     return false;
   }
@@ -217,58 +248,47 @@ async function extract(
 
   let compressionFile: File | undefined;
 
-  try {
-    if (isNotBlankString(source)) {
+  if (isNotBlankString(source)) {
+    reportProgress("fetch", 0);
+    compressionFile = await fetchFile(source, undefined, signal);
+  } else if (isFile(source)) {
+    compressionFile = source;
+  } else if (isBlob(source)) {
+    reportProgress("parse", 0);
+    compressionFile = await getFile(source);
+    reportProgress("parse", 100);
+  } else if (isPlainObject(source)) {
+    if (isNotBlankString(source?.file)) {
       reportProgress("fetch", 0);
-      compressionFile = await fetchFile(source, undefined, signal);
-    } else if (isFile(source)) {
-      compressionFile = source;
-    } else if (isBlob(source)) {
+      compressionFile = await fetchFile(source?.file, source?.mimeType, signal);
+    } else if (isFile(source?.file)) {
+      compressionFile = source?.file;
+    } else if (isBlob(source?.file)) {
       reportProgress("parse", 0);
-      compressionFile = await getFile(source);
+      compressionFile = await getFile(source?.file, source?.mimeType);
       reportProgress("parse", 100);
-    } else if (isPlainObject(source)) {
-      if (isNotBlankString(source?.file)) {
-        reportProgress("fetch", 0);
-        compressionFile = await fetchFile(
-          source?.file,
-          source?.mimeType,
-          signal,
-        );
-      } else if (isFile(source?.file)) {
-        compressionFile = source?.file;
-      } else if (isBlob(source?.file)) {
-        reportProgress("parse", 0);
-        compressionFile = await getFile(source?.file, source?.mimeType);
-        reportProgress("parse", 100);
-      } else {
-        emits("empty-source");
-        return false;
-      }
     } else {
       emits("empty-source");
       return false;
     }
-
-    if (!(await ensureCurrent())) {
-      return false;
-    }
-
-    if (!supportedCompressionMimeTypes.includes(compressionFile.type)) {
-      const extension = getExtensionSync(compressionFile?.name);
-      if (!supportedCompressionExtensions.includes(extension ?? "")) {
-        emits("unsupported-type");
-        return false;
-      }
-    }
-  } catch (e) {
-    if (currentReader) {
-      await currentReader.close().catch(() => undefined);
-    }
-
-    throw e;
+  } else {
+    emits("empty-source");
+    return false;
   }
 
+  if (!(await ensureCurrent())) {
+    return false;
+  }
+
+  if (!supportedCompressionMimeTypes.includes(compressionFile.type)) {
+    const extension = getExtensionSync(compressionFile?.name);
+    if (!supportedCompressionExtensions.includes(extension ?? "")) {
+      emits("unsupported-type");
+      return false;
+    }
+  }
+
+  let result: Record<string, unknown>;
   try {
     currentReader = await ArchiveClass.open(compressionFile);
     reader = currentReader;
@@ -279,7 +299,7 @@ async function extract(
 
     if (await currentReader.hasEncryptedData()) {
       if (isBlob(source) || isString(source)) {
-        await currentReader.close();
+        currentReader.close().catch(() => {});
         if (reader === currentReader) {
           reader = undefined;
         }
@@ -288,7 +308,7 @@ async function extract(
       } else if (isPlainObject(source) && isNotBlankString(source?.password)) {
         await currentReader.usePassword(source.password);
       } else {
-        await currentReader.close();
+        currentReader.close().catch(() => {});
         if (reader === currentReader) {
           reader = undefined;
         }
@@ -302,24 +322,14 @@ async function extract(
     }
 
     reportProgress("extract", 0);
-    const result = await currentReader.extractFiles();
+    result = await currentReader.extractFiles();
     if (!(await ensureCurrent())) {
       return false;
     }
     reportProgress("extract", 100);
 
-    await currentReader.close();
+    currentReader.close().catch(() => {});
     reader = undefined;
-
-    reportProgress("build", 0);
-    const tree = await toTree(result);
-    if (!(await ensureCurrent())) {
-      return false;
-    }
-    treeData.value = tree;
-    reportProgress("build", 100);
-
-    return true;
   } catch {
     if (currentReader) {
       await currentReader.close().catch(() => undefined);
@@ -327,6 +337,15 @@ async function extract(
 
     throw new Error("文件解压失败");
   }
+
+  reportProgress("build", 0);
+  const tree = await toTree(result);
+  if (!(await ensureCurrent())) {
+    return false;
+  }
+  treeData.value = tree;
+  reportProgress("build", 100);
+  return true;
 }
 
 async function toTree(archives: Record<string, unknown>) {
@@ -349,16 +368,31 @@ async function setChildren(
     if (isFile(archive)) {
       node.file = archive;
 
-      const result = await detectFileType(archive);
-      if (isNotNil(result)) {
-        node.mimeType = result.mime ?? OCTET_STREAM_MIME_TYPE;
-        node.extension = result.ext;
-      } else {
-        node.mimeType = OCTET_STREAM_MIME_TYPE;
+      const fileType = node.file.type;
+      if (isNotBlankString(fileType) && fileType !== OCTET_STREAM_MIME_TYPE) {
+        node.mimeType = node.file.type;
         node.extension = getExtensionSync(entryName);
-      }
+        node.fileEncoding = getMimeTypeCharsetSync(node.mimeType);
+      } else if (props.autoDetectType) {
+        if (isFunction(props.detectFileType)) {
+          const mimeType = await props.detectFileType(node.file);
+          node.mimeType = isNotBlankString(mimeType)
+            ? mimeType
+            : OCTET_STREAM_MIME_TYPE;
+          node.extension = getExtensionSync(node.file.name);
+        } else {
+          const result = await detectFileType(node.file);
+          if (isNotNil(result)) {
+            node.mimeType = result.mime ?? OCTET_STREAM_MIME_TYPE;
+            node.extension = result.ext;
+          } else {
+            node.mimeType = OCTET_STREAM_MIME_TYPE;
+            node.extension = getExtensionSync(node.file.name);
+          }
+        }
 
-      node.fileEncoding = getMimeTypeCharsetSync(node.mimeType);
+        node.fileEncoding = getMimeTypeCharsetSync(node.mimeType);
+      }
 
       if (isFunction(props.renderFileIcon)) {
         node.prefix = () => {
@@ -532,9 +566,9 @@ async function fetchFile(
   return new File([bytes], filenameNanoid(), { type: fileMimeType });
 }
 
-async function closeReader() {
+function closeReader() {
   if (isNotNil(reader)) {
-    await reader.close();
+    reader.close().catch(() => {});
     reader = undefined;
   }
 }
@@ -593,9 +627,39 @@ const handleFetchProgress: ProgressCallback = (processedSize, totalSize) => {
             content-class="pangju-wh-100"
             :show="loading"
           >
+            <div class="pangju-wh-100">
+              <n-input
+                v-if="showSearch"
+                v-model:value="pattern"
+                placeholder="请输入文件名称"
+              />
+              <n-scrollbar>
+                <n-tree
+                  block-line
+                  ellipsis
+                  expand-on-click
+                  :data="treeData"
+                  :show-line="showLine"
+                  :accordion="accordion"
+                  :render-switcher-icon="renderSwitcherIcon"
+                  :default-expand-all="defaultExpandAll"
+                  :node-props="nodeProps"
+                  :render-suffix="renderSuffix"
+                  :on-update:expanded-keys="updatePrefixWithExpand"
+                  :show-irrelevant-nodes="showIrrelevantNodes"
+                  :pattern="pattern"
+                />
+              </n-scrollbar>
+            </div>
+          </n-spin>
+          <div v-else class="pangju-wh-100">
+            <n-input
+              v-if="showSearch"
+              v-model:value="pattern"
+              placeholder="请输入文件名称"
+            />
             <n-scrollbar>
               <n-tree
-                class="pangju-wh-100"
                 block-line
                 ellipsis
                 expand-on-click
@@ -607,32 +671,18 @@ const handleFetchProgress: ProgressCallback = (processedSize, totalSize) => {
                 :node-props="nodeProps"
                 :render-suffix="renderSuffix"
                 :on-update:expanded-keys="updatePrefixWithExpand"
+                :show-irrelevant-nodes="showIrrelevantNodes"
+                :pattern="pattern"
               />
             </n-scrollbar>
-          </n-spin>
-          <n-scrollbar v-else>
-            <n-tree
-              class="pangju-wh-100"
-              block-line
-              ellipsis
-              expand-on-click
-              :data="treeData"
-              :show-line="showLine"
-              :accordion="accordion"
-              :render-switcher-icon="renderSwitcherIcon"
-              :default-expand-all="defaultExpandAll"
-              :node-props="nodeProps"
-              :render-suffix="renderSuffix"
-              :on-update:expanded-keys="updatePrefixWithExpand"
-            />
-          </n-scrollbar>
+          </div>
         </slot>
       </template>
       <template #2>
         <slot
           name="preview"
           :extension="currentNode?.extension"
-          :file="currentNode?.file as File"
+          :file="currentNode?.file"
           :original-name="currentNode?.label"
           :mime-type="currentNode?.mimeType"
           :file-encoding="currentNode?.fileEncoding"
@@ -649,9 +699,39 @@ const handleFetchProgress: ProgressCallback = (processedSize, totalSize) => {
         content-class="pangju-wh-100"
         :show="loading"
       >
+        <div class="pangju-wh-100">
+          <n-input
+            v-if="showSearch"
+            v-model:value="pattern"
+            placeholder="请输入文件名称"
+          />
+          <n-scrollbar>
+            <n-tree
+              block-line
+              ellipsis
+              expand-on-click
+              :data="treeData"
+              :show-line="showLine"
+              :accordion="accordion"
+              :render-switcher-icon="renderSwitcherIcon"
+              :default-expand-all="defaultExpandAll"
+              :node-props="nodeProps"
+              :render-suffix="renderSuffix"
+              :on-update:expanded-keys="updatePrefixWithExpand"
+              :show-irrelevant-nodes="showIrrelevantNodes"
+              :pattern="pattern"
+            />
+          </n-scrollbar>
+        </div>
+      </n-spin>
+      <div v-else class="pangju-wh-100">
+        <n-input
+          v-if="showSearch"
+          v-model:value="pattern"
+          placeholder="请输入文件名称"
+        />
         <n-scrollbar>
           <n-tree
-            class="pangju-wh-100"
             block-line
             ellipsis
             expand-on-click
@@ -663,25 +743,11 @@ const handleFetchProgress: ProgressCallback = (processedSize, totalSize) => {
             :node-props="nodeProps"
             :render-suffix="renderSuffix"
             :on-update:expanded-keys="updatePrefixWithExpand"
+            :show-irrelevant-nodes="showIrrelevantNodes"
+            :pattern="pattern"
           />
         </n-scrollbar>
-      </n-spin>
-      <n-scrollbar v-else>
-        <n-tree
-          class="pangju-wh-100"
-          block-line
-          ellipsis
-          expand-on-click
-          :data="treeData"
-          :show-line="showLine"
-          :accordion="accordion"
-          :render-switcher-icon="renderSwitcherIcon"
-          :default-expand-all="defaultExpandAll"
-          :node-props="nodeProps"
-          :render-suffix="renderSuffix"
-          :on-update:expanded-keys="updatePrefixWithExpand"
-        />
-      </n-scrollbar>
+      </div>
     </slot>
   </div>
 </template>

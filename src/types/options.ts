@@ -503,8 +503,11 @@ export type CompressionViewerProps = {
    * 自定义压缩文件加载器：将传入的 `Blob` 或资源地址（`string`）读取为压缩文件 `File`，缺省走内置读取与规整逻辑。
    */
   fileLoader?: (
+    /* 待规整的来源：资源地址（`string`）或 `Blob` */
     source: string | Blob,
+    /* 来源携带的 MIME 类型，可空 */
     mimeType?: string,
+    /* 读取进度回调：`processedSize` 为已读取字节数，`totalSize` 为总字节数（未知为 0） */
     onProgress?: ProgressCallback,
   ) => File | Promise<File>;
   /**
@@ -514,25 +517,64 @@ export type CompressionViewerProps = {
   defaultSplitSize?: number | string;
   /** 是否默认展开全部树节点，默认 `true` */
   defaultExpandAll?: boolean;
+  /** 搜索过滤时是否保留不匹配的节点（以折叠形式展示），默认 `false` */
+  showIrrelevantNodes?: boolean;
+  /** 是否显示文件名搜索框，默认 `true` */
+  showSearch?: boolean;
+  /**
+   * 文件自身类型为空或为 `application/octet-stream` 时，是否自动探测 MIME 类型。
+   * 为 `false` 时跳过类型探测；默认 `true`。
+   */
+  autoDetectType?: boolean;
+  /**
+   * 自定义文件类型探测函数：接收解压出的 `File`，返回其 MIME 类型（可异步）。
+   * 仅在 `autoDetectType` 为 `true` 时生效；缺省时使用内置 magic bytes 嗅探。
+   * 返回空字符串时兜底为 `application/octet-stream`。
+   */
+  detectFileType?: (
+    /* 解压出的文件对象 */
+    file: File,
+  ) => string | Promise<string>;
+  /** 点击文件节点下载图标时的自定义下载处理；缺省时使用内置方式（创建临时 Object URL 下载） */
+  customDownload?: (
+    /* 待下载的文件对象 */
+    file: File,
+  ) => void;
   /** 自定义树节点展开/折叠切换图标的渲染函数；缺省时使用内置图标 */
   renderSwitcherIcon?: (props: {
+    /* 当前树节点 */
     option: CompressionFileTreeOption;
+    /* 当前是否展开 */
     expanded: boolean;
+    /* 当前是否选中 */
     selected: boolean;
   }) => VNodeChild;
   /** 自定义文件夹图标的渲染函数，入参 `isCollapse` 表示当前是否为折叠态；缺省时使用内置文件夹图标 */
-  renderFolderIcon?: (isCollapse: boolean) => VNodeChild;
-  /** 自定义文件图标的渲染函数，入参依次为文件名、文件对象、MIME 类型与扩展名；缺省时使用内置文件图标 */
+  renderFolderIcon?: (
+    /* 当前是否为折叠态 */
+    isCollapse: boolean,
+  ) => VNodeChild;
+  /** 自定义文件图标的渲染函数；缺省时使用内置文件图标 */
   renderFileIcon?: (
+    /* 压缩包内条目名（文件名或目录名） */
     entryName: string,
+    /* 解压出的文件对象 */
     file: File,
+    /* 探测到的 MIME 类型，可能缺失 */
     mimeType?: string,
+    /* 扩展名，可能缺失 */
     extension?: string,
   ) => VNodeChild;
-  /** 自定义树节点后缀内容的渲染函数 */
+  /**
+   * 自定义树节点后缀内容的渲染函数；`info.option` 为当前节点，`selected`/`checked` 为选中与勾选状态。
+   * 缺省渲染内置下载图标，点击后调用 `customDownload` 或走内置下载。
+   */
   renderSuffix?: (info: {
+    /* 当前树节点 */
     option: CompressionFileTreeOption;
+    /* 当前是否勾选 */
     checked: boolean;
+    /* 当前是否选中 */
     selected: boolean;
   }) => VNodeChild;
   /**
@@ -554,8 +596,13 @@ export type CompressionViewerProps = {
 };
 
 export type DwfViewerProps = {
-  /** 文件来源：DWG 的 `Blob` 或资源地址字符串 */
+  /** 文件来源：DWF 图纸的 `Blob` 或资源地址字符串 */
   source: Blob | string;
+  /**
+   * 透传给 `dwf-viewer` 查看器的构造配置（含 wasm 脚本地址等），缺省使用内置默认值。
+   *
+   * @see https://www.npmjs.com/package/dwf-viewer
+   */
   viewerOptions?: DwfViewerOptions;
 };
 
@@ -641,9 +688,13 @@ export type FileListProps = {
    * 传入后列表进入分页加载模式。默认 `undefined`（不分页加载，走本地 `data` 过滤）。
    */
   onLoad?: (
+    /* 当前页码（从 1 起） */
     page: number,
+    /* 已选类型集合 */
     types?: string[],
+    /* 已选标签集合 */
     tags?: string[],
+    /* 搜索关键字 */
     keyword?: string,
   ) => Promise<FileItem[]> | FileItem[];
   /** 是否已无更多数据，默认 `undefined`；仅在传入 `onLoad` 分页加载模式时生效 */
@@ -656,13 +707,20 @@ export type FileListProps = {
    * 过滤由外部 `onLoad` 回调处理，该函数不参与。
    */
   filter?: (
+    /* 当前列表项 */
     file: FileItem,
+    /* 已选类型集合 */
     types?: string[],
+    /* 已选标签集合 */
     tags?: string[],
+    /* 搜索关键字 */
     keyword?: string,
   ) => boolean;
   /** 自定义下载处理，替代默认下载行为，默认 `undefined` */
-  customDownload?: (fileItem: FileItem) => void;
+  customDownload?: (
+    /* 待下载的列表项 */
+    fileItem: FileItem,
+  ) => void;
   /** 类型/标签/关键词筛选触发时是否防抖，默认 `true` */
   debounce?: boolean;
   /** 防抖间隔（单位 ms），默认 `300`；仅在 `debounce` 为 `true` 时生效 */
@@ -788,9 +846,13 @@ export type FilePreviewProps = {
    * 默认 `undefined`（使用内置匹配规则）。
    */
   customViewerMatcher?: (
+    /* 当前文件项 */
     file: FileItem,
+    /* 解析出的 MIME 类型，可能缺失 */
     mimeType?: string,
+    /* 解析出的扩展名，可能缺失 */
     extension?: string,
+    /* 解析出的文件编码，可能缺失 */
     fileEncoding?: string,
   ) => boolean;
   /**

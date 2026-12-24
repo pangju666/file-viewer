@@ -134,7 +134,14 @@ export function useSourceLoader<S, T>(
     controller?.abort();
     controller = new AbortController();
     result.value = undefined;
-    await options.onReset?.(source);
+
+    try {
+      await options.onReset?.(source);
+    } catch (e) {
+      options.onError?.(e);
+      return;
+    }
+
     await run(source, controller.signal);
   }
 
