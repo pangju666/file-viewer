@@ -326,7 +326,7 @@ export type CompressionFileTreeOption = TreeOption & {
 export type TextContentLoader = (
   /** 待读取的来源：资源地址（`string`）或 `Blob` */
   source: string | Blob,
-  /** 文件编码；来源为 `Blob` 时固定为 UTF-8 */
+  /** 文件编码；缺省时使用 UTF-8 */
   fileEncoding: string,
   /** 可选进度回调：`processedSize` 为已读取字节数，`totalSize` 为总字节数（未知为 0），分块读取时上报 */
   onProgress?: ProgressCallback,

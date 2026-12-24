@@ -43,7 +43,7 @@ function mountLoader(options: LoaderOptions, initial: Source) {
 }
 
 describe("useSourceLoader", () => {
-  it("首载成功：触发 onReady、写入 result，状态为 ready 并复位加载态", async () => {
+  it("首载成功：触发 onReady、写入 result 并复位加载态", async () => {
     const onReady = vi.fn();
     const load = vi.fn(async () => "result-1");
 
@@ -54,11 +54,10 @@ describe("useSourceLoader", () => {
     expect(onReady).toHaveBeenCalledWith("result-1");
     expect(loader.result.value).toBe("result-1");
     expect(loader.currentSource.value).toBe("src-a");
-    expect(loader.status.value).toBe("ready");
     expect(loader.loading.value).toBe(false);
   });
 
-  it("空源：不进入 load，触发 onEmptySource，状态为 empty", async () => {
+  it("空源：不进入 load，触发 onEmptySource，不写入 result", async () => {
     const onEmptySource = vi.fn();
     const load = vi.fn(async () => "x");
 
@@ -70,11 +69,11 @@ describe("useSourceLoader", () => {
 
     expect(load).not.toHaveBeenCalled();
     expect(onEmptySource).toHaveBeenCalledTimes(1);
-    expect(loader.status.value).toBe("empty");
     expect(loader.result.value).toBeUndefined();
+    expect(loader.loading.value).toBe(false);
   });
 
-  it("加载失败：触发 onError，状态为 error，不触发 ready", async () => {
+  it("加载失败：触发 onError，不触发 ready，不写入 result", async () => {
     const onReady = vi.fn();
     const onError = vi.fn();
     const err = new Error("boom");
@@ -87,8 +86,8 @@ describe("useSourceLoader", () => {
 
     expect(onError).toHaveBeenCalledWith(err);
     expect(onReady).not.toHaveBeenCalled();
-    expect(loader.status.value).toBe("error");
     expect(loader.result.value).toBeUndefined();
+    expect(loader.loading.value).toBe(false);
   });
 
   it("切源换代际：旧代晚到结果被丢弃，不覆盖新代 result", async () => {
@@ -148,17 +147,32 @@ describe("useSourceLoader", () => {
     expect(onReset).toHaveBeenCalledWith("src-b");
   });
 
+  it("切源时复位上一代 result", async () => {
+    const load = vi.fn(async (s: Source) =>
+      s === "src-a" ? "old-result" : "new-result",
+    );
+    const { wrapper, loader } = mountLoader({ load }, "src-a");
+    await flushPromises();
+    expect(loader.result.value).toBe("old-result");
+
+    await wrapper.setProps({ source: "src-b" });
+    await flushPromises();
+    expect(loader.result.value).toBe("new-result");
+  });
+
   it("onMounted 返回 false 时中止本次加载，不进入 load", async () => {
     const load = vi.fn(async () => "x");
+    const onReady = vi.fn();
 
     const { loader } = mountLoader(
-      { load, onMounted: async () => false },
+      { load, onReady, onMounted: async () => false },
       "src-a",
     );
     await flushPromises();
 
     expect(load).not.toHaveBeenCalled();
-    expect(loader.status.value).toBe("idle");
+    expect(onReady).not.toHaveBeenCalled();
+    expect(loader.result.value).toBeUndefined();
   });
 
   it("onMounted 抛错触发 onError 并中止加载，不进入 load", async () => {
@@ -174,10 +188,10 @@ describe("useSourceLoader", () => {
 
     expect(load).not.toHaveBeenCalled();
     expect(onError).toHaveBeenCalledWith(err);
-    expect(loader.status.value).toBe("error");
+    expect(loader.result.value).toBeUndefined();
   });
 
-  it("abort 后在途成功结果不回写，加载态复位为 idle", async () => {
+  it("abort 后在途成功结果不回写，加载态复位", async () => {
     const pending = deferred<Result>();
     const onReady = vi.fn();
     const onError = vi.fn();
@@ -196,7 +210,6 @@ describe("useSourceLoader", () => {
     expect(onReady).not.toHaveBeenCalled();
     expect(onError).not.toHaveBeenCalled();
     expect(loader.loading.value).toBe(false);
-    expect(loader.status.value).toBe("idle");
     expect(loader.result.value).toBeUndefined();
   });
 
@@ -215,7 +228,35 @@ describe("useSourceLoader", () => {
     await flushPromises();
 
     expect(onError).not.toHaveBeenCalled();
-    expect(loader.status.value).toBe("idle");
+    expect(loader.result.value).toBeUndefined();
+  });
+
+  it("首载成功后 abort：清掉上一代成功结果", async () => {
+    const load = vi.fn(async () => "ready-result");
+    const { loader } = mountLoader({ load }, "src-a");
+    await flushPromises();
+    expect(loader.result.value).toBe("ready-result");
+
+    loader.abort();
+    await flushPromises();
+
+    expect(loader.result.value).toBeUndefined();
+    expect(loader.loading.value).toBe(false);
+  });
+
+  it("切源到空源：清掉上一代成功结果", async () => {
+    const load = vi.fn(async () => "old-result");
+    const { wrapper, loader } = mountLoader(
+      { load, isEmptySource: (s) => s === "" },
+      "src-a",
+    );
+    await flushPromises();
+    expect(loader.result.value).toBe("old-result");
+
+    await wrapper.setProps({ source: "" });
+    await flushPromises();
+
+    expect(loader.result.value).toBeUndefined();
   });
 
   it("reload 复用当前来源重新加载，并再次触发 onReset", async () => {
@@ -234,5 +275,19 @@ describe("useSourceLoader", () => {
     expect(onReset).toHaveBeenCalledTimes(1);
     expect(onReset).toHaveBeenCalledWith("src-a");
     expect(onReady).toHaveBeenCalledTimes(2);
+  });
+
+  it("卸载时调用 onUnmounted 回调", async () => {
+    const onUnmounted = vi.fn();
+    const { wrapper } = mountLoader(
+      { load: async () => "x", onUnmounted },
+      "src-a",
+    );
+    await flushPromises();
+
+    wrapper.unmount();
+    await flushPromises();
+
+    expect(onUnmounted).toHaveBeenCalledTimes(1);
   });
 });

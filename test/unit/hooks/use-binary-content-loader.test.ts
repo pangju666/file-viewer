@@ -6,21 +6,22 @@ import {
   type UseBinaryContentLoaderOptions,
   type UseBinaryContentLoaderReturn,
 } from "@/hooks/useBinaryContentLoader.ts";
-import type { FileSource } from "@/types/common.ts";
+
+type BinaryLoaderSource = string | Blob | ArrayBuffer;
 
 /** 在最小包装组件的 setup 内调用 hook，返回句柄以便断言对外暴露的状态与方法 */
 function mountLoader(
-  options: Omit<UseBinaryContentLoaderOptions<boolean>, "source">,
-  initial: FileSource,
+  options: Omit<UseBinaryContentLoaderOptions, "source">,
+  initial: BinaryLoaderSource,
 ) {
-  let loader!: UseBinaryContentLoaderReturn<boolean>;
+  let loader!: UseBinaryContentLoaderReturn;
 
-  const Comp = defineComponent<{ source: FileSource }>({
-    props: { source: { type: [String, Object], required: true } },
+  const Comp = defineComponent({
+    props: { source: { required: true } },
     setup(props) {
-      loader = useBinaryContentLoader<boolean>({
+      loader = useBinaryContentLoader({
         ...options,
-        source: () => props.source,
+        source: () => props.source as BinaryLoaderSource,
       });
       return () => h("div");
     },
@@ -31,36 +32,103 @@ function mountLoader(
 }
 
 describe("useBinaryContentLoader 对外能力", () => {
-  it("首载成功：写入 result，状态 ready 并记录 currentSource", async () => {
+  it("远程地址：读取字节缓冲并写入 result，记录 currentSource", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => new Response(new Uint8Array([1, 2, 3]), { status: 200 })),
+      vi.fn(
+        async () => new Response(new Uint8Array([1, 2, 3]), { status: 200 }),
+      ),
     );
-    const loadBytes = vi.fn(async () => true);
 
-    const { loader } = mountLoader({ loadBytes }, "https://example.com/a.bin");
+    const { loader } = mountLoader({}, "https://example.com/a.bin");
     await flushPromises();
 
-    expect(loadBytes).toHaveBeenCalledTimes(1);
-    expect(loader.result.value).toBe(true);
-    expect(loader.status.value).toBe("ready");
+    expect(new Uint8Array(loader.result.value!)).toEqual(
+      new Uint8Array([1, 2, 3]),
+    );
     expect(loader.currentSource.value).toBe("https://example.com/a.bin");
     expect(loader.loading.value).toBe(false);
     expect(loader.isCurrent()).toBe(true);
   });
 
-  it("空源：状态为 empty，不发起请求与转换", async () => {
+  it("本地 Blob：读取为字节缓冲并写入 result，不发起请求", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
-    const loadBytes = vi.fn();
 
-    const { loader } = mountLoader({ loadBytes }, "");
+    const { loader } = mountLoader(
+      {},
+      new Blob([new Uint8Array([4, 5, 6])], { type: "application/octet-stream" }),
+    );
     await flushPromises();
 
-    expect(loader.status.value).toBe("empty");
-    expect(loader.result.value).toBeUndefined();
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(loadBytes).not.toHaveBeenCalled();
+    expect(new Uint8Array(loader.result.value!)).toEqual(
+      new Uint8Array([4, 5, 6]),
+    );
+  });
+
+  it("ArrayBuffer：原样透传，result 与来源为同一缓冲", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const source = new Uint8Array([7, 8, 9]).buffer;
+
+    const { loader } = mountLoader({}, source);
+    await flushPromises();
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(loader.result.value).toBe(source);
+  });
+
+  it("自定义 contentLoader：使用返回的缓冲作为 result", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const contentLoader = vi.fn(async () => new Uint8Array([10, 11]).buffer);
+
+    const { loader } = mountLoader(
+      { contentLoader },
+      "https://example.com/a.bin",
+    );
+    await flushPromises();
+
+    expect(contentLoader).toHaveBeenCalledTimes(1);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(new Uint8Array(loader.result.value!)).toEqual(
+      new Uint8Array([10, 11]),
+    );
+  });
+
+  it("空字符串来源：不进入加载，不发起请求与自定义加载", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const contentLoader = vi.fn();
+    const onEmptySource = vi.fn();
+
+    const { loader } = mountLoader({ contentLoader, onEmptySource }, "");
+    await flushPromises();
+
+    expect(onEmptySource).toHaveBeenCalledTimes(1);
+    expect(loader.result.value).toBeUndefined();
+    expect(loader.loading.value).toBe(false);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(contentLoader).not.toHaveBeenCalled();
+  });
+
+  it("响应非 OK：触发 onError，不写入 result", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("boom", { status: 500 })),
+    );
+    const onError = vi.fn();
+
+    const { loader } = mountLoader(
+      { onError },
+      "https://example.com/a.bin",
+    );
+    await flushPromises();
+
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(loader.result.value).toBeUndefined();
+    expect(loader.loading.value).toBe(false);
   });
 
   it("reload 复用当前来源重新加载", async () => {
@@ -68,12 +136,8 @@ describe("useBinaryContentLoader 对外能力", () => {
       async () => new Response(new Uint8Array([1]), { status: 200 }),
     );
     vi.stubGlobal("fetch", fetchMock);
-    const loadBytes = vi.fn(async () => true);
 
-    const { loader } = mountLoader(
-      { loadBytes },
-      "https://example.com/a.bin",
-    );
+    const { loader } = mountLoader({}, "https://example.com/a.bin");
     await flushPromises();
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
@@ -83,18 +147,14 @@ describe("useBinaryContentLoader 对外能力", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
-  it("abort 后在途成功结果不回写，加载态复位为 idle", async () => {
+  it("abort 后在途成功结果不回写，result 保持 undefined", async () => {
     let resolveResp!: (r: Response) => void;
     const pending = new Promise<Response>((resolve) => {
       resolveResp = resolve;
     });
     vi.stubGlobal("fetch", vi.fn(() => pending));
-    const loadBytes = vi.fn(async () => true);
 
-    const { loader } = mountLoader(
-      { loadBytes },
-      "https://example.com/a.bin",
-    );
+    const { loader } = mountLoader({}, "https://example.com/a.bin");
     await flushPromises();
     expect(loader.loading.value).toBe(true);
 
@@ -103,6 +163,6 @@ describe("useBinaryContentLoader 对外能力", () => {
     await flushPromises();
 
     expect(loader.result.value).toBeUndefined();
-    expect(loader.status.value).toBe("idle");
+    expect(loader.loading.value).toBe(false);
   });
 });

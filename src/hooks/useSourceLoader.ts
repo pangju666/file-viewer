@@ -2,23 +2,10 @@ import { onMounted, onUnmounted, type Ref, ref, watch } from "vue";
 import type { FetchResponseError } from "@/types/common.ts";
 import { isFunction } from "es-toolkit/predicate";
 
-/**
- * 骨架加载阶段状态：
- * - `idle`：未开始或已被中断复位；
- * - `loading`：当前代际在途；
- * - `ready`：最近一次加载成功；
- * - `error`：最近一次加载失败；
- * - `empty`：来源判定为空，未进入 `load`。
- */
-export type UseSourceLoaderStatus =
-  "idle" | "loading" | "ready" | "error" | "empty";
-
 /** 通用来源加载骨架返回值：与具体内容类型无关 */
 export interface UseSourceLoaderReturn<S, T> {
   /** 是否正在加载（当前代际） */
   loading: Ref<boolean>;
-  /** 当前加载阶段状态；旧代际的结果不会覆盖当前状态 */
-  status: Ref<UseSourceLoaderStatus>;
   /** 最近一次成功加载的结果；尚未成功或已复位时为 `undefined` */
   result: Ref<T | undefined>;
   /** 最近一次进入加载流程的来源（含空源） */
@@ -64,14 +51,14 @@ export interface UseSourceLoaderOptions<S, T> {
   onEmptySource?: () => void;
   /**
    * 重置回调：每次切换来源、主动 `reload` 前调用，用于清理上一代遗留的业务状态，
-   * 由骨架在 `load` 与 `onEmptySource`之前统一触发，
+   * 由骨架在 `load` 与 `onEmptySource` 之前统一触发，
    * 接入方无需在两处重复清理；支持同步或异步实现。
    *
    * 注意：首次挂载不会触发，仅在来源发生变化或手动重载时触发。
    */
   onReset?: (source: S) => void | Promise<void>;
   /**
-   * 挂载后、首次内容加载前的前置准备（如动态加载预览依赖模块）；
+   * 挂载后、首次内容加载前的前置准备（如动态加载依赖模块）；
    * 返回 `false` 中止本次内容加载；抛错时走 `onError` 并中止加载。缺省时不做前置准备。
    */
   onMounted?: () => Promise<boolean>;
@@ -92,13 +79,12 @@ export interface UseSourceLoaderOptions<S, T> {
  * 实际读取与结果处理通过 `load` 回调注入，骨架不解析来源字段、不内置解码逻辑。
  *
  * @param options 来源 getter、加载回调与事件回调
- * @returns 加载态、阶段状态、最近结果、中断与重载方法
+ * @returns 加载态、最近结果、中断与重载方法
  */
 export function useSourceLoader<S, T>(
   options: UseSourceLoaderOptions<S, T>,
 ): UseSourceLoaderReturn<S, T> {
   const loading = ref<boolean>(false);
-  const status = ref<UseSourceLoaderStatus>("idle");
   const result = ref<T>();
   const currentSource = ref<S>();
 
@@ -117,10 +103,8 @@ export function useSourceLoader<S, T>(
 
     currentSource.value = source;
     loading.value = true;
-    status.value = "loading";
 
     if (options.isEmptySource?.(source)) {
-      status.value = "empty";
       options.onEmptySource?.();
       loading.value = false;
       return;
@@ -132,11 +116,9 @@ export function useSourceLoader<S, T>(
         return;
       }
       result.value = loaded;
-      status.value = "ready";
       await options.onReady?.(loaded);
     } catch (e) {
       if (gen === generation && !signal?.aborted) {
-        status.value = "error";
         options.onError?.(e);
       }
     } finally {
@@ -170,7 +152,6 @@ export function useSourceLoader<S, T>(
       try {
         ok = await options.onMounted();
       } catch (e) {
-        status.value = "error";
         options.onError?.(e);
         return;
       }
@@ -196,7 +177,6 @@ export function useSourceLoader<S, T>(
     generation += 1;
     controller?.abort();
     loading.value = false;
-    status.value = "idle";
     result.value = undefined;
   };
 
@@ -206,5 +186,5 @@ export function useSourceLoader<S, T>(
 
   const isCurrent = () => isCurrentFn();
 
-  return { loading, status, result, currentSource, abort, reload, isCurrent };
+  return { loading, result, currentSource, abort, reload, isCurrent };
 }

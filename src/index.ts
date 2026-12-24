@@ -77,19 +77,16 @@ export * from "./utils/utils.ts";
 export type {
   UseSourceLoaderOptions,
   UseSourceLoaderReturn,
-  UseSourceLoaderStatus,
 } from "./hooks/useSourceLoader.ts";
 export { useSourceLoader } from "./hooks/useSourceLoader.ts";
 
 export type {
-  TextReadResult,
   UseTextContentLoaderOptions,
   UseTextContentLoaderReturn,
 } from "./hooks/useTextContentLoader.ts";
 export { useTextContentLoader } from "./hooks/useTextContentLoader.ts";
 
 export type {
-  BinaryReadResult,
   UseBinaryContentLoaderOptions,
   UseBinaryContentLoaderReturn,
 } from "./hooks/useBinaryContentLoader.ts";
