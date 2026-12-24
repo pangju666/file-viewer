@@ -15,7 +15,7 @@ const props = withDefaults(defineProps<MarkdownViewerProps>(), {
   viewerProps: undefined,
   showCatalog: true,
   catalogWidth: DEFAULT_CATALOG_WIDTH,
-  loadingText: "下载中...",
+  loadingText: "加载中...",
   contentLoader: undefined,
   showProgressBar: true,
   progressBarHeight: undefined,
@@ -80,7 +80,7 @@ const catalogWidthValue = computed(() => {
   }
 });
 
-const { content, loading, currentProgress } = useTextContentLoader({
+const { result, loading, currentProgress } = useTextContentLoader({
   source: () => props.source,
   contentLoader: props.contentLoader,
   onReady: () => emits("ready"),
@@ -137,7 +137,7 @@ const { content, loading, currentProgress } = useTextContentLoader({
       v-bind="mdEditorProps"
       ref="editorRef"
       style="width: 100%; height: 100%"
-      :model-value="content"
+      :model-value="result"
       catalog-layout="flat"
       :toolbars="[]"
       :footers="[]"

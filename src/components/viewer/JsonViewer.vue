@@ -10,7 +10,7 @@ import "@/assets/css/pangju.css";
 const props = withDefaults(defineProps<JsonViewerProps>(), {
   showProgressBar: true,
   progressBarHeight: undefined,
-  loadingText: "下载中...",
+  loadingText: "加载中...",
   viewerProps: () => ({
     copyable: true,
     expanded: true,
@@ -42,7 +42,7 @@ const vueJsonViewerProps = computed(() =>
   omit(props.viewerProps ?? {}, ["value" as never]),
 );
 
-const { content, loading, currentProgress } = useTextContentLoader({
+const { result, loading, currentProgress } = useTextContentLoader({
   source: () => props.source,
   contentLoader: props.contentLoader,
   onReady: () => emits("ready"),
@@ -91,7 +91,7 @@ const { content, loading, currentProgress } = useTextContentLoader({
         :is="Vue3JsonViewer"
         v-if="Vue3JsonViewer"
         v-bind="vueJsonViewerProps"
-        :value="content"
+        :value="result"
       ></component>
     </div>
   </div>

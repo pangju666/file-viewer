@@ -4,7 +4,7 @@ import type { FetchResponseError } from "@/types/common.ts";
 import { NProgress, NP, NH1 } from "naive-ui";
 import { useTextContentLoader } from "@/hooks/useTextContentLoader.ts";
 import { computed, ref } from "vue";
-import { isPlainObject } from "es-toolkit/predicate";
+import { isBlob, isPlainObject } from "es-toolkit/predicate";
 import { isNotBlankString } from "@pangju666/utils/predicate";
 import "@/assets/css/pangju.css";
 
@@ -13,7 +13,7 @@ const props = withDefaults(defineProps<TextViewerProps>(), {
   showTitle: true,
   progressBarHeight: undefined,
   contentLoader: undefined,
-  loadingText: "下载中...",
+  loadingText: "加载中...",
   depth: undefined,
 });
 
@@ -32,13 +32,16 @@ const progressStatus = ref<
   "default" | "success" | "error" | "warning" | "info"
 >("default");
 
-const title = computed(() =>
-  isPlainObject(props.source) && isNotBlankString(props.source?.title)
-    ? props.source?.title
-    : undefined,
-);
+const title = computed(() => {
+  if (!isBlob(props.source) && isPlainObject(props.source)) {
+    if (isNotBlankString(props.source?.title)) {
+      return props.source?.title;
+    }
+  }
+  return undefined;
+});
 
-const { content, loading, currentProgress } = useTextContentLoader({
+const { result, loading, currentProgress } = useTextContentLoader({
   source: () => props.source,
   contentLoader: props.contentLoader,
   onReady: () => emits("ready"),
@@ -77,7 +80,7 @@ const { content, loading, currentProgress } = useTextContentLoader({
     </div>-->
     <n-h1 v-if="isNotBlankString(title) && showTitle">{{ title }}</n-h1>
     <n-p :depth="depth" class="text-content pangju-wh-100">
-      {{ content }}
+      {{ result }}
     </n-p>
   </div>
 </template>

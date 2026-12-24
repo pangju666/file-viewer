@@ -52,7 +52,7 @@ export interface UseSourceLoaderOptions<S, T> {
     isCurrent?: () => boolean,
   ) => Promise<T>;
   /** 加载成功回调（仅当前代际触发） */
-  onReady?: (result: T) => void;
+  onReady?: (result: T) => void | Promise<void>;
   /** 加载出错回调；被中断或过期的错误不会冒泡 */
   onError?: (error?: unknown | FetchResponseError) => void;
   /**
@@ -133,7 +133,7 @@ export function useSourceLoader<S, T>(
       }
       result.value = loaded;
       status.value = "ready";
-      options.onReady?.(loaded);
+      await options.onReady?.(loaded);
     } catch (e) {
       if (gen === generation && !signal?.aborted) {
         status.value = "error";
@@ -146,11 +146,12 @@ export function useSourceLoader<S, T>(
     }
   }
 
-  /* 开启新代际：使旧代失效、中断旧请求、复位上一代业务状态后加载新来源 */
+  /* 开启新代际：使旧代失效、中断旧请求、复位上一代结果后加载新来源 */
   async function startGeneration(source: S) {
     generation += 1;
     controller?.abort();
     controller = new AbortController();
+    result.value = undefined;
     await options.onReset?.(source);
     await run(source, controller.signal);
   }
@@ -196,6 +197,7 @@ export function useSourceLoader<S, T>(
     controller?.abort();
     loading.value = false;
     status.value = "idle";
+    result.value = undefined;
   };
 
   const reload = () => {

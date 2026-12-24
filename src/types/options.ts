@@ -224,13 +224,13 @@ export type ImageViewerProps = {
  * JSON 预览配置，对应 `JsonViewer` 组件的属性。
  */
 export type JsonViewerProps = {
-  /** 文件来源：文本来源对象，`file` 为本地 `Blob` 或资源地址，可附带 `fileEncoding` 编码 */
-  source: TextSource;
+  /** 文件来源：本地 `Blob`、资源地址字符串，或文本来源对象（`file` 为本地 `Blob` 或资源地址，可附带 `fileEncoding` 编码） */
+  source: TextSource | string | Blob;
   /** 是否显示加载进度条，默认 `true` */
   showProgressBar?: boolean;
   /** 进度条高度（单位 px），默认未设置 */
   progressBarHeight?: number;
-  /** 加载遮罩文案，默认 `"下载中..."` */
+  /** 加载遮罩文案，默认 `"加载中..."` */
   loadingText?: string;
   /**
    * 自定义内容加载器：根据来源与文件编码读取并返回 `JSON` 文本，可异步；
@@ -254,13 +254,13 @@ export type JsonViewerProps = {
  * XML 预览配置，对应 `XmlViewer` 组件的属性。
  */
 export type XmlViewerProps = {
-  /** 文件来源：文本来源对象，`file` 为本地 `Blob` 或资源地址，可附带 `fileEncoding` 编码 */
-  source: TextSource;
+  /** 文件来源：本地 `Blob`、资源地址字符串，或文本来源对象（`file` 为本地 `Blob` 或资源地址，可附带 `fileEncoding` 编码） */
+  source: TextSource | string | Blob;
   /** 是否显示加载进度条，默认 `true` */
   showProgressBar?: boolean;
   /** 进度条高度（单位 px），默认未设置 */
   progressBarHeight?: number;
-  /** 加载遮罩文案，默认 `"下载中..."` */
+  /** 加载遮罩文案，默认 `"加载中..."` */
   loadingText?: string;
   /**
    * 自定义内容加载器：根据来源与文件编码读取并返回 `XML` 文本，可异步；
@@ -281,11 +281,11 @@ export type XmlViewerProps = {
  * Markdown 预览配置，对应 `MarkdownViewer` 组件的属性。
  */
 export type MarkdownViewerProps = {
-  /** 文件来源：文本来源对象，`file` 为本地 `Blob` 或资源地址，可附带 `fileEncoding` 编码 */
-  source: TextSource;
+  /** 文件来源：本地 `Blob`、资源地址字符串，或文本来源对象（`file` 为本地 `Blob` 或资源地址，可附带 `fileEncoding` 编码） */
+  source: TextSource | string | Blob;
   /** 是否显示加载进度条，默认 `true` */
   showProgressBar?: boolean;
-  /** 加载遮罩文案，默认 `"下载中..."` */
+  /** 加载遮罩文案，默认 `"加载中..."` */
   loadingText?: string;
   /** 进度条高度（单位 px），默认未设置 */
   progressBarHeight?: number;
@@ -312,15 +312,15 @@ export type MarkdownViewerProps = {
  * 纯文本预览配置，对应 `TextViewer` 组件的属性。
  */
 export type TextViewerProps = {
-  /** 文件来源：纯文本来源对象，`file` 为本地 `Blob` 或资源地址，可附带编码与标题 */
-  source: TextViewerSource;
+  /** 文件来源：本地 `Blob`、资源地址字符串，或纯文本来源对象（在 `TextSource` 基础上可附带 `title` 标题） */
+  source: TextViewerSource | string | Blob;
   /** 是否显示标题，默认 `true` */
   showTitle?: boolean;
   /** 是否显示加载进度条，默认 `true` */
   showProgressBar?: boolean;
   /** 进度条高度（单位 px），默认未设置 */
   progressBarHeight?: number;
-  /** 加载遮罩文案，默认 `"下载中..."` */
+  /** 加载遮罩文案，默认 `"加载中..."` */
   loadingText?: string;
   /**
    * 自定义内容加载器：根据来源与文件编码读取并返回纯文本，可异步；

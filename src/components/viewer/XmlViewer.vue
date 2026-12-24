@@ -9,7 +9,7 @@ import "@/assets/css/pangju.css";
 const props = withDefaults(defineProps<XmlViewerProps>(), {
   showProgressBar: true,
   progressBarHeight: undefined,
-  loadingText: "下载中...",
+  loadingText: "加载中...",
   viewerOptions: () => ({
     shortRecord: true,
   }),
@@ -35,7 +35,7 @@ const progressStatus = ref<
   "default" | "success" | "error" | "warning" | "info"
 >("default");
 
-const { content, loading, currentProgress } = useTextContentLoader({
+const { result, loading, currentProgress } = useTextContentLoader({
   source: () => props.source,
   contentLoader: props.contentLoader,
   onReady: () => emits("ready"),
@@ -86,7 +86,7 @@ const { content, loading, currentProgress } = useTextContentLoader({
         :is="PrettyXml"
         v-if="PrettyXml"
         :options="viewerOptions"
-        :xml="content"
+        :xml="result"
       ></component>
     </div>
   </div>
