@@ -82,8 +82,8 @@ importers:
         specifier: ^10.0.1
         version: 10.0.1(eslint@10.16.0(jiti@2.7.0))
       '@histoire/plugin-vue':
-        specifier: 1.0.0-beta.6
-        version: 1.0.0-beta.6(histoire@1.0.0-beta.6(@noble/hashes@2.5.0)(@types/node@22.12.0)(@vitest/browser-playwright@5.1.2)(hono@4.13.23)(less@4.9.1)(playwright-core@1.66.0)(playwright@1.66.0)(typescript@5.9.3)(vite@8.4.1(@types/node@22.12.0)(esbuild@0.27.7)(jiti@2.7.0)(less@4.9.1)(yaml@2.9.1))(vitest@5.1.2)(vue@3.5.47(typescript@5.9.3))(yaml@2.9.1))(typescript@5.9.3)(vite@8.4.1(@types/node@22.12.0)(esbuild@0.27.7)(jiti@2.7.0)(less@4.9.1)(yaml@2.9.1))(vue@3.5.47(typescript@5.9.3))
+        specifier: ~1.0.0-beta.7
+        version: 1.0.0-beta.7(histoire@1.0.0-beta.7(@noble/hashes@2.5.0)(@types/node@22.12.0)(@vitest/browser-playwright@5.1.2)(hono@4.13.28)(less@4.9.1)(playwright-core@1.66.0)(playwright@1.66.0)(typescript@5.9.3)(vite@8.4.1(@types/node@22.12.0)(esbuild@0.27.7)(jiti@2.7.0)(less@4.9.1)(yaml@2.9.1))(vitest@5.1.2)(vue@3.5.47(typescript@5.9.3))(yaml@2.9.1))(typescript@5.9.3)(vite@8.4.1(@types/node@22.12.0)(esbuild@0.27.7)(jiti@2.7.0)(less@4.9.1)(yaml@2.9.1))(vue@3.5.47(typescript@5.9.3))
       '@onlyoffice/doceditor-types':
         specifier: ^9.3.1
         version: 9.4.3
@@ -130,8 +130,8 @@ importers:
         specifier: ^17.15.0
         version: 17.15.0
       histoire:
-        specifier: 1.0.0-beta.6
-        version: 1.0.0-beta.6(@noble/hashes@2.5.0)(@types/node@22.12.0)(@vitest/browser-playwright@5.1.2)(hono@4.13.23)(less@4.9.1)(playwright-core@1.66.0)(playwright@1.66.0)(typescript@5.9.3)(vite@8.4.1(@types/node@22.12.0)(esbuild@0.27.7)(jiti@2.7.0)(less@4.9.1)(yaml@2.9.1))(vitest@5.1.2)(vue@3.5.47(typescript@5.9.3))(yaml@2.9.1)
+        specifier: ~1.0.0-beta.7
+        version: 1.0.0-beta.7(@noble/hashes@2.5.0)(@types/node@22.12.0)(@vitest/browser-playwright@5.1.2)(hono@4.13.28)(less@4.9.1)(playwright-core@1.66.0)(playwright@1.66.0)(typescript@5.9.3)(vite@8.4.1(@types/node@22.12.0)(esbuild@0.27.7)(jiti@2.7.0)(less@4.9.1)(yaml@2.9.1))(vitest@5.1.2)(vue@3.5.47(typescript@5.9.3))(yaml@2.9.1)
       husky:
         specifier: ^9.1.7
         version: 9.1.7
@@ -653,36 +653,36 @@ packages:
   '@file-type/xml@1.2.1':
     resolution: {integrity: sha512-jwEbLOe+mdLsdFj9ek+WGOXgUfX8hfakmVUzfDQry4RA5yIyg/lVkHHGkO00idzdtemXtccfwES7dvOBe+sxlw==}
 
-  '@floating-ui/core@1.8.0':
-    resolution: {integrity: sha512-0CIZ5itps/8x7BG8dEIhs53BvCUH2PCoogtakwRTut+Arm58sJooJ0AuZhLw2HJYIR5cMLNPBSS728sPho2khQ==}
+  '@floating-ui/core@1.8.1':
+    resolution: {integrity: sha512-ICELHXRERaMRzWhB8/3NbOyS+2C/bCmb1xblaZnXoI8Uv5L1vRLtw7ZHKKWC3OXstsWfBxQQRYFWnJbE4pR1lA==}
 
   '@floating-ui/dom@1.1.1':
     resolution: {integrity: sha512-TpIO93+DIujg3g7SykEAGZMDtbJRrmnYRCNYSjJlvIbGhBjRSNTLVbNeDQBrzy9qDgUbiWdc7KA0uZHZ2tJmiw==}
 
-  '@floating-ui/utils@0.2.12':
-    resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
+  '@floating-ui/utils@0.2.13':
+    resolution: {integrity: sha512-5dSoJ3TQsGLtUbvINWs/cpQv8VIzMF7s3axJYsYdhE7D8CFVwT60c3RTEuXZVCmwlIp36dqaeBQ5mvy4c0A2jg==}
 
-  '@histoire/app@1.0.0-beta.6':
-    resolution: {integrity: sha512-C1KBJZkR2ZT5F04cHAvELAzDTcj9mohHVCyHx9SkyLTLYFdMKJb1vJOUJK/BcjanzMy3nL45yQxXWYWWhoohdQ==}
+  '@histoire/app@1.0.0-beta.7':
+    resolution: {integrity: sha512-iVuAxnX6s9+415qYco1IeKVx7HM5qsju83xBOTOegbBb1gORrmRLX04jlEpnwSMnrOBsyOGzyD2GG3Y3ifJkIw==}
 
-  '@histoire/cli@1.0.0-beta.6':
-    resolution: {integrity: sha512-coVn9hJWPGOpsuYbwXkHvRk1bOvPikJzs0RPsBaYfLEizNl5RnWWlvlxal9LqSYcmgi4cFWlDk13Hjq+CT4+og==}
+  '@histoire/cli@1.0.0-beta.7':
+    resolution: {integrity: sha512-/shXWIC/6IU3eyDX5yw0kP/L1t4rMCwKCq1jXuv27njju+Xct/Q5pgbHdeA/dXM4CmhJSzYlI1J1rRUGq+qySA==}
     engines: {node: '>=22.12.0'}
 
-  '@histoire/controls@1.0.0-beta.6':
-    resolution: {integrity: sha512-FR7KMkQOSBIyyU+Z1tNEeji8PDBm8LcILHMuOiecSYTQHNlElsuMwp5lXFZm52m223TMQ8+NCFf6luSdp0G5zw==}
+  '@histoire/controls@1.0.0-beta.7':
+    resolution: {integrity: sha512-tNxfNew1YBYQ+Un9eXe7SktsiZEQkDIccoe5XbovlqtFF8TNA/QtGCQIYp4A9yaxUZBr/DW87newBE7C7t4ICg==}
     peerDependencies:
       vue: ^3.5.0
     peerDependenciesMeta:
       vue:
         optional: true
 
-  '@histoire/dev-proxy@1.0.0-beta.6':
-    resolution: {integrity: sha512-nogRI+IZ2Q7YNNf+qJ+FpSiDoTtzKV1aiYs9vbHuO/cir0LCTBe77f0OaAEjWqMp+E7k0W6eyx+NzjSrOnnZEA==}
+  '@histoire/dev-proxy@1.0.0-beta.7':
+    resolution: {integrity: sha512-XAUhy3SupzdTwQG0dc9gR/MQUxNBYRwyCtlD7NyEd9FG9Nh9ftKqzs85VvHlyTaB3sZuPVlFhzjcjWtNeOD/MQ==}
     engines: {node: '>=22.12.0'}
 
-  '@histoire/plugin-kit@1.0.0-beta.6':
-    resolution: {integrity: sha512-nnQgRdj8Qy2hZ2yR/4QvrMawrZ06HfoNkpqOF75HIyyLnBH6+fkb6BKO4YhMpjT+fD/R5yMLInpPJQyv8GO7zw==}
+  '@histoire/plugin-kit@1.0.0-beta.7':
+    resolution: {integrity: sha512-TXYMwAnx/fZ1qxdpPyniBR2IzQHll9PYIdR0YR9+1ngKUTyvuoBrgrm+ShYYWvVHRPH9SPMEl0WfduunLMuOhg==}
     peerDependencies:
       react: ^18.0.0 || ^19.0.0
       react-dom: ^18.0.0 || ^19.0.0
@@ -698,33 +698,36 @@ packages:
       vue:
         optional: true
 
-  '@histoire/plugin-vue@1.0.0-beta.6':
-    resolution: {integrity: sha512-ZCOzeYoKxLkRxotT+ZwxJLPQcTlSANNNaXiweItp8x3rCxIVf8NvFyIswEIJlD7/uFU9IzyIdJE/nUeVB6rvuQ==}
+  '@histoire/plugin-vue@1.0.0-beta.7':
+    resolution: {integrity: sha512-oyEGL8hp0PZKyJ/yqBO3UY0EaO4fbjcyTWWdq0vPOtiSviGEVpg1+atXs18fh626KB5Cmlu4euHJ2i7krtoYLA==}
     peerDependencies:
-      histoire: ^1.0.0-beta.6
+      histoire: ^1.0.0-beta.7
       vue: ^3.5.26
 
-  '@histoire/protocol@1.0.0-beta.6':
-    resolution: {integrity: sha512-SmodcBRZHfQSPxO90UIQQEk0AjYW5fDTKXFVi3G/g77lL4hFY9hwn7rWPEb+AVN6zUkdlqcfOCpnmgB/mWfBBA==}
+  '@histoire/protocol@1.0.0-beta.7':
+    resolution: {integrity: sha512-TfRXCiQefpxyMZXpQYHOT9qbjHF8l5mXIN7/V8QDpX4cCwifao+Qywyv3YM1/T9JhkxWzf6gnnxmpr9E/TSJsQ==}
 
-  '@histoire/sdk@1.0.0-beta.6':
-    resolution: {integrity: sha512-H0Kqivqb6zUUBBus49owFhT0SH4mHvHm5qMJafdSFguQIl7O3hxw6bpIvfaF12DBLHAfDJYVQSV8LPUMShLFLw==}
+  '@histoire/sdk@1.0.0-beta.7':
+    resolution: {integrity: sha512-1IEWPngbS3KM9F2vW/cnEiL8MlNy16EUoAXzKlIhiIBAkAzI+16Pj2DPLsbmqbE3RXAA6kagWfmlEM0QjeIBQA==}
 
-  '@histoire/shared@1.0.0-beta.6':
-    resolution: {integrity: sha512-ks3QRTlsAHnaZwXz0V/Mr+pTFiyTRnCudz9aC5m8ywezbiK/w9dPB3Gu4OIFLtWWGBkBjQD8VRQ46D/ln1Eh0w==}
+  '@histoire/shared@1.0.0-beta.7':
+    resolution: {integrity: sha512-2D/uGvR8iyI94FxOkAXmQwEQP6W06OUuJIrd20T98ld2z5Cr6aGYb4OWf0FwcZ3UOrWP9xfrEediOplzW6rNqg==}
     peerDependencies:
       vite: ^7.0.0 || ^8.0.0
+    peerDependenciesMeta:
+      vite:
+        optional: true
 
-  '@histoire/vendors@1.0.0-beta.6':
-    resolution: {integrity: sha512-5Ddj9qSbDet47Mjm6GZccTUU5rGvCFI+JIUTyubQRyuEtGQC1AsvQbRqPc7fhessiZlh/GdIHeSikJFCnCgRUg==}
+  '@histoire/vendors@1.0.0-beta.7':
+    resolution: {integrity: sha512-K7smknWlx6JS3q3o96h/KY56bXh42Bmizq4Ti4vknKO9C1WR4flfX7g1JnNdTIXM7smO3/vaVZA4UeO7A0/20A==}
 
-  '@histoire/vue@1.0.0-beta.6':
-    resolution: {integrity: sha512-843YySA+bNfD4BSLz2kJ2TRG2nE3Nx5H5rZq8EMa2+dz3CUlO4ZDPJsNmBNgA0fJu1/P/ke+rB2nlg2lv3VMdg==}
+  '@histoire/vue@1.0.0-beta.7':
+    resolution: {integrity: sha512-Py7bEEXEOhvTjsR13NZqy1RArcs3X4g/y83zS/WfjEKvMxK5znEnXPu14+FuV16JEDKnoG839qgRMwOCOY7e4A==}
     peerDependencies:
       vue: ^3.5.0
 
-  '@hono/node-server@1.19.19':
-    resolution: {integrity: sha512-Fy9R7PACOzHU9LDpfnuzVyuVYevKQRcEG2mZhmfc+DRdmayEd3RVfa2XOt2IgGcPNgA77Yk63KBszepcMFK5Ng==}
+  '@hono/node-server@1.19.20':
+    resolution: {integrity: sha512-b9Pd/OQ0/jmr0G1ai8plJ2DIYopm+7sKq6c5SVw7prr70dTObLso9lPIstkZuz3FXT4U4bD82bYY6/pwfIUsng==}
     engines: {node: '>=18.14.1'}
     peerDependencies:
       hono: ^4
@@ -1336,9 +1339,6 @@ packages:
 
   '@types/node@22.12.0':
     resolution: {integrity: sha512-Fll2FZ1riMjNmlmJOdAyY5pUbkftXslB5DgEzlIuNaiWhXd00FhWxVC/r4yV/4wBb9JfImTu+jiSvXTkJ7F/gA==}
-
-  '@types/node@26.6.11':
-    resolution: {integrity: sha512-uUyQ2XLEz+EXh34lmS3GhKrkqn/8FU7KUiKRpk347At2bmnMVWss45yz8b4FG/tUtmV1tV/+TVkITItPROyeeQ==}
 
   '@types/set-cookie-parser@2.4.10':
     resolution: {integrity: sha512-GGmQVGpQWUe5qglJozEjZV/5dyxbOOZ0LHe/lqyWssB88Y4svNfst0uqBVscdDeIKl5Jy5+aPSvy7mI9tYRguw==}
@@ -1989,8 +1989,8 @@ packages:
     resolution: {integrity: sha512-cgwlv/1iFQiFnU96XXgROh8xTeetsnJiDsTc7TYCLFd9+/WNkIqPTxiM/8pSd8VIrhXGTf1Ny1q1hquVqDJB5w==}
     engines: {node: '>= 4'}
 
-  dompurify@3.5.1:
-    resolution: {integrity: sha512-9fRTM0QJhaSDzR2y4Ym59AW3J3wvNIsQrFQmDilCsExEA/Daks2t5UXh75tE38PB7v8S2/3+JP1UT89Zo9YvEg==}
+  dompurify@3.5.2:
+    resolution: {integrity: sha512-RvrJuC66vrhoj+qX7KJCM8b4831WYkav0NakRZhnAT283CIBYTfl87wAkqO6r9OPKJDoaNcMexNQRIDW94azOg==}
 
   domutils@3.2.2:
     resolution: {integrity: sha512-6kZKyUajlDuqlHKVX1w7gyslj9MPIXzIFiz/rGu35uC1wMi+kMhQwGhl4lt9unC9Vb9INnY9Z3/ZA3+FhASLaw==}
@@ -2291,8 +2291,8 @@ packages:
     resolution: {integrity: sha512-nbfWpyRMcMrPMmDwJB+dhX/eiaPKtc2RB+0QZskqJ3WjRA/FDS0e9hZrx8EC/lbEv8gXy98FcDbNa/dspAaJMg==}
     engines: {node: '>=12.0.0'}
 
-  histoire@1.0.0-beta.6:
-    resolution: {integrity: sha512-WznM0G4uRPncmpwUbhxyc3OoAENNnm9dsFl05tfhxIQOW7NW62le4Y9wqY6arghh9xrB6jY4eOjqxCOz8Imnug==}
+  histoire@1.0.0-beta.7:
+    resolution: {integrity: sha512-6+cigzflCb5zrtZMzWdgrxV6wulMNOAsREtZ8sDjAuSH5RB8fFXi+0jEa4/J1FWgxoBAQz2udrivzw8xGyfqjQ==}
     engines: {node: '>=22.12.0'}
     hasBin: true
     peerDependencies:
@@ -2311,8 +2311,8 @@ packages:
       vitest:
         optional: true
 
-  hono@4.13.23:
-    resolution: {integrity: sha512-OS90dj7dcsftEEWCOef8jRbnHE5lbrOq0hNRqjSyPsOnaGZvvfof1KS05hQNb4kUOCfDq1mG3PmHoX37DMnHQg==}
+  hono@4.13.28:
+    resolution: {integrity: sha512-LasKPaq2ZPkVTAOZj374th7lD1UXJx3Pl6dBmGzMi1KAoLd9JIiRABP8mlA3oKKF5JQmVD3EtBMUjVY6CtCwtw==}
     engines: {node: '>=16.9.0'}
 
   hookified@1.15.1:
@@ -3382,9 +3382,6 @@ packages:
   undici-types@6.20.0:
     resolution: {integrity: sha512-Ny6QZ2Nju20vw1SRHe3d9jVu6gJ+4e3+MMpqu7pqE5HT6WsTSlce++GQmK5UXS8mzV8DSYHrQH+Xrf2jVcuKNg==}
 
-  undici-types@8.9.0:
-    resolution: {integrity: sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg==}
-
   undici@8.14.1:
     resolution: {integrity: sha512-mZ8eZekRw1Cv94xAigmXNwZJqvLz8VSt4w61TYkf61twqjTMog818vNzOIbnnuUeyWE5VrKQHG3607WVwRHEGQ==}
     engines: {node: '>=22.19.0'}
@@ -4275,25 +4272,25 @@ snapshots:
     dependencies:
       sax: 1.8.1
 
-  '@floating-ui/core@1.8.0':
+  '@floating-ui/core@1.8.1':
     dependencies:
-      '@floating-ui/utils': 0.2.12
+      '@floating-ui/utils': 0.2.13
 
   '@floating-ui/dom@1.1.1':
     dependencies:
-      '@floating-ui/core': 1.8.0
+      '@floating-ui/core': 1.8.1
 
-  '@floating-ui/utils@0.2.12': {}
+  '@floating-ui/utils@0.2.13': {}
 
-  '@histoire/app@1.0.0-beta.6(typescript@5.9.3)(vite@8.4.1(@types/node@22.12.0)(esbuild@0.27.7)(jiti@2.7.0)(less@4.9.1)(yaml@2.9.1))(vue@3.5.47(typescript@5.9.3))':
+  '@histoire/app@1.0.0-beta.7(typescript@5.9.3)(vite@8.4.1(@types/node@22.12.0)(esbuild@0.27.7)(jiti@2.7.0)(less@4.9.1)(yaml@2.9.1))(vue@3.5.47(typescript@5.9.3))':
     dependencies:
-      '@histoire/controls': 1.0.0-beta.6(typescript@5.9.3)(vite@8.4.1(@types/node@22.12.0)(esbuild@0.27.7)(jiti@2.7.0)(less@4.9.1)(yaml@2.9.1))(vue@3.5.47(typescript@5.9.3))
-      '@histoire/plugin-kit': 1.0.0-beta.6(vite@8.4.1(@types/node@22.12.0)(esbuild@0.27.7)(jiti@2.7.0)(less@4.9.1)(yaml@2.9.1))(vue@3.5.47(typescript@5.9.3))
-      '@histoire/protocol': 1.0.0-beta.6
-      '@histoire/sdk': 1.0.0-beta.6
-      '@histoire/shared': 1.0.0-beta.6(vite@8.4.1(@types/node@22.12.0)(esbuild@0.27.7)(jiti@2.7.0)(less@4.9.1)(yaml@2.9.1))
-      '@histoire/vendors': 1.0.0-beta.6
-      '@histoire/vue': 1.0.0-beta.6(typescript@5.9.3)(vite@8.4.1(@types/node@22.12.0)(esbuild@0.27.7)(jiti@2.7.0)(less@4.9.1)(yaml@2.9.1))(vue@3.5.47(typescript@5.9.3))
+      '@histoire/controls': 1.0.0-beta.7(typescript@5.9.3)(vite@8.4.1(@types/node@22.12.0)(esbuild@0.27.7)(jiti@2.7.0)(less@4.9.1)(yaml@2.9.1))(vue@3.5.47(typescript@5.9.3))
+      '@histoire/plugin-kit': 1.0.0-beta.7(vite@8.4.1(@types/node@22.12.0)(esbuild@0.27.7)(jiti@2.7.0)(less@4.9.1)(yaml@2.9.1))(vue@3.5.47(typescript@5.9.3))
+      '@histoire/protocol': 1.0.0-beta.7
+      '@histoire/sdk': 1.0.0-beta.7
+      '@histoire/shared': 1.0.0-beta.7(vite@8.4.1(@types/node@22.12.0)(esbuild@0.27.7)(jiti@2.7.0)(less@4.9.1)(yaml@2.9.1))
+      '@histoire/vendors': 1.0.0-beta.7
+      '@histoire/vue': 1.0.0-beta.7(typescript@5.9.3)(vite@8.4.1(@types/node@22.12.0)(esbuild@0.27.7)(jiti@2.7.0)(less@4.9.1)(yaml@2.9.1))(vue@3.5.47(typescript@5.9.3))
       fuse.js: 7.5.0
       markdown-it: 14.3.3
       shiki: 3.23.0
@@ -4306,14 +4303,14 @@ snapshots:
       - vite
       - vue
 
-  '@histoire/cli@1.0.0-beta.6':
+  '@histoire/cli@1.0.0-beta.7':
     dependencies:
-      '@histoire/dev-proxy': 1.0.0-beta.6
-      '@histoire/protocol': 1.0.0-beta.6
+      '@histoire/dev-proxy': 1.0.0-beta.7
+      '@histoire/protocol': 1.0.0-beta.7
       sade: 1.8.1
       uqr: 0.1.3
 
-  '@histoire/controls@1.0.0-beta.6(typescript@5.9.3)(vite@8.4.1(@types/node@22.12.0)(esbuild@0.27.7)(jiti@2.7.0)(less@4.9.1)(yaml@2.9.1))(vue@3.5.47(typescript@5.9.3))':
+  '@histoire/controls@1.0.0-beta.7(typescript@5.9.3)(vite@8.4.1(@types/node@22.12.0)(esbuild@0.27.7)(jiti@2.7.0)(less@4.9.1)(yaml@2.9.1))(vue@3.5.47(typescript@5.9.3))':
     dependencies:
       '@codemirror/commands': 6.11.2
       '@codemirror/lang-json': 6.0.2
@@ -4322,8 +4319,8 @@ snapshots:
       '@codemirror/state': 6.7.6
       '@codemirror/theme-one-dark': 6.1.3
       '@codemirror/view': 6.44.2
-      '@histoire/shared': 1.0.0-beta.6(vite@8.4.1(@types/node@22.12.0)(esbuild@0.27.7)(jiti@2.7.0)(less@4.9.1)(yaml@2.9.1))
-      '@histoire/vendors': 1.0.0-beta.6
+      '@histoire/shared': 1.0.0-beta.7(vite@8.4.1(@types/node@22.12.0)(esbuild@0.27.7)(jiti@2.7.0)(less@4.9.1)(yaml@2.9.1))
+      '@histoire/vendors': 1.0.0-beta.7
       '@iconify/vue': 4.3.0(vue@3.5.47(typescript@5.9.3))
       '@vueuse/core': 12.8.2(typescript@5.9.3)
       floating-vue: 5.2.2(vue@3.5.47(typescript@5.9.3))
@@ -4334,29 +4331,29 @@ snapshots:
       - typescript
       - vite
 
-  '@histoire/dev-proxy@1.0.0-beta.6':
+  '@histoire/dev-proxy@1.0.0-beta.7':
     dependencies:
       chokidar: 4.0.3
       httpxy: 0.1.7
       open: 10.2.0
 
-  '@histoire/plugin-kit@1.0.0-beta.6(vite@8.4.1(@types/node@22.12.0)(esbuild@0.27.7)(jiti@2.7.0)(less@4.9.1)(yaml@2.9.1))(vue@3.5.47(typescript@5.9.3))':
+  '@histoire/plugin-kit@1.0.0-beta.7(vite@8.4.1(@types/node@22.12.0)(esbuild@0.27.7)(jiti@2.7.0)(less@4.9.1)(yaml@2.9.1))(vue@3.5.47(typescript@5.9.3))':
     dependencies:
-      '@histoire/protocol': 1.0.0-beta.6
-      '@histoire/shared': 1.0.0-beta.6(vite@8.4.1(@types/node@22.12.0)(esbuild@0.27.7)(jiti@2.7.0)(less@4.9.1)(yaml@2.9.1))
+      '@histoire/protocol': 1.0.0-beta.7
+      '@histoire/shared': 1.0.0-beta.7(vite@8.4.1(@types/node@22.12.0)(esbuild@0.27.7)(jiti@2.7.0)(less@4.9.1)(yaml@2.9.1))
     optionalDependencies:
       vue: 3.5.47(typescript@5.9.3)
     transitivePeerDependencies:
       - vite
 
-  '@histoire/plugin-vue@1.0.0-beta.6(histoire@1.0.0-beta.6(@noble/hashes@2.5.0)(@types/node@22.12.0)(@vitest/browser-playwright@5.1.2)(hono@4.13.23)(less@4.9.1)(playwright-core@1.66.0)(playwright@1.66.0)(typescript@5.9.3)(vite@8.4.1(@types/node@22.12.0)(esbuild@0.27.7)(jiti@2.7.0)(less@4.9.1)(yaml@2.9.1))(vitest@5.1.2)(vue@3.5.47(typescript@5.9.3))(yaml@2.9.1))(typescript@5.9.3)(vite@8.4.1(@types/node@22.12.0)(esbuild@0.27.7)(jiti@2.7.0)(less@4.9.1)(yaml@2.9.1))(vue@3.5.47(typescript@5.9.3))':
+  '@histoire/plugin-vue@1.0.0-beta.7(histoire@1.0.0-beta.7(@noble/hashes@2.5.0)(@types/node@22.12.0)(@vitest/browser-playwright@5.1.2)(hono@4.13.28)(less@4.9.1)(playwright-core@1.66.0)(playwright@1.66.0)(typescript@5.9.3)(vite@8.4.1(@types/node@22.12.0)(esbuild@0.27.7)(jiti@2.7.0)(less@4.9.1)(yaml@2.9.1))(vitest@5.1.2)(vue@3.5.47(typescript@5.9.3))(yaml@2.9.1))(typescript@5.9.3)(vite@8.4.1(@types/node@22.12.0)(esbuild@0.27.7)(jiti@2.7.0)(less@4.9.1)(yaml@2.9.1))(vue@3.5.47(typescript@5.9.3))':
     dependencies:
-      '@histoire/controls': 1.0.0-beta.6(typescript@5.9.3)(vite@8.4.1(@types/node@22.12.0)(esbuild@0.27.7)(jiti@2.7.0)(less@4.9.1)(yaml@2.9.1))(vue@3.5.47(typescript@5.9.3))
-      '@histoire/shared': 1.0.0-beta.6(vite@8.4.1(@types/node@22.12.0)(esbuild@0.27.7)(jiti@2.7.0)(less@4.9.1)(yaml@2.9.1))
-      '@histoire/vendors': 1.0.0-beta.6
+      '@histoire/controls': 1.0.0-beta.7(typescript@5.9.3)(vite@8.4.1(@types/node@22.12.0)(esbuild@0.27.7)(jiti@2.7.0)(less@4.9.1)(yaml@2.9.1))(vue@3.5.47(typescript@5.9.3))
+      '@histoire/shared': 1.0.0-beta.7(vite@8.4.1(@types/node@22.12.0)(esbuild@0.27.7)(jiti@2.7.0)(less@4.9.1)(yaml@2.9.1))
+      '@histoire/vendors': 1.0.0-beta.7
       change-case: 5.4.4
       globby: 14.1.0
-      histoire: 1.0.0-beta.6(@noble/hashes@2.5.0)(@types/node@22.12.0)(@vitest/browser-playwright@5.1.2)(hono@4.13.23)(less@4.9.1)(playwright-core@1.66.0)(playwright@1.66.0)(typescript@5.9.3)(vite@8.4.1(@types/node@22.12.0)(esbuild@0.27.7)(jiti@2.7.0)(less@4.9.1)(yaml@2.9.1))(vitest@5.1.2)(vue@3.5.47(typescript@5.9.3))(yaml@2.9.1)
+      histoire: 1.0.0-beta.7(@noble/hashes@2.5.0)(@types/node@22.12.0)(@vitest/browser-playwright@5.1.2)(hono@4.13.28)(less@4.9.1)(playwright-core@1.66.0)(playwright@1.66.0)(typescript@5.9.3)(vite@8.4.1(@types/node@22.12.0)(esbuild@0.27.7)(jiti@2.7.0)(less@4.9.1)(yaml@2.9.1))(vitest@5.1.2)(vue@3.5.47(typescript@5.9.3))(yaml@2.9.1)
       launch-editor: 2.14.2
       pathe: 1.1.2
       vue: 3.5.47(typescript@5.9.3)
@@ -4365,33 +4362,34 @@ snapshots:
       - typescript
       - vite
 
-  '@histoire/protocol@1.0.0-beta.6': {}
+  '@histoire/protocol@1.0.0-beta.7': {}
 
-  '@histoire/sdk@1.0.0-beta.6':
+  '@histoire/sdk@1.0.0-beta.7':
     dependencies:
-      '@histoire/protocol': 1.0.0-beta.6
+      '@histoire/protocol': 1.0.0-beta.7
 
-  '@histoire/shared@1.0.0-beta.6(vite@8.4.1(@types/node@22.12.0)(esbuild@0.27.7)(jiti@2.7.0)(less@4.9.1)(yaml@2.9.1))':
+  '@histoire/shared@1.0.0-beta.7(vite@8.4.1(@types/node@22.12.0)(esbuild@0.27.7)(jiti@2.7.0)(less@4.9.1)(yaml@2.9.1))':
     dependencies:
-      '@histoire/protocol': 1.0.0-beta.6
-      '@histoire/vendors': 1.0.0-beta.6
+      '@histoire/protocol': 1.0.0-beta.7
+      '@histoire/vendors': 1.0.0-beta.7
       '@types/fs-extra': 11.0.4
       '@types/markdown-it': 14.2.0
       chokidar: 4.0.3
       pathe: 1.1.2
       picocolors: 1.1.1
+    optionalDependencies:
       vite: 8.4.1(@types/node@22.12.0)(esbuild@0.27.7)(jiti@2.7.0)(less@4.9.1)(yaml@2.9.1)
 
-  '@histoire/vendors@1.0.0-beta.6': {}
+  '@histoire/vendors@1.0.0-beta.7': {}
 
-  '@histoire/vue@1.0.0-beta.6(typescript@5.9.3)(vite@8.4.1(@types/node@22.12.0)(esbuild@0.27.7)(jiti@2.7.0)(less@4.9.1)(yaml@2.9.1))(vue@3.5.47(typescript@5.9.3))':
+  '@histoire/vue@1.0.0-beta.7(typescript@5.9.3)(vite@8.4.1(@types/node@22.12.0)(esbuild@0.27.7)(jiti@2.7.0)(less@4.9.1)(yaml@2.9.1))(vue@3.5.47(typescript@5.9.3))':
     dependencies:
-      '@histoire/controls': 1.0.0-beta.6(typescript@5.9.3)(vite@8.4.1(@types/node@22.12.0)(esbuild@0.27.7)(jiti@2.7.0)(less@4.9.1)(yaml@2.9.1))(vue@3.5.47(typescript@5.9.3))
-      '@histoire/plugin-kit': 1.0.0-beta.6(vite@8.4.1(@types/node@22.12.0)(esbuild@0.27.7)(jiti@2.7.0)(less@4.9.1)(yaml@2.9.1))(vue@3.5.47(typescript@5.9.3))
-      '@histoire/protocol': 1.0.0-beta.6
-      '@histoire/sdk': 1.0.0-beta.6
+      '@histoire/controls': 1.0.0-beta.7(typescript@5.9.3)(vite@8.4.1(@types/node@22.12.0)(esbuild@0.27.7)(jiti@2.7.0)(less@4.9.1)(yaml@2.9.1))(vue@3.5.47(typescript@5.9.3))
+      '@histoire/plugin-kit': 1.0.0-beta.7(vite@8.4.1(@types/node@22.12.0)(esbuild@0.27.7)(jiti@2.7.0)(less@4.9.1)(yaml@2.9.1))(vue@3.5.47(typescript@5.9.3))
+      '@histoire/protocol': 1.0.0-beta.7
+      '@histoire/sdk': 1.0.0-beta.7
       '@iconify/vue': 4.3.0(vue@3.5.47(typescript@5.9.3))
-      dompurify: 3.5.1
+      dompurify: 3.5.2
       floating-vue: 5.2.2(vue@3.5.47(typescript@5.9.3))
       shiki: 3.23.0
       vue: 3.5.47(typescript@5.9.3)
@@ -4404,9 +4402,9 @@ snapshots:
       - typescript
       - vite
 
-  '@hono/node-server@1.19.19(hono@4.13.23)':
+  '@hono/node-server@1.19.20(hono@4.13.28)':
     dependencies:
-      hono: 4.13.23
+      hono: 4.13.28
 
   '@humanfs/core@0.19.2':
     dependencies:
@@ -4609,12 +4607,12 @@ snapshots:
     dependencies:
       zod: 4.6.5
 
-  '@modelcontextprotocol/node@2.1.0(@modelcontextprotocol/server@2.2.0)(hono@4.13.23)':
+  '@modelcontextprotocol/node@2.1.0(@modelcontextprotocol/server@2.2.0)(hono@4.13.28)':
     dependencies:
-      '@hono/node-server': 1.19.19(hono@4.13.23)
+      '@hono/node-server': 1.19.20(hono@4.13.28)
       '@modelcontextprotocol/server': 2.2.0
     optionalDependencies:
-      hono: 4.13.23
+      hono: 4.13.28
 
   '@modelcontextprotocol/server@2.2.0':
     dependencies:
@@ -4894,7 +4892,7 @@ snapshots:
   '@types/fs-extra@11.0.4':
     dependencies:
       '@types/jsonfile': 6.1.4
-      '@types/node': 26.6.11
+      '@types/node': 22.12.0
 
   '@types/hast@3.0.5':
     dependencies:
@@ -4904,7 +4902,7 @@ snapshots:
 
   '@types/jsonfile@6.1.4':
     dependencies:
-      '@types/node': 26.6.11
+      '@types/node': 22.12.0
 
   '@types/linkify-it@5.0.0': {}
 
@@ -4929,13 +4927,9 @@ snapshots:
     dependencies:
       undici-types: 6.20.0
 
-  '@types/node@26.6.11':
-    dependencies:
-      undici-types: 8.9.0
-
   '@types/set-cookie-parser@2.4.10':
     dependencies:
-      '@types/node': 26.6.11
+      '@types/node': 22.12.0
 
   '@types/stats.js@0.17.4': {}
 
@@ -5610,7 +5604,7 @@ snapshots:
     dependencies:
       domelementtype: 2.3.0
 
-  dompurify@3.5.1:
+  dompurify@3.5.2:
     optionalDependencies:
       '@types/trusted-types': 2.0.7
 
@@ -5964,18 +5958,18 @@ snapshots:
 
   highlight.js@11.12.0: {}
 
-  histoire@1.0.0-beta.6(@noble/hashes@2.5.0)(@types/node@22.12.0)(@vitest/browser-playwright@5.1.2)(hono@4.13.23)(less@4.9.1)(playwright-core@1.66.0)(playwright@1.66.0)(typescript@5.9.3)(vite@8.4.1(@types/node@22.12.0)(esbuild@0.27.7)(jiti@2.7.0)(less@4.9.1)(yaml@2.9.1))(vitest@5.1.2)(vue@3.5.47(typescript@5.9.3))(yaml@2.9.1):
+  histoire@1.0.0-beta.7(@noble/hashes@2.5.0)(@types/node@22.12.0)(@vitest/browser-playwright@5.1.2)(hono@4.13.28)(less@4.9.1)(playwright-core@1.66.0)(playwright@1.66.0)(typescript@5.9.3)(vite@8.4.1(@types/node@22.12.0)(esbuild@0.27.7)(jiti@2.7.0)(less@4.9.1)(yaml@2.9.1))(vitest@5.1.2)(vue@3.5.47(typescript@5.9.3))(yaml@2.9.1):
     dependencies:
       '@agentclientprotocol/sdk': 1.9.0(zod@4.6.5)
       '@akryum/tinypool': 0.3.1
-      '@histoire/app': 1.0.0-beta.6(typescript@5.9.3)(vite@8.4.1(@types/node@22.12.0)(esbuild@0.27.7)(jiti@2.7.0)(less@4.9.1)(yaml@2.9.1))(vue@3.5.47(typescript@5.9.3))
-      '@histoire/cli': 1.0.0-beta.6
-      '@histoire/controls': 1.0.0-beta.6(typescript@5.9.3)(vite@8.4.1(@types/node@22.12.0)(esbuild@0.27.7)(jiti@2.7.0)(less@4.9.1)(yaml@2.9.1))(vue@3.5.47(typescript@5.9.3))
-      '@histoire/dev-proxy': 1.0.0-beta.6
-      '@histoire/protocol': 1.0.0-beta.6
-      '@histoire/shared': 1.0.0-beta.6(vite@8.4.1(@types/node@22.12.0)(esbuild@0.27.7)(jiti@2.7.0)(less@4.9.1)(yaml@2.9.1))
-      '@histoire/vendors': 1.0.0-beta.6
-      '@modelcontextprotocol/node': 2.1.0(@modelcontextprotocol/server@2.2.0)(hono@4.13.23)
+      '@histoire/app': 1.0.0-beta.7(typescript@5.9.3)(vite@8.4.1(@types/node@22.12.0)(esbuild@0.27.7)(jiti@2.7.0)(less@4.9.1)(yaml@2.9.1))(vue@3.5.47(typescript@5.9.3))
+      '@histoire/cli': 1.0.0-beta.7
+      '@histoire/controls': 1.0.0-beta.7(typescript@5.9.3)(vite@8.4.1(@types/node@22.12.0)(esbuild@0.27.7)(jiti@2.7.0)(less@4.9.1)(yaml@2.9.1))(vue@3.5.47(typescript@5.9.3))
+      '@histoire/dev-proxy': 1.0.0-beta.7
+      '@histoire/protocol': 1.0.0-beta.7
+      '@histoire/shared': 1.0.0-beta.7(vite@8.4.1(@types/node@22.12.0)(esbuild@0.27.7)(jiti@2.7.0)(less@4.9.1)(yaml@2.9.1))
+      '@histoire/vendors': 1.0.0-beta.7
+      '@modelcontextprotocol/node': 2.1.0(@modelcontextprotocol/server@2.2.0)(hono@4.13.28)
       '@modelcontextprotocol/server': 2.2.0
       '@types/markdown-it': 14.2.0
       birpc: 0.2.19
@@ -5992,6 +5986,7 @@ snapshots:
       gray-matter: 4.0.3
       jiti: 2.7.0
       jsdom: 27.4.0(@noble/hashes@2.5.0)
+      magic-string: 0.30.21
       magicast: 0.5.5
       markdown-it: 14.3.3
       markdown-it-anchor: 9.2.1(@types/markdown-it@14.2.0)(markdown-it@14.3.3)
@@ -6045,7 +6040,7 @@ snapshots:
       - vue
       - yaml
 
-  hono@4.13.23: {}
+  hono@4.13.28: {}
 
   hookified@1.15.1: {}
 
@@ -7141,8 +7136,6 @@ snapshots:
   uint8array-extras@1.6.0: {}
 
   undici-types@6.20.0: {}
-
-  undici-types@8.9.0: {}
 
   undici@8.14.1: {}
 
