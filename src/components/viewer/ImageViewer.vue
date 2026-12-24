@@ -19,6 +19,7 @@ import { useSourceLoader } from "@/hooks/useSourceLoader.ts";
 
 const props = withDefaults(defineProps<ImageViewerProps>(), {
   showTitle: true,
+  enableSphere: true,
   viewerOptions: () => ({
     toolbar: {
       flipHorizontal: true,
@@ -62,14 +63,16 @@ const { isCurrent } = useSourceLoader<ImageViewerSource | string, void>({
     pendingSource = undefined;
   },
   onMounted: async () => {
-    try {
-      SpereViewerClass = (await import("@photo-sphere-viewer/core")).Viewer;
-      await import("@photo-sphere-viewer/core/index.css");
+    if (props.enableSphere) {
+      try {
+        SpereViewerClass = (await import("@photo-sphere-viewer/core")).Viewer;
+        await import("@photo-sphere-viewer/core/index.css");
 
-      hasPhotoSphereViewer.value = true;
-    } catch (e) {
-      hasPhotoSphereViewer.value = false;
-      emits("module-load-failed", "@photo-sphere-viewer/core", e);
+        hasPhotoSphereViewer.value = true;
+      } catch (e) {
+        hasPhotoSphereViewer.value = false;
+        emits("module-load-failed", "@photo-sphere-viewer/core", e);
+      }
     }
 
     try {
@@ -133,6 +136,7 @@ const source = computed(() => getFileUrl(props.source));
 
 const usePhotoSphereViewer = computed(
   () =>
+    props.enableSphere &&
     hasPhotoSphereViewer.value === true &&
     isPlainObject(props.source) &&
     props.source?.sphere === true,

@@ -197,6 +197,8 @@ export type DwgViewerProps = {
 export type ImageViewerProps = {
   /** 文件来源：地址字符串或图片来源对象 */
   source: ImageViewerSource | string;
+  /** 是否启用全景图片预览，默认 `true` */
+  enableSphere?: boolean;
   /** 是否显示标题，默认 `true` */
   showTitle?: boolean;
   /**
@@ -803,6 +805,8 @@ export type FilePreviewProps = {
   enableError?: boolean;
   /** 是否启用图片预览，默认 `true` */
   enableImage?: boolean;
+  /** 是否启用全景图片预览，默认 `true` */
+  enableSphereImage?: boolean;
   /** 是否启用视频预览，默认 `true` */
   enableVideo?: boolean;
   /** 是否启用音频预览，默认 `true` */
@@ -856,7 +860,7 @@ export type FilePreviewProps = {
     /** DWG 图纸预览配置 */
     dwg?: Omit<DxfViewerProps, "source" | "showLoading">;
     /** 图片预览配置 */
-    image?: Omit<ImageViewerProps, "source">;
+    image?: Omit<ImageViewerProps, "source" | "enableSphere">;
     /** JSON 预览配置 */
     json?: Omit<JsonViewerProps, "source" | "showProgressBar">;
     /** Markdown 预览配置 */
@@ -872,7 +876,10 @@ export type FilePreviewProps = {
     /** 纯文本预览配置 */
     text?: Omit<TextViewerProps, "source" | "showProgressBar">;
     /** 压缩包预览配置 */
-    compression?: Omit<CompressionViewerProps, "source" | "showLoading">;
+    compression?: Omit<
+      CompressionViewerProps,
+      "source" | "showLoading" | "showPreview"
+    >;
     /** XML 预览配置 */
     xml?: Omit<XmlViewerProps, "source" | "showProgressBar">;
     /** XMind 预览配置 */

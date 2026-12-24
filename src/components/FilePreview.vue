@@ -563,7 +563,11 @@ const isCustom = computed(() => {
 });
 
 const compressionViewerOptions = computed(() => ({
-  ...omit(props.viewerOptions?.compression ?? {}, ["source" as never]),
+  ...omit(props.viewerOptions?.compression ?? {}, [
+    "source" as never,
+    "showPreview" as never,
+    "showLoading" as never,
+  ]),
   showLoading: false,
 }));
 
@@ -572,36 +576,57 @@ const audioViewerOptions = computed(() =>
 );
 
 const dxfViewerOptions = computed(() => ({
-  ...omit(props.viewerOptions?.dxf ?? {}, ["source" as never]),
+  ...omit(props.viewerOptions?.dxf ?? {}, [
+    "source" as never,
+    "showProgressBar" as never,
+  ]),
   showProgressBar: false,
 }));
 
 const dwgViewerOptions = computed(() => ({
-  ...omit(props.viewerOptions?.dwg ?? {}, ["source" as never]),
+  ...omit(props.viewerOptions?.dwg ?? {}, [
+    "source" as never,
+    "showLoading" as never,
+  ]),
   showLoading: false,
 }));
 
 const imageViewerOptions = computed(() =>
-  omit(props.viewerOptions?.image ?? {}, ["source" as never]),
+  omit(props.viewerOptions?.image ?? {}, [
+    "source" as never,
+    "enableSphere" as never,
+  ]),
 );
 
 const jsonViewerOptions = computed(() => ({
-  ...omit(props.viewerOptions?.json ?? {}, ["source" as never]),
+  ...omit(props.viewerOptions?.json ?? {}, [
+    "source" as never,
+    "showProgressBar" as never,
+  ]),
   showProgressBar: false,
 }));
 
 const textViewerOptions = computed(() => ({
-  ...omit(props.viewerOptions?.text ?? {}, ["source" as never]),
+  ...omit(props.viewerOptions?.text ?? {}, [
+    "source" as never,
+    "showProgressBar" as never,
+  ]),
   showProgressBar: false,
 }));
 
 const markdownViewerOptions = computed(() => ({
-  ...omit(props.viewerOptions?.markdown ?? {}, ["source" as never]),
+  ...omit(props.viewerOptions?.markdown ?? {}, [
+    "source" as never,
+    "showProgressBar" as never,
+  ]),
   showProgressBar: false,
 }));
 
 const modelViewerOptions = computed(() => ({
-  ...omit(props.viewerOptions?.model ?? {}, ["source" as never]),
+  ...omit(props.viewerOptions?.model ?? {}, [
+    "source" as never,
+    "showProgressBar" as never,
+  ]),
   showProgressBar: false,
 }));
 
@@ -618,12 +643,18 @@ const videoViewerOptions = computed(() =>
 );
 
 const xmlViewerOptions = computed(() => ({
-  ...omit(props.viewerOptions?.xml ?? {}, ["source" as never]),
+  ...omit(props.viewerOptions?.xml ?? {}, [
+    "source" as never,
+    "showProgressBar" as never,
+  ]),
   showProgressBar: false,
 }));
 
 const xmindViewerOptions = computed(() => ({
-  ...omit(props.viewerOptions?.xmind ?? {}, ["source" as never]),
+  ...omit(props.viewerOptions?.xmind ?? {}, [
+    "source" as never,
+    "showLoading" as never,
+  ]),
   showLoading: false,
 }));
 
@@ -1053,15 +1084,25 @@ async function loadModule(
     ) &&
     props.enableImage
   ) {
-    emits("module-loading-start", "图片");
-
-    try {
-      await import("@photo-sphere-viewer/core");
-      await import("@photo-sphere-viewer/core/index.css");
-    } catch (e) {
-      console.warn("@photo-sphere-viewer/core 模块加载失败", e);
+    if (
+      props.enableSphereImage &&
+      isPlainObject(props.source) &&
+      props.source?.sphere === true
+    ) {
+      emits("module-loading-start", "全景图");
+      try {
+        await import("@photo-sphere-viewer/core");
+        await import("@photo-sphere-viewer/core/index.css");
+        setSupported(true);
+        emits("module-loading-end", "全景图");
+        return;
+      } catch (e) {
+        emits("module-loading-end", "全景图");
+        console.warn("@photo-sphere-viewer/core 模块加载失败", e);
+      }
     }
 
+    emits("module-loading-start", "图片");
     try {
       await import("viewerjs");
       await import("viewerjs/dist/viewer.css");
@@ -1264,7 +1305,7 @@ function preloadModules() {
     import("viewerjs/dist/viewer.css");
   }
 
-  if (props.enableImage) {
+  if (props.enableSphereImage) {
     import("@photo-sphere-viewer/core");
     import("@photo-sphere-viewer/core/index.css");
   }
@@ -1530,6 +1571,7 @@ defineExpose({
           v-bind="imageViewerOptions"
           class="pangju-wh-100"
           :source="imageSource"
+          :enable-sphere="enableSphereImage"
           @ready="handleViewerReady"
           @error="handleImageViewerError"
         />
@@ -1625,6 +1667,7 @@ defineExpose({
         <compression-viewer
           v-bind="compressionViewerOptions"
           :source="compressionSource"
+          :show-preview="enableCompressionPreview"
           class="pangju-wh-100"
           @ready="handleViewerReady"
           @error="handleViewerError"
@@ -1632,7 +1675,6 @@ defineExpose({
         >
           <template #preview="compressionFile">
             <slot
-              v-if="enableCompressionPreview"
               name="compression-preview"
               :extension="compressionFile?.extension"
               :file="compressionFile?.file"
