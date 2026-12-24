@@ -6,7 +6,7 @@ import type { FileItem } from "@/types/common.ts";
 
 const listStub = {
   name: "FileList",
-  props: ["title", "data"],
+  props: ["title", "data", "types", "tags", "onLoad", "noMore"],
   emits: ["click-file"],
   template: '<div class="file-list-stub" />',
 };
@@ -33,7 +33,8 @@ const splitStub = {
 
 const spinStub = {
   name: "Spin",
-  template: '<div class="spin-stub"><slot /></div>',
+  props: ["description", "show", "size"],
+  template: '<div class="spin-stub"><div class="spin-description">{{ description }}</div><slot /></div>',
 };
 
 const tabsStub = {
@@ -46,7 +47,7 @@ const tabsStub = {
 const tabPaneStub = {
   name: "TabPane",
   props: ["name"],
-  template: '<div class="tab-pane-stub"><slot /></div>',
+  template: '<div class="tab-pane-stub"><slot name="tab" /><slot /></div>',
 };
 
 const stubs = {
@@ -58,10 +59,14 @@ const stubs = {
   TabPane: tabPaneStub,
 };
 
-const mountViewer = (props: Record<string, unknown> = {}) =>
+const mountViewer = (
+  props: Record<string, unknown> = {},
+  slots: NonNullable<Parameters<typeof mount>[1]>["slots"] = {},
+) =>
   mount(FileViewer, {
     props: { data: [], ...props },
     global: { stubs },
+    slots,
   });
 
 describe("FileViewer", () => {
@@ -378,6 +383,257 @@ describe("FileViewer", () => {
 
       previewA.vm.$emit("preview-loading-end");
       expect(wrapper.emitted("preview-loading-end")).toBeUndefined();
+    });
+  });
+
+  describe("对外暴露与插槽", () => {
+    it("expose 的 changeFile 可主动打开文件并转发 click-file", async () => {
+      const wrapper = mountViewer({ data: [] });
+      const file: FileItem = {
+        name: "d.txt",
+        source: "https://example.com/d.txt",
+        mimeType: "text/plain",
+      };
+
+      (wrapper.vm as { changeFile: (f: FileItem) => void }).changeFile(file);
+      await flushPromises();
+
+      expect(wrapper.emitted("click-file")).toEqual([[file]]);
+      expect(wrapper.findComponent(previewStub).props("source")).toEqual(file);
+    });
+
+    it("changeFile 未传 id 时自动生成非空 id，传入 id 时保留", async () => {
+      const wrapper = mountViewer({ data: [] });
+      const missingId: FileItem = {
+        name: "e.txt",
+        source: "https://example.com/e.txt",
+        mimeType: "text/plain",
+      };
+      (wrapper.vm as { changeFile: (f: FileItem) => void }).changeFile(missingId);
+      await flushPromises();
+      expect(missingId.id).toBeTruthy();
+
+      const explicit: FileItem = {
+        id: "explicit-id",
+        name: "f.txt",
+        source: "https://example.com/f.txt",
+        mimeType: "text/plain",
+      };
+      (wrapper.vm as { changeFile: (f: FileItem) => void }).changeFile(explicit);
+      await flushPromises();
+      expect(explicit.id).toBe("explicit-id");
+    });
+  });
+
+  describe("标签标题与面板边界", () => {
+    it("文件名为空时标签标题回退为序号", async () => {
+      const wrapper = mountViewer();
+      const unnamed: FileItem = {
+        name: "",
+        source: "https://example.com/unnamed",
+        mimeType: "text/plain",
+      };
+      wrapper.findComponent(listStub).vm.$emit("click-file", unnamed);
+      await flushPromises();
+
+      expect(wrapper.findComponent(tabPaneStub).text()).toContain("1");
+    });
+
+    it("初始空数据不渲染预览面板", async () => {
+      const wrapper = mountViewer({ data: [] });
+      expect(wrapper.findComponent(previewStub).exists()).toBe(false);
+      expect(wrapper.findComponent(tabPaneStub).exists()).toBe(false);
+    });
+
+    it("关闭最后一个标签后无预览面板，激活项置空", async () => {
+      const wrapper = mountViewer();
+      const file: FileItem = {
+        id: "only",
+        name: "only.pdf",
+        source: "https://example.com/only.pdf",
+        mimeType: "application/pdf",
+      };
+      wrapper.findComponent(listStub).vm.$emit("click-file", file);
+      await flushPromises();
+
+      wrapper.findComponent(tabsStub).vm.$emit("close", "only");
+      await flushPromises();
+
+      expect(wrapper.findComponent(previewStub).exists()).toBe(false);
+      expect(wrapper.findComponent(tabsStub).props("value")).toBe("");
+    });
+
+    it("单预览模式切换文件后只保留一个面板", async () => {
+      const wrapper = mountViewer({ showTabs: false });
+      const fileA: FileItem = {
+        id: "a",
+        name: "a.pdf",
+        source: "https://example.com/a.pdf",
+        mimeType: "application/pdf",
+      };
+      const fileB: FileItem = {
+        id: "b",
+        name: "b.pdf",
+        source: "https://example.com/b.pdf",
+        mimeType: "application/pdf",
+      };
+      wrapper.findComponent(listStub).vm.$emit("click-file", fileA);
+      wrapper.findComponent(listStub).vm.$emit("click-file", fileB);
+      await flushPromises();
+
+      expect(wrapper.findAllComponents(previewStub)).toHaveLength(1);
+      expect(wrapper.findComponent(previewStub).props("source")).toEqual(fileB);
+    });
+  });
+
+  describe("loading 文案", () => {
+    it("字符串文案落到 Spin description", async () => {
+      const wrapper = mountViewer({
+        previewLoadingText: "自定义渲染中",
+        moduleLoadingText: "自定义模块中",
+        fileTypeDetectLoadingText: "自定义解析中",
+      });
+      const file: FileItem = {
+        name: "a.pdf",
+        source: "https://example.com/a.pdf",
+        mimeType: "application/pdf",
+      };
+      wrapper.findComponent(listStub).vm.$emit("click-file", file);
+      await flushPromises();
+      const preview = wrapper.findComponent(previewStub);
+      const spin = wrapper.findComponent(spinStub);
+
+      preview.vm.$emit("preview-loading-start");
+      await flushPromises();
+      expect(spin.props("description")).toBe("自定义渲染中");
+
+      preview.vm.$emit("module-loading-start", "PDF");
+      await flushPromises();
+      expect(spin.props("description")).toBe("自定义模块中");
+
+      preview.vm.$emit("file-type-detect-start", file);
+      await flushPromises();
+      expect(spin.props("description")).toBe("自定义解析中");
+    });
+
+    it("函数文案按入参生成", async () => {
+      const wrapper = mountViewer({
+        previewLoadingText: (f: FileItem) => `渲染：${f.name}`,
+        moduleLoadingText: (category: string) => `模块：${category}`,
+        fileTypeDetectLoadingText: (f: FileItem) => `解析：${f.name}`,
+      });
+      const file: FileItem = {
+        name: "a.pdf",
+        source: "https://example.com/a.pdf",
+        mimeType: "application/pdf",
+      };
+      wrapper.findComponent(listStub).vm.$emit("click-file", file);
+      await flushPromises();
+      const preview = wrapper.findComponent(previewStub);
+      const spin = wrapper.findComponent(spinStub);
+
+      preview.vm.$emit("preview-loading-start");
+      await flushPromises();
+      expect(spin.props("description")).toBe("渲染：a.pdf");
+
+      preview.vm.$emit("module-loading-start", "PDF");
+      await flushPromises();
+      expect(spin.props("description")).toBe("模块：PDF");
+
+      preview.vm.$emit("file-type-detect-start", file);
+      await flushPromises();
+      expect(spin.props("description")).toBe("解析：a.pdf");
+    });
+
+    it("类型检测 start/end 切换本地遮罩显隐", async () => {
+      const wrapper = mountViewer();
+      const file: FileItem = {
+        name: "a.png",
+        source: "https://example.com/a.png",
+        mimeType: "image/png",
+      };
+      wrapper.findComponent(listStub).vm.$emit("click-file", file);
+      await flushPromises();
+      const preview = wrapper.findComponent(previewStub);
+      const spin = wrapper.findComponent(spinStub);
+
+      preview.vm.$emit("file-type-detect-start", file);
+      await flushPromises();
+      expect(spin.props("show")).toBe(true);
+
+      preview.vm.$emit("file-type-detect-end", "image/png");
+      await flushPromises();
+      expect(spin.props("show")).toBe(false);
+    });
+
+    it("error 后清空本地 loading 文案与遮罩状态", async () => {
+      const wrapper = mountViewer();
+      const file: FileItem = {
+        name: "a.pdf",
+        source: "https://example.com/a.pdf",
+        mimeType: "application/pdf",
+      };
+      wrapper.findComponent(listStub).vm.$emit("click-file", file);
+      await flushPromises();
+      const preview = wrapper.findComponent(previewStub);
+      const spin = wrapper.findComponent(spinStub);
+
+      preview.vm.$emit("preview-loading-start");
+      await flushPromises();
+      expect(spin.props("description")).toBeTruthy();
+
+      preview.vm.$emit("error", new Error("boom"));
+      await flushPromises();
+      expect(spin.props("description")).toBeUndefined();
+      expect(spin.props("show")).toBe(false);
+    });
+  });
+
+  describe("插槽替换", () => {
+    it("preview 插槽替换默认预览组件并接收文件作用域", async () => {
+      const slots = {
+        preview: `<div class="custom-preview">{{ file.name }}</div>`,
+      };
+      const wrapper = mountViewer({ showLoading: false }, slots);
+      const file: FileItem = {
+        id: "p",
+        name: "p.pdf",
+        source: "https://example.com/p.pdf",
+        mimeType: "application/pdf",
+      };
+      wrapper.findComponent(listStub).vm.$emit("click-file", file);
+      await flushPromises();
+
+      expect(wrapper.findComponent(previewStub).exists()).toBe(false);
+      expect(wrapper.find(".custom-preview").text()).toBe("p.pdf");
+    });
+
+    it("list 插槽替换默认文件列表", async () => {
+      const wrapper = mountViewer({}, { list: `<div class="custom-list" />` });
+      expect(wrapper.findComponent(listStub).exists()).toBe(false);
+      expect(wrapper.find(".custom-list").exists()).toBe(true);
+    });
+  });
+
+  describe("配置剔除", () => {
+    it("previewOptions 中的 source 被剔除，不覆盖当前面板文件", async () => {
+      const hijack: FileItem = {
+        id: "h",
+        name: "h.pdf",
+        source: "https://example.com/hijack",
+        mimeType: "application/pdf",
+      };
+      const wrapper = mountViewer({ previewOptions: { source: hijack } });
+      const file: FileItem = {
+        id: "p",
+        name: "p.pdf",
+        source: "https://example.com/p.pdf",
+        mimeType: "application/pdf",
+      };
+      wrapper.findComponent(listStub).vm.$emit("click-file", file);
+      await flushPromises();
+
+      expect(wrapper.findComponent(previewStub).props("source")).toEqual(file);
     });
   });
 });

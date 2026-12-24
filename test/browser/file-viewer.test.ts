@@ -1,5 +1,6 @@
 import { flushPromises } from "@vue/test-utils";
 import { describe, expect, it } from "vitest";
+import { NTabs } from "naive-ui";
 // 预热子 viewer 依赖模块，使动态 import 命中缓存
 import "viewerjs";
 import "viewerjs/dist/viewer.css";
@@ -7,7 +8,9 @@ import FileViewer from "@/components/FileViewer.vue";
 import FilePreview from "@/components/FilePreview.vue";
 import ImageViewer from "@/components/viewer/ImageViewer.vue";
 import UnknownViewer from "@/components/viewer/UnknownViewer.vue";
+import TextViewer from "@/components/viewer/TextViewer.vue";
 import type { FileItem } from "@/types/common.ts";
+import { textFixtures } from "../fixtures/text.ts";
 import { mountBrowser, waitFor } from "./mount.ts";
 
 const PNG_DATA_URL =
@@ -162,5 +165,68 @@ describe("FileViewer（浏览器挂载）", () => {
 
     expect(wrapper.find(".custom-list").exists()).toBe(true);
     expect(wrapper.find(".file-card").exists()).toBe(false);
+  });
+
+  it("preview 插槽替换默认预览面板并接收文件作用域", async () => {
+    const wrapper = await mountBrowser(FileViewer, {
+      props: {
+        data,
+        showLoading: false,
+        previewOptions: { preloadModules: false },
+      },
+      slots: {
+        preview: '<div class="custom-preview">{{ file.name }}</div>',
+      },
+    });
+    await flushPromises();
+
+    const cards = wrapper.findAll(".file-card");
+    await cards[0].findAll("button")[0].trigger("click");
+    await flushPromises();
+
+    expect(wrapper.findComponent(FilePreview).exists()).toBe(false);
+    await waitFor(() => expect(wrapper.find(".custom-preview").exists()).toBe(true));
+    expect(wrapper.find(".custom-preview").text()).toBe(data[0].name);
+  });
+
+  it("多标签下关闭已打开的标签后仅移除对应面板", async () => {
+    const wrapper = await mountBrowser(FileViewer, {
+      props: { data, previewOptions: { preloadModules: false } },
+    });
+    await flushPromises();
+
+    const cards = wrapper.findAll(".file-card");
+    await cards[0].findAll("button")[0].trigger("click");
+    await flushPromises();
+    await waitFor(() => expect(wrapper.findAllComponents(FilePreview)).toHaveLength(1));
+
+    await cards[1].findAll("button")[0].trigger("click");
+    await flushPromises();
+    await waitFor(() => expect(wrapper.findAllComponents(FilePreview)).toHaveLength(2));
+
+    const tabs = wrapper.findComponent(NTabs);
+    tabs.vm.$emit("close", data[0].id);
+    await flushPromises();
+    await waitFor(() => expect(wrapper.findAllComponents(FilePreview)).toHaveLength(1));
+
+    const remaining = wrapper.findComponent(FilePreview).props("source") as FileItem;
+    expect(remaining.id).toBe(data[1].id);
+  });
+
+  it("纯文本文件经列表点击后路由到 TextViewer", async () => {
+    const text: FileItem = { ...textFixtures[0] };
+    const wrapper = await mountBrowser(FileViewer, {
+      props: { data: [text], previewOptions: { preloadModules: false } },
+    });
+    await flushPromises();
+
+    const cards = wrapper.findAll(".file-card");
+    await cards[0].findAll("button")[0].trigger("click");
+    await flushPromises();
+
+    await waitFor(
+      () => expect(wrapper.findComponent(TextViewer).exists()).toBe(true),
+      { timeout: 5000 },
+    );
   });
 });
