@@ -94,10 +94,10 @@ describe("ImageViewer 全景分支（@photo-sphere-viewer）", () => {
       expect(instance.opts.panorama).toBe(SPHERE_URL);
     });
 
-    it("传入 sphereAdapter 时透传给查看器", async () => {
+    it("传入 adapter 时透传给查看器", async () => {
       const adapter = vi.fn() as unknown as AdapterConstructor;
       await mountSphere({
-        source: { url: SPHERE_URL, sphere: true, sphereAdapter: adapter },
+        source: { url: SPHERE_URL, sphere: adapter },
       });
 
       expect(lastInstance().opts.adapter).toBe(adapter);

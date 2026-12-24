@@ -9,10 +9,11 @@ import {
   isNotNil,
   isPlainObject,
   isError,
+  isBoolean,
 } from "es-toolkit/predicate";
 import { NImagePreview } from "naive-ui";
 import type Viewer from "viewerjs";
-import type { Viewer as SphereViewer } from "@photo-sphere-viewer/core";
+import { type Viewer as SphereViewer } from "@photo-sphere-viewer/core";
 import { getFileUrl } from "@/utils/utils.ts";
 import type { ImageViewerSource } from "@/types/common.ts";
 import { useSourceLoader } from "@/hooks/useSourceLoader.ts";
@@ -65,7 +66,7 @@ const { isCurrent } = useSourceLoader<ImageViewerSource | string, void>({
   onMounted: async () => {
     if (props.enableSphere) {
       try {
-        SpereViewerClass = (await import("@photo-sphere-viewer/core")).Viewer;
+        SphereViewerClass = (await import("@photo-sphere-viewer/core")).Viewer;
         await import("@photo-sphere-viewer/core/index.css");
 
         hasPhotoSphereViewer.value = true;
@@ -124,38 +125,34 @@ const imageRef = ref<HTMLImageElement>();
 
 const hasPhotoSphereViewer = ref<boolean | undefined>(undefined);
 
-let SpereViewerClass: typeof SphereViewer | undefined;
+let SphereViewerClass: typeof SphereViewer | undefined;
 
 let sphereViewer: SphereViewer | null = null;
 
 let pendingSource: ImageViewerSource | string | undefined;
 
-const spereViewerContainerRef = ref<HTMLElement>();
+const sphereViewerContainerRef = ref<HTMLElement>();
 
 const source = computed(() => getFileUrl(props.source));
 
-const usePhotoSphereViewer = computed(
-  () =>
-    props.enableSphere &&
-    hasPhotoSphereViewer.value === true &&
-    isPlainObject(props.source) &&
-    props.source?.sphere === true,
-);
+const usePhotoSphereViewer = computed(() => {
+  if (props.enableSphere && hasPhotoSphereViewer.value === true) {
+    if (isPlainObject(props.source)) {
+      return (
+        props.source?.sphere === true ||
+        (isNotNil(props.source?.sphere) && !isBoolean(props.source?.sphere))
+      );
+    }
+  }
+  return false;
+});
 
 const useViewerJs = computed(
-  () =>
-    hasViewerJs.value === true &&
-    (hasPhotoSphereViewer.value === false ||
-      !isPlainObject(props.source) ||
-      !props.source?.sphere),
+  () => hasViewerJs.value === true && !usePhotoSphereViewer.value,
 );
 
 const isDefault = computed(
-  () =>
-    hasViewerJs.value === false &&
-    (hasPhotoSphereViewer.value === false ||
-      !isPlainObject(props.source) ||
-      !props.source?.sphere),
+  () => hasViewerJs.value === false && !usePhotoSphereViewer.value,
 );
 
 function destroyViewers() {
@@ -168,7 +165,7 @@ function destroyViewers() {
 
 function ensureViewer() {
   if (usePhotoSphereViewer.value) {
-    if (isNotNil(spereViewerContainerRef.value)) {
+    if (isNotNil(sphereViewerContainerRef.value)) {
       initSphereViewer(props.source);
     }
   } else if (useViewerJs.value) {
@@ -179,7 +176,7 @@ function ensureViewer() {
 }
 
 watch(
-  () => [imageRef.value, spereViewerContainerRef.value],
+  () => [imageRef.value, sphereViewerContainerRef.value],
   () => {
     if (isNil(pendingSource)) {
       return;
@@ -229,21 +226,22 @@ function initViewer() {
 }
 
 function initSphereViewer(source: ImageViewerSource | string) {
-  if (isNil(SpereViewerClass)) {
+  if (isNil(SphereViewerClass)) {
     return;
   }
 
-  const element = spereViewerContainerRef.value;
+  const element = sphereViewerContainerRef.value;
   if (isNil(element)) {
     return;
   }
 
   if (isPlainObject(source)) {
-    sphereViewer = new SpereViewerClass({
+    sphereViewer = new SphereViewerClass({
       ...(props.sphereViewerOptions ?? {}),
-      adapter: isNotNil(source?.sphereAdapter)
-        ? source.sphereAdapter
-        : undefined,
+      adapter:
+        isNotNil(source?.sphere) && !isBoolean(source?.sphere)
+          ? source.sphere
+          : undefined,
       container: element,
       panorama: isNotNil(source?.spherePanorama)
         ? source.spherePanorama
@@ -256,7 +254,7 @@ function initSphereViewer(source: ImageViewerSource | string) {
           : undefined,
     });
   } else {
-    sphereViewer = new SpereViewerClass({
+    sphereViewer = new SphereViewerClass({
       ...(props.sphereViewerOptions ?? {}),
       adapter: undefined,
       container: element,
@@ -301,7 +299,7 @@ function handleImageError(e: Event) {
   <div>
     <div
       v-if="usePhotoSphereViewer"
-      ref="spereViewerContainerRef"
+      ref="sphereViewerContainerRef"
       class="pangju-wh-100"
     ></div>
     <img

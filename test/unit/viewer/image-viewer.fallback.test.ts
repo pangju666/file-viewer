@@ -41,4 +41,13 @@ describe("ImageViewer 兜底分支（viewerjs 模块加载失败）", () => {
 
     expect(preview.props("src")).toBe(IMAGE);
   });
+
+  it("对象源非全景时同样进入 NImagePreview 兜底", async () => {
+    const wrapper = await mountImage({
+      source: { url: IMAGE, sphere: false },
+    });
+
+    expect(wrapper.find("img").exists()).toBe(false);
+    expect(wrapper.findComponent(NImagePreview).exists()).toBe(true);
+  });
 });

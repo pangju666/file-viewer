@@ -121,6 +121,7 @@ export const hlsVideoExtensions: string[] = Object.freeze([
 
 /** 支持的音频 MIME 类型列表。 */
 export const supportedAudioMimeTypes: string[] = Object.freeze([
+  ...hlsMimeTypes,
   "audio/mpeg",
   "audio/mp3",
   "audio/x-mpeg",
@@ -138,6 +139,7 @@ export const supportedAudioMimeTypes: string[] = Object.freeze([
 
 /** 支持的音频扩展名列表。 */
 export const supportedAudioExtensions: string[] = Object.freeze([
+  ...hlsExtensions,
   // MPEG Audio（audio/mpeg、audio/mp3、audio/x-mpeg）
   "mp1",
   "mp2",
@@ -175,6 +177,7 @@ export const supportedAudioExtensions: string[] = Object.freeze([
 
 /** 支持的视频 MIME 类型列表。 */
 export const supportedVideoMimeTypes: string[] = Object.freeze([
+  ...hlsVideoMimeTypes,
   "video/mp4",
   "video/webm",
   "video/x-m4v",
@@ -186,6 +189,7 @@ export const supportedVideoMimeTypes: string[] = Object.freeze([
 
 /** 支持的视频扩展名列表。 */
 export const supportedVideoExtensions: string[] = Object.freeze([
+  ...hlsVideoExtensions,
   // MP4（video/mp4、video/x-m4v）
   "mp4",
   "m4v",

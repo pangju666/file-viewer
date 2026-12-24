@@ -38,6 +38,28 @@ describe("ImageViewer（浏览器挂载）", () => {
     expect(img.getAttribute("src")).toBe(PNG_DATA_URL);
   });
 
+  it("sphere=false 时按普通图片渲染到 img，不出现全景容器", async () => {
+    const wrapper = await mountBrowser(ImageViewer, {
+      props: { source: { url: PNG_DATA_URL, sphere: false } },
+    });
+
+    await waitFor(() => expect(findByTag(wrapper, "img")).toBeTruthy(), {
+      timeout: 6000,
+    });
+    expect(wrapper.element.querySelector(".pangju-wh-100")).toBeNull();
+  });
+
+  it("关闭 enableSphere 时按普通图片渲染到 img", async () => {
+    const wrapper = await mountBrowser(ImageViewer, {
+      props: { source: { url: PNG_DATA_URL }, enableSphere: false },
+    });
+
+    await waitFor(() => expect(findByTag(wrapper, "img")).toBeTruthy(), {
+      timeout: 6000,
+    });
+    expect(wrapper.element.querySelector(".pangju-wh-100")).toBeNull();
+  });
+
   it("空地址不写入 source，并发出 empty-source", async () => {
     const wrapper = await mountBrowser(ImageViewer, {
       props: { source: "   " },

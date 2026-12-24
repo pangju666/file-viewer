@@ -143,22 +143,23 @@ export type FileItem = {
   /** 视频字幕（单条或多条） */
   subtitles?: VideoSubtitleTrack | VideoSubtitleTrack[];
   /** HLS 流式播放配置；`type` 为流媒体类型，`drm` 为 DRM 系统配置 */
-  hls?: {
-    /** 流媒体类型 */
-    type?: string;
-    /** DRM 系统配置 */
-    drm?: Partial<Record<string, DrmSystemConfig>>;
-  };
-  /** 是否为 360° 全景图，命中后使用 `@photo-sphere-viewer` 渲染 */
-  sphere?: boolean;
+  hls?:
+    | boolean
+    | {
+        /** 流媒体类型 */
+        type?: string;
+        /** DRM 系统配置 */
+        drm?: Partial<Record<string, DrmSystemConfig>>;
+      };
   /**
-   * 全景适配器（如立方体 / 等距柱状投影），缺省时使用默认适配器
+   * 360° 全景图配置：`true` 使用默认全景适配器；传入适配器构造器（或适配器元组）时使用自定义适配器；
+   * `false` 或缺省时按普通图片渲染。
    *
    * @see https://photo-sphere-viewer.js.org/guide/adapters/cubemap.html
    * @see https://photo-sphere-viewer.js.org/guide/adapters/cubemap-tiles.html
    * @see https://photo-sphere-viewer.js.org/guide/adapters/equirectangular-tiles.html
    */
-  sphereAdapter?: AdapterConstructor | [AdapterConstructor, never];
+  sphere?: boolean | AdapterConstructor | [AdapterConstructor, never];
   /**
    * 全景图数据；缺省时取 `url` 作为全景图地址，结构随所选适配器而定。
    *
@@ -229,16 +230,15 @@ export type DxfViewerSource = UrlSource & {
 export type ImageViewerSource = UrlSource & {
   /** 图片标题，叠加到尺寸说明文案中；缺省时不展示标题 */
   title?: string;
-  /** 是否为 360° 全景图，命中后使用 `@photo-sphere-viewer` 渲染 */
-  sphere?: boolean;
   /**
-   * 全景适配器（如立方体 / 等距柱状投影），缺省时使用默认适配器
+   * 360° 全景图配置：`true` 使用默认全景适配器；传入适配器构造器（或适配器元组）时使用自定义适配器；
+   * `false` 或缺省时按普通图片渲染。
    *
    * @see https://photo-sphere-viewer.js.org/guide/adapters/cubemap.html
    * @see https://photo-sphere-viewer.js.org/guide/adapters/cubemap-tiles.html
    * @see https://photo-sphere-viewer.js.org/guide/adapters/equirectangular-tiles.html
    */
-  sphereAdapter?: AdapterConstructor | [AdapterConstructor, never];
+  sphere?: boolean | AdapterConstructor | [AdapterConstructor, never];
   /**
    * 全景图数据；缺省时取 `url` 作为全景图地址，结构随所选适配器而定。
    *
