@@ -111,6 +111,14 @@ const title = computed(() =>
     : undefined,
 );
 
+const coverStyle = computed(() => ({
+  animationPlayState: playing.value ? "running" : "paused",
+}));
+
+const coverErrorImageStyle = computed(() => ({
+  objectFit: props.coverObjectFit,
+}));
+
 function handleAudioCanplay() {
   if (readyEmitted.value) {
     return;
@@ -141,9 +149,7 @@ function handleAudioError(e: Event) {
     <n-image
       v-if="showCover"
       :src="cover"
-      :style="{
-        animationPlayState: playing ? 'running' : 'paused',
-      }"
+      :style="coverStyle"
       :object-fit="coverObjectFit"
       :height="coverSize"
       :width="coverSize"
@@ -156,7 +162,7 @@ function handleAudioError(e: Event) {
           :src="coverFallbackSrc"
           :height="coverSize"
           :width="coverSize"
-          :style="{ objectFit: coverObjectFit }"
+          :style="coverErrorImageStyle"
         />
         <n-icon v-else :size="coverSize" :component="coverFallbackIcon" />
       </template>

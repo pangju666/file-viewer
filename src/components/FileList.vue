@@ -66,7 +66,7 @@ const props = withDefaults(defineProps<FileListProps>(), {
   showTypeFilter: true,
   showTagFilter: true,
   coverHeight: 150,
-  coverObjectFit: "fill",
+  coverObjectFit: "cover",
   coverFallbackSrc: undefined,
   coverFallbackIcon: Image,
   coverPlaceholderIcon: Image,
