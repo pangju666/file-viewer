@@ -11,7 +11,6 @@ import {
   supportedAudioMimeTypes,
   utf8Charset,
   markdownExtensions,
-  hlsVideoMimeTypes,
   textExtensions,
   supportedModelExtensions,
   supportedAudioExtensions,
@@ -20,7 +19,6 @@ import {
   pdfExtension,
   supportedVideoExtensions,
   supportedImageExtensions,
-  hlsVideoExtensions,
   supportedCompressionMimeTypes,
   supportedCompressionExtensions,
   xmlMimeTypes,
@@ -85,6 +83,7 @@ import {
   isPromise,
   isNotNil,
   isPlainObject,
+  isBoolean,
 } from "es-toolkit/predicate";
 import { omit } from "es-toolkit/object";
 import { isNotBlankString } from "@pangju666/utils/predicate";
@@ -288,42 +287,33 @@ const audioSource = computed(
       url: responseBlobUrl.value ?? fileUrl.value,
       title: props.source?.name,
       cover: props.source?.cover,
+      hls:
+        isBoolean(props.source?.hls) || isPlainObject(props.source?.hls)
+          ? props.source?.hls
+          : undefined,
     }) as AudioViewerSource,
 );
 
-const videoSource = computed(() => {
-  if (
-    isMatch(
-      hlsVideoMimeTypes,
-      hlsVideoExtensions,
-      mimeType.value,
-      extension.value,
-    )
-  ) {
-    return {
+const videoSource = computed(
+  () =>
+    ({
       url: responseBlobUrl.value ?? fileUrl.value,
       title: props.source?.name,
       poster: props.source?.cover,
       subtitles: props.source?.subtitles,
-      hls: isPlainObject(props?.source?.hls) ? props?.source?.hls : true,
-    } as VideoViewerSource;
-  } else {
-    return {
-      url: responseBlobUrl.value ?? fileUrl.value,
-      title: props.source?.name,
-      poster: props.source?.cover,
-      subtitles: props.source?.subtitles,
-    } as VideoViewerSource;
-  }
-});
+      hls:
+        isBoolean(props.source?.hls) || isPlainObject(props.source?.hls)
+          ? props.source?.hls
+          : undefined,
+    }) as VideoViewerSource,
+);
 
 const imageSource = computed(
   () =>
     ({
       url: responseBlobUrl.value ?? fileUrl.value,
       title: props.source?.name,
-      sphere: props.source?.sphere === true,
-      sphereAdapter: props?.source?.sphereAdapter,
+      sphere: isNotNil(props.source?.sphere) ? props.source?.sphere : undefined,
       spherePanorama: props?.source?.spherePanorama,
     }) as ImageViewerSource,
 );
@@ -1044,8 +1034,7 @@ async function loadModule(
       await import("@videojs/html/i18n");
       await import("@videojs/html/video/player");
       await import("@videojs/html/video/neutral-skin");
-
-      if (isMatch(hlsVideoMimeTypes, hlsVideoExtensions, mimeType, extension)) {
+      if (props.source?.hls === true || isPlainObject(props.source?.hls)) {
         await import("@videojs/html/media/hls-video");
       }
     } catch (e) {
@@ -1069,6 +1058,9 @@ async function loadModule(
       await import("@videojs/html/i18n");
       await import("@videojs/html/audio/player");
       await import("@videojs/html/audio/skin");
+      if (props.source?.hls === true || isPlainObject(props.source?.hls)) {
+        await import("@videojs/html/media/hls-audio");
+      }
     } catch (e) {
       console.warn("@videojs/html 模块加载失败", e);
     } finally {
@@ -1086,8 +1078,8 @@ async function loadModule(
   ) {
     if (
       props.enableSphereImage &&
-      isPlainObject(props.source) &&
-      props.source?.sphere === true
+      (props.source?.sphere === true ||
+        (!isBoolean(props.source?.sphere) && isNotNil(props.source?.sphere)))
     ) {
       emits("module-loading-start", "全景图");
       try {

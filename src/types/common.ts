@@ -142,13 +142,21 @@ export type FileItem = {
   password?: string;
   /** 视频字幕（单条或多条） */
   subtitles?: VideoSubtitleTrack | VideoSubtitleTrack[];
-  /** HLS 流式播放配置；`type` 为流媒体类型，`drm` 为 DRM 系统配置 */
+  /**
+   * HLS 流媒体播放配置。
+   *
+   * - `true`：启用 HLS 播放器；
+   * - 配置对象：按其中 `type`、`drm` 参数播放；
+   * - 缺省或 `false`：走原生媒体播放器。
+   *
+   * 是否启用 HLS 仅依据该字段判定，不按 MIME 类型或扩展名自动推断。
+   */
   hls?:
     | boolean
     | {
-        /** 流媒体类型 */
+        /** 流媒体类型（MIME），如 `application/vnd.apple.mpegurl` */
         type?: string;
-        /** DRM 系统配置 */
+        /** DRM 系统及其密钥配置 */
         drm?: Partial<Record<string, DrmSystemConfig>>;
       };
   /**
@@ -176,7 +184,7 @@ export type UrlSource = {
   url: string;
 };
 
-/** 文本类预览来源：文件本体（Blob）或资源地址，可附带文件编码。 */
+/** 文本内容来源：文件本体（Blob）或资源地址，可附带文件编码。 */
 export type TextSource = {
   /** 文本文件本体：本地 `Blob` 或资源地址（string） */
   file: Blob | string;
@@ -184,49 +192,65 @@ export type TextSource = {
   fileEncoding?: string;
 };
 
-/** 音频预览来源：在 MIME 类型地址基础上附加标题与封面。 */
+/** 音频播放来源：在资源地址基础上附加标题与封面。 */
 export type AudioViewerSource = UrlSource & {
   /** 音频标题，展示在播放器标题区；缺省时不展示标题 */
   title?: string;
   /** 封面图地址；缺省时使用占位图标 */
   cover?: string;
-  /** HLS 流式播放配置；`true` 表示启用，`type` 为流媒体类型，`drm` 为 DRM 系统配置 */
+  /**
+   * HLS 流媒体播放配置。
+   *
+   * - `true`：启用 HLS 播放器；
+   * - 配置对象：按其中 `type`、`drm` 参数播放；
+   * - 缺省或 `false`：走原生媒体播放器。
+   *
+   * 是否启用 HLS 仅依据该字段判定，不按 MIME 类型或扩展名自动推断。
+   */
   hls?:
     | boolean
     | {
-        /** 流媒体类型 */
+        /** 流媒体类型（MIME），如 `application/vnd.apple.mpegurl` */
         type?: string;
-        /** DRM 系统配置 */
+        /** DRM 系统及其密钥配置 */
         drm?: Partial<Record<string, DrmSystemConfig>>;
       };
 };
 
-/** 视频预览来源：在 MIME 类型地址基础上附加海报、标题与字幕轨道。 */
+/** 视频播放来源：在资源地址基础上附加海报、标题与字幕轨道。 */
 export type VideoViewerSource = UrlSource & {
   /** 视频封面海报（poster）地址；缺省时不展示海报 */
   poster?: string;
   /** 视频标题，展示在播放器标题区；缺省时不展示标题 */
   title?: string;
-  /** HLS 流式播放配置；`true` 表示启用，`type` 为流媒体类型，`drm` 为 DRM 系统配置 */
+  /**
+   * HLS 流媒体播放配置。
+   *
+   * - `true`：启用 HLS 播放器；
+   * - 配置对象：按其中 `type`、`drm` 参数播放；
+   * - 缺省或 `false`：走原生媒体播放器。
+   *
+   * 是否启用 HLS 仅依据该字段判定，不按 MIME 类型或扩展名自动推断。
+   */
   hls?:
     | boolean
     | {
-        /** 流媒体类型 */
+        /** 流媒体类型（MIME），如 `application/vnd.apple.mpegurl` */
         type?: string;
-        /** DRM 系统配置 */
+        /** DRM 系统及其密钥配置 */
         drm?: Partial<Record<string, DrmSystemConfig>>;
       };
   /** 视频字幕（单条或多条） */
   subtitles?: VideoSubtitleTrack | VideoSubtitleTrack[];
 };
 
-/** DXF 图纸预览来源：在地址基础上附加文件编码。 */
+/** DXF 图纸来源：在资源地址基础上附加文件编码。 */
 export type DxfViewerSource = UrlSource & {
   /** 图纸文件编码 */
   fileEncoding?: string;
 };
 
-/** 图片预览来源：在地址基础上附加标题与 360° 全景配置。 */
+/** 图片来源：在资源地址基础上附加标题与 360° 全景配置。 */
 export type ImageViewerSource = UrlSource & {
   /** 图片标题，叠加到尺寸说明文案中；缺省时不展示标题 */
   title?: string;
@@ -250,7 +274,7 @@ export type ImageViewerSource = UrlSource & {
 };
 
 /**
- * Office 文档预览地址，附加文档标识 `key` 与标题。
+ * Office 文档来源，附加文档标识 `key` 与标题。
  * 文档类型（文字 / 表格 / 演示 / 图表）由 `mimeType` 判定；
  * 文件扩展名按 `extension` → `mimeType`（反查扩展名）→ `url` 后缀的顺序解析。
  * 使用时需保证 `mimeType` 非空，或能解析到扩展名（`extension` 字段或 `url` 后缀），二者满足其一。
@@ -266,7 +290,7 @@ export type OfficeViewerSource = UrlSource & {
   title?: string;
 };
 
-/** PDF 文档预览地址，在 MIME 类型基础上附加文档标识 `key` 与标题。 */
+/** PDF 文档来源：在资源地址基础上附加 MIME 类型、文档标识 `key` 与标题。 */
 export type PdfViewerSource = UrlSource & {
   /** 文件扩展名；前导点可有可无，大小写不敏感 */
   extension?: string;
@@ -279,7 +303,7 @@ export type PdfViewerSource = UrlSource & {
 };
 
 /**
- * 3D 模型预览来源：带 MIME 类型与扩展名的资源地址。
+ * 3D 模型来源：带 MIME 类型与扩展名的资源地址。
  * 扩展名按 `mimeType`（反查扩展名）→ `extension` → `url` 后缀的顺序解析。
  * 使用时需保证 `mimeType` 非空，或能解析到扩展名（`extension` 字段或 `url` 后缀），二者满足其一。
  */
@@ -290,7 +314,7 @@ export type ModelViewerSource = UrlSource & {
   mimeType?: string;
 };
 
-/** 压缩包来源描述对象：文件/Blob/地址，可携带 MIME 类型与加密密码。 */
+/** 压缩包来源描述对象：文件 / Blob / 资源地址，可携带 MIME 类型与加密密码。 */
 export type CompressionViewerSource = {
   /** 压缩包本体：本地 `File`、`Blob` 或资源地址（string） */
   file: File | Blob | string;
@@ -304,7 +328,7 @@ export type CompressionViewerSource = {
   password?: string;
 };
 
-/** 纯文本预览来源：在文本来源基础上附加标题。 */
+/** 纯文本内容来源：在文本来源基础上附加标题。 */
 export type TextViewerSource = TextSource & {
   /** 文本标题，展示在预览区；缺省时不展示标题 */
   title?: string;
