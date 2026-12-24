@@ -72,7 +72,6 @@ export default defineConfig({
     include: [
       "three",
       "dxf-viewer",
-      "dwf-viewer",
       "xmind-embed-viewer",
       "@mlightcad/libredwg-web",
       "@babylonjs/core",

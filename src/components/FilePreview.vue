@@ -852,7 +852,7 @@ async function loadModule(
 
   // 顺序 XMind -> DWG -> DXF -> 模型 -> 视频 -> 音频 -> 图像 -> PDF -> Markdown -> JSON -> XML -> Office -> 压缩包 -> 文本
   if (
-    isMatch(xmlMimeTypes, xmlExtensions, mimeType, extension) &&
+    isMatch(xmindMimeTypes, xmindExtensions, mimeType, extension) &&
     props.enableXMind
   ) {
     emits("module-loading-start", "思维导图");
@@ -1633,19 +1633,20 @@ defineExpose({
             <slot
               v-if="enableCompressionPreview"
               name="compression-preview"
-              :extension="compressionFile.extension"
-              :file="compressionFile.file"
-              :original-name="compressionFile.originalName"
-              :mime-type="compressionFile.mimeType"
-              :file-encoding="compressionFile.fileEncoding"
+              :extension="compressionFile?.extension"
+              :file="compressionFile?.file"
+              :original-name="compressionFile?.originalName"
+              :mime-type="compressionFile?.mimeType"
+              :file-encoding="compressionFile?.fileEncoding"
             >
               <file-preview
+                v-if="compressionFile?.file"
                 v-bind="compressionViewerPreviewProps"
                 :source="{
                   source: compressionFile.file,
-                  mimeType: compressionFile.mimeType,
-                  originalName: compressionFile.originalName,
-                  encoding: compressionFile.fileEncoding,
+                  mimeType: compressionFile?.mimeType,
+                  originalName: compressionFile?.originalName,
+                  encoding: compressionFile?.fileEncoding,
                 }"
                 @preview-loading-start="handleCompressionPreviewLoadingStart"
                 @preview-loading-end="handleCompressionPreviewLoadingEnd"

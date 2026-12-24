@@ -25,7 +25,6 @@ import type { Component, VNodeChild } from "vue";
 import type { Lang, Region } from "@onlyoffice/doceditor-types";
 import type { ArchiveOptions } from "libarchive.js";
 import type { ViewerConfig } from "@photo-sphere-viewer/core";
-import type { DwfViewerOptions } from "dwf-viewer";
 import type { HotSpot, ShadowQuality } from "@babylonjs/viewer";
 
 /**
@@ -595,17 +594,6 @@ export type CompressionViewerProps = {
    * 为 `true` 时组件采用左右拆分布局，树在左侧、预览插槽在右侧。
    */
   showPreview?: boolean;
-};
-
-export type DwfViewerProps = {
-  /** 文件来源：DWF 图纸的 `Blob` 或资源地址字符串 */
-  source: Blob | string;
-  /**
-   * 透传给 `dwf-viewer` 查看器的构造配置（含 wasm 脚本地址等），缺省使用内置默认值。
-   *
-   * @see https://www.npmjs.com/package/dwf-viewer
-   */
-  viewerOptions?: DwfViewerOptions;
 };
 
 /**

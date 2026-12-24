@@ -13,7 +13,6 @@ import ErrorViewer from "@/components/viewer/ErrorViewer.vue";
 import OfficeViewer from "@/components/viewer/OfficeViewer.vue";
 import CompressionViewer from "@/components/viewer/CompressionViewer.vue";
 import DwgViewer from "@/components/viewer/DwgViewer.vue";
-import DwfViewer from "@/components/viewer/DwfViewer.vue";
 import XmindViewer from "@/components/viewer/XmindViewer.vue";
 import XmlViewer from "@/components/viewer/XmlViewer.vue";
 import FileViewer from "@/components/FileViewer.vue";
@@ -62,7 +61,6 @@ export type {
   PdfViewerProps,
   VideoViewerProps,
   CompressionViewerProps,
-  DwfViewerProps,
   XmindViewerProps,
   ErrorViewerProps,
   UnknownViewerProps,
@@ -111,7 +109,6 @@ export {
   VideoViewer,
   XmlViewer,
   DwgViewer,
-  DwfViewer,
   XmindViewer,
 };
 
@@ -133,7 +130,6 @@ export default (app: App): void => {
   app.component("XmlViewer", XmlViewer);
   app.component("PdfViewer", PdfViewer);
   app.component("DwgViewer", DwgViewer);
-  app.component("DwfViewer", DwfViewer);
   app.component("XmindViewer", XmindViewer);
   app.component("TextViewer", TextViewer);
   app.component("UnknownViewer", UnknownViewer);
