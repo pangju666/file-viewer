@@ -16,6 +16,7 @@ import {
   NImage,
 } from "naive-ui";
 import { debounce } from "es-toolkit/function";
+import { delay } from "es-toolkit/promise";
 import { uniq, uniqBy, flatMap, intersection } from "es-toolkit/array";
 import { formatByteSize } from "@pangju666/utils/file";
 import { downloadFile } from "@pangju666/utils/dom";
@@ -536,7 +537,7 @@ function handleClickSearchInput() {
   search();
 }
 
-function handleClickDownload(fileItem: FileItem) {
+async function handleClickDownload(fileItem: FileItem) {
   if (isFunction(props.customDownload)) {
     props.customDownload(fileItem);
   } else {
@@ -557,7 +558,8 @@ function handleClickDownload(fileItem: FileItem) {
     if (isBlob(fileItem?.source)) {
       const downloadUrl = URL.createObjectURL(fileItem?.source);
       downloadFile(downloadUrl, filename);
-      setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+      await delay(1000);
+      URL.revokeObjectURL(downloadUrl);
     } else {
       downloadFile(fileItem?.source, filename);
     }

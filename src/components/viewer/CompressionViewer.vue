@@ -47,6 +47,7 @@ import {
   FolderOpenOutline,
   DownloadOutline,
 } from "@vicons/ionicons5";
+import { delay } from "es-toolkit/promise";
 import "@/assets/css/pangju.css";
 import type { ArchiveReader } from "libarchive.js/dist/build/compiled/archive-reader";
 import {
@@ -217,7 +218,7 @@ const defaultRenderSuffix = ({ option }: { option: TreeOption }) =>
     NIcon,
     {
       class: "pangju-cursor-pointer",
-      onClick: () => {
+      onClick: async () => {
         if (option.isLeaf && !option.disabled) {
           const node = option as CompressionFileTreeOption;
           if (isNotNil(node.file)) {
@@ -226,7 +227,8 @@ const defaultRenderSuffix = ({ option }: { option: TreeOption }) =>
             } else {
               const downloadUrl = URL.createObjectURL(node.file);
               downloadFile(downloadUrl, node.file.name);
-              setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+              await delay(1000);
+              URL.revokeObjectURL(downloadUrl);
             }
           }
         }

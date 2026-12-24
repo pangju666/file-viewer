@@ -129,6 +129,7 @@ const props = withDefaults(defineProps<FilePreviewProps>(), {
   enableJson: true,
   enableDxf: true,
   enableDwg: true,
+  enableXMind: true,
   customViewerMatcher: undefined,
   viewerOptions: undefined,
   preloadModules: true,
