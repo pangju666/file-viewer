@@ -41,8 +41,7 @@ const emits = defineEmits<{
   (e: "module-load-failed", moduleName: string, error?: unknown): void;
 }>();
 
-const { isCurrent, loading } = useBinaryContentLoader<boolean>({
-  watchDeep: false,
+const { isCurrent, loading } = useBinaryContentLoader({
   source: () => props.source,
   onEmptySource: () => {
     viewerReady.value = true;
@@ -86,23 +85,21 @@ const { isCurrent, loading } = useBinaryContentLoader<boolean>({
   },
   onProgress: (processedSize, totalSize) =>
     handleProgress("fetch", processedSize, totalSize),
-  loadBytes: async (dwgBuffer, _signal, isCurrent) => {
+  onReady: async (result) => {
     if (isNil(libreDwg)) {
       viewerReady.value = true;
-      return false;
+      return;
     }
-
-    const effective = isCurrent ?? (() => true);
+    if (!isCurrent()) {
+      viewerReady.value = true;
+      return;
+    }
 
     let blob: Blob;
     if (canUseDxf.value) {
       reportProgress("convert", 0);
 
-      const dxfBytes = libreDwg.dwg_write_dxf(dwgBuffer);
-      if (!effective()) {
-        viewerReady.value = true;
-        return false;
-      }
+      const dxfBytes = libreDwg.dwg_write_dxf(result);
       if (isNil(dxfBytes)) {
         throw new Error("DWG 转换为 DXF 失败");
       }
@@ -114,7 +111,7 @@ const { isCurrent, loading } = useBinaryContentLoader<boolean>({
       reportProgress("convert", 100);
     } else {
       reportProgress("convert", 0);
-      const dwgData = libreDwg.dwg_read_data(dwgBuffer, dwgFileType);
+      const dwgData = libreDwg.dwg_read_data(result, dwgFileType!);
       if (isNil(dwgData)) {
         throw new Error("DWG 图纸数据解析失败");
       }
@@ -131,11 +128,6 @@ const { isCurrent, loading } = useBinaryContentLoader<boolean>({
         throw new Error("DWG 转换为 SVG 失败");
       }
 
-      if (!effective()) {
-        viewerReady.value = true;
-        return false;
-      }
-
       blob = new Blob([dwgSvg], {
         type: "image/svg+xml",
       });
@@ -145,7 +137,6 @@ const { isCurrent, loading } = useBinaryContentLoader<boolean>({
 
     try {
       blobUrl.value = URL.createObjectURL(blob);
-      return true;
     } catch (e) {
       console.error("创建 Object URL 失败:", e);
       throw new Error("创建图纸预览地址失败", { cause: e });
@@ -163,9 +154,9 @@ onUnmounted(() => {
 
 const hasLibreDwg = ref<boolean>(false);
 
-let libreDwg: LibreDwgEx;
+let libreDwg: LibreDwgEx | undefined;
 
-let dwgFileType: Dwg_File_Type;
+let dwgFileType: Dwg_File_Type | undefined;
 
 const blobUrl = ref<string>();
 
@@ -231,7 +222,7 @@ function reportProgress(
 }
 
 function handleProgress(
-  phase: "font" | "fetch" | "parse" | "prepare" | "convert",
+  phase: "font" | "fetch" | "parse" | "prepare",
   processedSize: number,
   totalSize: number,
 ) {

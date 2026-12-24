@@ -1,6 +1,7 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { nextTick } from "vue";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { NSpin } from "naive-ui";
 import XmindViewer from "@/components/viewer/XmindViewer.vue";
 
 const XMIND_URL = "https://example.com/sample.xmind";
@@ -15,6 +16,7 @@ const mocks = vi.hoisted(() => ({
     loaded: ArrayBuffer | undefined;
     loadCalls: number;
   }>,
+  throwOnLoad: false,
 }));
 
 vi.mock("xmind-embed-viewer", () => ({
@@ -33,9 +35,19 @@ vi.mock("xmind-embed-viewer", () => ({
       (this.listeners[event] ??= []).push(cb);
     }
 
+    removeEventListener(event: string, cb: () => void) {
+      const listeners = this.listeners[event];
+      if (listeners) {
+        this.listeners[event] = listeners.filter((fn) => fn !== cb);
+      }
+    }
+
     load(buffer: ArrayBuffer) {
       this.loadCalls += 1;
       this.loaded = buffer;
+      if (mocks.throwOnLoad) {
+        throw new Error("load boom");
+      }
     }
   },
 }));
@@ -78,6 +90,7 @@ const mountXmind = async (props: Record<string, unknown> = {}) => {
 
 beforeEach(() => {
   mocks.instances.length = 0;
+  mocks.throwOnLoad = false;
   stubFetch(XMIND_BYTES);
 });
 
@@ -147,6 +160,44 @@ describe("XmindViewer", () => {
     expect(error).toBeInstanceOf(Error);
   });
 
+  it("网络请求被中断或拒绝时发出 error 且不发 ready", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Promise.reject(new TypeError("network down"))),
+    );
+    const wrapper = await mountXmind();
+
+    expect(wrapper.emitted("ready")).toBeUndefined();
+    const [error] = wrapper.emitted("error")?.[0] ?? [];
+    expect(error).toBeInstanceOf(Error);
+    expect((error as Error).message).toBe("network down");
+  });
+
+  it("响应体不可读取时发出 error 且不发 ready", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      headers: { get: () => String(XMIND_BYTES.length) },
+      body: null,
+      text: async () => "",
+    })));
+    const wrapper = await mountXmind();
+
+    expect(wrapper.emitted("ready")).toBeUndefined();
+    expect(wrapper.emitted("error")).toHaveLength(1);
+    expect(wrapper.emitted("error")?.[0]?.[0]).toBeInstanceOf(Error);
+  });
+
+  it("查看器载入文件抛错时包装为 Error 并发出 error，不发 ready", async () => {
+    mocks.throwOnLoad = true;
+    const wrapper = await mountXmind();
+
+    expect(wrapper.emitted("ready")).toBeUndefined();
+    const [error] = wrapper.emitted("error")?.[0] ?? [];
+    expect(error).toBeInstanceOf(Error);
+    expect((error as Error).message).toBe("load boom");
+  });
+
   it("切换来源复用同一查看器实例并重新载入", async () => {
     const wrapper = await mountXmind();
     const firstLoaded = mocks.instances[0].loaded;
@@ -199,9 +250,24 @@ describe("XmindViewer", () => {
     expect(mocks.instances[0].args.region).toBe("cn");
   });
 
+  it("loadingSize 透传到加载指示器", async () => {
+    const wrapper = await mountXmind({ loadingSize: "small" });
+
+    expect(wrapper.findComponent(NSpin).props("size")).toBe("small");
+  });
+
   it("showLoading 关闭时查看器容器仍渲染在兜底分支", async () => {
     const wrapper = await mountXmind({ showLoading: false });
 
     expect(wrapper.find(".pangju-wh-100").exists()).toBe(true);
+  });
+
+  it("卸载时移除查看器就绪监听", async () => {
+    const wrapper = await mountXmind();
+    const viewer = mocks.instances[0];
+    expect(viewer.listeners["map-ready"]).toHaveLength(1);
+
+    await wrapper.unmount();
+    expect(viewer.listeners["map-ready"]).toHaveLength(0);
   });
 });

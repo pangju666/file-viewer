@@ -312,7 +312,7 @@ export type TextViewerSource = TextSource & {
 
 /** 压缩包树形节点：在 naive-ui `TreeOption` 上附加文件及其类型信息。 */
 export type CompressionFileTreeOption = TreeOption & {
-  /* 压缩包内条目名（目录名或文件名） */
+  /** 压缩包内条目名（目录名或文件名） */
   entryName: string;
   /** 节点对应的解压文件（仅叶子节点存在） */
   file?: File;

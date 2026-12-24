@@ -79,7 +79,6 @@
     "@onlyoffice/document-editor-vue": "^1.7.0",
     "@photo-sphere-viewer/core": "^5.15.1",
     "@videojs/html": "10.8.0",
-    "dwf-viewer": "^0.6.9",
     "dxf-viewer": "^1.0.51",
     "libarchive.js": "^2.0.2",
     "md-editor-v3": "^7.1.2",
@@ -119,9 +118,6 @@
       "optional": true
     },
     "@videojs/html": {
-      "optional": true
-    },
-    "dwf-viewer": {
       "optional": true
     },
     "dxf-viewer": {

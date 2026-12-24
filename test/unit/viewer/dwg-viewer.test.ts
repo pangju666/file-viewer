@@ -173,6 +173,28 @@ describe("DwgViewer", () => {
       expect(progress[1]).toBe(100);
     });
 
+    it("转换阶段按 0 到 100 上报 convert 进度", async () => {
+      const wrapper = await mountDwg();
+
+      const convertProgress = (wrapper.emitted("progress") ?? []).filter(
+        (event) => event[0] === "convert",
+      );
+      expect(convertProgress).toEqual([
+        ["convert", 0],
+        ["convert", 100],
+      ]);
+    });
+
+    it("下载阶段按已读字节上报 fetch 进度", async () => {
+      const wrapper = await mountDwg();
+
+      const fetchProgress = (wrapper.emitted("progress") ?? []).filter(
+        (event) => event[0] === "fetch",
+      );
+      expect(fetchProgress.length).toBeGreaterThan(0);
+      expect(fetchProgress.at(-1)?.[1]).toBe(100);
+    });
+
     it("切换来源后重新转换并复用同一转换实例", async () => {
       const wrapper = await mountDwg();
 
@@ -224,11 +246,38 @@ describe("DwgViewer", () => {
       expect(wrapper.emitted("error")).toHaveLength(1);
     });
 
+    it("创建预览地址失败时发出 error 且不发 ready", async () => {
+      vi.spyOn(URL, "createObjectURL").mockImplementation(() => {
+        throw new Error("url create boom");
+      });
+
+      const wrapper = await mountDwg();
+
+      expect(wrapper.emitted("ready")).toBeUndefined();
+      const errors = wrapper.emitted("error");
+      expect(errors).toHaveLength(1);
+      expect((errors?.[0]?.[0] as Error).message).toBe("创建图纸预览地址失败");
+    });
+
+    it("子预览器抛出非 Error 值时包装为 Error 后发出 error", async () => {
+      const wrapper = await mountDwg();
+      const dxf = wrapper.findComponent(DxfStub);
+
+      dxf.vm.$emit("error", "some failure");
+      await nextTick();
+
+      const errors = wrapper.emitted("error");
+      expect(errors).toHaveLength(1);
+      expect(errors?.[0]?.[0]).toBeInstanceOf(Error);
+      expect((errors?.[0]?.[0] as Error).message).toBe("some failure");
+    });
+
     it("空地址发出 empty-source 且不调用转换方法", async () => {
       const wrapper = await mountDwg({ source: "" });
 
       expect(wrapper.emitted("empty-source")).toHaveLength(1);
       expect(wrapper.emitted("error")).toBeUndefined();
+      expect(wrapper.emitted("ready")).toBeUndefined();
       expect(mocks.writeDxf).not.toHaveBeenCalled();
       expect(mocks.readData).not.toHaveBeenCalled();
     });

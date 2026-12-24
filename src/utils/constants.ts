@@ -62,19 +62,6 @@ export const dwgMimeTypes: string[] = Object.freeze([
 /** DWG 图纸的扩展名列表。 */
 export const dwgExtensions = Object.freeze(["dwg"]) as string[];
 
-/** DWF 图纸的 MIME 类型列表。 */
-export const dwfMimeTypes: string[] = Object.freeze([
-  "model/vnd.dwf",
-  "application/x-dwf",
-  "application/dwf",
-  "image/x-dwf",
-  "image/vnd.dwf",
-  "model/vnd.dwfx+xps",
-]) as string[];
-
-/** DWF 图纸的扩展名列表。 */
-export const dwfExtensions = Object.freeze(["dwf", "dwfx"]) as string[];
-
 /** PDF 文档的 MIME 类型。 */
 export const pdfMimeType = "application/pdf" as const;
 
@@ -555,12 +542,6 @@ export const mimeTypeExtensionMap: Readonly<Map<string, string>> =
       ["application/x-dwg", "dwg"],
       ["application/x-autocad", "dwg"],
       ["image/x-dwg", "dwg"],
-      ["model/vnd.dwf", "dwf"],
-      ["application/x-dwf", "dwf"],
-      ["application/dwf", "dwf"],
-      ["image/x-dwf", "dwf"],
-      ["image/vnd.dwf", "dwf"],
-      ["model/vnd.dwfx+xps", "dwfx"],
       ["model/gltf-binary", "glb"],
       ["model/gltf+json", "gltf"],
       ["model/obj", "obj"],

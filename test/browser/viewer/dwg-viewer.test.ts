@@ -47,4 +47,41 @@ describe("DwgViewer（浏览器挂载）", () => {
     );
     expect(wrapper.emitted("error")).toBeUndefined();
   });
+
+  it("第二个 DWG 样本下载并转换后发出 ready", async () => {
+    const sample = dwgFixtures[1];
+
+    const wrapper = await mountBrowser(DwgViewer, {
+      props: {
+        source: sample.source as string,
+        libreDwgWasmUrl: libreDwgWasmDir,
+      },
+    });
+    await flushPromises();
+
+    await waitFor(
+      () => expect(wrapper.emitted("ready")).toBeDefined(),
+      { timeout: 10000 },
+    );
+  });
+
+  it("Blob 来源读取后转换并挂载预览容器", async () => {
+    const sample = dwgFixtures[0];
+    const response = await fetch(sample.source as string);
+    const blob = await response.blob();
+
+    const wrapper = await mountBrowser(DwgViewer, {
+      props: {
+        source: blob,
+        libreDwgWasmUrl: libreDwgWasmDir,
+      },
+    });
+    await flushPromises();
+
+    await waitFor(
+      () => expect(wrapper.emitted("ready")).toBeDefined(),
+      { timeout: 10000 },
+    );
+    expect(wrapper.find(".pangju-wh-100").exists()).toBe(true);
+  });
 });

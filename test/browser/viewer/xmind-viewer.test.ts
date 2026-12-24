@@ -37,4 +37,22 @@ describe("XmindViewer（浏览器挂载）", () => {
     );
     expect(wrapper.emitted("error")).toBeUndefined();
   });
+
+  it("Blob 来源读取后挂载嵌入 iframe，不抛错误", async () => {
+    const sample = xmindFixtures[0];
+    const response = await fetch(sample.source as string);
+    const blob = await response.blob();
+
+    const wrapper = await mountBrowser(XmindViewer, {
+      props: { source: blob },
+    });
+    await flushPromises();
+
+    // 同 string 来源：只校验 iframe 落位，不等待外网 map-ready
+    await waitFor(
+      () => expect(wrapper.find("iframe").exists()).toBe(true),
+      { timeout: 6000 },
+    );
+    expect(wrapper.emitted("error")).toBeUndefined();
+  });
 });

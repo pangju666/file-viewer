@@ -122,6 +122,17 @@ describe("DwgViewer 兜底分支", () => {
     expect((errors?.[0]?.[0] as Error).message).toBe("DWG 转换为 SVG 失败");
   });
 
+  it("读取 DWG 数据为空时发出 error 且不发 ready", async () => {
+    mocks.readData.mockReturnValue(undefined);
+
+    const wrapper = await mountDwg();
+
+    expect(wrapper.emitted("ready")).toBeUndefined();
+    const errors = wrapper.emitted("error");
+    expect(errors).toHaveLength(1);
+    expect((errors?.[0]?.[0] as Error).message).toBe("DWG 图纸数据解析失败");
+  });
+
   it("LibreDwg 实例创建失败发出 module-load-failed 且不渲染预览", async () => {
     mocks.create.mockRejectedValue(new Error("wasm init fail"));
 

@@ -32,8 +32,7 @@ const emits = defineEmits<{
   (e: "module-load-failed", moduleName: string, error?: unknown): void;
 }>();
 
-const { isCurrent, loading } = useBinaryContentLoader<boolean>({
-  watchDeep: false,
+const { isCurrent, loading } = useBinaryContentLoader({
   source: () => props.source,
   onEmptySource: () => {
     viewerReady.value = true;
@@ -51,6 +50,7 @@ const { isCurrent, loading } = useBinaryContentLoader<boolean>({
         .XMindEmbedViewer;
 
       hasXMindEmbedViewer.value = true;
+      return true;
     } catch (e) {
       hasXMindEmbedViewer.value = false;
       viewerReady.value = true;
@@ -58,23 +58,15 @@ const { isCurrent, loading } = useBinaryContentLoader<boolean>({
       emits("module-load-failed", "xmind-embed-viewer", e);
       return false;
     }
-
-    if (isNotNil(containerRef.value)) {
-      initViewer();
-    }
-
-    return true;
   },
   onProgress: handleFetchProgress,
-  loadBytes: (buffer) => {
+  onReady: (result) => {
     if (isNil(viewer) || !isCurrent()) {
-      pendingBuffer = buffer;
-      return false;
+      pendingBuffer = result;
+      return;
     }
 
-    reportProgress("render", 0);
-    viewer.load(buffer);
-    return true;
+    loadFile(result);
   },
   onError: (error) => {
     viewerReady.value = true;
@@ -83,10 +75,11 @@ const { isCurrent, loading } = useBinaryContentLoader<boolean>({
 });
 
 onUnmounted(() => {
+  viewer?.removeEventListener("map-ready", handleViewerMapReady);
   viewer = undefined;
 });
 
-let XMindEmbedViewerClass: typeof XMindEmbedViewer;
+let XMindEmbedViewerClass: typeof XMindEmbedViewer | undefined;
 
 let viewer: XMindEmbedViewer | undefined;
 
@@ -112,16 +105,7 @@ watch(
         return;
       }
 
-      try {
-        reportProgress("render", 0);
-        viewer.load(buffer);
-      } catch (error) {
-        viewerReady.value = true;
-        emits(
-          "error",
-          error instanceof Error ? error : new Error(String(error)),
-        );
-      }
+      loadFile(buffer);
     }
   },
   { immediate: true },
@@ -129,6 +113,30 @@ watch(
 
 const loadingText = ref<string>("");
 const viewerReady = ref<boolean>(false);
+
+const handleViewerMapReady = () => {
+  if (!isCurrent()) {
+    return;
+  }
+
+  reportProgress("render", 100);
+  viewerReady.value = true;
+  emits("ready");
+};
+
+function loadFile(buffer: ArrayBuffer) {
+  if (isNil(viewer)) {
+    return;
+  }
+
+  reportProgress("render", 0);
+  try {
+    viewer.load(buffer);
+  } catch (error) {
+    viewerReady.value = true;
+    emits("error", error instanceof Error ? error : new Error(String(error)));
+  }
+}
 
 function reportProgress(phase: "fetch" | "render", progressPercentage: number) {
   switch (phase) {
@@ -168,15 +176,7 @@ function initViewer() {
     isPitchModeDisabled: props.viewerOptions?.isPitchModeDisabled,
   });
 
-  viewer.addEventListener("map-ready", () => {
-    if (!isCurrent()) {
-      return;
-    }
-
-    reportProgress("render", 100);
-    viewerReady.value = true;
-    emits("ready");
-  });
+  viewer.addEventListener("map-ready", handleViewerMapReady);
 }
 </script>
 
