@@ -551,12 +551,14 @@ export type CompressionViewerProps = {
   }) => VNodeChild;
   /** 自定义文件夹图标的渲染函数，入参 `isCollapse` 表示当前是否为折叠态；缺省时使用内置文件夹图标 */
   renderFolderIcon?: (
+    /* 压缩包内条目名（目录名） */
+    entryName: string,
     /* 当前是否为折叠态 */
     isCollapse: boolean,
   ) => VNodeChild;
   /** 自定义文件图标的渲染函数；缺省时使用内置文件图标 */
   renderFileIcon?: (
-    /* 压缩包内条目名（文件名或目录名） */
+    /* 压缩包内条目名（文件名） */
     entryName: string,
     /* 解压出的文件对象 */
     file: File,

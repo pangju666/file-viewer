@@ -6,9 +6,10 @@ import {
   NScrollbar,
   type TreeOption,
   NSpin,
+  NInput,
 } from "naive-ui";
 import type { CompressionViewerProps } from "@/types/options.ts";
-import { h, onUnmounted, ref, watch } from "vue";
+import { computed, h, onUnmounted, ref, type VNodeChild, watch } from "vue";
 import {
   getExtensionByMimeType,
   readResponseBytesWithProgress,
@@ -54,6 +55,18 @@ import {
 } from "@/utils/constants.ts";
 import { downloadFile } from "@pangju666/utils/dom";
 
+type RenderSwitcherIcon = (props: {
+  option: TreeOption;
+  expanded: boolean;
+  selected: boolean;
+}) => VNodeChild;
+
+type RenderSuffix = (info: {
+  option: TreeOption;
+  checked: boolean;
+  selected: boolean;
+}) => VNodeChild;
+
 const filenameNanoid = customAlphabet(
   "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ",
 );
@@ -74,7 +87,7 @@ const props = withDefaults(defineProps<CompressionViewerProps>(), {
   showSearch: true,
   autoDetectType: true,
   detectFileType: undefined,
-  renderFolderIcon: (isCollapse: boolean) =>
+  renderFolderIcon: (entryName: string, isCollapse: boolean) =>
     h(NIcon, null, {
       default: () => h(isCollapse ? Folder : FolderOpenOutline),
     }),
@@ -82,30 +95,7 @@ const props = withDefaults(defineProps<CompressionViewerProps>(), {
     h(NIcon, null, {
       default: () => h(FileTrayFullOutline),
     }),
-  renderSuffix: ({ option }: { option: TreeOption }) =>
-    h(
-      NIcon,
-      {
-        class: "pangju-cursor-pointer",
-        onClick: () => {
-          if (option.isLeaf && !option.disabled) {
-            const node = option as CompressionFileTreeOption;
-            if (isNotNil(node.file)) {
-              if (isFunction(props.customDownload)) {
-                props.customDownload(node.file);
-              } else {
-                const downloadUrl = URL.createObjectURL(node.file);
-                downloadFile(downloadUrl, node.file.name);
-                setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
-              }
-            }
-          }
-        },
-      },
-      {
-        default: () => h(DownloadOutline),
-      },
-    ),
+  renderSuffix: undefined,
   archiveOptions: () => ({
     workerUrl: "libarchive.js/dist/worker-bundle.js",
   }),
@@ -220,6 +210,35 @@ watch(
       pattern.value = "";
     }
   },
+);
+
+const defaultRenderSuffix = ({ option }: { option: TreeOption }) =>
+  h(
+    NIcon,
+    {
+      class: "pangju-cursor-pointer",
+      onClick: () => {
+        if (option.isLeaf && !option.disabled) {
+          const node = option as CompressionFileTreeOption;
+          if (isNotNil(node.file)) {
+            if (isFunction(props.customDownload)) {
+              props.customDownload(node.file);
+            } else {
+              const downloadUrl = URL.createObjectURL(node.file);
+              downloadFile(downloadUrl, node.file.name);
+              setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+            }
+          }
+        }
+      },
+    },
+    {
+      default: () => h(DownloadOutline),
+    },
+  );
+
+const treeRenderSuffix = computed(
+  () => props.renderSuffix ?? defaultRenderSuffix,
 );
 
 async function extract(
@@ -364,6 +383,7 @@ async function setChildren(
       key: nanoid(),
       label: entryName,
       isLeaf: isFile(archive),
+      entryName: entryName,
     };
     if (isFile(archive)) {
       node.file = archive;
@@ -409,7 +429,7 @@ async function setChildren(
 
       if (isFunction(props.renderFolderIcon)) {
         node.prefix = () => {
-          return props.renderFolderIcon(!props.defaultExpandAll);
+          return props.renderFolderIcon(entryName, !props.defaultExpandAll);
         };
       }
       await setChildren(node.children as CompressionFileTreeOption[], archive);
@@ -435,14 +455,20 @@ function updatePrefixWithExpand(
     case "expand":
       if (isFunction(props.renderFolderIcon)) {
         meta.node.prefix = () => {
-          return props.renderFolderIcon(false);
+          return props.renderFolderIcon(
+            (meta.node as CompressionFileTreeOption).entryName,
+            false,
+          );
         };
       }
       break;
     case "collapse":
       if (isFunction(props.renderFolderIcon)) {
         meta.node.prefix = () => {
-          return props.renderFolderIcon(true);
+          return props.renderFolderIcon(
+            (meta.node as CompressionFileTreeOption).entryName,
+            true,
+          );
         };
       }
       break;
@@ -641,10 +667,12 @@ const handleFetchProgress: ProgressCallback = (processedSize, totalSize) => {
                   :data="treeData"
                   :show-line="showLine"
                   :accordion="accordion"
-                  :render-switcher-icon="renderSwitcherIcon"
+                  :render-switcher-icon="
+                    renderSwitcherIcon as RenderSwitcherIcon
+                  "
                   :default-expand-all="defaultExpandAll"
                   :node-props="nodeProps"
-                  :render-suffix="renderSuffix"
+                  :render-suffix="treeRenderSuffix as RenderSuffix"
                   :on-update:expanded-keys="updatePrefixWithExpand"
                   :show-irrelevant-nodes="showIrrelevantNodes"
                   :pattern="pattern"
@@ -666,10 +694,10 @@ const handleFetchProgress: ProgressCallback = (processedSize, totalSize) => {
                 :data="treeData"
                 :show-line="showLine"
                 :accordion="accordion"
-                :render-switcher-icon="renderSwitcherIcon"
+                :render-switcher-icon="renderSwitcherIcon as RenderSwitcherIcon"
                 :default-expand-all="defaultExpandAll"
                 :node-props="nodeProps"
-                :render-suffix="renderSuffix"
+                :render-suffix="treeRenderSuffix as RenderSuffix"
                 :on-update:expanded-keys="updatePrefixWithExpand"
                 :show-irrelevant-nodes="showIrrelevantNodes"
                 :pattern="pattern"
@@ -713,10 +741,10 @@ const handleFetchProgress: ProgressCallback = (processedSize, totalSize) => {
               :data="treeData"
               :show-line="showLine"
               :accordion="accordion"
-              :render-switcher-icon="renderSwitcherIcon"
+              :render-switcher-icon="renderSwitcherIcon as RenderSwitcherIcon"
               :default-expand-all="defaultExpandAll"
               :node-props="nodeProps"
-              :render-suffix="renderSuffix"
+              :render-suffix="treeRenderSuffix as RenderSuffix"
               :on-update:expanded-keys="updatePrefixWithExpand"
               :show-irrelevant-nodes="showIrrelevantNodes"
               :pattern="pattern"
@@ -738,10 +766,10 @@ const handleFetchProgress: ProgressCallback = (processedSize, totalSize) => {
             :data="treeData"
             :show-line="showLine"
             :accordion="accordion"
-            :render-switcher-icon="renderSwitcherIcon"
+            :render-switcher-icon="renderSwitcherIcon as RenderSwitcherIcon"
             :default-expand-all="defaultExpandAll"
             :node-props="nodeProps"
-            :render-suffix="renderSuffix"
+            :render-suffix="treeRenderSuffix as RenderSuffix"
             :on-update:expanded-keys="updatePrefixWithExpand"
             :show-irrelevant-nodes="showIrrelevantNodes"
             :pattern="pattern"

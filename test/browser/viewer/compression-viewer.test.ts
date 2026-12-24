@@ -198,4 +198,84 @@ describe("CompressionViewer（浏览器挂载）", () => {
     );
     expect(wrapper.emitted("ready")).toBeUndefined();
   });
+
+  it("tar 归档解析后构建文件树并发出 ready", async () => {
+    const archive = findFixtureByName("sample-archive-small.tar");
+
+    const wrapper = await mountBrowser(CompressionViewer, {
+      props: {
+        source: { file: archive.source, mimeType: archive.mimeType },
+        archiveOptions: workerOptions,
+      },
+    });
+    await flushPromises();
+
+    await waitFor(
+      () => expect(wrapper.emitted("ready")).toHaveLength(1),
+      { timeout: 10000 },
+    );
+    expect(wrapper.find(".n-tree").exists()).toBe(true);
+    await waitFor(() =>
+      expect(wrapper.findAll(".n-tree-node-content").length).toBeGreaterThan(0),
+    );
+  });
+
+  it("tar.gz 归档解析后构建文件树并发出 ready", async () => {
+    const archive = findFixtureByName("sample-archive-large.tar.gz");
+
+    const wrapper = await mountBrowser(CompressionViewer, {
+      props: {
+        source: { file: archive.source, mimeType: archive.mimeType },
+        archiveOptions: workerOptions,
+      },
+    });
+    await flushPromises();
+
+    await waitFor(
+      () => expect(wrapper.emitted("ready")).toHaveLength(1),
+      { timeout: 10000 },
+    );
+    expect(wrapper.find(".n-tree").exists()).toBe(true);
+    await waitFor(() =>
+      expect(wrapper.findAll(".n-tree-node-content").length).toBeGreaterThan(0),
+    );
+  });
+
+  it("字符串地址来源拉取后解析完成", async () => {
+    const archive = findFixture(".zip");
+
+    const wrapper = await mountBrowser(CompressionViewer, {
+      props: {
+        source: archive.source,
+        archiveOptions: workerOptions,
+      },
+    });
+    await flushPromises();
+
+    await waitFor(
+      () => expect(wrapper.emitted("ready")).toHaveLength(1),
+      { timeout: 10000 },
+    );
+    expect(wrapper.find(".n-tree").exists()).toBe(true);
+  });
+
+  it("showPreview 为 true 时渲染右侧预览插槽", async () => {
+    const archive = findFixture(".zip");
+
+    const wrapper = await mountBrowser(CompressionViewer, {
+      props: {
+        source: { file: archive.source, mimeType: archive.mimeType },
+        showPreview: true,
+        archiveOptions: workerOptions,
+      },
+      slots: { preview: '<div class="preview-slot">预览区</div>' },
+    });
+    await flushPromises();
+
+    await waitFor(
+      () => expect(wrapper.emitted("ready")).toHaveLength(1),
+      { timeout: 10000 },
+    );
+    expect(wrapper.find(".preview-slot").exists()).toBe(true);
+  });
 });
