@@ -191,6 +191,16 @@ const onError = (error: Error | MediaError): void => logEvent("error", error);
 | `hls`       | `boolean \| { streamType?: "on-demand" \| "live" \| "unknown" }` | HLS 流媒体配置：`true` 启用 HLS 播放器；对象可通过 `streamType` 指定流媒体类型（点播 / 直播 / 未知）；缺省走原生播放器。是否启用 HLS 仅依据该字段判定，不按 MIME 类型或扩展名自动推断 |
 | `subtitles` | `VideoSubtitleTrack \| VideoSubtitleTrack[]`                     | 字幕轨道（单条或多条），透传给 `<track>` 元素；缺省不渲染字幕                                                                                                                         |
 
+## 字幕轨道 `VideoSubtitleTrack`
+
+| 字段      | 类型                                                                          | 说明                                                                                       |
+| --------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `src`     | `string`                                                                      | 字幕文件地址                                                                               |
+| `kind`    | `"subtitles" \| "captions" \| "descriptions" \| "chapters" \| "metadata"` | 轨道用途类型；缺省为 `subtitles`                                                           |
+| `srclang` | `string`                                                                      | 字幕语言（BCP 47 语言标签）；缺省时按 `trackDefaultLang` 兜底                               |
+| `label`   | `string`                                                                      | 展示给用户的轨道标题                                                                       |
+| `default` | `boolean`                                                                     | 是否作为默认轨道；单条字幕未显式标记时，按 `defaultTrack` 决定是否作为默认轨道            |
+
 ## Props
 
 | 属性               | 类型                                     | 默认值        | 说明                                                               |
@@ -198,6 +208,7 @@ const onError = (error: Error | MediaError): void => logEvent("error", error);
 | `source`           | `string \| VideoViewerSource`            | —             | 视频来源：地址字符串或来源对象                                     |
 | `lang`             | `string`                                 | `"zh"`        | 播放器界面语言（BCP 47 语言标签）                                  |
 | `trackDefaultLang` | `string`                                 | `"zh"`        | 字幕轨道缺省语言，无 `srclang` 且 `kind` 为空或 `subtitles` 时兜底 |
+| `defaultTrack`     | `boolean`                                | `true`        | 单条字幕未显式标记 `default` 时，是否作为默认轨道                  |
 | `autoplay`         | `boolean`                                | `false`       | 原生属性：是否自动播放                                             |
 | `preload`          | `"none" \| "metadata" \| "auto"`         | `"metadata"`  | 原生属性：浏览器预加载策略                                         |
 | `loop`             | `boolean`                                | `false`       | 原生属性：是否循环播放                                             |

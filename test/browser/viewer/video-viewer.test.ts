@@ -92,7 +92,12 @@ describe("VideoViewer（浏览器挂载）", () => {
   describe("海报（poster）", () => {
     it("传入海报时落到 player 的 poster 属性，不透传给内层 video", async () => {
       const wrapper = await mountBrowser(VideoViewer, {
-        props: { source: { url: MP4_DATA_URL, poster: "https://example.com/poster.jpg" } },
+        props: {
+          source: {
+            url: MP4_DATA_URL,
+            poster: "https://example.com/poster.jpg",
+          },
+        },
       });
       await flushPromises();
 
@@ -125,7 +130,10 @@ describe("VideoViewer（浏览器挂载）", () => {
     it("单条字幕默认 kind 为 subtitles，属性落到 track 上", async () => {
       const wrapper = await mountBrowser(VideoViewer, {
         props: {
-          source: { url: MP4_DATA_URL, subtitles: { src: VTT, srclang: "en", label: "English" } },
+          source: {
+            url: MP4_DATA_URL,
+            subtitles: { src: VTT, srclang: "en", label: "English" },
+          },
         },
       });
       await flushPromises();
@@ -191,6 +199,39 @@ describe("VideoViewer（浏览器挂载）", () => {
       expect(tracks[1].getAttribute("label")).toBe("中文");
       expect(tracks[1].getAttribute("srclang")).toBe("zh-CN");
       expect(tracks[1].getAttribute("kind")).toBe("subtitles");
+    });
+
+    it("单条未标 default 时默认启用字幕轨道", async () => {
+      const wrapper = await mountBrowser(VideoViewer, {
+        props: {
+          source: {
+            url: MP4_DATA_URL,
+            subtitles: { src: VTT, label: "English" },
+          },
+        },
+      });
+      await flushPromises();
+      await waitFor(() => expect(findByTag(wrapper, "video")).toBeTruthy());
+
+      const track = wrapper.element.querySelector("track");
+      expect(track?.getAttribute("default")).toBeDefined();
+    });
+
+    it("defaultTrack 为 false 时单条字幕不作为默认轨道", async () => {
+      const wrapper = await mountBrowser(VideoViewer, {
+        props: {
+          source: {
+            url: MP4_DATA_URL,
+            subtitles: { src: VTT, label: "English" },
+          },
+          defaultTrack: false,
+        },
+      });
+      await flushPromises();
+      await waitFor(() => expect(findByTag(wrapper, "video")).toBeTruthy());
+
+      const track = wrapper.element.querySelector("track");
+      expect(track?.getAttribute("default")).toBeNull();
     });
   });
 

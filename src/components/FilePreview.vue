@@ -35,6 +35,8 @@ import {
   gltfExtensions,
   xmindMimeTypes,
   xmindExtensions,
+  hlsMimeTypes,
+  hlsExtensions,
 } from "@/utils/constants.ts";
 import type {
   AudioViewerSource,
@@ -112,6 +114,12 @@ const VIDEO_ERROR_MESSAGES: MediaErrorMessages = {
   srcNotSupported: "视频地址无效或格式不支持",
 };
 
+/* 当前浏览器 UA 字符串，用于特征嗅探 */
+const userAgent = navigator.userAgent;
+
+/* 是否为 Firefox 内核浏览器 */
+const isFirefox = userAgent.includes("Firefox");
+
 const props = withDefaults(defineProps<FilePreviewProps>(), {
   enableError: true,
   enableCompressionPreview: true,
@@ -135,6 +143,7 @@ const props = withDefaults(defineProps<FilePreviewProps>(), {
   autoDetectType: true,
   detectFileType: undefined,
   matchMode: "mixed",
+  //todo 补各类型支持的mimetypes和extensions属性
 });
 
 const emits = defineEmits<{
@@ -511,8 +520,8 @@ const isText = computed(
     isMatch(["text/*"], textExtensions, mimeType.value, extension.value),
 );
 
-const isVideo = computed(
-  () =>
+const isVideo = computed(() => {
+  if (
     props.enableVideo &&
     isSupported.value &&
     isMatch(
@@ -520,8 +529,17 @@ const isVideo = computed(
       supportedVideoExtensions,
       mimeType.value,
       extension.value,
-    ),
-);
+    )
+  ) {
+    // Firefox 原生不支持m3u8格式
+    return !(
+      isFirefox &&
+      !props.source.hls &&
+      isMatch(hlsMimeTypes, hlsExtensions, mimeType.value, extension.value)
+    );
+  }
+  return false;
+});
 
 const isModel = computed(
   () =>

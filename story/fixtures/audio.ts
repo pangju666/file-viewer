@@ -98,9 +98,16 @@ export const audioFixtures: StoryFileItem[] = [
     extension: "m4r",
   },
   {
+    name: "sample-1MB",
+    originalName: "sample-1MB.m3u8",
+    mimeType: "application/x-mpegurl",
+    source: "https://cdn.ai2done.com/sample-file/video/sample-1MB.m3u8",
+    extension: "m3u8",
+  },
+  {
     name: "Video.js Demo M3u8",
     originalName: "BV3YZtogl89mg9VcNBhhnHm02Y34zI1nlMuMQfAbl3dM.m3u8",
-    mimeType: "audio/mpegurl",
+    mimeType: "application/x-mpegurl",
     source:
       "https://stream.mux.com/BV3YZtogl89mg9VcNBhhnHm02Y34zI1nlMuMQfAbl3dM.m3u8",
     hls: true,

@@ -10,6 +10,7 @@ import { isNil, isNotNil, isPlainObject } from "es-toolkit/predicate";
 const props = withDefaults(defineProps<VideoViewerProps>(), {
   lang: "zh",
   trackDefaultLang: "zh",
+  defaultTrack: true,
   showPoster: true,
   showTitle: true,
   /* video 标签原生属性 */
@@ -79,7 +80,7 @@ const subtitleTracks = computed(() => {
 
   let defaultTrack = false;
 
-  return subtitles
+  subtitles = subtitles
     .filter((subtitleTrack) => isNotBlankString(subtitleTrack?.src))
     .map((subtitleTrack) => {
       const isDefault = subtitleTrack.default === true && !defaultTrack;
@@ -102,6 +103,12 @@ const subtitleTracks = computed(() => {
         default: isDefault,
       };
     });
+
+  if (subtitles.length === 1 && !subtitles[0].default) {
+    subtitles[0].default = props.defaultTrack;
+  }
+
+  return subtitles;
 });
 
 const isHls = computed(() => {

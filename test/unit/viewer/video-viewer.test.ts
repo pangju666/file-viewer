@@ -8,9 +8,7 @@ import "@videojs/html/video/player";
 import "@videojs/html/video/neutral-skin";
 import "@videojs/html/media/hls-video";
 import VideoViewer from "@/components/viewer/VideoViewer.vue";
-import {
-  supportedVideoMimeTypes,
-} from "@/utils/constants.ts";
+import { supportedVideoMimeTypes } from "@/utils/constants.ts";
 
 const VIDEO =
   "https://stream.mux.com/BV3YZtogl89mg9VcNBhhnHm02Y34zI1nlMuMQfAbl3dM/highest.mp4";
@@ -110,7 +108,9 @@ describe("VideoViewer", () => {
 
   describe("标题", () => {
     it("传入标题时落到播放器的 content-title", async () => {
-      const wrapper = await mountVideo({ source: { url: VIDEO, title: "示例标题" } });
+      const wrapper = await mountVideo({
+        source: { url: VIDEO, title: "示例标题" },
+      });
 
       expect(wrapper.find("video-player").attributes("content-title")).toBe(
         "示例标题",
@@ -140,7 +140,11 @@ describe("VideoViewer", () => {
 
     it("未传或空白海报时不设置 poster", async () => {
       expect(playerPoster(await mountVideo())).toBeUndefined();
-      expect(playerPoster(await mountVideo({ source: { url: VIDEO, poster: "   " } }))).toBeUndefined();
+      expect(
+        playerPoster(
+          await mountVideo({ source: { url: VIDEO, poster: "   " } }),
+        ),
+      ).toBeUndefined();
     });
   });
 
@@ -438,7 +442,6 @@ describe("VideoViewer", () => {
       expect(tracks).toHaveLength(1);
       expect(tracks[0].attributes("kind")).toBe("subtitles");
       expect(tracks[0].attributes("src")).toBe(VTT);
-      expect(tracks[0].attributes("default")).toBeUndefined();
     });
 
     it("kind / srclang / label / default 落到 track 上", async () => {
@@ -493,6 +496,41 @@ describe("VideoViewer", () => {
       const track = wrapper.find("track");
 
       expect(track.attributes("srclang")).toBe("en");
+    });
+
+    it("单条未标 default 时默认启用字幕轨道", async () => {
+      const wrapper = await mountVideo({
+        source: { url: VIDEO, subtitles: { src: VTT } },
+      });
+      const track = wrapper.find("track");
+
+      expect(track.attributes("default")).toBeDefined();
+    });
+
+    it("defaultTrack 为 false 时单条未标 default 的字幕不作为默认轨道", async () => {
+      const wrapper = await mountVideo({
+        source: { url: VIDEO, subtitles: { src: VTT } },
+        defaultTrack: false,
+      });
+      const track = wrapper.find("track");
+
+      expect(track.attributes("default")).toBeUndefined();
+    });
+
+    it("多条字幕未标 default 时都不作为默认轨道", async () => {
+      const wrapper = await mountVideo({
+        source: {
+          url: VIDEO,
+          subtitles: [
+            { src: VTT, label: "English" },
+            { src: VTT_ZH, label: "中文" },
+          ],
+        },
+      });
+      const tracks = wrapper.findAll("track");
+
+      expect(tracks[0].attributes("default")).toBeUndefined();
+      expect(tracks[1].attributes("default")).toBeUndefined();
     });
 
     it("多条字幕按声明顺序渲染", async () => {

@@ -3,9 +3,6 @@ import { difference } from "es-toolkit/array";
 /* 当前浏览器 UA 字符串，用于特征嗅探 */
 const userAgent = navigator.userAgent;
 
-/* 是否为 Firefox 内核浏览器 */
-const isFirefox = userAgent.includes("Firefox");
-
 /* 是否为 WebKit 内核（Safari）浏览器，排除 Chrome 套壳 */
 const isWebKit = /AppleWebKit\//.test(userAgent) && !/Chrome\//.test(userAgent);
 
@@ -107,18 +104,6 @@ export const hlsExtensions: string[] = Object.freeze([
   "m3u",
 ]) as string[];
 
-/** HLS 视频分片的 MIME 类型列表。 */
-export const hlsVideoMimeTypes: string[] = Object.freeze([
-  ...hlsMimeTypes,
-  "video/mp2t",
-]) as string[];
-
-/** HLS 视频分片的扩展名列表。 */
-export const hlsVideoExtensions: string[] = Object.freeze([
-  ...hlsExtensions,
-  "ts",
-]) as string[];
-
 /** 支持的音频 MIME 类型列表。 */
 export const supportedAudioMimeTypes: string[] = Object.freeze([
   ...hlsMimeTypes,
@@ -159,44 +144,25 @@ export const supportedAudioExtensions: string[] = Object.freeze([
 
 /** 支持的视频 MIME 类型列表。 */
 export const supportedVideoMimeTypes: string[] = Object.freeze([
-  ...hlsVideoMimeTypes,
+  ...hlsMimeTypes,
   "video/mp4",
+  "video/quicktime",
   "video/webm",
   "video/x-m4v",
   "video/x-matroska",
   "video/matroska",
-  "video/3gpp",
-  ...(isFirefox ? ["video/quicktime"] : []),
 ]) as string[];
 
 /** 支持的视频扩展名列表。 */
 export const supportedVideoExtensions: string[] = Object.freeze([
-  ...hlsVideoExtensions,
-  // MP4（video/mp4、video/x-m4v）
+  ...hlsExtensions,
   "mp4",
-  "m4v",
-  "f4v",
   "mp4v",
-  // WebM（video/webm）
+  "m4v",
   "webm",
-  // Matroska（video/x-matroska、video/matroska）
   "mkv",
-  "mks",
-  "mk3d",
-  // 3GPP（video/3gpp）
-  "3gp",
-  "3g2",
-  // QuickTime（video/quicktime）
-  ...(isFirefox ? ["mov", "qt"] : []),
-  // MPEG 视频（video/mp2t 等）
-  "mts",
-  "m2ts",
-  "mpg",
-  "mpeg",
-  "m1v",
-  "mpv",
-  "m2v",
-  "vob",
+  "mov",
+  "qt",
 ]) as string[];
 
 /** 支持的图片 MIME 类型列表。 */
@@ -542,9 +508,7 @@ export const mimeTypeExtensionMap: Readonly<Map<string, string>> =
       ["video/x-m4v", "m4v"],
       ["video/x-matroska", "mkv"],
       ["video/matroska", "mkv"],
-      ["video/3gpp", "3gp"],
       ["video/quicktime", "mov"],
-      ["video/mp2t", "ts"],
       ["audio/mpeg", "mp3"],
       ["audio/mp3", "mp3"],
       ["audio/x-mpeg", "mp3"],

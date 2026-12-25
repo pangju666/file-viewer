@@ -477,6 +477,8 @@ export type VideoViewerProps = {
   lang?: string;
   /** 字幕轨道缺省语言（{@link https://r12a.github.io/app-subtags/ BCP 47} 语言标签）；字幕未提供 `srclang` 且 `kind` 为空或为 `subtitles` 时兜底到该值，默认值 `"zh"` */
   trackDefaultLang?: string;
+  /** 仅一条字幕且未显式标记 `default` 时，是否将该字幕轨道作为默认轨道，默认 `true` */
+  defaultTrack?: boolean;
   /* 下列为 HTML `<video>` 标签原生属性，透传给原生 `<video>` 元素 */
   /** 原生属性：是否自动播放，默认 `false` */
   autoplay?: boolean;
