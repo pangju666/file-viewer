@@ -48,10 +48,8 @@ onMounted(async () => {
   if (!isBabylonLite) {
     try {
       await import("@babylonjs/loaders");
-    } catch (e) {
-      hasBabylonJs.value = false;
-      emits("module-load-failed", "@babylonjs/loaders", e);
-      return;
+    } catch {
+      //... 除了 .babylon 其他类型文件无法渲染
     }
   }
 

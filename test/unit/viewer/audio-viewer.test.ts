@@ -1,6 +1,7 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { h, nextTick } from "vue";
 import { describe, expect, it } from "vitest";
+import { isPlainObject } from "es-toolkit/predicate";
 import { audioFixtures } from "../../fixtures/audio.ts";
 // 预热 videojs 模块：组件内 onMounted 动态 import 命中缓存后即可注册自定义元素
 import "@videojs/html/i18n";
@@ -556,14 +557,24 @@ describe("AudioViewer", () => {
   describe("真实样本渲染", () => {
     it.each(audioFixtures)(
       "$filename：src、标题与封面都落到对应节点",
-      async ({ name, source, cover, mimeType }) => {
+      async ({ name, source, cover, mimeType, hls }) => {
         const wrapper = await mountAudio({
-          source: { url: source, mimeType, title: name, cover },
+          source: {
+            url: source,
+            mimeType,
+            title: name,
+            cover,
+            ...(hls == null ? {} : { hls }),
+          },
         });
-        const target = findAudio(wrapper);
+        const isHls = hls === true || isPlainObject(hls);
+        const target = isHls ? findHlsAudio(wrapper) : findAudio(wrapper);
 
         expect(target.exists()).toBe(true);
-        expect(target.attributes("src")).toBe(source);
+        const targetSrc = isHls
+          ? (target.element as HTMLElement & { src?: string }).src
+          : target.attributes("src");
+        expect(targetSrc).toBe(source);
         expect(wrapper.find(".title").text()).toBe(name);
         expect(wrapper.find(".n-image img").attributes("src")).toBe(cover);
       },

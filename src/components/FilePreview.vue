@@ -37,6 +37,7 @@ import {
   xmindExtensions,
   hlsMimeTypes,
   hlsExtensions,
+  babylonExtension,
 } from "@/utils/constants.ts";
 import type {
   AudioViewerSource,
@@ -244,6 +245,8 @@ const errorReason = ref<string | undefined>(undefined);
 const viewerError = ref<unknown>();
 
 const isBabylonLite = ref<boolean>(false);
+
+const hasBabylonLoaders = ref<boolean>(false);
 
 const previewFlag = computed(
   () =>
@@ -985,6 +988,7 @@ async function loadModule(
 
         if (!isMatch(gltfMimeTypes, gltfExtensions, mimeType, extension)) {
           setSupported(false);
+          emits("module-loading-end", "3D模型");
           return;
         }
       } catch {
@@ -999,23 +1003,26 @@ async function loadModule(
     if (!isBabylonLite.value) {
       try {
         await import("@babylonjs/loaders");
+        hasBabylonLoaders.value = true;
       } catch (e) {
-        setSupported(false);
-        emits("module-loading-end", "3D模型");
+        console.warn("@babylonjs/loaders 模块加载失败", e);
 
-        console.error("@babylonjs/loaders 模块加载失败", e);
-        return;
+        if (props.matchMode === "mime" || extension !== babylonExtension) {
+          setSupported(false);
+          emits("module-loading-end", "3D模型");
+          return;
+        }
       }
     }
 
     if (isBabylonLite.value) {
       try {
-        await import("@babylonjs/lite");
+        await import("@babylonjs/viewer/lite");
       } catch (e) {
         setSupported(false);
         emits("module-loading-end", "3D模型");
 
-        console.error("@babylonjs/lite 模块加载失败", e);
+        console.error("@babylonjs/viewer/lite 模块加载失败", e);
         return;
       }
     } else {
@@ -1338,7 +1345,12 @@ async function preloadModules() {
     }
 
     if (!isBabylonLite.value) {
-      import("@babylonjs/loaders");
+      try {
+        await import("@babylonjs/loaders");
+        hasBabylonLoaders.value = true;
+      } catch {
+        //...
+      }
     }
 
     if (isBabylonLite.value) {

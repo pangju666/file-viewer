@@ -112,16 +112,16 @@ export const videoFixtures: VideoFixture[] = [
   },
   {
     name: "sample-1MB",
-    originalName: "sample-1MB.ts",
-    mimeType: "video/mp2t",
-    source: "https://cdn.ai2done.com/sample-file/video/sample-1MB.ts",
-    hls: true,
+    originalName: "sample-1MB.m3u8",
+    mimeType: "application/x-mpegurl",
+    source: "https://cdn.ai2done.com/sample-file/video/sample-1MB.m3u8",
   },
   {
     name: "sample-1MB",
     originalName: "sample-1MB.m3u8",
     mimeType: "application/x-mpegurl",
-    source: "https://cdn.ai2done.com/sample-file/video/sample-1MB.m3u8",
+    source:
+      "https://stream.mux.com/BV3YZtogl89mg9VcNBhhnHm02Y34zI1nlMuMQfAbl3dM.m3u8",
     hls: true,
   },
 ];

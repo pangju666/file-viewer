@@ -7,12 +7,7 @@ import "@videojs/html/video/neutral-skin";
 import "@videojs/html/media/hls-video";
 import VideoViewer from "@/components/viewer/VideoViewer.vue";
 import { videoFixtures, type VideoFixture } from "../../fixtures/video.ts";
-import {
-  hlsVideoMimeTypes,
-  hlsMimeTypes,
-  hlsVideoExtensions,
-} from "@/utils/constants.ts";
-import { getExtensionSync } from "@pangju666/utils/file";
+import { isPlainObject } from "es-toolkit/predicate";
 import {
   findByTag,
   mountBrowser,
@@ -318,13 +313,10 @@ describe("VideoViewer（浏览器挂载）", () => {
         name,
         originalName,
         expectedSupport,
+        hls,
       }: VideoFixture) => {
-        // 复刻 FilePreview 装配层的 HLS 分类：MIME 或扩展名命中 HLS 清单即视为 HLS，
-        // 再由装配层向 viewer 透传 `hls` 标志；直连 viewer 时需自行补齐该标志
-        const extension = getExtensionSync(originalName ?? "")?.toLowerCase();
-        const isHls =
-          [...hlsVideoMimeTypes, ...hlsMimeTypes].includes(mimeType ?? "") ||
-          hlsVideoExtensions.includes(extension ?? "");
+        // HLS 仅由来源上的 `hls` 字段显式声明，组件不按 MIME 类型或扩展名自动推断
+        const isHls = hls === true || isPlainObject(hls);
 
         // HLS 基于 MSE；浏览器无 `MediaSource`（如无头 WebKit）时不挂载组件，
         // 避免 hls-video 内部创建 MediaSource 时抛未捕获异常，仅记录环境不支持
@@ -346,7 +338,7 @@ describe("VideoViewer（浏览器挂载）", () => {
               url: source as string,
               mimeType,
               title: name,
-              ...(isHls ? { hls: true as const } : {}),
+              ...(hls == null ? {} : { hls }),
             },
           },
         });
@@ -358,10 +350,10 @@ describe("VideoViewer（浏览器挂载）", () => {
             () => expect(findByTag(wrapper, "hls-video")).toBeTruthy(),
             { timeout: 5000 },
           );
-          const hls = findByTag(wrapper, "hls-video")! as HTMLElement & {
+          const hlsElement = findByTag(wrapper, "hls-video")! as HTMLElement & {
             src?: string;
           };
-          expect(hls.src).toBe(source);
+          expect(hlsElement.src).toBe(source);
           expect(findByTag(wrapper, "video")).toBeNull();
 
           supportReport.push({

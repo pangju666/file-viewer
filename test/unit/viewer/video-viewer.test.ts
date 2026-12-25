@@ -1,6 +1,7 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { describe, expect, it } from "vitest";
 import { nextTick } from "vue";
+import { isPlainObject } from "es-toolkit/predicate";
 import { videoFixtures } from "../../fixtures/video.ts";
 // 预热 videojs 模块：组件内 onMounted 动态 import 命中缓存后即可注册自定义元素
 import "@videojs/html/i18n";
@@ -213,14 +214,22 @@ describe("VideoViewer", () => {
 
     it.each(videoFixtures)(
       "$filename：src 落到媒体元素上",
-      async ({ source, mimeType }) => {
+      async ({ source, mimeType, hls }) => {
         const wrapper = await mountVideo({
-          source: { url: source, mimeType },
+          source: {
+            url: source,
+            mimeType,
+            ...(hls == null ? {} : { hls }),
+          },
         });
-        const target = findVideo(wrapper);
+        const isHls = hls === true || isPlainObject(hls);
+        const target = isHls ? findHlsVideo(wrapper) : findVideo(wrapper);
 
         expect(target.exists()).toBe(true);
-        expect(target.attributes("src")).toBe(source);
+        const targetSrc = isHls
+          ? (target.element as HTMLElement & { src?: string }).src
+          : target.attributes("src");
+        expect(targetSrc).toBe(source);
       },
     );
   });

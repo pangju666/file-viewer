@@ -1,11 +1,5 @@
 import { difference } from "es-toolkit/array";
 
-/* 当前浏览器 UA 字符串，用于特征嗅探 */
-const userAgent = navigator.userAgent;
-
-/* 是否为 WebKit 内核（Safari）浏览器，排除 Chrome 套壳 */
-const isWebKit = /AppleWebKit\//.test(userAgent) && !/Chrome\//.test(userAgent);
-
 /** Markdown 文件的 MIME 类型列表。 */
 export const markdownMimTypes: string[] = Object.freeze([
   "text/markdown",
@@ -222,9 +216,12 @@ export const supportedModelMimeTypes: string[] = Object.freeze([
   "model/vnd.usdz+zip",
 ]) as string[];
 
+export const babylonExtension = "babylon" as const;
+
 /** 支持的 3D 模型扩展名列表。 */
 export const supportedModelExtensions: string[] = Object.freeze([
   ...gltfExtensions,
+  babylonExtension,
   "stl",
   "obj",
   "usdz",
