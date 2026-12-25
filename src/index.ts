@@ -5,7 +5,6 @@ import ImageViewer from "@/components/viewer/ImageViewer.vue";
 import VideoViewer from "@/components/viewer/VideoViewer.vue";
 import AudioViewer from "@/components/viewer/AudioViewer.vue";
 import ModelViewer from "@/components/viewer/ModelViewer.vue";
-import UnknownViewer from "@/components/viewer/UnknownViewer.vue";
 import PdfViewer from "@/components/viewer/PdfViewer.vue";
 import MarkdownViewer from "@/components/viewer/MarkdownViewer.vue";
 import TextViewer from "@/components/viewer/TextViewer.vue";
@@ -42,6 +41,7 @@ export type {
   CompressionFileTreeOption,
   TextContentLoader,
   ProgressCallback,
+  PreviewFileInfo,
 } from "./types/common.ts";
 
 export type {
@@ -103,7 +103,6 @@ export {
   OfficeViewer,
   PdfViewer,
   TextViewer,
-  UnknownViewer,
   VideoViewer,
   XmlViewer,
   DwgViewer,
@@ -130,7 +129,6 @@ export default (app: App): void => {
   app.component("DwgViewer", DwgViewer);
   app.component("XmindViewer", XmindViewer);
   app.component("TextViewer", TextViewer);
-  app.component("UnknownViewer", UnknownViewer);
   app.component("VideoViewer", VideoViewer);
   app.component("FileList", FileList);
   app.component("FilePreview", FilePreview);

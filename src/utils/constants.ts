@@ -216,7 +216,14 @@ export const supportedModelMimeTypes: string[] = Object.freeze([
   "model/vnd.usdz+zip",
 ]) as string[];
 
+/** Babylon.js 模型文件的扩展名。 */
 export const babylonExtension = "babylon" as const;
+
+/** Babylon Lite 支持的 3D 模型扩展名列表。 */
+export const babylonLiteSupportedExtensions: string[] = Object.freeze([
+  babylonExtension,
+  ...gltfExtensions,
+]) as string[];
 
 /** 支持的 3D 模型扩展名列表。 */
 export const supportedModelExtensions: string[] = Object.freeze([

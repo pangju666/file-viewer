@@ -1054,4 +1054,31 @@ describe("FilePreview", () => {
     expect(compression.props("minSplitSize")).toBe(0.2);
     expect(compression.props("source")).not.toHaveProperty("source");
   });
+
+  it("开启全景预览且来源带 sphere 标志时加载全景模块", async () => {
+    const wrapper = mountFilePreview({
+      props: {
+        source: { name: "sphere.jpg", source: PNG, mimeType: "image/png", sphere: true },
+      },
+      global: { stubs },
+    });
+    await flushPromises();
+
+    expect(wrapper.emitted("module-loading-start")).toContainEqual(["全景图"]);
+    expect(wrapper.find(".image-stub").exists()).toBe(true);
+  });
+
+  it("关闭 enableSphereImage 时即使带 sphere 标志也走普通图片分支", async () => {
+    const wrapper = mountFilePreview({
+      props: {
+        enableSphereImage: false,
+        source: { name: "sphere.jpg", source: PNG, mimeType: "image/png", sphere: true },
+      },
+      global: { stubs },
+    });
+    await flushPromises();
+
+    expect(wrapper.emitted("module-loading-start")).toEqual([["图片"]]);
+    expect(wrapper.find(".image-stub").exists()).toBe(true);
+  });
 });

@@ -21,12 +21,12 @@ const mountModel = async (props: Record<string, unknown> = {}) => {
 };
 
 describe("ModelViewer lite 兜底链", () => {
-  it("lite 模式下不写 engine 属性", async () => {
+  it("lite 模式下 engine 属性照常透传", async () => {
     const wrapper = await mountModel({
       viewerAttributes: { engine: "WebGL" },
     });
 
-    expect(wrapper.find("babylon-viewer").attributes("engine")).toBeUndefined();
+    expect(wrapper.find("babylon-viewer").attributes("engine")).toBe("WebGL");
   });
 
   it("lite 模式下仍正常渲染查看器", async () => {

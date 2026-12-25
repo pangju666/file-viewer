@@ -106,7 +106,6 @@ const babylonViewerAttributes = computed(() => {
     omit(props.viewerAttributes ?? {}, [
       "source" as never,
       "extension" as never,
-      "engine" as never,
     ]),
   );
 });

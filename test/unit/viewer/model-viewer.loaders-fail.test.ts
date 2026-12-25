@@ -2,7 +2,8 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { nextTick } from "vue";
 import { describe, expect, it, vi } from "vitest";
 
-// 默认 full 引擎；core 可用、loaders 模块加载失败，应在 loaders 处中断并上报对应模块名。
+// full 引擎；core 可用、loaders 模块加载失败仅软降级（除 .babylon 外类型无法渲染），
+// 不阻断 viewer 初始化，也不上报 module-load-failed。
 vi.mock("@babylonjs/core", () => ({}));
 vi.mock("@babylonjs/loaders", () =>
   Promise.reject(new Error("mock loaders fail")),
@@ -21,13 +22,11 @@ const mountModel = async (props: Record<string, unknown> = {}) => {
 };
 
 describe("ModelViewer 兜底分支（loaders 模块加载失败）", () => {
-  it("loaders 模块失败时上报 module-load-failed 且不渲染查看器", async () => {
+  it("loaders 模块失败时软降级，不阻断查看器渲染且不上报模块失败", async () => {
     const wrapper = await mountModel();
 
-    const [moduleName, error] = wrapper.emitted("module-load-failed")?.[0] ?? [];
-    expect(moduleName).toBe("@babylonjs/loaders");
-    expect(error).toBeInstanceOf(Error);
-    expect(wrapper.find("babylon-viewer").exists()).toBe(false);
+    expect(wrapper.emitted("module-load-failed")).toBeUndefined();
     expect(wrapper.emitted("error")).toBeUndefined();
+    expect(wrapper.find("babylon-viewer").exists()).toBe(true);
   });
 });
