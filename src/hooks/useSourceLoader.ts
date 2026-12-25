@@ -35,8 +35,8 @@ export interface UseSourceLoaderOptions<S, T> {
    */
   load: (
     source: S,
-    signal?: AbortSignal,
-    isCurrent?: () => boolean,
+    signal: AbortSignal,
+    isCurrent: () => boolean,
   ) => Promise<T>;
   /** 加载成功回调（仅当前代际触发） */
   onReady?: (result: T) => void | Promise<void>;
@@ -92,9 +92,9 @@ export function useSourceLoader<S, T>(
 
   let controller: AbortController | undefined;
 
-  let isCurrentFn: () => boolean = () => true;
+  let isCurrentFn: () => boolean = () => false;
 
-  async function run(source: S, signal?: AbortSignal) {
+  async function run(source: S, signal: AbortSignal) {
     const gen = generation;
 
     /* 本代际校验闭包：固定绑定本次 `gen`，旧代异步回调据此判断是否已被新代取代 */
@@ -119,6 +119,7 @@ export function useSourceLoader<S, T>(
       await options.onReady?.(loaded);
     } catch (e) {
       if (gen === generation && !signal?.aborted) {
+        result.value = undefined;
         options.onError?.(e);
       }
     } finally {
@@ -138,6 +139,9 @@ export function useSourceLoader<S, T>(
     try {
       await options.onReset?.(source);
     } catch (e) {
+      loading.value = false;
+      result.value = undefined;
+
       options.onError?.(e);
       return;
     }
@@ -154,6 +158,8 @@ export function useSourceLoader<S, T>(
   );
 
   onMounted(async () => {
+    const mountedGen = generation;
+
     if (isFunction(options.onMounted)) {
       let ok: boolean | undefined;
       try {
@@ -167,8 +173,10 @@ export function useSourceLoader<S, T>(
       }
     }
 
-    controller = new AbortController();
-    await run(options.source(), controller.signal);
+    if (mountedGen === generation) {
+      controller = new AbortController();
+      await run(options.source(), controller.signal);
+    }
   });
 
   onUnmounted(() => {
@@ -183,6 +191,7 @@ export function useSourceLoader<S, T>(
   const abort = () => {
     generation += 1;
     controller?.abort();
+    controller = undefined;
     loading.value = false;
     result.value = undefined;
   };
