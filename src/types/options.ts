@@ -232,7 +232,7 @@ export type ImageViewerProps = {
   viewerOptions?: Omit<Viewer.Options, "inline" | "navbar" | "button">;
   /**
    * 透传给 `@photo-sphere-viewer` 的选项（剔除 `container`、`panorama`、`caption`、`adapter` 等由组件单独控制的配置）。
-   * 仅 `sphere` 非空（`true` 或自定义适配器）的全景来源生效；未传入时使用内置默认项（`loadingImg`、`touchmoveTwoFingers`、`mousewheelCtrlKey`），一旦传入将整体覆盖该默认配置。
+   * 仅 `sphere` 非空（`true` 或自定义适配器）的全景来源生效；缺省时不附加任何内置默认项。
    *
    * @see https://photo-sphere-viewer.js.org/guide/config.html
    */

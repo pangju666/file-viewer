@@ -86,7 +86,7 @@ describe("ImageViewer 全景分支（@photo-sphere-viewer）", () => {
   });
 
   describe("来源字段透传", () => {
-    it("未传 adapter 与 spherePanorama 时使用地址作为全景图，adapter 为 undefined", async () => {
+    it("未传 adapter 与 panorama 时使用地址作为全景图，adapter 为 undefined", async () => {
       await mountSphere();
       const instance = lastInstance();
 
@@ -97,16 +97,16 @@ describe("ImageViewer 全景分支（@photo-sphere-viewer）", () => {
     it("传入 adapter 时透传给查看器", async () => {
       const adapter = vi.fn() as unknown as AdapterConstructor;
       await mountSphere({
-        source: { url: SPHERE_URL, sphere: adapter },
+        source: { url: SPHERE_URL, sphere: { adapter } },
       });
 
       expect(lastInstance().opts.adapter).toBe(adapter);
     });
 
-    it("传入 spherePanorama 时覆盖默认全景地址", async () => {
+    it("传入 sphere.panorama 时覆盖默认全景地址", async () => {
       const panorama = { cubes: { left: "l", right: "r" } };
       await mountSphere({
-        source: { url: SPHERE_URL, sphere: true, spherePanorama: panorama },
+        source: { url: SPHERE_URL, sphere: { panorama } },
       });
 
       expect(lastInstance().opts.panorama).toBe(panorama);

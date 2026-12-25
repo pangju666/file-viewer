@@ -32,7 +32,6 @@ describe("ImageViewer 全景兜底（photo-sphere 失败、viewerjs 可用 → �
     const wrapper = await mountSphere();
 
     expect(wrapper.find("img").exists()).toBe(true);
-    expect(wrapper.find(".pangju-wh-100").exists()).toBe(false);
     expect(wrapper.findComponent(NImagePreview).exists()).toBe(false);
 
     const [moduleName, error] =

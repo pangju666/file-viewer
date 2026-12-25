@@ -11,7 +11,7 @@ import {
   isError,
   isBoolean,
 } from "es-toolkit/predicate";
-import { NImagePreview } from "naive-ui";
+import { type ImageRenderToolbarProps, NImagePreview } from "naive-ui";
 import type Viewer from "viewerjs";
 import { type Viewer as SphereViewer } from "@photo-sphere-viewer/core";
 import { getFileUrl } from "@/utils/utils.ts";
@@ -36,12 +36,8 @@ const props = withDefaults(defineProps<ImageViewerProps>(), {
       zoomOut: true,
     },
   }),
-  sphereViewerOptions: () => ({
-    loadingImg:
-      "https://photo-sphere-viewer-data.netlify.app/assets/loader.gif",
-    touchmoveTwoFingers: true,
-    mousewheelCtrlKey: true,
-  }),
+  sphereViewerOptions: undefined,
+  defaultViewerOptions: undefined,
 });
 
 const emits = defineEmits<{
@@ -238,13 +234,12 @@ function initSphereViewer(source: ImageViewerSource | string) {
   if (isPlainObject(source)) {
     sphereViewer = new SphereViewerClass({
       ...(props.sphereViewerOptions ?? {}),
-      adapter:
-        isNotNil(source?.sphere) && !isBoolean(source?.sphere)
-          ? source.sphere
-          : undefined,
+      adapter: isPlainObject(source?.sphere)
+        ? source.sphere?.adapter
+        : undefined,
       container: element,
-      panorama: isNotNil(source?.spherePanorama)
-        ? source.spherePanorama
+      panorama: isPlainObject(source?.sphere)
+        ? source.sphere?.panorama
         : source.url,
       caption:
         props.showTitle &&
@@ -293,6 +288,17 @@ function handleImageError(e: Event) {
     emits("error");
   }
 }
+
+function renderToolbar({ nodes }: ImageRenderToolbarProps) {
+  return [
+    nodes.rotateCounterclockwise,
+    nodes.rotateClockwise,
+    nodes.resizeToOriginalSize,
+    nodes.zoomOut,
+    nodes.zoomIn,
+    nodes.download,
+  ];
+}
 </script>
 
 <template>
@@ -302,15 +308,17 @@ function handleImageError(e: Event) {
       ref="sphereViewerContainerRef"
       class="pangju-wh-100"
     ></div>
-    <img
-      v-else-if="useViewerJs"
-      ref="imageRef"
-      style="display: none"
-      :src="source"
-      @error="handleImageError"
-    />
+    <div v-else-if="useViewerJs" class="pangju-wh-100">
+      <img
+        ref="imageRef"
+        style="display: none"
+        :src="source"
+        @error="handleImageError"
+      />
+    </div>
     <n-image-preview
       v-else-if="isDefault"
+      :render-toolbar="renderToolbar"
       default-show
       :src="source"
       @error="handleImageError"

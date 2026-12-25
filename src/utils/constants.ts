@@ -175,33 +175,21 @@ export const supportedImageMimeTypes: string[] = Object.freeze([
   "image/x-ms-bmp",
   "image/svg+xml",
   "image/webp",
-  ...(isWebKit ? [] : ["image/avif"]),
+  "image/avif",
   "image/x-icon",
   "image/vnd.microsoft.icon",
 ]) as string[];
 
 /** 支持的图片扩展名列表。 */
 export const supportedImageExtensions: string[] = Object.freeze([
-  // JPEG（image/jpeg）
   "jpg",
   "jpeg",
-  "jpe",
-  "jfif",
-  "jif",
-  // PNG（image/png）
   "png",
-  // GIF（image/gif）
   "gif",
-  // BMP（image/bmp、image/x-bmp、image/x-ms-bmp）
   "bmp",
-  "dib",
-  // SVG（image/svg+xml）
   "svg",
-  // WebP（image/webp）
   "webp",
-  // AVIF（image/avif）
-  ...(isWebKit ? [] : ["avif"]),
-  // ICO（image/x-icon、image/vnd.microsoft.icon）
+  "avif",
   "ico",
 ]) as string[];
 

@@ -323,7 +323,6 @@ const imageSource = computed(
       url: responseBlobUrl.value ?? fileUrl.value,
       title: props.source?.name,
       sphere: isNotNil(props.source?.sphere) ? props.source?.sphere : undefined,
-      spherePanorama: props?.source?.spherePanorama,
     }) as ImageViewerSource,
 );
 

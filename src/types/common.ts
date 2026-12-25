@@ -145,22 +145,21 @@ export type FileItem = {
         streamType?: "on-demand" | "live" | "unknown";
       };
   /**
-   * 360° 全景图配置：`true` 使用默认全景适配器；传入适配器构造器（或适配器元组）时使用自定义适配器；
+   * 360° 全景图配置：`true` 使用默认全景适配器；传入配置对象时可指定自定义适配器 `adapter` 与全景数据 `panorama`；
    * `false` 或缺省时按普通图片渲染。
    *
    * @see https://photo-sphere-viewer.js.org/guide/adapters/cubemap.html
    * @see https://photo-sphere-viewer.js.org/guide/adapters/cubemap-tiles.html
    * @see https://photo-sphere-viewer.js.org/guide/adapters/equirectangular-tiles.html
    */
-  sphere?: boolean | AdapterConstructor | [AdapterConstructor, never];
-  /**
-   * 全景图数据；缺省时取 `url` 作为全景图地址，结构随所选适配器而定。
-   *
-   * @see https://photo-sphere-viewer.js.org/guide/adapters/cubemap.html#panorama-options
-   * @see https://photo-sphere-viewer.js.org/guide/adapters/cubemap-tiles.html#panorama-options
-   * @see https://photo-sphere-viewer.js.org/guide/adapters/equirectangular-tiles.html#panorama-options
-   */
-  spherePanorama?: unknown;
+  sphere?:
+    | boolean
+    | {
+        /** 自定义适配器构造器（或适配器元组）；缺省时使用默认适配器 */
+        adapter?: AdapterConstructor | [AdapterConstructor, never];
+        /** 全景图数据；缺省时取 `url` 作为全景图地址，结构随所选适配器而定 */
+        panorama?: unknown;
+      };
 };
 
 /** 仅含资源地址的最小来源描述。 */
@@ -240,22 +239,21 @@ export type ImageViewerSource = UrlSource & {
   /** 图片标题，叠加到尺寸说明文案中；缺省时不展示标题 */
   title?: string;
   /**
-   * 360° 全景图配置：`true` 使用默认全景适配器；传入适配器构造器（或适配器元组）时使用自定义适配器；
+   * 360° 全景图配置：`true` 使用默认全景适配器；传入配置对象时可指定自定义适配器 `adapter` 与全景数据 `panorama`；
    * `false` 或缺省时按普通图片渲染。
    *
    * @see https://photo-sphere-viewer.js.org/guide/adapters/cubemap.html
    * @see https://photo-sphere-viewer.js.org/guide/adapters/cubemap-tiles.html
    * @see https://photo-sphere-viewer.js.org/guide/adapters/equirectangular-tiles.html
    */
-  sphere?: boolean | AdapterConstructor | [AdapterConstructor, never];
-  /**
-   * 全景图数据；缺省时取 `url` 作为全景图地址，结构随所选适配器而定。
-   *
-   * @see https://photo-sphere-viewer.js.org/guide/adapters/cubemap.html#panorama-options
-   * @see https://photo-sphere-viewer.js.org/guide/adapters/cubemap-tiles.html#panorama-options
-   * @see https://photo-sphere-viewer.js.org/guide/adapters/equirectangular-tiles.html#panorama-options
-   */
-  spherePanorama?: unknown;
+  sphere?:
+    | boolean
+    | {
+        /** 自定义适配器构造器（或适配器元组）；缺省时使用默认适配器 */
+        adapter?: AdapterConstructor | [AdapterConstructor, never];
+        /** 全景图数据；缺省时取 `url` 作为全景图地址，结构随所选适配器而定 */
+        panorama?: unknown;
+      };
 };
 
 /**

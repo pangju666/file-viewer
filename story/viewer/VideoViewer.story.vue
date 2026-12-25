@@ -7,7 +7,7 @@ import type { FileItem, VideoViewerSource } from "@/types/common.ts";
 // 无效地址，用于演示 error 分支
 const brokenVideo: string = "https://example.invalid/broken.mp4";
 
-const first = videoFixtures[0];
+const first = videoFixtures[2];
 const posterItem = videoFixtures[1];
 const subtitleItem = videoFixtures[3];
 const subtitle = Array.isArray(subtitleItem.subtitles)
@@ -154,7 +154,12 @@ const onError = (error: Error | MediaError): void => logEvent("error", error);
 
     <Variant title="空地址（empty-source 事件）">
       <div class="pangju-wh-100" style="height: 420px">
-        <video-viewer :source="''" @ready="onReady" @error="onError" />
+        <video-viewer
+          :source="''"
+          @ready="onReady"
+          @error="onError"
+          @empty-source="logEvent('empty-source')"
+        />
       </div>
     </Variant>
   </Story>
@@ -193,13 +198,13 @@ const onError = (error: Error | MediaError): void => logEvent("error", error);
 
 ## 字幕轨道 `VideoSubtitleTrack`
 
-| 字段      | 类型                                                                          | 说明                                                                                       |
-| --------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `src`     | `string`                                                                      | 字幕文件地址                                                                               |
-| `kind`    | `"subtitles" \| "captions" \| "descriptions" \| "chapters" \| "metadata"` | 轨道用途类型；缺省为 `subtitles`                                                           |
-| `srclang` | `string`                                                                      | 字幕语言（BCP 47 语言标签）；缺省时按 `trackDefaultLang` 兜底                               |
-| `label`   | `string`                                                                      | 展示给用户的轨道标题                                                                       |
-| `default` | `boolean`                                                                     | 是否作为默认轨道；单条字幕未显式标记时，按 `defaultTrack` 决定是否作为默认轨道            |
+| 字段      | 类型                                                                      | 说明                                                                           |
+| --------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `src`     | `string`                                                                  | 字幕文件地址                                                                   |
+| `kind`    | `"subtitles" \| "captions" \| "descriptions" \| "chapters" \| "metadata"` | 轨道用途类型；缺省为 `subtitles`                                               |
+| `srclang` | `string`                                                                  | 字幕语言（BCP 47 语言标签）；缺省时按 `trackDefaultLang` 兜底                  |
+| `label`   | `string`                                                                  | 展示给用户的轨道标题                                                           |
+| `default` | `boolean`                                                                 | 是否作为默认轨道；单条字幕未显式标记时，按 `defaultTrack` 决定是否作为默认轨道 |
 
 ## Props
 

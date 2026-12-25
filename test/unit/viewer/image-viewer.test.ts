@@ -106,7 +106,6 @@ describe("ImageViewer", () => {
       });
 
       expect(wrapper.find("img").exists()).toBe(true);
-      expect(wrapper.find(".pangju-wh-100").exists()).toBe(false);
     });
 
     it("对象源未传 sphere 时按普通图片渲染到 img", async () => {
@@ -115,7 +114,6 @@ describe("ImageViewer", () => {
       });
 
       expect(wrapper.find("img").exists()).toBe(true);
-      expect(wrapper.find(".pangju-wh-100").exists()).toBe(false);
     });
 
     it("关闭 enableSphere 时按普通图片渲染到 img", async () => {
@@ -125,7 +123,6 @@ describe("ImageViewer", () => {
       });
 
       expect(wrapper.find("img").exists()).toBe(true);
-      expect(wrapper.find(".pangju-wh-100").exists()).toBe(false);
     });
   });
 

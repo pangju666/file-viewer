@@ -147,7 +147,12 @@ const onError = (error: Error | MediaError): void => logEvent("error", error);
     </Variant>
 
     <Variant title="空地址（empty-source 事件）">
-      <audio-viewer :source="''" @ready="onReady" @error="onError" />
+      <audio-viewer
+        :source="''"
+        @ready="onReady"
+        @error="onError"
+        @empty-source="logEvent('empty-source')"
+      />
     </Variant>
   </Story>
 </template>
@@ -175,11 +180,11 @@ const onError = (error: Error | MediaError): void => logEvent("error", error);
 
 类型为地址字符串，或音频来源对象 `AudioViewerSource`。
 
-| 字段    | 类型                                                                           | 说明                                                                                                                                                   |
-| ------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `url`   | `string`                                                                       | 音频资源地址                                                                                                                                           |
-| `title` | `string`                                                                       | 音频标题，展示在播放器标题区；缺省时不展示标题                                                                                                         |
-| `cover` | `string`                                                                       | 封面图地址；缺省时使用占位图标                                                                                                                         |
+| 字段    | 类型                                                             | 说明                                                                                                                                                                                  |
+| ------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `url`   | `string`                                                         | 音频资源地址                                                                                                                                                                          |
+| `title` | `string`                                                         | 音频标题，展示在播放器标题区；缺省时不展示标题                                                                                                                                        |
+| `cover` | `string`                                                         | 封面图地址；缺省时使用占位图标                                                                                                                                                        |
 | `hls`   | `boolean \| { streamType?: "on-demand" \| "live" \| "unknown" }` | HLS 流媒体配置：`true` 启用 HLS 播放器；对象可通过 `streamType` 指定流媒体类型（点播 / 直播 / 未知）；缺省走原生播放器。是否启用 HLS 仅依据该字段判定，不按 MIME 类型或扩展名自动推断 |
 
 ## Props
@@ -194,7 +199,7 @@ const onError = (error: Error | MediaError): void => logEvent("error", error);
 | `coverFallbackSrc`     | `string`                                                   | 无            | 封面加载失败时的兜底图片地址      |
 | `coverFallbackIcon`    | `Component`                                                | `MusicalNote` | 封面无图或兜底时展示的图标组件    |
 | `coverPlaceholderIcon` | `Component`                                                | `MusicalNote` | 封面加载中的占位图标组件          |
-| `lang`                | `string`                                                   | `"zh"`        | 播放器界面语言（BCP 47 语言标签） |
+| `lang`                 | `string`                                                   | `"zh"`        | 播放器界面语言（BCP 47 语言标签） |
 | `preload`              | `"metadata" \| "auto" \| "none"`                           | `"metadata"`  | 原生属性：浏览器预加载策略        |
 | `autoplay`             | `boolean`                                                  | `false`       | 原生属性：是否自动播放            |
 | `loop`                 | `boolean`                                                  | `false`       | 原生属性：是否循环播放            |
