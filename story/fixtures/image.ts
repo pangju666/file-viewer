@@ -59,6 +59,20 @@ export const imageFixtures: StoryFileItem[] = [
     extension: "ico",
   },
   {
+    name: "sample-360KB",
+    originalName: "sample-360KB.cur",
+    mimeType: "image/x-win-bitmap",
+    source: "https://cdn.ai2done.com/sample-file/image/sample-360KB.cur",
+    extension: "cur",
+  },
+  {
+    name: "sample-1200KB",
+    originalName: "sample-1200KB.icns",
+    mimeType: "image/x-icns",
+    source: "https://cdn.ai2done.com/sample-file/image/sample-1200KB.icns",
+    extension: "icns",
+  },
+  {
     name: "Hugging Face",
     originalName: "hugging-face.svg",
     mimeType: "image/svg+xml",

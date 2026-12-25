@@ -178,12 +178,16 @@ export const supportedImageMimeTypes: string[] = Object.freeze([
   "image/avif",
   "image/x-icon",
   "image/vnd.microsoft.icon",
+  "image/x-win-bitmap",
 ]) as string[];
 
 /** 支持的图片扩展名列表。 */
 export const supportedImageExtensions: string[] = Object.freeze([
   "jpg",
   "jpeg",
+  "jfif",
+  "pjpeg",
+  "pjp",
   "png",
   "gif",
   "bmp",
@@ -191,6 +195,7 @@ export const supportedImageExtensions: string[] = Object.freeze([
   "webp",
   "avif",
   "ico",
+  "cur",
 ]) as string[];
 
 /** glTF 模型（glb / gltf）的 MIME 类型列表。 */
@@ -524,6 +529,7 @@ export const mimeTypeExtensionMap: Readonly<Map<string, string>> =
       ["image/avif", "avif"],
       ["image/x-icon", "ico"],
       ["image/vnd.microsoft.icon", "ico"],
+      ["image/x-win-bitmap", "cur"],
       ["application/x-zip-compressed", "zip"],
       ["application/zip", "zip"],
       ["application/x-7z-compressed", "7z"],
