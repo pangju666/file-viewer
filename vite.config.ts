@@ -77,8 +77,6 @@ export default defineConfig({
       "@babylonjs/core",
       "@babylonjs/loaders",
       "@babylonjs/viewer",
-      "@babylonjs/lite",
-      "@babylonjs/viewer/lite",
       "viewerjs",
       "@photo-sphere-viewer/core",
       "@videojs/html/i18n",

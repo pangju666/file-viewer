@@ -75,12 +75,12 @@ describe("ModelViewer", () => {
       expect(wrapper.emitted("empty-source")).toHaveLength(1);
     });
 
-    it("地址为空时，viewerready 后发出 empty-source", async () => {
+    it("地址为空时，viewerready 后不重复发出 empty-source", async () => {
       const wrapper = await mountModel({ source: "" });
 
       await dispatch(wrapper, new Event("viewerready"));
 
-      expect(wrapper.emitted("empty-source")).toHaveLength(2);
+      expect(wrapper.emitted("empty-source")).toHaveLength(1);
       expect(wrapper.emitted("error")).toBeUndefined();
     });
 
@@ -245,7 +245,7 @@ describe("ModelViewer", () => {
   });
 
   describe("modelerror", () => {
-    it("透传 ErrorEvent 里的 error 与 message", async () => {
+    it("ErrorEvent 含 error 时透传该错误", async () => {
       const wrapper = await mountModel();
       const cause = new Error("加载失败");
 
@@ -257,12 +257,11 @@ describe("ModelViewer", () => {
         }),
       );
 
-      const [error, message] = firstError(wrapper);
+      const [error] = firstError(wrapper);
       expect(error).toBe(cause);
-      expect(message).toBe("models 加载失败");
     });
 
-    it("ErrorEvent 没有 error 时只带 message", async () => {
+    it("ErrorEvent 没有 error 时不抛 error", async () => {
       const wrapper = await mountModel();
 
       await dispatch(
@@ -270,8 +269,7 @@ describe("ModelViewer", () => {
         new ErrorEvent("modelerror", { message: "资源不可用" }),
       );
 
-      // jsdom 里 ErrorEvent.error 默认是 null，不是 undefined
-      expect(firstError(wrapper)).toEqual([null, "资源不可用"]);
+      expect(wrapper.emitted("error")).toBeUndefined();
     });
   });
 
@@ -322,10 +320,10 @@ describe("ModelViewer", () => {
         viewerAttributes: { cameraAutoOrbit: true },
       });
 
-      // 元素未注册时 Vue 只能落到 attribute，DOM 属性名会被小写化
-      expect(wrapper.find("babylon-viewer").attributes("cameraautoorbit")).toBe(
-        "true",
-      );
+      // 元素未注册时 Vue 只能落到 attribute，属性名经 kebab-case 转换后下发
+      expect(
+        wrapper.find("babylon-viewer").attributes("camera-auto-orbit"),
+      ).toBe("true");
     });
 
     it("viewerAttributes.engine 绑定到元素 engine 属性", async () => {
@@ -344,7 +342,7 @@ describe("ModelViewer", () => {
       const element = wrapper.find("babylon-viewer");
 
       expect(element.attributes("engine")).toBe("WebGPU");
-      expect(element.attributes("cameraautoorbit")).toBe("true");
+      expect(element.attributes("camera-auto-orbit")).toBe("true");
     });
 
     it("未配置 engine 时不写 engine 属性", async () => {
@@ -432,7 +430,7 @@ describe("ModelViewer", () => {
 
         await dispatch(wrapper, new Event("viewerready"));
 
-        expect(wrapper.emitted("empty-source")).toHaveLength(2);
+        expect(wrapper.emitted("empty-source")).toHaveLength(1);
         expect(wrapper.emitted("error")).toBeUndefined();
       },
     );

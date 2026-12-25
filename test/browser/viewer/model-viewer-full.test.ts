@@ -16,7 +16,6 @@ describe("ModelViewer full 分支（浏览器挂载）", () => {
     const wrapper = mount(ModelViewer, {
       attachTo: document.body,
       props: {
-        babylonjsEngine: "full",
         source: { url: sample.source as string, mimeType: sample.mimeType },
       },
     });

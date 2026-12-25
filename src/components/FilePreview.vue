@@ -243,6 +243,8 @@ const errorReason = ref<string | undefined>(undefined);
 
 const viewerError = ref<unknown>();
 
+const isBabylonLite = ref<boolean>(false);
+
 const previewFlag = computed(
   () =>
     isNotBlankString(fileUrl.value) &&
@@ -545,12 +547,8 @@ const isModel = computed(
     props.enableModel &&
     isSupported.value &&
     isMatch(
-      props?.viewerOptions?.model?.babylonjsEngine === "lite"
-        ? gltfMimeTypes
-        : supportedModelMimeTypes,
-      props?.viewerOptions?.model?.babylonjsEngine === "lite"
-        ? gltfExtensions
-        : supportedModelExtensions,
+      isBabylonLite.value ? gltfMimeTypes : supportedModelMimeTypes,
+      isBabylonLite.value ? gltfExtensions : supportedModelExtensions,
       mimeType.value,
       extension.value,
     ),
@@ -693,12 +691,12 @@ function handleViewerError(error?: unknown | FetchResponseError) {
   }
 }
 
-function handleImageViewerError(error?: unknown) {
+function handleImageViewerError(error?: Error) {
   setError("图片加载失败", error);
 }
 
-function handleModelViewerError(error?: unknown, message?: string) {
-  setError("3D 模型加载失败", new Error(message, { cause: error }));
+function handleModelViewerError(error: Error) {
+  setError("3D 模型加载失败", error);
 }
 
 function handleMediaViewerError(
@@ -969,12 +967,8 @@ async function loadModule(
     }
   } else if (
     isMatch(
-      props?.viewerOptions?.model?.babylonjsEngine === "lite"
-        ? gltfMimeTypes
-        : supportedModelMimeTypes,
-      props?.viewerOptions?.model?.babylonjsEngine === "lite"
-        ? gltfExtensions
-        : supportedModelExtensions,
+      supportedModelMimeTypes,
+      supportedModelExtensions,
       mimeType,
       extension,
     ) &&
@@ -982,37 +976,27 @@ async function loadModule(
   ) {
     emits("module-loading-start", "3D模型");
 
-    if (props?.viewerOptions?.model?.babylonjsEngine === "lite") {
+    try {
+      await import("@babylonjs/core");
+    } catch (e) {
       try {
         await import("@babylonjs/lite");
-      } catch (e) {
-        setSupported(false);
-        emits("module-loading-end", "3D模型");
+        isBabylonLite.value = true;
 
-        console.error("@babylonjs/lite 模块加载失败", e);
-        return;
-      }
-
-      try {
-        await import("@babylonjs/viewer/lite");
-      } catch (e) {
-        setSupported(false);
-        emits("module-loading-end", "3D模型");
-
-        console.error("@babylonjs/viewer/lite 模块加载失败", e);
-        return;
-      }
-    } else {
-      try {
-        await import("@babylonjs/core");
-      } catch (e) {
+        if (!isMatch(gltfMimeTypes, gltfExtensions, mimeType, extension)) {
+          setSupported(false);
+          return;
+        }
+      } catch {
         setSupported(false);
         emits("module-loading-end", "3D模型");
 
         console.error("@babylonjs/core 模块加载失败", e);
         return;
       }
+    }
 
+    if (!isBabylonLite.value) {
       try {
         await import("@babylonjs/loaders");
       } catch (e) {
@@ -1022,7 +1006,19 @@ async function loadModule(
         console.error("@babylonjs/loaders 模块加载失败", e);
         return;
       }
+    }
 
+    if (isBabylonLite.value) {
+      try {
+        await import("@babylonjs/lite");
+      } catch (e) {
+        setSupported(false);
+        emits("module-loading-end", "3D模型");
+
+        console.error("@babylonjs/lite 模块加载失败", e);
+        return;
+      }
+    } else {
       try {
         await import("@babylonjs/viewer");
       } catch (e) {
@@ -1270,7 +1266,7 @@ async function loadModule(
   }
 }
 
-function preloadModules() {
+async function preloadModules() {
   if (props.enableXMind) {
     import("xmind-embed-viewer");
   }
@@ -1330,13 +1326,25 @@ function preloadModules() {
   }
 
   if (props.enableModel) {
-    if (props?.viewerOptions?.model?.babylonjsEngine === "lite") {
-      import("@babylonjs/lite");
+    try {
+      await import("@babylonjs/core");
+    } catch {
+      try {
+        await import("@babylonjs/lite");
+        isBabylonLite.value = true;
+      } catch {
+        //...
+      }
+    }
+
+    if (!isBabylonLite.value) {
+      import("@babylonjs/loaders");
+    }
+
+    if (isBabylonLite.value) {
       import("@babylonjs/viewer/lite");
     } else {
       import("@babylonjs/viewer");
-      import("@babylonjs/core");
-      import("@babylonjs/loaders");
     }
   }
 }

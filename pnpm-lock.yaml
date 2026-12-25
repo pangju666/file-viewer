@@ -11,15 +11,12 @@ importers:
       '@babylonjs/core':
         specifier: ^9.38.1
         version: 9.38.1
-      '@babylonjs/lite':
-        specifier: ^1.23.0
-        version: 1.44.0
       '@babylonjs/loaders':
         specifier: ^9.38.1
         version: 9.38.1(@babylonjs/core@9.38.1)(babylonjs-gltf2interface@9.38.1)
       '@babylonjs/viewer':
         specifier: ^9.38.1
-        version: 9.38.1(@babylonjs/core@9.38.1)(@babylonjs/lite@1.44.0)(@babylonjs/loaders@9.38.1(@babylonjs/core@9.38.1)(babylonjs-gltf2interface@9.38.1))
+        version: 9.38.1(@babylonjs/core@9.38.1)(@babylonjs/lite@1.48.0)(@babylonjs/loaders@9.38.1(@babylonjs/core@9.38.1)(babylonjs-gltf2interface@9.38.1))
       '@file-type/cfbf':
         specifier: ^0.2.2
         version: 0.2.2
@@ -78,6 +75,9 @@ importers:
         specifier: ^1.2.0
         version: 1.2.0
     devDependencies:
+      '@babylonjs/lite':
+        specifier: ^1.23.0
+        version: 1.48.0
       '@eslint/js':
         specifier: ^10.0.1
         version: 10.0.1(eslint@10.16.0(jiti@2.7.0))
@@ -233,8 +233,8 @@ packages:
   '@babylonjs/core@9.38.1':
     resolution: {integrity: sha512-IMzIzPi2MgDmj673WZTEyXIN7M4Q/m5A/+A1w9ls68bUDa3Julj834ceaalw56J5xC+/p31bjQJAb7JtzxHL2g==}
 
-  '@babylonjs/lite@1.44.0':
-    resolution: {integrity: sha512-P3+yJBu0sHhWZ6UK7A+c5ZcJWThMRS3D5sbPybYFWh1qT0SFpz7rk4QRHBgSJPdm8+nEDEJerKxW3Q+vW9DszQ==}
+  '@babylonjs/lite@1.48.0':
+    resolution: {integrity: sha512-8LHvObFEtEZW5N2+Hi6zAzXHY1Ir9pGTB6FropShn4W8rc4AQvgCnmAD9ly8i37rPdc7wAFjHi4KpL/1l37G3g==}
     peerDependencies:
       '@babylonjs/havok': ^1.3.0
       '@webgpu/types': ^0.1.52
@@ -3801,7 +3801,7 @@ snapshots:
 
   '@babylonjs/core@9.38.1': {}
 
-  '@babylonjs/lite@1.44.0':
+  '@babylonjs/lite@1.48.0':
     dependencies:
       '@types/webxr': 0.5.24
 
@@ -3810,13 +3810,13 @@ snapshots:
       '@babylonjs/core': 9.38.1
       babylonjs-gltf2interface: 9.38.1
 
-  '@babylonjs/viewer@9.38.1(@babylonjs/core@9.38.1)(@babylonjs/lite@1.44.0)(@babylonjs/loaders@9.38.1(@babylonjs/core@9.38.1)(babylonjs-gltf2interface@9.38.1))':
+  '@babylonjs/viewer@9.38.1(@babylonjs/core@9.38.1)(@babylonjs/lite@1.48.0)(@babylonjs/loaders@9.38.1(@babylonjs/core@9.38.1)(babylonjs-gltf2interface@9.38.1))':
     dependencies:
       '@babylonjs/core': 9.38.1
       '@babylonjs/loaders': 9.38.1(@babylonjs/core@9.38.1)(babylonjs-gltf2interface@9.38.1)
       lit: 3.3.3
     optionalDependencies:
-      '@babylonjs/lite': 1.44.0
+      '@babylonjs/lite': 1.48.0
 
   '@bcoe/v8-coverage@1.0.2': {}
 

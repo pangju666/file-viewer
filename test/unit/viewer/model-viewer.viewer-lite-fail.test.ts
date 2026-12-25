@@ -2,9 +2,9 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { nextTick } from "vue";
 import { describe, expect, it, vi } from "vitest";
 
-// 显式 lite 引擎：@babylonjs/lite 可用，但 lite 版 viewer 子模块加载失败，进入内层 catch 并上报对应模块名。
+// 运行时兜底到 lite 链：@babylonjs/core 不可用、@babylonjs/lite 可用，但 lite 版 viewer 子模块加载失败，进入内层 catch 并上报对应模块名。
+vi.mock("@babylonjs/core", () => Promise.reject(new Error("mock core fail")));
 vi.mock("@babylonjs/lite", () => ({}));
-vi.mock("@babylonjs/core", () => ({}));
 vi.mock("@babylonjs/loaders", () => ({}));
 vi.mock("@babylonjs/viewer", () => ({}));
 vi.mock("@babylonjs/viewer/lite", () =>
@@ -16,9 +16,7 @@ import ModelViewer from "@/components/viewer/ModelViewer.vue";
 const GLB = "https://example.com/a.glb";
 
 const mountModel = async (props: Record<string, unknown> = {}) => {
-  const wrapper = mount(ModelViewer, {
-    props: { babylonjsEngine: "lite", source: GLB, ...props },
-  });
+  const wrapper = mount(ModelViewer, { props: { source: GLB, ...props } });
   await flushPromises();
   await nextTick();
   return wrapper;

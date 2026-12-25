@@ -2,8 +2,9 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { nextTick } from "vue";
 import { describe, expect, it, vi } from "vitest";
 
-// 默认 full 引擎；core 模块加载失败，应在 core 处中断并上报对应模块名。
+// 默认 full 引擎；core 与 lite 模块均加载失败，应在 core 兜底处中断并上报对应模块名。
 vi.mock("@babylonjs/core", () => Promise.reject(new Error("mock core fail")));
+vi.mock("@babylonjs/lite", () => Promise.reject(new Error("mock lite fail")));
 vi.mock("@babylonjs/loaders", () => ({}));
 vi.mock("@babylonjs/viewer", () => ({}));
 

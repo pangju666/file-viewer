@@ -70,7 +70,6 @@
   },
   "peerDependencies": {
     "@babylonjs/core": "^9.38.1",
-    "@babylonjs/lite": "^1.23.0",
     "@babylonjs/loaders": "^9.38.1",
     "@babylonjs/viewer": "^9.38.1",
     "@file-type/cfbf": "^0.2.2",
@@ -91,9 +90,6 @@
   },
   "peerDependenciesMeta": {
     "@babylonjs/core": {
-      "optional": true
-    },
-    "@babylonjs/lite": {
       "optional": true
     },
     "@babylonjs/loaders": {
@@ -153,6 +149,7 @@
     "nanoid": "^6.0.2"
   },
   "devDependencies": {
+    "@babylonjs/lite": "^1.23.0",
     "@eslint/js": "^10.0.1",
     "@histoire/plugin-vue": "~1.0.0-beta.7",
     "@onlyoffice/doceditor-types": "^9.3.1",

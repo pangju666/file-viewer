@@ -5,7 +5,7 @@ import { isNil, isNotNil, isNumber, isPlainObject } from "es-toolkit/predicate";
 import { type HTML3DElement } from "@babylonjs/viewer";
 import { getExtensionByMimeType, getFileUrl } from "@/utils/utils.ts";
 import "@/assets/css/pangju.css";
-import { omit } from "es-toolkit/object";
+import { omit, toKebabCaseKeys } from "es-toolkit/object";
 import type { ModelViewerSource } from "@/types/common.ts";
 import { isNotBlankString } from "@pangju666/utils/predicate";
 import { getExtensionSync } from "@pangju666/utils/file";
@@ -13,7 +13,6 @@ import { getExtensionSync } from "@pangju666/utils/file";
 const props = withDefaults(defineProps<ModelViewerProps>(), {
   showProgressBar: true,
   showToolBar: true,
-  babylonjsEngine: "full",
   viewerAttributes: undefined,
 });
 
@@ -22,8 +21,8 @@ const emits = defineEmits<{
   (e: "ready"): void;
   /** 模型加载进度，`loadingProgress` 为进度值（0~1） */
   (e: "progress", loadingProgress: number): void;
-  /** 模型或引擎加载出错，`error` 为错误对象，`message` 为错误信息 */
-  (e: "error", error?: unknown, message?: string): void;
+  /** 模型加载出错，`error` 为错误对象 */
+  (e: "error", error: Error): void;
   /** 文件来源为空，未进入加载流程 */
   (e: "empty-source"): void;
   /** 依赖模块加载失败，`moduleName` 为模块标识，`error` 为加载错误 */
@@ -31,14 +30,32 @@ const emits = defineEmits<{
 }>();
 
 onMounted(async () => {
-  if (props.babylonjsEngine === "lite") {
+  let isBabylonLite = false;
+
+  try {
+    await import("@babylonjs/core");
+  } catch (e) {
     try {
       await import("@babylonjs/lite");
-    } catch (e) {
-      emits("module-load-failed", "@babylonjs/lite", e);
+      isBabylonLite = true;
+    } catch {
+      hasBabylonJs.value = false;
+      emits("module-load-failed", "@babylonjs/core", e);
       return;
     }
+  }
 
+  if (!isBabylonLite) {
+    try {
+      await import("@babylonjs/loaders");
+    } catch (e) {
+      hasBabylonJs.value = false;
+      emits("module-load-failed", "@babylonjs/loaders", e);
+      return;
+    }
+  }
+
+  if (isBabylonLite) {
     try {
       await import("@babylonjs/viewer/lite");
 
@@ -48,22 +65,6 @@ onMounted(async () => {
       emits("module-load-failed", "@babylonjs/viewer/lite", e);
     }
   } else {
-    try {
-      await import("@babylonjs/core");
-    } catch (e) {
-      hasBabylonJs.value = false;
-      emits("module-load-failed", "@babylonjs/core", e);
-      return;
-    }
-
-    try {
-      await import("@babylonjs/loaders");
-    } catch (e) {
-      hasBabylonJs.value = false;
-      emits("module-load-failed", "@babylonjs/loaders", e);
-      return;
-    }
-
     try {
       await import("@babylonjs/viewer");
 
@@ -103,25 +104,19 @@ watch(
 );
 
 const babylonViewerAttributes = computed(() => {
-  if (props.babylonjsEngine === "lite") {
-    return omit(props.viewerAttributes ?? {}, [
+  return toKebabCaseKeys(
+    omit(props.viewerAttributes ?? {}, [
       "source" as never,
       "extension" as never,
       "engine" as never,
-    ]);
-  }
-  return omit(props.viewerAttributes ?? {}, [
-    "source" as never,
-    "extension" as never,
-  ]);
+    ]),
+  );
 });
 
-function handleEnvironmentError(error: ErrorEvent) {
-  emits("error", error?.error, error.message);
-}
-
-function handleModelError(error: ErrorEvent) {
-  emits("error", error?.error, error.message);
+function handleModelError(event: ErrorEvent) {
+  if (event?.error instanceof Error) {
+    emits("error", event?.error);
+  }
 }
 
 function handleLoadingProgressChange() {
@@ -148,9 +143,7 @@ function handleViewerReady() {
   isReady.value = true;
   const fileUrl = getFileUrl(props.source);
 
-  if (isNil(fileUrl)) {
-    emits("empty-source");
-  } else {
+  if (isNotNil(fileUrl)) {
     source.value = fileUrl;
   }
 }
@@ -188,7 +181,7 @@ function parseExtension(source: ModelViewerSource | string) {
       :source="source"
       :extension="extension"
       @loadingprogresschange="handleLoadingProgressChange"
-      @environmenterror="handleEnvironmentError"
+      @environmenterror="handleModelError"
       @modelerror="handleModelError"
       @viewerready="handleViewerReady"
       @modelchange="handleModelChange"

@@ -363,14 +363,6 @@ export type ModelViewerProps = {
   showProgressBar?: boolean;
   /** 是否显示工具栏，默认 `true` */
   showToolBar?: boolean;
-  /**
-   * 引擎实现选择，默认 `full`：
-   * - `lite`：基于`WebGPU`，仅支持`glb`和`gltf`，需要引入 `@babylonjs/lite`；
-   * - `full`：基于`WebGL`或`WebGPU`，需要引入 `@babylonjs/core` 与 `@babylonjs/loaders`。
-   *
-   * @see https://doc.babylonjs.com/features/featuresDeepDive/babylonViewer/viewerLite/
-   */
-  babylonjsEngine?: "lite" | "full";
   /** 透传给 `babylon-viewer` 元素的原生属性，默认 `undefined`（不额外透传，使用 `babylon-viewer` 自身默认） */
   viewerAttributes?: BabylonViewerAttributes;
 };

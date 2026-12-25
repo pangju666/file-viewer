@@ -234,6 +234,7 @@ export const supportedModelExtensions: string[] = Object.freeze([
   "ply",
   "splat",
   "spz",
+  "fbx",
 ]) as string[];
 
 /** 支持的压缩包 MIME 类型列表。 */
