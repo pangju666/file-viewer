@@ -1,6 +1,6 @@
 <script lang="ts" setup>
-import { computed, nextTick, ref, shallowRef } from "vue";
-import { isNumber } from "es-toolkit/predicate";
+import { computed, ref, shallowRef, watch } from "vue";
+import { isNotNil, isNumber } from "es-toolkit/predicate";
 import type { MarkdownViewerProps } from "@/types/options.ts";
 import { omit } from "es-toolkit/object";
 import { isNotBlankString } from "@pangju666/utils/predicate";
@@ -25,7 +25,7 @@ const emits = defineEmits<{
   /** Markdown 预览就绪 */
   (e: "ready"): void;
   /** 文档加载出错，`error` 为错误对象或 `{ status, text }` 响应描述 */
-  (e: "error", error?: unknown | FetchResponseError): void;
+  (e: "error", error: Error | FetchResponseError): void;
   /** 文件来源为空，未进入加载流程 */
   (e: "empty-source"): void;
   /** 依赖模块加载失败，`moduleName` 为模块标识，`error` 为加载错误 */
@@ -100,18 +100,24 @@ const { result, loading, currentProgress } = useTextContentLoader({
       emits("module-load-failed", "md-editor-v3", e);
       return false;
     }
-
-    await nextTick(() => {
-      editorRef.value?.togglePreviewOnly(true);
-      if (props.showCatalog) {
-        editorRef.value?.toggleCatalog(true);
-      }
-    });
     return true;
   },
   onProgress: (processedSize, totalSize) =>
     emits("progress", processedSize, totalSize),
 });
+
+watch(
+  () => editorRef.value,
+  (editor) => {
+    if (isNotNil(editor)) {
+      editor?.togglePreviewOnly(true);
+      if (props.showCatalog) {
+        editor?.toggleCatalog(true);
+      }
+    }
+  },
+  { immediate: true },
+);
 </script>
 
 <template>

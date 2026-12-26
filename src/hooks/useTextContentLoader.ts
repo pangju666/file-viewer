@@ -25,11 +25,14 @@ export interface UseTextContentLoaderOptions {
   onEmptySource?: () => void;
   /** 重置回调：每次切换来源、主动 `reload` 前调用，用于清理上一代遗留的内容与进度；首次挂载不触发，支持同步或异步实现 */
   onReset?: (source: TextSource | string | Blob) => void | Promise<void>;
-  /** 读取进度回调（分块读取时上报） */
+  /** 读取进度回调（分块读取时上报）；`totalSize` 为总字节数，未知时为 `NaN` */
   onProgress?: (processedSize: number, totalSize: number) => void;
   /**
    * 挂载后、首次内容加载前的前置准备（如动态加载依赖模块）；
    * 返回 `false` 中止本次内容加载，抛错时走 `onError` 并中止加载。缺省时不做前置准备。
+   *
+   * 前置准备完成前，来源变化触发的新代际会挂起等待；完成后仅对最新代际继续加载，
+   * 等待期间被取代的旧代际不会进入加载流程。
    */
   onMounted?: () => Promise<boolean>;
   /** 卸载回调：在骨架中断在途请求之后调用，用于清理接入方持有的资源 */
@@ -45,7 +48,7 @@ export interface UseTextContentLoaderOptions {
 export interface UseTextContentLoaderReturn {
   /** 是否正在加载 */
   loading: Ref<boolean>;
-  /** 当前读取进度百分比（0~100），分块读取时更新 */
+  /** 当前读取进度百分比（0~100）；总字节数未知时不更新，原始进度通过 `onProgress` 上报 */
   currentProgress: Ref<number>;
   /** 最近一次成功读取的文本结果；尚未成功或已复位时为 `undefined` */
   result: Ref<string | undefined>;
@@ -57,6 +60,8 @@ export interface UseTextContentLoaderReturn {
   reload: () => void;
   /** 判断当前代际是否仍有效；旧代在异步回调中据此丢弃过期写入 */
   isCurrent: () => boolean;
+  /** 前置准备（`onMounted` 回调）是否已完成 */
+  isMounted: () => boolean;
 }
 
 /**
@@ -82,71 +87,78 @@ export function useTextContentLoader(
     options.onProgress?.(processedSize, totalSize);
   };
 
-  const { loading, result, currentSource, abort, reload, isCurrent } =
-    useSourceLoader<TextSource | Blob | string, string>({
-      source: options.source,
-      watchDeep: options.watchDeep,
-      isEmptySource: (src) => {
-        if (isBlob(src)) {
-          return false;
-        } else if (isPlainObject(src)) {
-          return !isBlob(src?.file) && !isNotBlankString(src?.file);
-        }
-        return !isNotBlankString(src);
-      },
-      onEmptySource: options.onEmptySource,
-      onReset: async (src) => {
-        currentProgress.value = 0;
-        await options.onReset?.(src);
-      },
-      onMounted: options.onMounted,
-      onUnmounted: options.onUnmounted,
-      load: async (src, signal): Promise<string> => {
-        if (isBlob(src)) {
+  const {
+    loading,
+    result,
+    currentSource,
+    abort,
+    reload,
+    isCurrent,
+    isMounted,
+  } = useSourceLoader<TextSource | Blob | string, string>({
+    source: options.source,
+    watchDeep: options.watchDeep,
+    isEmptySource: (src) => {
+      if (isBlob(src)) {
+        return false;
+      } else if (isPlainObject(src)) {
+        return !isBlob(src?.file) && !isNotBlankString(src?.file);
+      }
+      return !isNotBlankString(src);
+    },
+    onEmptySource: options.onEmptySource,
+    onReset: async (src) => {
+      currentProgress.value = 0;
+      await options.onReset?.(src);
+    },
+    onMounted: options.onMounted,
+    onUnmounted: options.onUnmounted,
+    load: async (src, signal): Promise<string> => {
+      if (isBlob(src)) {
+        return await readTextFromBlob(
+          src,
+          utf8Charset,
+          handleProgress,
+          options,
+          signal,
+        );
+      } else if (isPlainObject(src)) {
+        if (isBlob(src?.file)) {
           return await readTextFromBlob(
-            src,
-            utf8Charset,
+            src?.file,
+            isNotBlankString(src?.fileEncoding)
+              ? src?.fileEncoding
+              : utf8Charset,
             handleProgress,
             options,
             signal,
           );
-        } else if (isPlainObject(src)) {
-          if (isBlob(src?.file)) {
-            return await readTextFromBlob(
-              src?.file,
-              isNotBlankString(src?.fileEncoding)
-                ? src?.fileEncoding
-                : utf8Charset,
-              handleProgress,
-              options,
-              signal,
-            );
-          } else if (isNotBlankString(src?.file)) {
-            return await readTextFromUrl(
-              src?.file,
-              isNotBlankString(src?.fileEncoding)
-                ? src?.fileEncoding
-                : utf8Charset,
-              handleProgress,
-              options,
-              signal,
-            );
-          }
-        } else if (isNotBlankString(src)) {
+        } else if (isNotBlankString(src?.file)) {
           return await readTextFromUrl(
-            src,
-            utf8Charset,
+            src?.file,
+            isNotBlankString(src?.fileEncoding)
+              ? src?.fileEncoding
+              : utf8Charset,
             handleProgress,
             options,
             signal,
           );
         }
+      } else if (isNotBlankString(src)) {
+        return await readTextFromUrl(
+          src,
+          utf8Charset,
+          handleProgress,
+          options,
+          signal,
+        );
+      }
 
-        throw new Error("不支持的来源类型");
-      },
-      onReady: options.onReady,
-      onError: options.onError,
-    });
+      throw new Error("不支持的来源类型");
+    },
+    onReady: options.onReady,
+    onError: options.onError,
+  });
 
   return {
     loading,
@@ -156,6 +168,7 @@ export function useTextContentLoader(
     abort,
     reload,
     isCurrent,
+    isMounted,
   };
 }
 
@@ -164,7 +177,7 @@ async function readTextFromBlob(
   fileEncoding: string,
   onProgress: ProgressCallback,
   options: UseTextContentLoaderOptions,
-  signal?: AbortSignal,
+  signal: AbortSignal,
 ): Promise<string> {
   if (isFunction(options.contentLoader)) {
     const loaderResult = await options.contentLoader(
@@ -191,7 +204,7 @@ async function readTextFromUrl(
   fileEncoding: string,
   onProgress: ProgressCallback,
   options: UseTextContentLoaderOptions,
-  signal?: AbortSignal,
+  signal: AbortSignal,
 ): Promise<string> {
   if (isFunction(options.contentLoader)) {
     const loaderResult = await options.contentLoader(
@@ -203,7 +216,7 @@ async function readTextFromUrl(
     if (isNil(loaderResult)) {
       throw new Error("内容加载器未返回有效的文本内容");
     }
-    return loaderResult ?? "";
+    return loaderResult;
   } else {
     const response = await fetch(url, {
       redirect: "error",

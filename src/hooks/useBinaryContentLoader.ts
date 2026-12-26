@@ -22,11 +22,14 @@ export interface UseBinaryContentLoaderOptions {
   onEmptySource?: () => void;
   /** 重置回调：每次切换来源、主动 `reload` 前调用，用于清理上一代遗留的内容与进度；首次挂载不触发，支持同步或异步实现 */
   onReset?: (source: string | Blob | ArrayBuffer) => void | Promise<void>;
-  /** 读取进度回调（分块读取时上报） */
+  /** 读取进度回调（分块读取时上报）；`totalSize` 为总字节数，未知时为 `NaN` */
   onProgress?: (processedSize: number, totalSize: number) => void;
   /**
    * 挂载后、首次内容加载前的前置准备（如动态加载依赖模块）；
    * 返回 `false` 中止本次内容加载，抛错时走 `onError` 并中止加载。缺省时不做前置准备。
+   *
+   * 前置准备完成前，来源变化触发的新代际会挂起等待；完成后仅对最新代际继续加载，
+   * 等待期间被取代的旧代际不会进入加载流程。
    */
   onMounted?: () => Promise<boolean>;
   /** 卸载回调：在骨架中断在途请求之后调用，用于清理接入方持有的资源 */
@@ -37,7 +40,7 @@ export interface UseBinaryContentLoaderOptions {
 export interface UseBinaryContentLoaderReturn {
   /** 是否正在加载 */
   loading: Ref<boolean>;
-  /** 当前读取进度百分比（0~100），分块读取时更新 */
+  /** 当前读取进度百分比（0~100）；总字节数未知时不更新，原始进度通过 `onProgress` 上报 */
   currentProgress: Ref<number>;
   /** 最近一次成功读取的字节缓冲；尚未成功或已复位时为 `undefined` */
   result: Ref<ArrayBuffer | undefined>;
@@ -49,6 +52,8 @@ export interface UseBinaryContentLoaderReturn {
   reload: () => void;
   /** 判断当前代际是否仍有效；旧代在异步回调中据此丢弃过期写入 */
   isCurrent: () => boolean;
+  /** 前置准备（`onMounted` 回调）是否已完成 */
+  isMounted: () => boolean;
 }
 
 /**
@@ -74,62 +79,67 @@ export function useBinaryContentLoader(
     options.onProgress?.(processedSize, totalSize);
   };
 
-  const { loading, result, currentSource, abort, reload, isCurrent } =
-    useSourceLoader<string | Blob | ArrayBuffer, ArrayBuffer>({
-      source: options.source,
-      watchDeep: false,
-      isEmptySource: (src) =>
-        !isBlob(src) && !isArrayBuffer(src) && !isNotBlankString(src),
-      onEmptySource: options.onEmptySource,
-      onReset: async (src) => {
-        currentProgress.value = 0;
-        await options.onReset?.(src);
-      },
-      onMounted: options.onMounted,
-      onUnmounted: options.onUnmounted,
-      load: async (source, signal): Promise<ArrayBuffer> => {
-        if (isArrayBuffer(source)) {
-          return source;
-        } else if (isFunction(options.contentLoader)) {
-          const loaderResult = await options.contentLoader(
-            source,
-            handleProgress,
-            signal,
-          );
-          if (isNil(loaderResult)) {
-            throw new Error("内容加载器未返回有效的二进制内容");
-          } else {
-            return loaderResult;
-          }
-        } else if (isBlob(source)) {
-          return await source.arrayBuffer();
-        } else if (isNotBlankString(source)) {
-          const response = await fetch(source, { redirect: "error", signal });
-          if (!response.ok) {
-            throw { status: response.status, text: await response.text() };
-          }
-
-          const bytes = await readResponseBytesWithProgress(
-            response,
-            handleProgress,
-          );
-          if (isNil(bytes)) {
-            throw {
-              status: response.status,
-              text: "无法读取响应内容",
-            };
-          }
-
-          return bytes.buffer;
+  const {
+    loading,
+    result,
+    currentSource,
+    abort,
+    reload,
+    isCurrent,
+    isMounted,
+  } = useSourceLoader<string | Blob | ArrayBuffer, ArrayBuffer>({
+    source: options.source,
+    watchDeep: false,
+    isEmptySource: (src) =>
+      !isBlob(src) && !isArrayBuffer(src) && !isNotBlankString(src),
+    onEmptySource: options.onEmptySource,
+    onReset: async (src) => {
+      currentProgress.value = 0;
+      await options.onReset?.(src);
+    },
+    onMounted: options.onMounted,
+    onUnmounted: options.onUnmounted,
+    load: async (source, signal): Promise<ArrayBuffer> => {
+      if (isArrayBuffer(source)) {
+        return source;
+      } else if (isFunction(options.contentLoader)) {
+        const loaderResult = await options.contentLoader(
+          source,
+          handleProgress,
+          signal,
+        );
+        if (isNil(loaderResult)) {
+          throw new Error("内容加载器未返回有效的二进制内容");
         } else {
-          throw new Error("不支持的来源类型");
+          return loaderResult;
         }
-      },
-      onReady: async (result) => {
-        await options.onReady?.(result);
-      },
-      onError: options.onError,
-    });
+      } else if (isBlob(source)) {
+        return await source.arrayBuffer();
+      } else if (isNotBlankString(source)) {
+        const response = await fetch(source, { redirect: "error", signal });
+        if (!response.ok) {
+          throw { status: response.status, text: await response.text() };
+        }
+
+        const bytes = await readResponseBytesWithProgress(
+          response,
+          handleProgress,
+        );
+        if (isNil(bytes)) {
+          throw {
+            status: response.status,
+            text: "无法读取响应内容",
+          };
+        }
+
+        return bytes.buffer;
+      } else {
+        throw new Error("不支持的来源类型");
+      }
+    },
+    onReady: options.onReady,
+    onError: options.onError,
+  });
 
   return {
     loading,
@@ -139,5 +149,6 @@ export function useBinaryContentLoader(
     abort,
     reload,
     isCurrent,
+    isMounted,
   };
 }

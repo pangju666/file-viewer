@@ -20,7 +20,7 @@ const emits = defineEmits<{
   /** XML 预览就绪 */
   (e: "ready"): void;
   /** 内容加载出错，`error` 为错误对象或 `{ status, text }` 响应描述 */
-  (e: "error", error?: unknown | FetchResponseError): void;
+  (e: "error", error: Error | FetchResponseError): void;
   /** 文件来源为空，未进入加载流程 */
   (e: "empty-source"): void;
   /** 依赖模块加载失败，`moduleName` 为模块标识，`error` 为加载错误 */

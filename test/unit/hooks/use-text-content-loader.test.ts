@@ -182,4 +182,114 @@ describe("useTextContentLoader 对外能力", () => {
     expect(loader.result.value).toBeUndefined();
     expect(loader.loading.value).toBe(false);
   });
+
+  it("有总长度：onProgress 上报字节数与长度，完成后 currentProgress 为 100", async () => {
+    const onProgress = vi.fn();
+    const bytes = new Uint8Array([1, 2, 3, 4, 5]);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        new Response(bytes, {
+          status: 200,
+          headers: { "Content-Length": String(bytes.length) },
+        }),
+      ),
+    );
+
+    const { loader } = mountLoader({ onProgress }, "https://example.com/a.txt");
+    await flushPromises();
+
+    expect(onProgress).toHaveBeenCalledWith(5, 5);
+    expect(loader.currentProgress.value).toBe(100);
+  });
+
+  it("总长度未知：onProgress 的 totalSize 为 NaN，currentProgress 保持 0", async () => {
+    const onProgress = vi.fn();
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("hello")));
+
+    const { loader } = mountLoader({ onProgress }, "https://example.com/a.txt");
+    await flushPromises();
+
+    expect(onProgress).toHaveBeenCalled();
+    const [, totalSize] = onProgress.mock.lastCall ?? [];
+    expect(Number.isNaN(totalSize)).toBe(true);
+    expect(loader.currentProgress.value).toBe(0);
+  });
+
+  it("contentLoader 返回空值：触发 onError，不写入 result", async () => {
+    const onError = vi.fn();
+    const contentLoader = vi.fn(async () => null);
+
+    const { loader } = mountLoader(
+      { contentLoader, onError },
+      "https://example.com/a.txt",
+    );
+    await flushPromises();
+
+    expect(onError).toHaveBeenCalledTimes(1);
+    const [error] = onError.mock.lastCall ?? [];
+    expect(error).toBeInstanceOf(Error);
+    expect((error as Error).message).toBe("内容加载器未返回有效的文本内容");
+    expect(loader.result.value).toBeUndefined();
+  });
+
+  it("响应体不可读：触发 onError 并携带响应状态，不写入 result", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      headers: { get: () => null },
+      body: null,
+      text: async () => "",
+    })));
+    const onError = vi.fn();
+
+    const { loader } = mountLoader(
+      { onError },
+      "https://example.com/a.txt",
+    );
+    await flushPromises();
+
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(onError.mock.lastCall?.[0]).toEqual(
+      expect.objectContaining({ status: 200 }),
+    );
+    expect(loader.result.value).toBeUndefined();
+  });
+
+  it("非 UTF-8 编码 Blob：按指定编码经 TextDecoder 解码", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    // 0xE9 在 iso-8859-1 下为 é；若按 UTF-8 解码孤立字节会得到替换字符
+    const source = new Blob([new Uint8Array([0xe9])], { type: "text/plain" });
+
+    const { loader } = mountLoader({}, {
+      file: source,
+      fileEncoding: "iso-8859-1",
+    });
+    await flushPromises();
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(loader.result.value).toBe("é");
+  });
+
+  it("对象 Blob 来源：将文件编码作为第二参传给 contentLoader", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const contentLoader = vi.fn(async () => "encoded");
+    const source: TextSource = {
+      file: new Blob(["x"], { type: "text/plain" }),
+      fileEncoding: "gbk",
+    };
+
+    const { loader } = mountLoader({ contentLoader }, source);
+    await flushPromises();
+
+    expect(contentLoader).toHaveBeenCalledWith(
+      expect.any(Blob),
+      "gbk",
+      expect.any(Function),
+      expect.any(AbortSignal),
+    );
+    expect(loader.result.value).toBe("encoded");
+  });
 });
