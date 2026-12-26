@@ -21,10 +21,6 @@ const mocks = vi.hoisted(() => ({
 }));
 
 // 组件在 onMounted 内动态 import("viewerjs")，这里用 mock 构造器拦截
-vi.mock("@photo-sphere-viewer/core", () => ({
-  Viewer: class MockSphereViewer {},
-}));
-vi.mock("@photo-sphere-viewer/core/index.css", () => ({}));
 vi.mock("viewerjs/dist/viewer.css", () => ({}));
 vi.mock("viewerjs", () => ({
   default: class MockViewer {
@@ -100,26 +96,9 @@ describe("ImageViewer", () => {
       });
     });
 
-    it("对象源显式 sphere=false 时按普通图片渲染到 img", async () => {
-      const wrapper = await mountImage({
-        source: { url: IMAGE, sphere: false },
-      });
-
-      expect(wrapper.find("img").exists()).toBe(true);
-    });
-
-    it("对象源未传 sphere 时按普通图片渲染到 img", async () => {
+    it("对象源未传 title 之外字段时按普通图片渲染到 img", async () => {
       const wrapper = await mountImage({
         source: { url: IMAGE, title: "封面" },
-      });
-
-      expect(wrapper.find("img").exists()).toBe(true);
-    });
-
-    it("关闭 enableSphere 时按普通图片渲染到 img", async () => {
-      const wrapper = await mountImage({
-        source: { url: IMAGE },
-        enableSphere: false,
       });
 
       expect(wrapper.find("img").exists()).toBe(true);
