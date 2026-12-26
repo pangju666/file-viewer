@@ -41,7 +41,7 @@ export interface UseTextContentLoaderOptions {
   watchDeep?: boolean;
 }
 
-/** {@link useTextContentLoader} 的返回状态：文本内容、加载态、读取结果与骨架中断 / 重载方法。 */
+/** {@link useTextContentLoader} 的返回状态：读取结果、加载态与骨架中断 / 重载方法。 */
 export interface UseTextContentLoaderReturn {
   /** 是否正在加载 */
   loading: Ref<boolean>;
@@ -67,7 +67,7 @@ export interface UseTextContentLoaderReturn {
  * 自定义加载器 `contentLoader` 与各事件回调均经选项注入，回调仍在当前代际内执行。
  *
  * @param options 加载配置与事件回调
- * @returns 文本内容、加载态与读取结果
+ * @returns 读取结果、加载态与中断 / 重载方法
  */
 export function useTextContentLoader(
   options: UseTextContentLoaderOptions,

@@ -15,7 +15,7 @@ import type { DxfViewerSource } from "@/types/common.ts";
 import "@/assets/css/pangju.css";
 import type { DxfViewer, LayerInfo } from "dxf-viewer";
 import type { Color } from "three";
-import { isNil, isNotNil, isString } from "es-toolkit/predicate";
+import { isError, isNil, isNotNil, isString } from "es-toolkit/predicate";
 import { getFileUrl } from "@/utils/utils.ts";
 import { utf8Charset } from "@/utils/constants.ts";
 import { isNotBlankString } from "@pangju666/utils/predicate";
@@ -52,7 +52,10 @@ const emits = defineEmits<{
   (e: "module-load-failed", moduleName: string, error?: unknown): void;
 }>();
 
-const { isCurrent } = useSourceLoader<DxfViewerSource | string, void>({
+const { isCurrent, result } = useSourceLoader<
+  DxfViewerSource | string,
+  { url: string; fileEncoding: string }
+>({
   source: () => props.source,
   isEmptySource: (src) => isNil(getFileUrl(src)),
   onEmptySource: () => {
@@ -68,20 +71,22 @@ const { isCurrent } = useSourceLoader<DxfViewerSource | string, void>({
     progressStatus.value = "default";
     showAll.value = true;
     layers.value = [];
-    pendingUrl = undefined;
 
     const encoding = getFileEncoding(src);
+
     if (currentEncoding !== encoding) {
-      currentEncoding = encoding;
-
-      viewer?.Destroy();
-      viewer = null;
-
-      if (isNotNil(containerRef.value)) {
-        initViewer();
+      try {
+        viewer?.Destroy();
+        viewer = null;
+      } catch (e) {
+        console.warn("旧的 DxfViewer 实例销毁失败", e);
       }
     } else {
-      viewer?.Clear();
+      try {
+        viewer?.Clear();
+      } catch (e) {
+        console.warn("旧的 DxfViewer 画布清空失败", e);
+      }
     }
   },
   onMounted: async () => {
@@ -93,39 +98,42 @@ const { isCurrent } = useSourceLoader<DxfViewerSource | string, void>({
 
     try {
       DxfViewerClass = (await import("dxf-viewer")).DxfViewer;
+      return true;
     } catch (e) {
       viewerReady.value = true;
 
       emits("module-load-failed", "dxf-viewer", e);
       return false;
     }
-
-    currentEncoding = getFileEncoding(props.source);
-
-    if (isNotNil(containerRef.value)) {
-      initViewer();
-    }
-
-    return true;
   },
   load: async (src) => {
     const fileUrl = getFileUrl(src);
     if (isNil(fileUrl)) {
-      return;
+      return Promise.reject();
     }
+    return { url: fileUrl, fileEncoding: getFileEncoding(src) };
+  },
+  onReady: async (result) => {
+    if (isCurrent()) {
+      if (currentEncoding !== result.fileEncoding) {
+        currentEncoding = result.fileEncoding;
+        initViewer();
+      }
 
-    if (isNotNil(viewer) && isCurrent()) {
-      await loadDxf(fileUrl);
-    } else {
-      pendingUrl = fileUrl;
+      if (isNil(viewer)) {
+        initViewer();
+      }
+
+      if (isNotNil(viewer)) {
+        await loadDxf(result.url);
+      }
     }
   },
   onError: (error) => {
     viewerReady.value = true;
-    if (isCurrent()) {
+    if (isCurrent() && isError(error)) {
       progressStatus.value = "error";
-
-      emits("error", error instanceof Error ? error : new Error(String(error)));
+      emits("error", error);
     }
   },
 });
@@ -154,8 +162,6 @@ const progressStatus = ref<
 
 let currentEncoding: string = utf8Charset;
 
-let pendingUrl: string | undefined;
-
 watch(
   () => containerRef.value,
   (val) => {
@@ -165,12 +171,10 @@ watch(
 
     if (isNil(viewer)) {
       initViewer();
-    }
 
-    if (isNotNil(pendingUrl)) {
-      const url = pendingUrl;
-      pendingUrl = undefined;
-      loadDxf(url);
+      if (isNotNil(result.value)) {
+        loadDxf(result.value.url);
+      }
     }
   },
   { immediate: true },
@@ -181,7 +185,7 @@ const loading = computed(
 );
 
 function initViewer() {
-  if (isNil(DxfViewerClass) || isNil(containerRef.value) || isNotNil(viewer)) {
+  if (isNil(DxfViewerClass) || isNil(containerRef.value)) {
     return;
   }
 
@@ -289,13 +293,11 @@ async function loadDxf(dxfUrl: string) {
       },
     });
   } catch (error) {
-    if (!isCurrent()) {
-      return;
+    if (isCurrent()) {
+      viewerReady.value = true;
+      progressStatus.value = "error";
+      emits("error", isError(error) ? error : new Error(String(error)));
     }
-
-    viewerReady.value = true;
-    progressStatus.value = "error";
-    emits("error", error instanceof Error ? error : new Error(String(error)));
   }
 }
 

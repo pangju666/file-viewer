@@ -379,6 +379,21 @@ describe("DxfViewer", () => {
       expect(wrapper.findAllComponents(NCheckbox)).toHaveLength(1);
     });
 
+    it("加载失败抛出非 Error 时包装为 Error 派发", async () => {
+      mocks.loadImpl = () => Promise.reject("parse failed");
+
+      const wrapper = await mountDxf();
+      await flushPromises();
+      await flushPromises();
+
+      const errors = wrapper.emitted("error");
+
+      expect(errors).toHaveLength(1);
+      const error = errors?.[0]?.[0] as Error;
+      expect(error).toBeInstanceOf(Error);
+      expect(error.message).toBe("parse failed");
+    });
+
     it("progressCbk 透传进度并同步百分比", async () => {
       const wrapper = await mountDxf();
 
@@ -501,6 +516,12 @@ describe("DxfViewer", () => {
       const wrapper = await mountDxf({ layerListWidth: 400 });
 
       expect(wrapper.findComponent(NLayoutSider).props("width")).toBe(400);
+    });
+
+    it("layerListWidth 支持字符串长度", async () => {
+      const wrapper = await mountDxf({ layerListWidth: "400px" });
+
+      expect(wrapper.findComponent(NLayoutSider).props("width")).toBe("400px");
     });
 
     it("progressBarHeight 传给进度条高度", async () => {

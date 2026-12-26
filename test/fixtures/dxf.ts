@@ -1,7 +1,7 @@
 import type { FileItem } from "@/types/common.ts";
-import Dxf2D from "../assets/dxf/2d.DXF?url";
-import Dxf3D from "../assets/dxf/3d.DXF?url";
-import DemoDXF from "../assets/dxf/demo.DXF?url";
+import Dxf2D from "../assets/dxf/2d.dxf?url";
+import Dxf3D from "../assets/dxf/3d.dxf?url";
+import DemoDXF from "../assets/dxf/demo.dxf?url";
 import ApiCw750DetailsDxf from "../assets/dxf/api-cw750-details.dxf?url";
 
 export const dxfFixtures: FileItem[] = [
