@@ -17,7 +17,7 @@ export interface UseBinaryContentLoaderOptions {
   /** 内容就绪回调，入参为本次读取到的字节缓冲；仅当前代际触发 */
   onReady?: (result: ArrayBuffer) => void | Promise<void>;
   /** 加载出错回调，`error` 为错误对象或 `{ status, text }` 响应描述 */
-  onError?: (error?: unknown | FetchResponseError) => void;
+  onError?: (error: Error | FetchResponseError) => void;
   /** 来源为空、未进入加载流程回调 */
   onEmptySource?: () => void;
   /** 重置回调：每次切换来源、主动 `reload` 前调用，用于清理上一代遗留的内容与进度；首次挂载不触发，支持同步或异步实现 */

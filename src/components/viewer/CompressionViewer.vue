@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import {
   NIcon,
+  NInput,
+  NScrollbar,
+  NSpin,
   NSplit,
   NTree,
-  NScrollbar,
   type TreeOption,
-  NSpin,
-  NInput,
 } from "naive-ui";
 import type { CompressionViewerProps } from "@/types/options.ts";
-import { computed, h, onUnmounted, ref, type VNodeChild, watch } from "vue";
+import { computed, h, ref, type VNodeChild, watch } from "vue";
 import {
   getExtensionByMimeType,
   readResponseBytesWithProgress,
@@ -30,7 +30,6 @@ import {
   isNil,
   isNotNil,
   isPlainObject,
-  isPromise,
   isString,
 } from "es-toolkit/predicate";
 import {
@@ -42,10 +41,10 @@ import {
 } from "@pangju666/utils/file";
 import { customAlphabet, nanoid } from "nanoid";
 import {
+  DownloadOutline,
   FileTrayFullOutline,
   Folder,
   FolderOpenOutline,
-  DownloadOutline,
 } from "@vicons/ionicons5";
 import { delay } from "es-toolkit/promise";
 import "@/assets/css/pangju.css";
@@ -142,7 +141,7 @@ const emits = defineEmits<{
 
 const { isCurrent, loading } = useSourceLoader<
   CompressionViewerSource | Blob | File | string,
-  boolean
+  Record<string, unknown>
 >({
   source: () => props.source,
   isEmptySource: (src) => {
@@ -158,9 +157,9 @@ const { isCurrent, loading } = useSourceLoader<
     }
   },
   onReset: () => {
-    closeReader();
     loadingText.value = "";
     pattern.value = "";
+    currentNode.value = undefined;
     treeData.value = [];
   },
   onMounted: async () => {
@@ -174,11 +173,47 @@ const { isCurrent, loading } = useSourceLoader<
       return false;
     }
   },
-  load: async (source, signal, isCurrent) =>
-    await extract(source, signal, isCurrent),
-  onReady: (ready) => {
-    if (ready && isCurrent()) {
-      emits("ready");
+  load: async (source, signal, isCurrent) => {
+    if (isNil(ArchiveClass) || !isCurrent()) {
+      return Promise.reject();
+    }
+
+    const compressionFile = await loadSource(source, signal, isCurrent);
+    if (!isCurrent()) {
+      return Promise.reject();
+    }
+
+    if (!supportedCompressionMimeTypes.includes(compressionFile.type)) {
+      const extension = getExtensionSync(compressionFile?.name);
+      if (!supportedCompressionExtensions.includes(extension ?? "")) {
+        if (isCurrent()) {
+          emits("unsupported-type");
+        }
+        return Promise.reject();
+      }
+    }
+
+    if (!isCurrent()) {
+      return Promise.reject();
+    }
+
+    return await extract(
+      compressionFile,
+      !isBlob(source) && !isString(source) && isPlainObject(source)
+        ? source?.password
+        : undefined,
+    );
+  },
+  onReady: async (archives) => {
+    if (isCurrent()) {
+      reportProgress("build", 0);
+      const result = await toTree(archives);
+
+      if (isCurrent()) {
+        treeData.value = result;
+        reportProgress("build", 100);
+        emits("ready");
+      }
     }
   },
   onError: (error) => {
@@ -188,13 +223,7 @@ const { isCurrent, loading } = useSourceLoader<
   },
 });
 
-onUnmounted(() => {
-  closeReader();
-});
-
 let ArchiveClass: typeof Archive | undefined;
-
-let reader: ArchiveReader | undefined;
 
 const treeData = ref<CompressionFileTreeOption[]>([]);
 
@@ -239,132 +268,54 @@ const defaultRenderSuffix = ({ option }: { option: TreeOption }) =>
     },
   );
 
-const treeRenderSuffix = computed(
-  () => props.renderSuffix ?? defaultRenderSuffix,
+const treeRenderSuffix = computed(() =>
+  isFunction(props.renderSuffix) ? props.renderSuffix : defaultRenderSuffix,
 );
 
 async function extract(
-  source: CompressionViewerSource | Blob | File | string,
-  signal: AbortSignal,
-  isCurrent: () => boolean,
-) {
+  file: File,
+  password?: string,
+): Promise<Record<string, unknown>> {
   if (isNil(ArchiveClass)) {
-    return false;
+    return Promise.reject();
   }
 
-  let currentReader: ArchiveReader | undefined;
-
-  const ensureCurrent = async (): Promise<boolean> => {
-    if (isCurrent()) {
-      return true;
-    }
-    if (currentReader) {
-      await currentReader.close().catch(() => undefined);
-    }
-    if (reader === currentReader) {
-      reader = undefined;
-    }
-    return false;
-  };
-
-  let compressionFile: File | undefined;
-
-  if (isNotBlankString(source)) {
-    reportProgress("fetch", 0);
-    compressionFile = await fetchFile(source, undefined, signal);
-  } else if (isFile(source)) {
-    compressionFile = source;
-  } else if (isBlob(source)) {
-    reportProgress("parse", 0);
-    compressionFile = await getFile(source);
-    reportProgress("parse", 100);
-  } else if (isPlainObject(source)) {
-    if (isNotBlankString(source?.file)) {
-      reportProgress("fetch", 0);
-      compressionFile = await fetchFile(source?.file, source?.mimeType, signal);
-    } else if (isFile(source?.file)) {
-      compressionFile = source?.file;
-    } else if (isBlob(source?.file)) {
-      reportProgress("parse", 0);
-      compressionFile = await getFile(source?.file, source?.mimeType);
-      reportProgress("parse", 100);
-    } else {
-      emits("empty-source");
-      return false;
-    }
-  } else {
-    emits("empty-source");
-    return false;
+  if (isCurrent()) {
+    reportProgress("extract", 0);
   }
 
-  if (!(await ensureCurrent())) {
-    return false;
-  }
-
-  if (!supportedCompressionMimeTypes.includes(compressionFile.type)) {
-    const extension = getExtensionSync(compressionFile?.name);
-    if (!supportedCompressionExtensions.includes(extension ?? "")) {
-      emits("unsupported-type");
-      return false;
-    }
-  }
-
-  let result: Record<string, unknown>;
+  let reader: ArchiveReader | undefined;
   try {
-    currentReader = await ArchiveClass.open(compressionFile);
-    reader = currentReader;
+    reader = await ArchiveClass.open(file);
 
-    if (!(await ensureCurrent())) {
-      return false;
+    if (!isCurrent()) {
+      return Promise.reject();
     }
 
-    if (await currentReader.hasEncryptedData()) {
-      if (
-        !isBlob(source) &&
-        !isString(source) &&
-        isPlainObject(source) &&
-        isNotBlankString(source?.password)
-      ) {
-        await currentReader.usePassword(source.password);
-      } else {
-        currentReader.close().catch(() => {});
-        if (reader === currentReader) {
-          reader = undefined;
+    if (await reader.hasEncryptedData()) {
+      if (isNotBlankString(password)) {
+        await reader.usePassword(password);
+        if (!isCurrent()) {
+          return Promise.reject();
         }
-        emits("password-required");
-        return false;
+      } else {
+        if (isCurrent()) {
+          emits("password-required");
+        }
+        return Promise.reject();
       }
     }
 
-    if (!(await ensureCurrent())) {
-      return false;
+    let result: Record<string, unknown> = await reader.extractFiles();
+    if (isCurrent()) {
+      reportProgress("extract", 100);
     }
-
-    reportProgress("extract", 0);
-    result = await currentReader.extractFiles();
-    if (!(await ensureCurrent())) {
-      return false;
-    }
-    reportProgress("extract", 100);
-
-    currentReader.close().catch(() => {});
-    reader = undefined;
+    return result;
   } catch {
-    if (currentReader) {
-      await currentReader.close().catch(() => undefined);
-    }
-
     throw new Error("文件解压失败");
+  } finally {
+    reader?.close().catch(() => {});
   }
-
-  reportProgress("build", 0);
-  const tree = await toTree(result);
-  if (!(await ensureCurrent())) {
-    return false;
-  }
-  treeData.value = tree;
-  reportProgress("build", 100);
-  return true;
 }
 
 async function toTree(archives: Record<string, unknown>) {
@@ -495,13 +446,63 @@ function nodeProps({ option }: { option: TreeOption }) {
   };
 }
 
+async function loadSource(
+  source: CompressionViewerSource | Blob | File | string,
+  signal: AbortSignal,
+  isCurrent: () => boolean,
+): Promise<File> {
+  let file: File | undefined;
+
+  if (isNotBlankString(source)) {
+    if (isCurrent()) {
+      reportProgress("fetch", 0);
+    }
+    file = await fetchFile(source, undefined, signal);
+  } else if (isFile(source)) {
+    file = source;
+  } else if (isBlob(source)) {
+    if (isCurrent()) {
+      reportProgress("parse", 0);
+    }
+    file = await getFile(source);
+    if (isCurrent()) {
+      reportProgress("parse", 100);
+    }
+  } else if (isPlainObject(source)) {
+    if (isNotBlankString(source?.file)) {
+      if (isCurrent()) {
+        reportProgress("fetch", 0);
+      }
+      file = await fetchFile(source?.file, source?.mimeType, signal);
+    } else if (isFile(source?.file)) {
+      file = source?.file;
+    } else if (isBlob(source?.file)) {
+      if (isCurrent()) {
+        reportProgress("parse", 0);
+      }
+      file = await getFile(source?.file, source?.mimeType);
+      if (isCurrent()) {
+        reportProgress("parse", 100);
+      }
+    }
+  }
+
+  if (isNil(file)) {
+    return Promise.reject();
+  }
+  return file;
+}
+
 async function getFile(source: Blob | File, mimeType?: string): Promise<File> {
   if (isFile(source)) {
     return source;
   } else {
     if (isFunction(props.fileLoader)) {
-      const result = props.fileLoader(source, mimeType, handleFetchProgress);
-      const file = isPromise(result) ? await result : result;
+      const file = await props.fileLoader(
+        source,
+        mimeType,
+        handleFetchProgress,
+      );
       if (isNotNil(file)) {
         return file;
       } else {
@@ -545,8 +546,7 @@ async function fetchFile(
   signal?: AbortSignal,
 ): Promise<File> {
   if (isFunction(props.fileLoader)) {
-    const result = props.fileLoader(url, mimeType, handleFetchProgress);
-    const file = isPromise(result) ? await result : result;
+    const file = await props.fileLoader(url, mimeType, handleFetchProgress);
     if (isNotNil(file)) {
       return file;
     } else {
@@ -592,13 +592,6 @@ async function fetchFile(
   return new File([bytes], filenameNanoid(), { type: fileMimeType });
 }
 
-function closeReader() {
-  if (isNotNil(reader)) {
-    reader.close().catch(() => {});
-    reader = undefined;
-  }
-}
-
 function reportProgress(
   phase: "fetch" | "parse" | "extract" | "build",
   progressPercentage: number,
@@ -624,7 +617,7 @@ function reportProgress(
 }
 
 const handleFetchProgress: ProgressCallback = (processedSize, totalSize) => {
-  if (Number.isFinite(totalSize) && totalSize > 0) {
+  if (Number.isFinite(totalSize) && totalSize > 0 && isCurrent()) {
     reportProgress(
       "fetch",
       Math.min(Math.floor((processedSize / totalSize) * 100), 100),

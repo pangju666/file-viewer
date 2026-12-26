@@ -1,6 +1,6 @@
 import { onMounted, onUnmounted, type Ref, ref, watch } from "vue";
 import type { FetchResponseError } from "@/types/common.ts";
-import { isFunction } from "es-toolkit/predicate";
+import { isError, isFunction, isPlainObject } from "es-toolkit/predicate";
 
 /** 通用来源加载骨架返回值：与具体内容类型无关 */
 export interface UseSourceLoaderReturn<S, T> {
@@ -37,11 +37,11 @@ export interface UseSourceLoaderOptions<S, T> {
     source: S,
     signal: AbortSignal,
     isCurrent: () => boolean,
-  ) => Promise<T>;
+  ) => Promise<T> | T;
   /** 加载成功回调（仅当前代际触发） */
   onReady?: (result: T) => void | Promise<void>;
   /** 加载出错回调；被中断或过期的错误不会冒泡 */
-  onError?: (error?: unknown | FetchResponseError) => void;
+  onError?: (error: Error | FetchResponseError) => void;
   /**
    * 来源是否为空的判断；判定为空时不进入 `load`，触发 `onEmptySource`。
    * 缺省时不做空源判断。
@@ -120,7 +120,9 @@ export function useSourceLoader<S, T>(
     } catch (e) {
       if (gen === generation && !signal?.aborted) {
         result.value = undefined;
-        options.onError?.(e);
+        if (isError(e) || isPlainObject(e)) {
+          options.onError?.(e as Error | FetchResponseError);
+        }
       }
     } finally {
       if (gen === generation) {
@@ -141,8 +143,11 @@ export function useSourceLoader<S, T>(
     } catch (e) {
       loading.value = false;
       result.value = undefined;
+      controller?.abort();
 
-      options.onError?.(e);
+      if (isError(e) || isPlainObject(e)) {
+        options.onError?.(e as Error | FetchResponseError);
+      }
       return;
     }
 
@@ -165,7 +170,9 @@ export function useSourceLoader<S, T>(
       try {
         ok = await options.onMounted();
       } catch (e) {
-        options.onError?.(e);
+        if (isError(e) || isPlainObject(e)) {
+          options.onError?.(e as Error | FetchResponseError);
+        }
         return;
       }
       if (!ok) {
