@@ -172,7 +172,7 @@ watch(
     if (isNil(viewer)) {
       initViewer();
 
-      if (isNotNil(result.value)) {
+      if (isNotNil(result.value) && isCurrent()) {
         loadDxf(result.value.url);
       }
     }

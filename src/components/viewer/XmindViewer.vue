@@ -20,10 +20,10 @@ const emits = defineEmits<{
   /** 思维导图预览就绪 */
   (e: "ready"): void;
   /** 加载出错，`error` 为错误对象或 `{ status, text }` 响应描述 */
-  (e: "error", error?: unknown | FetchResponseError): void;
+  (e: "error", error: Error | FetchResponseError): void;
   /**
    * 图纸加载进度，`phase` 为当前阶段，`progressPercentage` 为进度百分比（0~100）；
-   * `render` 阶段拿不到分段进度，以 `0` 开始、`100` 结束，`fetch`阶段为连续进度。
+   * `render` 阶段拿不到分段进度，以 `0` 开始、`100` 结束，`fetch` 阶段为连续进度。
    */
   (e: "progress", phase: "fetch" | "render", loadingProgress: number): void;
   /** 文件来源为空，未进入加载流程 */
@@ -32,27 +32,29 @@ const emits = defineEmits<{
   (e: "module-load-failed", moduleName: string, error?: unknown): void;
 }>();
 
-const { isCurrent, loading } = useBinaryContentLoader({
+const { isCurrent, loading, result } = useBinaryContentLoader({
   source: () => props.source,
   onEmptySource: () => {
     viewerReady.value = true;
-    pendingBuffer = undefined;
-    emits("empty-source");
+    if (isCurrent()) {
+      emits("empty-source");
+    }
   },
   onReset: () => {
     viewerReady.value = false;
     loadingText.value = "";
-    pendingBuffer = undefined;
   },
   onMounted: async () => {
     try {
       XMindEmbedViewerClass = (await import("xmind-embed-viewer"))
         .XMindEmbedViewer;
 
-      hasXMindEmbedViewer.value = true;
+      if (isNil(viewer)) {
+        initViewer();
+      }
+
       return true;
     } catch (e) {
-      hasXMindEmbedViewer.value = false;
       viewerReady.value = true;
 
       emits("module-load-failed", "xmind-embed-viewer", e);
@@ -61,16 +63,21 @@ const { isCurrent, loading } = useBinaryContentLoader({
   },
   onProgress: handleFetchProgress,
   onReady: (result) => {
-    if (isNil(viewer) || !isCurrent()) {
-      pendingBuffer = result;
-      return;
+    if (isNil(viewer)) {
+      initViewer();
     }
 
-    loadFile(result);
+    viewerReady.value = true;
+
+    if (isCurrent()) {
+      loadFile(result);
+    }
   },
   onError: (error) => {
     viewerReady.value = true;
-    emits("error", error instanceof Error ? error : new Error(String(error)));
+    if (isCurrent()) {
+      emits("error", error);
+    }
   },
 });
 
@@ -83,29 +90,17 @@ let XMindEmbedViewerClass: typeof XMindEmbedViewer | undefined;
 
 let viewer: XMindEmbedViewer | undefined;
 
-const hasXMindEmbedViewer = ref<boolean>(false);
-
 const containerRef = ref<HTMLDivElement>();
-
-let pendingBuffer: ArrayBuffer | undefined;
 
 watch(
   () => containerRef.value,
-  (val) => {
-    if (isNil(val)) {
-      return;
+  () => {
+    if (isNil(viewer)) {
+      initViewer();
     }
 
-    initViewer();
-
-    if (isNotNil(pendingBuffer)) {
-      const buffer = pendingBuffer;
-      pendingBuffer = undefined;
-      if (!isCurrent() || isNil(viewer)) {
-        return;
-      }
-
-      loadFile(buffer);
+    if (isNotNil(result.value) && isCurrent()) {
+      loadFile(result.value);
     }
   },
   { immediate: true },
@@ -130,24 +125,21 @@ function loadFile(buffer: ArrayBuffer) {
   }
 
   reportProgress("render", 0);
-  try {
-    viewer.load(buffer);
-  } catch (error) {
-    viewerReady.value = true;
-    emits("error", error instanceof Error ? error : new Error(String(error)));
-  }
+  viewer.load(buffer);
 }
 
 function reportProgress(phase: "fetch" | "render", progressPercentage: number) {
-  switch (phase) {
-    case "fetch":
-      loadingText.value = `正在加载文件 ${progressPercentage}%`;
-      emits("progress", "fetch", progressPercentage);
-      break;
-    case "render":
-      loadingText.value = `正在渲染文件...`;
-      emits("progress", "render", progressPercentage);
-      break;
+  if (isCurrent()) {
+    switch (phase) {
+      case "fetch":
+        loadingText.value = `正在加载文件 ${progressPercentage}%`;
+        emits("progress", "fetch", progressPercentage);
+        break;
+      case "render":
+        loadingText.value = `正在渲染文件...`;
+        emits("progress", "render", progressPercentage);
+        break;
+    }
   }
 }
 
@@ -161,11 +153,7 @@ function handleFetchProgress(processedSize: number, totalSize: number) {
 }
 
 function initViewer() {
-  if (
-    isNotNil(viewer) ||
-    isNil(XMindEmbedViewerClass) ||
-    isNil(containerRef.value)
-  ) {
+  if (isNil(XMindEmbedViewerClass) || isNil(containerRef.value)) {
     return;
   }
 
@@ -190,18 +178,10 @@ function initViewer() {
       content-class="pangju-wh-100"
       :show="loading || !viewerReady"
     >
-      <div
-        v-if="hasXMindEmbedViewer"
-        ref="containerRef"
-        class="pangju-wh-100"
-      ></div>
+      <div ref="containerRef" class="pangju-wh-100"></div>
     </n-spin>
     <div v-else class="pangju-wh-100">
-      <div
-        v-if="hasXMindEmbedViewer"
-        ref="containerRef"
-        class="pangju-wh-100"
-      ></div>
+      <div ref="containerRef" class="pangju-wh-100"></div>
     </div>
   </div>
 </template>

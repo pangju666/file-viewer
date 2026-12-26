@@ -157,7 +157,7 @@ describe("XmindViewer", () => {
 
     expect(wrapper.emitted("ready")).toBeUndefined();
     const [error] = wrapper.emitted("error")?.[0] ?? [];
-    expect(error).toBeInstanceOf(Error);
+    expect(error).toEqual(expect.objectContaining({ status: 500 }));
   });
 
   it("网络请求被中断或拒绝时发出 error 且不发 ready", async () => {
@@ -185,7 +185,9 @@ describe("XmindViewer", () => {
 
     expect(wrapper.emitted("ready")).toBeUndefined();
     expect(wrapper.emitted("error")).toHaveLength(1);
-    expect(wrapper.emitted("error")?.[0]?.[0]).toBeInstanceOf(Error);
+    expect(wrapper.emitted("error")?.[0]?.[0]).toEqual(
+      expect.objectContaining({ status: 200 }),
+    );
   });
 
   it("查看器载入文件抛错时包装为 Error 并发出 error，不发 ready", async () => {
