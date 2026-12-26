@@ -174,6 +174,12 @@ const onError = (error: Error | MediaError): void => logEvent("error", error);
   @ready="onReady"
   @error="onError"
 />
+
+<audio-viewer
+  source="https://example.com/song.mp3"
+  @ready="onReady"
+  @error="onError"
+/>
 ```
 
 ## 来源 `source`
