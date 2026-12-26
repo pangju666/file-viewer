@@ -174,6 +174,16 @@ describe("useSourceLoader", () => {
     expect(initialIsCurrent).toBe(false);
   });
 
+  it("前置准备完成后 isMounted 返回 true", async () => {
+    const { loader } = mountLoader({ load: async () => "x" }, "src-a");
+
+    // setup 阶段 onMounted 尚未触发
+    expect(loader.isMounted()).toBe(false);
+
+    await flushPromises();
+    expect(loader.isMounted()).toBe(true);
+  });
+
   it("onReset 首载不触发，切换来源时以新来源触发", async () => {
     const onReset = vi.fn();
     const { wrapper } = mountLoader({ load: async () => "x", onReset }, "src-a");
@@ -253,7 +263,39 @@ describe("useSourceLoader", () => {
     expect(loader.result.value).toBeUndefined();
   });
 
-  it("onMounted 等待期间被切源取代，迟到的首代 run 被守卫拦截", async () => {
+  it("onMounted 未通过时切源，挂起的新一代同样不加载", async () => {
+    const load = vi.fn(async () => "x");
+
+    const { wrapper } = mountLoader(
+      { load, onMounted: async () => false },
+      "src-a",
+    );
+    await flushPromises();
+
+    await wrapper.setProps({ source: "src-b" });
+    await flushPromises();
+
+    expect(load).not.toHaveBeenCalled();
+  });
+
+  it("onMounted 等待期间卸载，挂起的代际不继续加载", async () => {
+    const mountedPending = deferred<boolean>();
+    const load = vi.fn(async () => "x");
+
+    const { wrapper } = mountLoader(
+      { load, onMounted: () => mountedPending.promise },
+      "src-a",
+    );
+    await flushPromises();
+
+    wrapper.unmount();
+    mountedPending.resolve(true);
+    await flushPromises();
+
+    expect(load).not.toHaveBeenCalled();
+  });
+
+  it("onMounted 等待期间被切源取代，前置准备完成后仅加载新一代", async () => {
     const mountedPending = deferred<boolean>();
     const load = vi.fn(async () => "new-result");
     const onReady = vi.fn();
@@ -267,12 +309,12 @@ describe("useSourceLoader", () => {
     // onMounted 仍在等待，首代尚未进入 load
     expect(load).not.toHaveBeenCalled();
 
-    // 等待期间切源，watch 启动新一代
+    // 等待期间切源：新一代同样挂起等待前置准备，不提前加载
     await wrapper.setProps({ source: "src-b" });
     await flushPromises();
-    expect(load).toHaveBeenCalledTimes(1);
+    expect(load).not.toHaveBeenCalled();
 
-    // onMounted 准备完成，迟到的首代 run 被快照守卫拦截，不再重复加载
+    // 前置准备完成，挂起的新一代继续加载；迟到的首代 run 被快照守卫拦截
     mountedPending.resolve(true);
     await flushPromises();
 

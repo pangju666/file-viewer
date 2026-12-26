@@ -22,8 +22,11 @@ vi.mock("@mlightcad/libredwg-web", () => ({
   },
 }));
 
-// dxf-viewer 探活失败：canUseDxf 置 false，回退到 SVG（图片预览）分支。
-vi.mock("dxf-viewer", () => Promise.reject(new Error("mock dxf-viewer fail")));
+// dxf-viewer 桩为空模块；用例以 `mode: "image"` 显式走 SVG（图片预览）兜底路径，
+// 不依赖拒绝型动态 import，避免在 jsdom 下触达真实 viewerjs / dxf-viewer 依赖。
+vi.mock("dxf-viewer", () => ({}));
+vi.mock("viewerjs", () => ({ default: class {} }));
+vi.mock("viewerjs/dist/viewer.css", () => ({}));
 
 const DxfStub = {
   name: "DxfViewer",
@@ -70,7 +73,7 @@ const stubFetch = (body: Uint8Array, status = 200) => {
 
 const mountDwg = async (props: Record<string, unknown> = {}) => {
   const wrapper = mount(DwgViewer, {
-    props: { source: DWG_URL, ...props },
+    props: { source: DWG_URL, mode: "image", ...props },
     global: { stubs: { DxfViewer: DxfStub, ImageViewer: ImageStub } },
   });
   await flushPromises();
@@ -131,6 +134,18 @@ describe("DwgViewer 兜底分支", () => {
     const errors = wrapper.emitted("error");
     expect(errors).toHaveLength(1);
     expect((errors?.[0]?.[0] as Error).message).toBe("DWG 图纸数据解析失败");
+  });
+
+  it("图片预览器无参 error 原样以无参事件派发", async () => {
+    const wrapper = await mountDwg();
+    const image = wrapper.findComponent(ImageStub);
+
+    image.vm.$emit("error");
+    await nextTick();
+
+    const errors = wrapper.emitted("error");
+    expect(errors).toHaveLength(1);
+    expect(errors?.[0]?.[0]).toBeUndefined();
   });
 
   it("LibreDwg 实例创建失败发出 module-load-failed 且不渲染预览", async () => {

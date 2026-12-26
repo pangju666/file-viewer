@@ -1,6 +1,11 @@
 import { onMounted, onUnmounted, type Ref, ref, watch } from "vue";
 import type { FetchResponseError } from "@/types/common.ts";
-import { isError, isFunction, isPlainObject } from "es-toolkit/predicate";
+import {
+  isError,
+  isFunction,
+  isNil,
+  isPlainObject,
+} from "es-toolkit/predicate";
 
 /** 通用来源加载骨架返回值：与具体内容类型无关 */
 export interface UseSourceLoaderReturn<S, T> {
@@ -16,6 +21,8 @@ export interface UseSourceLoaderReturn<S, T> {
   reload: () => void;
   /** 判断当前代际是否仍有效；旧代在异步回调中据此丢弃过期写入 */
   isCurrent: () => boolean;
+  /** 前置准备（`onMounted` 回调）是否已完成 */
+  isMounted: () => boolean;
 }
 
 /**
@@ -60,6 +67,9 @@ export interface UseSourceLoaderOptions<S, T> {
   /**
    * 挂载后、首次内容加载前的前置准备（如动态加载依赖模块）；
    * 返回 `false` 中止本次内容加载；抛错时走 `onError` 并中止加载。缺省时不做前置准备。
+   *
+   * 前置准备完成前，来源变化触发的新代际会挂起等待；完成后仅对最新代际继续加载，
+   * 等待期间被取代的旧代际不会进入加载流程。
    */
   onMounted?: () => Promise<boolean>;
   /** 卸载回调：在骨架中断在途请求之后调用，用于清理接入方持有的资源 */
@@ -75,8 +85,9 @@ export interface UseSourceLoaderOptions<S, T> {
  * 通用来源加载骨架：与具体内容类型无关。
  *
  * 负责代际竞态守卫（过期结果丢弃）、在途请求中断（`AbortController`）、
- * `watch(source)` / `onMounted` / `onUnmounted` 生命周期接线；
- * 实际读取与结果处理通过 `load` 回调注入，骨架不解析来源字段、不内置解码逻辑。
+ * `watch(source)` / `onMounted` / `onUnmounted` 生命周期接线；`onMounted` 前置准备
+ * 未完成时，后续代际加载统一挂起等待。实际读取与结果处理通过 `load` 回调注入，
+ * 骨架不解析来源字段、不内置解码逻辑。
  *
  * @param options 来源 getter、加载回调与事件回调
  * @returns 加载态、最近结果、中断与重载方法
@@ -93,6 +104,14 @@ export function useSourceLoader<S, T>(
   let controller: AbortController | undefined;
 
   let isCurrentFn: () => boolean = () => false;
+
+  /* 前置准备（onMounted 回调）完成 Promise；未完成时后续代际的加载在此挂起等待 */
+  let mountReady: Promise<void> = Promise.resolve();
+  /* 前置准备是否允许进入加载；onMounted 显式返回 false 或抛错时为 false，nil 视为放行 */
+  let mountOk = true;
+  /* 前置准备是否已完成 */
+  let isMounted = false;
+  let unmounted = false;
 
   async function run(source: S, signal: AbortSignal) {
     const gen = generation;
@@ -131,24 +150,33 @@ export function useSourceLoader<S, T>(
     }
   }
 
-  /* 开启新代际：使旧代失效、中断旧请求、复位上一代结果后加载新来源 */
-  async function startGeneration(source: S) {
-    generation += 1;
+  /* 开启新代际：使旧代失效、中断旧请求、复位上一代结果后加载新来源；`isFirst` 为首代，跳过 onReset */
+  async function startGeneration(source: S, isFirst = false) {
+    const gen = ++generation;
     controller?.abort();
     controller = new AbortController();
     result.value = undefined;
 
-    try {
-      await options.onReset?.(source);
-    } catch (e) {
-      loading.value = false;
-      result.value = undefined;
-      controller?.abort();
+    // 前置准备未完成时挂起等待；等待期间被卸载、取代或前置准备失败则丢弃本次代际
+    await mountReady;
 
-      if (isError(e) || isPlainObject(e)) {
-        options.onError?.(e as Error | FetchResponseError);
-      }
+    if (unmounted || !mountOk || gen !== generation) {
       return;
+    }
+
+    if (!isFirst) {
+      try {
+        await options.onReset?.(source);
+      } catch (e) {
+        loading.value = false;
+        result.value = undefined;
+        controller?.abort();
+
+        if (isError(e) || isPlainObject(e)) {
+          options.onError?.(e as Error | FetchResponseError);
+        }
+        return;
+      }
     }
 
     await run(source, controller.signal);
@@ -163,31 +191,36 @@ export function useSourceLoader<S, T>(
   );
 
   onMounted(async () => {
-    const mountedGen = generation;
+    mountReady = (async () => {
+      if (isFunction(options.onMounted)) {
+        let ok: boolean | undefined;
+        try {
+          ok = await options.onMounted();
+        } catch (e) {
+          mountOk = false;
 
-    if (isFunction(options.onMounted)) {
-      let ok: boolean | undefined;
-      try {
-        ok = await options.onMounted();
-      } catch (e) {
-        if (isError(e) || isPlainObject(e)) {
-          options.onError?.(e as Error | FetchResponseError);
+          if (isError(e) || isPlainObject(e)) {
+            options.onError?.(e as Error | FetchResponseError);
+          }
+          return;
         }
-        return;
-      }
-      if (!ok) {
-        return;
-      }
-    }
 
-    if (mountedGen === generation) {
-      controller = new AbortController();
-      await run(options.source(), controller.signal);
+        mountOk = isNil(ok) || ok;
+      }
+    })();
+
+    await mountReady;
+    isMounted = true;
+
+    // 等待期间未被 watch 切源占号时，由骨架发起首代加载
+    if (generation === 0 && mountOk && !unmounted) {
+      await startGeneration(options.source(), true);
     }
   });
 
   onUnmounted(() => {
     generation += 1;
+    unmounted = true;
     controller?.abort();
 
     if (isFunction(options.onUnmounted)) {
@@ -208,6 +241,15 @@ export function useSourceLoader<S, T>(
   };
 
   const isCurrent = () => isCurrentFn();
+  const isMountedFlag = () => isMounted;
 
-  return { loading, result, currentSource, abort, reload, isCurrent };
+  return {
+    loading,
+    result,
+    currentSource,
+    abort,
+    reload,
+    isCurrent,
+    isMounted: isMountedFlag,
+  };
 }

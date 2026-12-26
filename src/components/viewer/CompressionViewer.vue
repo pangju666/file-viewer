@@ -108,7 +108,7 @@ const emits = defineEmits<{
    * 解析或加载出错。`error` 为原始异常，或 HTTP 响应错误（`FetchResponseError`，含状态码与响应文本）。
    * 因切源/卸载被中断的请求不会触发本事件。
    */
-  (e: "error", error?: Error | FetchResponseError): void;
+  (e: "error", error: Error | FetchResponseError): void;
   /** 文件来源为空，未进入加载流程 */
   (e: "empty-source"): void;
   /** 文件类型不被当前预览方式支持 */

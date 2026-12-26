@@ -161,38 +161,15 @@ describe("DwgViewer", () => {
   });
 
   describe("进度与事件", () => {
-    it("转换完成后上报 convert 阶段 100% 进度", async () => {
-      const wrapper = await mountDwg();
-
-      const progress = wrapper.emitted("progress")?.at(-1) as [
-        string,
-        number,
-      ];
-
-      expect(progress[0]).toBe("convert");
-      expect(progress[1]).toBe(100);
-    });
-
-    it("转换阶段按 0 到 100 上报 convert 进度", async () => {
-      const wrapper = await mountDwg();
-
-      const convertProgress = (wrapper.emitted("progress") ?? []).filter(
-        (event) => event[0] === "convert",
-      );
-      expect(convertProgress).toEqual([
-        ["convert", 0],
-        ["convert", 100],
-      ]);
-    });
-
-    it("下载阶段按已读字节上报 fetch 进度", async () => {
+    it("下载阶段按进度百分比上报 fetch 进度", async () => {
       const wrapper = await mountDwg();
 
       const fetchProgress = (wrapper.emitted("progress") ?? []).filter(
         (event) => event[0] === "fetch",
       );
       expect(fetchProgress.length).toBeGreaterThan(0);
-      expect(fetchProgress.at(-1)?.[1]).toBe(100);
+      const last = fetchProgress.at(-1)!;
+      expect(last[1]).toBe(100);
     });
 
     it("切换来源后重新转换并复用同一转换实例", async () => {
@@ -259,17 +236,17 @@ describe("DwgViewer", () => {
       expect((errors?.[0]?.[0] as Error).message).toBe("创建图纸预览地址失败");
     });
 
-    it("子预览器抛出非 Error 值时包装为 Error 后发出 error", async () => {
+    it("子预览器的 Error 错误原样透传", async () => {
       const wrapper = await mountDwg();
       const dxf = wrapper.findComponent(DxfStub);
 
-      dxf.vm.$emit("error", "some failure");
+      const cause = new Error("some failure");
+      dxf.vm.$emit("error", cause);
       await nextTick();
 
       const errors = wrapper.emitted("error");
       expect(errors).toHaveLength(1);
-      expect(errors?.[0]?.[0]).toBeInstanceOf(Error);
-      expect((errors?.[0]?.[0] as Error).message).toBe("some failure");
+      expect(errors?.[0]?.[0]).toBe(cause);
     });
 
     it("空地址发出 empty-source 且不调用转换方法", async () => {

@@ -17,7 +17,7 @@ const emits = defineEmits<{
   /** 图片预览就绪 */
   (e: "ready"): void;
   /** 图片加载出错 */
-  (e: "error", error?: Error): void;
+  (e: "error", error: Error): void;
   /** 文件来源为空，未进入加载流程 */
   (e: "empty-source"): void;
   /** 依赖模块加载失败，`moduleName` 为模块标识，`error` 为加载错误 */

@@ -26,7 +26,7 @@ const emits = defineEmits<{
   /** DWG 图纸预览就绪 */
   (e: "ready"): void;
   /** 图纸加载出错，`error` 为错误对象 */
-  (e: "error", error?: unknown | FetchResponseError): void;
+  (e: "error", error?: Error | FetchResponseError): void;
   /**
    * 图纸加载进度，`phase` 为当前阶段，`progressPercentage` 为进度百分比（0~100）；
    * 仅 `convert` 阶段拿不到分段进度，以 `0` 开始、`100` 结束，其余阶段为连续进度。
@@ -46,7 +46,9 @@ const { isCurrent, loading } = useBinaryContentLoader({
   source: () => props.source,
   onEmptySource: () => {
     viewerReady.value = true;
-    emits("empty-source");
+    if (isCurrent()) {
+      emits("empty-source");
+    }
   },
   onReset: () => {
     releaseBlobUrl();
@@ -63,10 +65,7 @@ const { isCurrent, loading } = useBinaryContentLoader({
           : undefined,
       );
       dwgFileType = Dwg_File_Type.DWG;
-
-      hasLibreDwg.value = true;
     } catch (e) {
-      hasLibreDwg.value = false;
       viewerReady.value = true;
 
       emits("module-load-failed", "@mlightcad/libredwg-web", e);
@@ -76,17 +75,13 @@ const { isCurrent, loading } = useBinaryContentLoader({
     if (props.mode === "dxf") {
       try {
         await import("dxf-viewer");
-        canUseDxf.value = true;
+        hasDxfViewer.value = true;
       } catch (e) {
-        canUseDxf.value = false;
-        console.warn("dxf-viewer 模块加载失败", e);
+        hasDxfViewer.value = false;
+        viewerReady.value = true;
 
-        try {
-          await import("viewerjs");
-          await import("viewerjs/dist/viewer.css");
-        } catch (e) {
-          console.warn("viewerjs 模块加载失败", e);
-        }
+        emits("module-load-failed", "dxf-viewer", e);
+        return false;
       }
     } else {
       try {
@@ -101,20 +96,17 @@ const { isCurrent, loading } = useBinaryContentLoader({
   },
   onProgress: (processedSize, totalSize) =>
     handleProgress("fetch", processedSize, totalSize),
-  onReady: async (result) => {
-    if (isNil(libreDwg)) {
+  onReady: (result) => {
+    if (isNil(libreDwg) || !isCurrent()) {
       viewerReady.value = true;
       return;
     }
-    if (!isCurrent()) {
-      viewerReady.value = true;
-      return;
-    }
+
+    loadingText.value = "正在转换图纸...";
+    reportProgress("convert", 0);
 
     let blob: Blob;
-    if (canUseDxf.value && props.mode === "dxf") {
-      reportProgress("convert", 0);
-
+    if (props.mode === "dxf") {
       const dxfBytes = libreDwg.dwg_write_dxf(result);
       if (isNil(dxfBytes)) {
         throw new Error("DWG 转换为 DXF 失败");
@@ -123,10 +115,7 @@ const { isCurrent, loading } = useBinaryContentLoader({
       blob = new Blob([dxfBytes as never], {
         type: "image/vnd.dxf",
       });
-
-      reportProgress("convert", 100);
     } else {
-      reportProgress("convert", 0);
       const dwgData = libreDwg.dwg_read_data(result, dwgFileType!);
       if (isNil(dwgData)) {
         throw new Error("DWG 图纸数据解析失败");
@@ -147,20 +136,24 @@ const { isCurrent, loading } = useBinaryContentLoader({
       blob = new Blob([dwgSvg], {
         type: "image/svg+xml",
       });
-
-      reportProgress("convert", 100);
     }
 
-    try {
-      blobUrl.value = URL.createObjectURL(blob);
-    } catch (e) {
-      console.error("创建 Object URL 失败:", e);
-      throw new Error("创建图纸预览地址失败", { cause: e });
+    if (isCurrent()) {
+      try {
+        blobUrl.value = URL.createObjectURL(blob);
+      } catch (e) {
+        console.error("创建 Object URL 失败:", e);
+        throw new Error("创建图纸预览地址失败", { cause: e });
+      }
     }
+
+    reportProgress("convert", 100);
   },
   onError: (error) => {
     viewerReady.value = true;
-    emits("error", error instanceof Error ? error : new Error(String(error)));
+    if (isCurrent()) {
+      emits("error", error);
+    }
   },
 });
 
@@ -168,15 +161,13 @@ onUnmounted(() => {
   releaseBlobUrl();
 });
 
-const hasLibreDwg = ref<boolean>(false);
+const hasDxfViewer = ref<boolean>(false);
 
 let libreDwg: LibreDwgEx | undefined;
 
 let dwgFileType: Dwg_File_Type | undefined;
 
 const blobUrl = ref<string>();
-
-const canUseDxf = ref<boolean>(false);
 
 const loadingText = ref<string>("");
 const viewerReady = ref<boolean>(false);
@@ -213,6 +204,10 @@ function reportProgress(
   phase: "font" | "fetch" | "parse" | "prepare" | "convert",
   progressPercentage: number,
 ) {
+  if (!isCurrent()) {
+    return;
+  }
+
   switch (phase) {
     case "font":
       loadingText.value = `正在加载字体 ${progressPercentage}%`;
@@ -251,21 +246,23 @@ function handleProgress(
 }
 
 function handleReady() {
-  if (!isCurrent()) {
-    return;
+  if (isCurrent()) {
+    viewerReady.value = true;
+    emits("ready");
   }
-
-  viewerReady.value = true;
-  emits("ready");
 }
 
-function handleError(error?: unknown) {
-  if (!isCurrent()) {
-    return;
-  }
+function handleError(error?: Error) {
+  if (isCurrent()) {
+    releaseBlobUrl();
+    viewerReady.value = true;
 
-  viewerReady.value = true;
-  emits("error", error instanceof Error ? error : new Error(String(error)));
+    if (isNil(error)) {
+      emits("error");
+    } else {
+      emits("error", error);
+    }
+  }
 }
 </script>
 
@@ -279,9 +276,9 @@ function handleError(error?: unknown) {
       content-class="pangju-wh-100"
       :show="loading || !viewerReady"
     >
-      <div v-if="hasLibreDwg" class="pangju-wh-100">
+      <div class="pangju-wh-100">
         <dxf-viewer
-          v-if="canUseDxf && props.mode === 'dxf'"
+          v-if="hasDxfViewer && props.mode === 'dxf'"
           v-bind="dxfViewerProps"
           :source="dxfSource"
           class="pangju-wh-100"
@@ -300,9 +297,9 @@ function handleError(error?: unknown) {
       </div>
     </n-spin>
     <div v-else class="pangju-wh-100">
-      <div v-if="hasLibreDwg" class="pangju-wh-100">
+      <div class="pangju-wh-100">
         <dxf-viewer
-          v-if="canUseDxf && props.mode === 'dxf'"
+          v-if="hasDxfViewer && props.mode === 'dxf'"
           v-bind="dxfViewerProps"
           :source="dxfSource"
           class="pangju-wh-100"
