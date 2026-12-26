@@ -14,7 +14,7 @@ describe("DxfViewer（浏览器挂载）", () => {
     });
     await flushPromises();
 
-    // 模块加载完成后才渲染 n-layout 与图纸容器
+    // 挂载后等待 n-layout 与图纸容器渲染完成
     await waitFor(
       () => expect(wrapper.find(".n-layout").exists()).toBe(true),
       { timeout: 6000 },

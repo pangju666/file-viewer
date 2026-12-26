@@ -140,7 +140,7 @@ const emits = defineEmits<{
   ): void;
 }>();
 
-const { loading } = useSourceLoader<
+const { isCurrent, loading } = useSourceLoader<
   CompressionViewerSource | Blob | File | string,
   boolean
 >({
@@ -153,7 +153,9 @@ const { loading } = useSourceLoader<
     return isNil(src) || (isString(src) && !isNotBlankString(src));
   },
   onEmptySource: () => {
-    emits("empty-source");
+    if (isCurrent()) {
+      emits("empty-source");
+    }
   },
   onReset: () => {
     closeReader();
@@ -166,31 +168,29 @@ const { loading } = useSourceLoader<
       const Archive = (await import("libarchive.js")).Archive;
       Archive.init(props.archiveOptions);
       ArchiveClass = Archive;
-      useLibArchive.value = true;
       return true;
     } catch (e) {
       emits("module-load-failed", "libarchive.js", e);
       return false;
     }
   },
-  load: async (source, signal, isCurrent) => {
-    return await extract(source, signal, isCurrent);
-  },
+  load: async (source, signal, isCurrent) =>
+    await extract(source, signal, isCurrent),
   onReady: (ready) => {
-    if (ready) {
+    if (ready && isCurrent()) {
       emits("ready");
     }
   },
   onError: (error) => {
-    emits("error", error);
+    if (isCurrent()) {
+      emits("error", error);
+    }
   },
 });
 
 onUnmounted(() => {
   closeReader();
 });
-
-const useLibArchive = ref<boolean>(false);
 
 let ArchiveClass: typeof Archive | undefined;
 
@@ -245,8 +245,8 @@ const treeRenderSuffix = computed(
 
 async function extract(
   source: CompressionViewerSource | Blob | File | string,
-  signal?: AbortSignal,
-  isCurrent?: () => boolean,
+  signal: AbortSignal,
+  isCurrent: () => boolean,
 ) {
   if (isNil(ArchiveClass)) {
     return false;
@@ -255,7 +255,7 @@ async function extract(
   let currentReader: ArchiveReader | undefined;
 
   const ensureCurrent = async (): Promise<boolean> => {
-    if (isCurrent?.() ?? true) {
+    if (isCurrent()) {
       return true;
     }
     if (currentReader) {
@@ -636,7 +636,7 @@ const handleFetchProgress: ProgressCallback = (processedSize, totalSize) => {
 <template>
   <div>
     <n-split
-      v-if="showPreview && useLibArchive"
+      v-if="showPreview"
       direction="horizontal"
       class="pangju-h-100"
       :default-size="defaultSplitSize"
@@ -718,7 +718,7 @@ const handleFetchProgress: ProgressCallback = (processedSize, totalSize) => {
         </slot>
       </template>
     </n-split>
-    <slot v-else-if="useLibArchive" name="tree" :tree-data="treeData">
+    <slot v-else name="tree" :tree-data="treeData">
       <n-spin
         v-if="showLoading"
         :size="loadingSize"

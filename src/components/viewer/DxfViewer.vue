@@ -56,9 +56,13 @@ const { isCurrent } = useSourceLoader<DxfViewerSource | string, void>({
   source: () => props.source,
   isEmptySource: (src) => isNil(getFileUrl(src)),
   onEmptySource: () => {
-    emits("empty-source");
+    viewerReady.value = true;
+    if (isCurrent()) {
+      emits("empty-source");
+    }
   },
   onReset: (src) => {
+    viewerReady.value = false;
     progressText.value = undefined;
     currentProgress.value = 0;
     progressStatus.value = "default";
@@ -84,14 +88,14 @@ const { isCurrent } = useSourceLoader<DxfViewerSource | string, void>({
     try {
       ThreeColorClass = (await import("three")).Color;
     } catch (e) {
-      emits("module-load-failed", "three", e);
+      console.warn("three 模块加载失败", e);
     }
 
     try {
       DxfViewerClass = (await import("dxf-viewer")).DxfViewer;
-      hasDxfViewer.value = true;
     } catch (e) {
-      hasDxfViewer.value = false;
+      viewerReady.value = true;
+
       emits("module-load-failed", "dxf-viewer", e);
       return false;
     }
@@ -110,16 +114,19 @@ const { isCurrent } = useSourceLoader<DxfViewerSource | string, void>({
       return;
     }
 
-    if (isNotNil(viewer)) {
+    if (isNotNil(viewer) && isCurrent()) {
       await loadDxf(fileUrl);
     } else {
       pendingUrl = fileUrl;
     }
   },
   onError: (error) => {
-    progressStatus.value = "error";
+    viewerReady.value = true;
+    if (isCurrent()) {
+      progressStatus.value = "error";
 
-    emits("error", error instanceof Error ? error : new Error(String(error)));
+      emits("error", error instanceof Error ? error : new Error(String(error)));
+    }
   },
 });
 
@@ -127,8 +134,6 @@ onUnmounted(() => {
   viewer?.Destroy();
   viewer = null;
 });
-
-const hasDxfViewer = ref<boolean>(false);
 
 let ThreeColorClass: typeof Color | undefined;
 let DxfViewerClass: typeof DxfViewer | undefined;
@@ -141,6 +146,7 @@ const layers = ref<DxfLayerItem[]>([]);
 
 const currentProgress = ref<number>(0);
 const progressText = ref<string>();
+const viewerReady = ref<boolean>(false);
 
 const progressStatus = ref<
   "default" | "success" | "error" | "warning" | "info"
@@ -157,7 +163,9 @@ watch(
       return;
     }
 
-    initViewer();
+    if (isNil(viewer)) {
+      initViewer();
+    }
 
     if (isNotNil(pendingUrl)) {
       const url = pendingUrl;
@@ -227,6 +235,8 @@ function initViewer() {
 
     currentProgress.value = 100;
     progressText.value = undefined;
+    progressStatus.value = "success";
+    viewerReady.value = true;
 
     emits("ready");
   });
@@ -283,6 +293,7 @@ async function loadDxf(dxfUrl: string) {
       return;
     }
 
+    viewerReady.value = true;
     progressStatus.value = "error";
     emits("error", error instanceof Error ? error : new Error(String(error)));
   }
@@ -321,7 +332,7 @@ function getFileEncoding(
   <div>
     <div v-if="showProgressBar" style="position: relative">
       <n-progress
-        v-show="loading"
+        v-show="loading || !viewerReady"
         class="pangju-progress-bar"
         type="line"
         :percentage="currentProgress"
@@ -334,11 +345,7 @@ function getFileEncoding(
         {{ progressText }}
       </n-progress>
     </div>
-    <n-layout
-      v-if="hasDxfViewer"
-      :has-sider="showLayerList"
-      class="pangju-wh-100"
-    >
+    <n-layout :has-sider="showLayerList" class="pangju-wh-100">
       <n-layout-sider v-if="showLayerList" :width="layerListWidth" bordered>
         <div class="pangju-wh-100">
           <div class="layer-list-title">图 层</div>
