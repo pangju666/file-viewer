@@ -191,7 +191,7 @@ export type AudioViewerSource = UrlSource & {
    *
    * 是否启用 HLS 仅依据该字段判定，不按 MIME 类型或扩展名自动推断。
    *
-   @see https://videojs.org/docs/framework/html/reference/components/hls-audio#attributes
+   * @see https://videojs.org/docs/framework/html/reference/components/hls-audio#attributes
    */
   hls?:
     | boolean
@@ -234,26 +234,20 @@ export type DxfViewerSource = UrlSource & {
   fileEncoding?: string;
 };
 
-/** 图片来源：在资源地址基础上附加标题与 360° 全景配置。 */
+/** 图片来源：在资源地址基础上附加标题。 */
 export type ImageViewerSource = UrlSource & {
   /** 图片标题，叠加到尺寸说明文案中；缺省时不展示标题 */
   title?: string;
-  /**
-   * 360° 全景图配置：`true` 使用默认全景适配器；传入配置对象时可指定自定义适配器 `adapter` 与全景数据 `panorama`；
-   * `false` 或缺省时按普通图片渲染。
-   *
-   * @see https://photo-sphere-viewer.js.org/guide/adapters/cubemap.html
-   * @see https://photo-sphere-viewer.js.org/guide/adapters/cubemap-tiles.html
-   * @see https://photo-sphere-viewer.js.org/guide/adapters/equirectangular-tiles.html
-   */
-  sphere?:
-    | boolean
-    | {
-        /** 自定义适配器构造器（或适配器元组）；缺省时使用默认适配器 */
-        adapter?: AdapterConstructor | [AdapterConstructor, never];
-        /** 全景图数据；缺省时取 `url` 作为全景图地址，结构随所选适配器而定 */
-        panorama?: unknown;
-      };
+};
+
+/** 360° 全景图来源：全景图数据、自定义适配器与标题。 */
+export type SphereImageViewerSource = {
+  /** 全景图数据；字符串为图片地址，结构随所选适配器而定 */
+  panorama: string | unknown;
+  /** 图片标题，叠加到全景图说明文案中；缺省时不展示标题 */
+  title?: string;
+  /** 自定义适配器构造器（或适配器元组）；缺省时使用默认适配器 */
+  adapter?: AdapterConstructor | [AdapterConstructor, never];
 };
 
 /**
@@ -335,9 +329,9 @@ export type CompressionFileTreeOption = TreeOption & {
 export type TextContentLoader = (
   /* 待读取的来源：资源地址（`string`）或 `Blob` */
   source: string | Blob,
-  /* 文件编码；缺省时使用 UTF-8 */
+  /* 文件编码（由调用层兜底为 UTF-8） */
   fileEncoding: string,
-  /* 进度回调：`processedSize` 为已读取字节数，`totalSize` 为总字节数（未知为 0），分块读取时上报 */
+  /* 进度回调：`processedSize` 为已读取字节数，`totalSize` 为总字节数（未知为 `NaN`），分块读取时上报 */
   onProgress: ProgressCallback,
   /* 本次加载的中断信号；换代际 / 卸载 / 主动 abort 时触发，加载器应据此取消在途读取 */
   signal?: AbortSignal,
@@ -347,13 +341,13 @@ export type TextContentLoader = (
 export type BinaryContentLoader = (
   /* 待读取的来源：资源地址（`string`）或 `Blob` */
   source: string | Blob,
-  /* 进度回调：`processedSize` 为已读取字节数，`totalSize` 为总字节数（未知为 0），分块读取时上报 */
+  /* 进度回调：`processedSize` 为已读取字节数，`totalSize` 为总字节数（未知为 `NaN`），分块读取时上报 */
   onProgress: ProgressCallback,
   /* 本次加载的中断信号；换代际 / 卸载 / 主动 abort 时触发，加载器应据此取消在途读取 */
   signal: AbortSignal,
 ) => ArrayBuffer | Promise<ArrayBuffer>;
 
-/** 下载/读取进度回调：`processedSize` 为已处理字节数，`totalSize` 为总字节数（未知为 0） */
+/** 下载/读取进度回调：`processedSize` 为已处理字节数，`totalSize` 为总字节数（未知为 `NaN`） */
 export type ProgressCallback = (
   processedSize: number,
   totalSize: number,
@@ -375,8 +369,6 @@ export type FilePreviewInfo = Pick<
   blob?: Blob;
   /** 未转换前的原始资源地址，仅字符串来源保留 */
   originalUrl?: string;
-  /** 解析出的文件分类 */
-  category: FileCategory;
   /** 文件 MIME 类型 */
   mimeType?: string;
   /** 文件扩展名（小写、不含前导点） */

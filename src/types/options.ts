@@ -16,6 +16,7 @@ import type {
   DxfViewerSource,
   ProgressCallback,
   FilePreviewInfo,
+  SphereImageViewerSource,
 } from "@/types/common.ts";
 import type { DxfViewerOptions } from "dxf-viewer";
 import type Viewer from "viewerjs";
@@ -221,8 +222,6 @@ export type DwgViewerProps = {
 export type ImageViewerProps = {
   /** 文件来源：地址字符串或图片来源对象 */
   source: ImageViewerSource | string;
-  /** 是否启用全景图片预览，默认 `true` */
-  enableSphere?: boolean;
   /** 是否显示标题，默认 `true` */
   showTitle?: boolean;
   /**
@@ -233,13 +232,23 @@ export type ImageViewerProps = {
    * @see https://github.com/fengyuanchen/viewerjs#options
    */
   viewerOptions?: Omit<Viewer.Options, "inline" | "navbar" | "button">;
+};
+
+/**
+ * 全景图片预览配置，对应 `SphereImageViewer` 组件的属性。
+ */
+export type SphereImageViewerProps = {
+  /** 文件来源：地址字符串或图片来源对象 */
+  source: SphereImageViewerSource | string;
+  /** 是否显示标题，默认 `true` */
+  showTitle?: boolean;
   /**
    * 透传给 `@photo-sphere-viewer` 的选项（剔除 `container`、`panorama`、`caption`、`adapter` 等由组件单独控制的配置）。
    * 仅 `sphere` 非空（`true` 或自定义适配器）的全景来源生效；缺省时不附加任何内置默认项。
    *
    * @see https://photo-sphere-viewer.js.org/guide/config.html
    */
-  sphereViewerOptions?: Omit<
+  viewerOptions?: Omit<
     ViewerConfig,
     "container" | "panorama" | "caption" | "adapter"
   >;
@@ -528,7 +537,7 @@ export type CompressionViewerProps = {
     source: string | Blob,
     /* 来源携带的 MIME 类型，可空 */
     mimeType?: string,
-    /* 读取进度回调：`processedSize` 为已读取字节数，`totalSize` 为总字节数（未知为 0） */
+    /* 读取进度回调：`processedSize` 为已读取字节数，`totalSize` 为总字节数（未知为 `NaN`） */
     onProgress?: ProgressCallback,
   ) => File | Promise<File>;
   /**
@@ -882,7 +891,7 @@ export type FilePreviewProps = {
     /** DWG 图纸预览配置 */
     dwg?: Omit<DwgViewerProps, "source" | "showLoading">;
     /** 图片预览配置 */
-    image?: Omit<ImageViewerProps, "source" | "enableSphere">;
+    image?: Omit<ImageViewerProps, "source">;
     /** JSON 预览配置 */
     json?: Omit<JsonViewerProps, "source" | "showProgressBar">;
     /** Markdown 预览配置 */
@@ -906,6 +915,8 @@ export type FilePreviewProps = {
     xml?: Omit<XmlViewerProps, "source" | "showProgressBar">;
     /** XMind 预览配置 */
     xmind?: Omit<XmindViewerProps, "source" | "showLoading">;
+    /** 全景图片预览配置 */
+    sphereImage?: Omit<SphereImageViewerProps, "source">;
   };
   /**
    * 文件大小上限（字节）。传数字时为全局统一上限；传对象时按文件分类分别限额，
@@ -915,22 +926,37 @@ export type FilePreviewProps = {
   maxSizeLimit?:
     | number
     | {
-        /* 自定义预览分支文件的大小上限 */
+        /* 自定义预览分支文件的大小上限（字节） */
         custom?: number;
+        /* 音频分类文件的大小上限（字节） */
         audio?: number;
+        /* DXF 图纸分类文件的大小上限（字节） */
         dxf?: number;
+        /* DWG 图纸分类文件的大小上限（字节） */
         dwg?: number;
+        /* 图片分类文件的大小上限（字节） */
         image?: number;
+        /* 全景图分类文件的大小上限（字节） */
         sphereImage?: number;
+        /* JSON 数据分类文件的大小上限（字节） */
         json?: number;
+        /* Markdown 文档分类文件的大小上限（字节） */
         markdown?: number;
+        /* 3D 模型分类文件的大小上限（字节） */
         model?: number;
+        /* Office 文档分类文件的大小上限（字节） */
         office?: number;
+        /* PDF 文档分类文件的大小上限（字节） */
         pdf?: number;
+        /* 视频分类文件的大小上限（字节） */
         video?: number;
+        /* 纯文本分类文件的大小上限（字节） */
         text?: number;
+        /* 压缩包分类文件的大小上限（字节） */
         compression?: number;
+        /* XML 数据分类文件的大小上限（字节） */
         xml?: number;
+        /* XMind 思维导图分类文件的大小上限（字节） */
         xmind?: number;
       };
 };

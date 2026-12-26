@@ -14,6 +14,7 @@ import CompressionViewer from "@/components/viewer/CompressionViewer.vue";
 import DwgViewer from "@/components/viewer/DwgViewer.vue";
 import XmindViewer from "@/components/viewer/XmindViewer.vue";
 import XmlViewer from "@/components/viewer/XmlViewer.vue";
+import SphereImageViewer from "@/components/viewer/SphereImageViewer.vue";
 import FileViewer from "@/components/FileViewer.vue";
 import FilePreview from "@/components/FilePreview.vue";
 import FileList from "@/components/FileList.vue";
@@ -33,6 +34,7 @@ export type {
   VideoViewerSource,
   DxfViewerSource,
   ImageViewerSource,
+  SphereImageViewerSource,
   OfficeViewerSource,
   PdfViewerSource,
   ModelViewerSource,
@@ -51,6 +53,7 @@ export type {
   DxfViewerProps,
   DwgViewerProps,
   ImageViewerProps,
+  SphereImageViewerProps,
   JsonViewerProps,
   XmlViewerProps,
   MarkdownViewerProps,
@@ -107,6 +110,7 @@ export {
   XmlViewer,
   DwgViewer,
   XmindViewer,
+  SphereImageViewer,
 };
 
 /**
@@ -119,6 +123,7 @@ export default (app: App): void => {
   app.component("DxfViewer", DxfViewer);
   app.component("ErrorViewer", ErrorViewer);
   app.component("ImageViewer", ImageViewer);
+  app.component("SphereImageViewer", SphereImageViewer);
   app.component("JsonViewer", JsonViewer);
   app.component("MarkdownViewer", MarkdownViewer);
   app.component("ModelViewer", ModelViewer);
