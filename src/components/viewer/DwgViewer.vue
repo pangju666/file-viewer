@@ -19,6 +19,7 @@ const props = withDefaults(defineProps<DwgViewerProps>(), {
   imageViewerOptions: undefined,
   showLoading: true,
   loadingSize: "large",
+  mode: "dxf",
 });
 
 const emits = defineEmits<{
@@ -72,13 +73,28 @@ const { isCurrent, loading } = useBinaryContentLoader({
       return false;
     }
 
-    try {
-      await import("dxf-viewer");
-      canUseDxf.value = true;
-    } catch (e) {
-      canUseDxf.value = false;
+    if (props.mode === "dxf") {
+      try {
+        await import("dxf-viewer");
+        canUseDxf.value = true;
+      } catch (e) {
+        canUseDxf.value = false;
+        console.warn("dxf-viewer 模块加载失败", e);
 
-      console.warn("dxf-viewer 模块加载失败", e);
+        try {
+          await import("viewerjs");
+          await import("viewerjs/dist/viewer.css");
+        } catch (e) {
+          console.warn("viewerjs 模块加载失败", e);
+        }
+      }
+    } else {
+      try {
+        await import("viewerjs");
+        await import("viewerjs/dist/viewer.css");
+      } catch (e) {
+        console.warn("viewerjs 模块加载失败", e);
+      }
     }
 
     return true;
@@ -96,7 +112,7 @@ const { isCurrent, loading } = useBinaryContentLoader({
     }
 
     let blob: Blob;
-    if (canUseDxf.value) {
+    if (canUseDxf.value && props.mode === "dxf") {
       reportProgress("convert", 0);
 
       const dxfBytes = libreDwg.dwg_write_dxf(result);
@@ -265,7 +281,7 @@ function handleError(error?: unknown) {
     >
       <div v-if="hasLibreDwg" class="pangju-wh-100">
         <dxf-viewer
-          v-if="canUseDxf"
+          v-if="canUseDxf && props.mode === 'dxf'"
           v-bind="dxfViewerProps"
           :source="dxfSource"
           class="pangju-wh-100"
@@ -286,7 +302,7 @@ function handleError(error?: unknown) {
     <div v-else class="pangju-wh-100">
       <div v-if="hasLibreDwg" class="pangju-wh-100">
         <dxf-viewer
-          v-if="canUseDxf"
+          v-if="canUseDxf && props.mode === 'dxf'"
           v-bind="dxfViewerProps"
           :source="dxfSource"
           class="pangju-wh-100"
