@@ -41,7 +41,8 @@ export type {
   CompressionFileTreeOption,
   TextContentLoader,
   ProgressCallback,
-  PreviewFileInfo,
+  FilePreviewInfo,
+  FileCategory,
 } from "./types/common.ts";
 
 export type {
@@ -61,7 +62,6 @@ export type {
   CompressionViewerProps,
   XmindViewerProps,
   ErrorViewerProps,
-  UnknownViewerProps,
   FileListProps,
   FilePreviewProps,
   FileViewerProps,

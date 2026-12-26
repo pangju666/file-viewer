@@ -319,14 +319,12 @@ async function extract(
     }
 
     if (await currentReader.hasEncryptedData()) {
-      if (isBlob(source) || isString(source)) {
-        currentReader.close().catch(() => {});
-        if (reader === currentReader) {
-          reader = undefined;
-        }
-        emits("password-required");
-        return false;
-      } else if (isPlainObject(source) && isNotBlankString(source?.password)) {
+      if (
+        !isBlob(source) &&
+        !isString(source) &&
+        isPlainObject(source) &&
+        isNotBlankString(source?.password)
+      ) {
         await currentReader.usePassword(source.password);
       } else {
         currentReader.close().catch(() => {});

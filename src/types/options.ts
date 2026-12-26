@@ -15,6 +15,7 @@ import type {
   TextViewerSource,
   DxfViewerSource,
   ProgressCallback,
+  FilePreviewInfo,
 } from "@/types/common.ts";
 import type { DxfViewerOptions } from "dxf-viewer";
 import type Viewer from "viewerjs";
@@ -202,6 +203,8 @@ export type DwgViewerProps = {
   source: Blob | string;
   /** LibreDWG wasm 资源地址，缺省 `undefined`（使用模块内置默认地址） */
   libreDwgWasmUrl?: string;
+  /** 预览方式：`"dxf"` 转换为 DXF 后预览；`"image"` 转为 SVG 后预览，默认 `"dxf"` */
+  mode?: "dxf" | "image";
   /** 是否在预览区显示加载遮罩，默认 `true` */
   showLoading?: boolean;
   /** 加载指示器尺寸，可选 `"small"`、`"medium"`、`"large"` 或像素数值，默认 `"large"` */
@@ -653,21 +656,16 @@ export type ErrorViewerProps = {
    */
   status?:
     "info" | "success" | "warning" | "error" | "404" | "403" | "500" | "418";
-};
-
-/**
- * 未知类型占位配置，对应 `UnknownViewer` 组件的属性。
- */
-export type UnknownViewerProps = {
-  /** 标题文案，默认 `"不支持预览该文件"` */
-  title?: string;
-  /**
-   * 状态，默认 `"warning"`
-   *
-   * @see https://www.naiveui.com/zh-CN/components/result#Result-Props
-   */
-  status?:
-    "info" | "success" | "warning" | "error" | "404" | "403" | "500" | "418";
+  /** 文件名，展示在描述区 */
+  filename?: string;
+  /** 文件地址，展示在描述区 */
+  url?: string;
+  /** 文件 MIME 类型，展示在描述区 */
+  mimeType?: string;
+  /** 文件扩展名（格式），展示在描述区 */
+  extension?: string;
+  /** 文本类文件编码，展示在描述区 */
+  fileEncoding?: string;
 };
 
 /**
@@ -801,10 +799,16 @@ export type FilePreviewProps = {
    */
   autoDetectType?: boolean;
   /**
-   * 自定义文件类型检测函数，传入后优先于内置检测逻辑；接收当前文件项，返回（或异步返回）MIME 类型字符串。
+   * 自定义文件类型检测函数，传入后优先于内置检测逻辑；接收当前文件项，
+   * 返回（或异步返回）识别出的 MIME 类型与扩展名，缺省字段由内置逻辑兜底。
    * 默认 `undefined`（使用内置检测逻辑）。
    */
-  detectFileType?: (file: FileItem) => string | Promise<string>;
+  detectFileType?: (
+    /* 待检测的当前文件项 */
+    file: FileItem,
+  ) =>
+    | { mimeType?: string; extension?: string }
+    | Promise<{ mimeType?: string; extension?: string }>;
   /**
    * 文件类型匹配模式，默认 `"mixed"`。
    * - `"mime"`：仅按 MIME 类型匹配内置清单，忽略扩展名；
@@ -818,8 +822,6 @@ export type FilePreviewProps = {
   enableXml?: boolean;
   /** 是否启用压缩包预览，默认 `true` */
   enableCompression?: boolean;
-  /** 是否启用错误预览，默认 `true` */
-  enableError?: boolean;
   /** 是否启用图片预览，默认 `true` */
   enableImage?: boolean;
   /** 是否启用全景图片预览，默认 `true` */
@@ -846,6 +848,10 @@ export type FilePreviewProps = {
   enableDwg?: boolean;
   /** 是否启用 XMind 思维导图预览，默认 `true` */
   enableXMind?: boolean;
+  /** 是否启用错误预览，默认 `true` */
+  enableError?: boolean;
+  /** 是否展示无法识别类型文件的兜底错误预览，默认 `true` */
+  enableUnknown?: boolean;
   /**
    * 初始化时是否预热各预览类型对应的外部第三方依赖（按需动态加载的包及其样式等），默认 `true`。
    *
@@ -853,19 +859,18 @@ export type FilePreviewProps = {
    */
   preloadModules?: boolean;
   /**
-   * 自定义类型匹配规则：函数接收当前文件项及解析出的 MIME 类型、扩展名、文件编码，返回是否命中。
+   * 自定义文件排除规则：返回 `true` 时排除该文件，不进入预览并派发 `unsupported-type` 事件；
+   * 默认 `undefined`（不排除任何文件，使用内置匹配规则）。
+   */
+  excludeFile?: (
+    /* 解析后的文件信息 */
+    fileInfo: FilePreviewInfo,
+  ) => boolean;
+  /**
+   * 自定义预览分支匹配规则：接收解析后的文件信息，返回是否命中自定义预览；
    * 默认 `undefined`（使用内置匹配规则）。
    */
-  customViewerMatcher?: (
-    /* 当前文件项 */
-    file: FileItem,
-    /* 解析出的 MIME 类型，可能缺失 */
-    mimeType?: string,
-    /* 解析出的扩展名，可能缺失 */
-    extension?: string,
-    /* 解析出的文件编码，可能缺失 */
-    fileEncoding?: string,
-  ) => boolean;
+  customViewerMatcher?: (file: FilePreviewInfo) => boolean;
   /**
    * 各类型预览的细化配置，默认 `undefined`（未配置时使用各预览器内置默认值）。
    */
@@ -875,7 +880,7 @@ export type FilePreviewProps = {
     /** DXF 图纸预览配置 */
     dxf?: Omit<DxfViewerProps, "source" | "showProgressBar">;
     /** DWG 图纸预览配置 */
-    dwg?: Omit<DxfViewerProps, "source" | "showLoading">;
+    dwg?: Omit<DwgViewerProps, "source" | "showLoading">;
     /** 图片预览配置 */
     image?: Omit<ImageViewerProps, "source" | "enableSphere">;
     /** JSON 预览配置 */
@@ -902,6 +907,32 @@ export type FilePreviewProps = {
     /** XMind 预览配置 */
     xmind?: Omit<XmindViewerProps, "source" | "showLoading">;
   };
+  /**
+   * 文件大小上限（字节）。传数字时为全局统一上限；传对象时按文件分类分别限额，
+   * 未配置的分类不限额。`custom` 作用于命中自定义预览分支的文件；其余键对应各文件分类。
+   * 默认 `undefined`（不限制大小）。
+   */
+  maxSizeLimit?:
+    | number
+    | {
+        /* 自定义预览分支文件的大小上限 */
+        custom?: number;
+        audio?: number;
+        dxf?: number;
+        dwg?: number;
+        image?: number;
+        sphereImage?: number;
+        json?: number;
+        markdown?: number;
+        model?: number;
+        office?: number;
+        pdf?: number;
+        video?: number;
+        text?: number;
+        compression?: number;
+        xml?: number;
+        xmind?: number;
+      };
 };
 
 /**

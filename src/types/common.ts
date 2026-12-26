@@ -337,8 +337,8 @@ export type TextContentLoader = (
   source: string | Blob,
   /* 文件编码；缺省时使用 UTF-8 */
   fileEncoding: string,
-  /* 可选进度回调：`processedSize` 为已读取字节数，`totalSize` 为总字节数（未知为 0），分块读取时上报 */
-  onProgress?: ProgressCallback,
+  /* 进度回调：`processedSize` 为已读取字节数，`totalSize` 为总字节数（未知为 0），分块读取时上报 */
+  onProgress: ProgressCallback,
   /* 本次加载的中断信号；换代际 / 卸载 / 主动 abort 时触发，加载器应据此取消在途读取 */
   signal?: AbortSignal,
 ) => string | Promise<string>;
@@ -347,10 +347,10 @@ export type TextContentLoader = (
 export type BinaryContentLoader = (
   /* 待读取的来源：资源地址（`string`）或 `Blob` */
   source: string | Blob,
-  /* 可选进度回调：`processedSize` 为已读取字节数，`totalSize` 为总字节数（未知为 0），分块读取时上报 */
-  onProgress?: ProgressCallback,
+  /* 进度回调：`processedSize` 为已读取字节数，`totalSize` 为总字节数（未知为 0），分块读取时上报 */
+  onProgress: ProgressCallback,
   /* 本次加载的中断信号；换代际 / 卸载 / 主动 abort 时触发，加载器应据此取消在途读取 */
-  signal?: AbortSignal,
+  signal: AbortSignal,
 ) => ArrayBuffer | Promise<ArrayBuffer>;
 
 /** 下载/读取进度回调：`processedSize` 为已处理字节数，`totalSize` 为总字节数（未知为 0） */
@@ -358,3 +358,62 @@ export type ProgressCallback = (
   processedSize: number,
   totalSize: number,
 ) => void;
+
+/**
+ * 预览装配阶段解析出的文件信息：由 `FilePreview` 读取来源后生成，
+ * 供模块类型匹配、事件回调与各 ViewerSource 组装使用。
+ *
+ * 继承 `FileItem` 中的流媒体、全景、字幕、封面、标识与密码等字段。
+ */
+export type FilePreviewInfo = Pick<
+  FileItem,
+  "hls" | "sphere" | "subtitles" | "cover" | "id" | "password"
+> & {
+  /** 当前可访问的资源地址；嗅探阶段可能由原始地址转换为 Object URL */
+  url: string;
+  /** 原始 `Blob`/`File`，或嗅探下载得到的二进制内容；缺省表示来源为地址 */
+  blob?: Blob;
+  /** 未转换前的原始资源地址，仅字符串来源保留 */
+  originalUrl?: string;
+  /** 解析出的文件分类 */
+  category: FileCategory;
+  /** 文件 MIME 类型 */
+  mimeType?: string;
+  /** 文件扩展名（小写、不含前导点） */
+  extension?: string;
+  /** 文本类文件编码（如 `utf-8`、`gbk`） */
+  fileEncoding?: string;
+  /** 预览区展示标题 */
+  title?: string;
+  /** 文件大小（字节）；未知为 `undefined` */
+  size?: number;
+  /** 原始文件名（含扩展名） */
+  originalName?: string;
+};
+
+/**
+ * 文件分类：由 MIME 类型与扩展名匹配内置清单后得出，用于选择对应的预览器。
+ *
+ * - `"XMind"`：XMind 思维导图；`"DWG"`：AutoCAD DWG 图纸；`"DXF"`：DXF 图纸；
+ *   `"Model"`：3D 模型；`"Video"`：视频；`"Audio"`：音频；`"Image"`：普通图片；
+ *   `"Sphere Image"`：360° 全景图；`"PDF"`：PDF 文档；`"Markdown"`：Markdown 文档；
+ *   `"JSON"`：JSON 数据；`"XML"`：XML 数据；`"Office"`：Office 文档；
+ *   `"Compression"`：压缩包；`"Text"`：纯文本；`"Unknown"`：无法识别的类型。
+ */
+export type FileCategory =
+  | "XMind"
+  | "DWG"
+  | "DXF"
+  | "Model"
+  | "Video"
+  | "Audio"
+  | "Image"
+  | "PDF"
+  | "Markdown"
+  | "JSON"
+  | "XML"
+  | "Office"
+  | "Compression"
+  | "Text"
+  | "Sphere Image"
+  | "Unknown";

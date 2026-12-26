@@ -1,4 +1,5 @@
 import { difference } from "es-toolkit/array";
+import type { FileCategory } from "@/types/common.ts";
 
 /** Markdown 文件的 MIME 类型列表。 */
 export const markdownMimTypes: string[] = Object.freeze([
@@ -636,5 +637,61 @@ export const mimeTypeExtensionMap: Readonly<Map<string, string>> =
       ["application/vnd.oasis.opendocument.presentation", "odp"],
       ["application/vnd.oasis.opendocument.presentation-flat-xml", "fodp"],
       ["application/vnd.oasis.opendocument.presentation-template", "otp"],
+    ]),
+  );
+
+/** XMind 思维导图分类。 */
+export const XMindCategory: FileCategory = "XMind" as const;
+/** AutoCAD DWG 图纸分类（CAD）。 */
+export const DWGCategory: FileCategory = "DWG" as const;
+/** DXF 图纸分类（CAD）。 */
+export const DXFCategory: FileCategory = "DXF" as const;
+/** 3D 模型分类。 */
+export const ModelCategory: FileCategory = "Model" as const;
+/** 视频分类。 */
+export const VideoCategory: FileCategory = "Video" as const;
+/** 音频分类。 */
+export const AudioCategory: FileCategory = "Audio" as const;
+/** 普通图片分类。 */
+export const ImageCategory: FileCategory = "Image" as const;
+/** PDF 文档分类。 */
+export const PDFCategory: FileCategory = "PDF" as const;
+/** Markdown 文档分类。 */
+export const MarkdownCategory: FileCategory = "Markdown" as const;
+/** JSON 数据分类。 */
+export const JSONCategory: FileCategory = "JSON" as const;
+/** XML 数据分类。 */
+export const XMLCategory: FileCategory = "XML" as const;
+/** Office 文档分类。 */
+export const OfficeCategory: FileCategory = "Office" as const;
+/** 压缩包分类。 */
+export const CompressionCategory: FileCategory = "Compression" as const;
+/** 纯文本分类。 */
+export const TextCategory: FileCategory = "Text" as const;
+/** 360° 全景图分类。 */
+export const SphereImageCategory: FileCategory = "Sphere Image" as const;
+/** 无法识别的类型分类。 */
+export const UnknownCategory: FileCategory = "Unknown" as const;
+
+/** 文件分类到展示文案的映射表。 */
+export const CategoryLabelMap: Readonly<Map<FileCategory, string>> =
+  Object.freeze(
+    new Map([
+      [XMindCategory, "思维导图"],
+      [DWGCategory, "CAD"],
+      [DXFCategory, "CAD"],
+      [ModelCategory, "3D模型"],
+      [VideoCategory, "视频"],
+      [AudioCategory, "音频"],
+      [ImageCategory, "图片"],
+      [PDFCategory, "PDF"],
+      [MarkdownCategory, "MD文档"],
+      [JSONCategory, "JSON"],
+      [XMLCategory, "XML"],
+      [OfficeCategory, "OFFICE"],
+      [CompressionCategory, "压缩包"],
+      [TextCategory, "纯文本"],
+      [SphereImageCategory, "全景图"],
+      [UnknownCategory, "未知"],
     ]),
   );

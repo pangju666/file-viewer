@@ -5,29 +5,19 @@ import { computed } from "vue";
 import { isNotBlankString } from "@pangju666/utils/predicate";
 import type { ErrorViewerProps } from "@/types/options.ts";
 
-const props = withDefaults(
-  defineProps<
-    ErrorViewerProps & {
-      /** 文件名，展示在错误描述区 */
-      filename?: string;
-      /** 文件地址，展示为可访问链接 */
-      src?: string;
-      /** 文件 MIME 类型，展示在描述区 */
-      mimeType?: string;
-    }
-  >(),
-  {
-    reason: "文件预览失败",
-    filename: undefined,
-    src: undefined,
-    mimeType: undefined,
-    status: "error",
-  },
-);
+const props = withDefaults(defineProps<ErrorViewerProps>(), {
+  reason: "文件预览失败",
+  status: "error",
+  filename: undefined,
+  url: undefined,
+  mimeType: undefined,
+  extension: undefined,
+  fileEncoding: undefined,
+});
 
 const safeHref = computed(() => {
-  const value = props.src ?? "";
-  return /^(?:https?|blob):/i.test(value) ? value : undefined;
+  const value = props.url ?? "";
+  return /^https?:/i.test(value) ? value : undefined;
 });
 </script>
 
@@ -36,28 +26,30 @@ const safeHref = computed(() => {
     <n-result :status="status" size="huge" :title="reason" class="error-viewer">
       <div class="descriptions">
         <div v-if="isNotBlankString(filename)" class="description-item">
-          <div class="title">文件名称：</div>
+          <div class="title">文件名：</div>
           <n-ellipsis>
             {{ filename }}
+          </n-ellipsis>
+        </div>
+        <div v-if="safeHref" class="description-item">
+          <div class="title">原始链接：</div>
+          <n-ellipsis>
+            <a :href="safeHref" target="_blank" rel="noopener noreferrer">
+              {{ safeHref }}
+            </a>
           </n-ellipsis>
         </div>
         <div v-if="isNotBlankString(mimeType)" class="description-item">
           <div class="title">MIME类型：</div>
           <n-ellipsis>{{ mimeType }}</n-ellipsis>
         </div>
-        <div v-if="src" class="description-item">
-          <div class="title">文件链接：</div>
-          <n-ellipsis>
-            <a
-              v-if="safeHref"
-              :href="safeHref"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {{ src }}
-            </a>
-            <span v-else>{{ src }}</span>
-          </n-ellipsis>
+        <div v-if="isNotBlankString(extension)" class="description-item">
+          <div class="title">格式：</div>
+          <n-ellipsis>{{ extension }}</n-ellipsis>
+        </div>
+        <div v-if="isNotBlankString(fileEncoding)" class="description-item">
+          <div class="title">文件编码：</div>
+          <n-ellipsis>{{ fileEncoding }}</n-ellipsis>
         </div>
       </div>
     </n-result>
