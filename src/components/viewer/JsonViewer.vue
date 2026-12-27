@@ -33,16 +33,6 @@ const emits = defineEmits<{
   (e: "progress", processedSize: number, totalSize: number): void;
 }>();
 
-const Vue3JsonViewer = shallowRef<unknown>();
-
-const progressStatus = ref<
-  "default" | "success" | "error" | "warning" | "info"
->("default");
-
-const vueJsonViewerProps = computed(() =>
-  omit(props.viewerProps ?? {}, ["value" as never]),
-);
-
 const { result, loading, currentProgress } = useTextContentLoader({
   source: () => props.source,
   contentLoader: props.contentLoader,
@@ -68,6 +58,16 @@ const { result, loading, currentProgress } = useTextContentLoader({
   onProgress: (processedSize, totalSize) =>
     emits("progress", processedSize, totalSize),
 });
+
+const Vue3JsonViewer = shallowRef<unknown>();
+
+const progressStatus = ref<
+  "default" | "success" | "error" | "warning" | "info"
+>("default");
+
+const vueJsonViewerProps = computed(() =>
+  omit(props.viewerProps ?? {}, ["value" as never]),
+);
 
 const content = computed(() => {
   if (isString(result.value)) {

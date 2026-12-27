@@ -8,7 +8,7 @@ vi.mock("pretty-xml-vue3", () => Promise.reject(new Error("mock xml fail")));
 
 const mountXml = async (props: Record<string, unknown> = {}) => {
   const wrapper = mount(XmlViewer, {
-    props: { source: { file: "https://example.com/a.xml" }, ...props },
+    props: { source: { source: "https://example.com/a.xml" }, ...props },
   });
   await flushPromises();
   await nextTick();

@@ -8,7 +8,7 @@ describe("MarkdownViewer（浏览器挂载）", () => {
   it("本地 Markdown 样本加载后渲染预览并发出 ready", async () => {
     const sample = markdownFixtures[0].source as string;
     const wrapper = await mountBrowser(MarkdownViewer, {
-      props: { source: { file: sample } },
+      props: { source: { source: sample } },
     });
     await flushPromises();
 
@@ -28,7 +28,7 @@ describe("MarkdownViewer（浏览器挂载）", () => {
 
   it("空地址发出 empty-source，不抛错误", async () => {
     const wrapper = await mountBrowser(MarkdownViewer, {
-      props: { source: { file: "" } },
+      props: { source: { source: "" } },
     });
     await flushPromises();
 
@@ -43,7 +43,7 @@ describe("MarkdownViewer（浏览器挂载）", () => {
       throw new Error("loader failed");
     });
     const wrapper = await mountBrowser(MarkdownViewer, {
-      props: { source: { file: "https://example.com/a.md" }, contentLoader },
+      props: { source: { source: "https://example.com/a.md" }, contentLoader },
     });
     await flushPromises();
 

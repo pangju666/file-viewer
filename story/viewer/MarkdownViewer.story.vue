@@ -1,28 +1,53 @@
-<script lang="ts" setup>
+<script setup lang="ts">
 import { logEvent } from "histoire/client";
+import { isBlob, isPlainObject, isString } from "es-toolkit/predicate";
 import MarkdownViewer from "@/components/viewer/MarkdownViewer.vue";
-import { isBlob } from "es-toolkit/predicate";
-
-// 真实可访问样本（gist / GitHub raw，带 Access-Control-Allow-Origin: *）
-const markdownFixtures = [
-  {
-    name: "Markdown示例文件",
-    filename: "Markdown-Demo.md",
-    mimeType: "text/x-web-markdown",
-    source:
-      "https://gist.githubusercontent.com/AlanDecode/7d31f3fac75b698ff1fa67240c56832b/raw/a75fc70d9e3efad92d67f009159add5c4ca2802d/Markdown-Demo.md",
-  },
-  {
-    name: "README",
-    filename: "README.md",
-    mimeType: "text/x-web-markdown",
-    source:
-      "https://raw.githubusercontent.com/JeremyHeleine/Photo-Sphere-Viewer/refs/heads/master/README.md",
-  },
-];
+import { markdownFixtures } from "../fixtures/markdown.ts";
+import type {
+  FetchResponseError,
+  TextContentLoader,
+  TextContentSource,
+} from "@/types/common.ts";
 
 // 无效地址，用于演示 error 分支
-const brokenMarkdown = "https://example.invalid/broken.md";
+const brokenMarkdown: string = "https://example.invalid/broken.md";
+
+const first = markdownFixtures[0];
+
+const onReady = (): void => logEvent("ready", undefined);
+const onError = (error: Error | FetchResponseError): void =>
+  logEvent("error", error);
+const onProgress = (processedSize: number, totalSize: number): void =>
+  logEvent("progress", { processedSize, totalSize });
+const onModuleLoadFailed = (moduleName: string, error?: unknown): void =>
+  logEvent("module-load-failed", { moduleName, error });
+const onEmptySource = (): void => logEvent("empty-source");
+
+// 自定义加载器：读取来源文本后追加一段引用前言，验证 contentLoader 走通
+const prefixedLoader: TextContentLoader<TextContentSource> = async (
+  source,
+  fileEncoding,
+  onProgress,
+  signal,
+) => {
+  const resolveText = async (src: unknown): Promise<string> => {
+    if (isBlob(src)) {
+      return await src.text();
+    }
+    if (isString(src)) {
+      const response = await fetch(src, { signal });
+      onProgress?.(0, Number.NaN);
+      return await response.text();
+    }
+    if (isPlainObject(src)) {
+      return resolveText((src as TextContentSource).source);
+    }
+    return new TextDecoder(fileEncoding).decode(src as ArrayBuffer);
+  };
+
+  const text = await resolveText(source);
+  return `> 由 contentLoader 注入的前言（编码：${fileEncoding}）\n\n${text}`;
+};
 
 // 本地 Blob 内容，直接传入无需发起网络请求
 const localMarkdownBlob = new Blob(
@@ -31,107 +56,171 @@ const localMarkdownBlob = new Blob(
   ],
   { type: "text/markdown; charset=utf-8" },
 );
-
-const onReady = (): void => logEvent("ready", undefined);
-const onError = (error: Error): void => logEvent("error", error);
-
-// 自定义加载器：追加一段前言，验证 contentLoader 走通
-const prefixedLoader = async (
-  url: string | Blob,
-  fileEncoding: string,
-): Promise<string> => {
-  let text;
-
-  if (isBlob(url)) {
-    text = await url.text();
-  } else {
-    const response = await fetch(url);
-    text = await response.text();
-  }
-
-  return `> 由 contentLoader 注入的前言（编码：${fileEncoding}）\n\n${text}`;
-};
 </script>
 
 <template>
-  <Story title="MarkdownViewer Markdown 预览">
+  <Story title="MarkdownViewer Markdown 预览" :layout="{ type: 'single' }">
     <Variant
-      v-for="item in markdownFixtures"
-      :key="item.filename"
-      :title="`${item.name}（${item.filename}，目录 350px）`"
+      v-for="(item, i) in markdownFixtures"
+      :key="item.originalName"
+      :title="`示例文件${i + 1}：${item.name}（${item.mimeType}）`"
     >
-      <div style="width: 900px; height: 640px">
-        <markdown-viewer :src="item.source" @ready="onReady" @error="onError" />
+      <div class="pangju-wh-100" style="height: 640px">
+        <markdown-viewer
+          :source="item.source as string"
+          @ready="onReady"
+          @error="onError"
+          @progress="onProgress"
+          @module-load-failed="onModuleLoadFailed"
+          @empty-source="onEmptySource"
+        />
       </div>
     </Variant>
 
     <Variant title="目录宽度 220px（catalogWidth）">
-      <div style="width: 900px; height: 640px">
+      <div class="pangju-wh-100" style="height: 640px">
         <markdown-viewer
-          :src="markdownFixtures[0].source"
+          :source="first.source as string"
           :catalog-width="220"
           @ready="onReady"
           @error="onError"
+          @progress="onProgress"
+          @module-load-failed="onModuleLoadFailed"
+          @empty-source="onEmptySource"
         />
       </div>
     </Variant>
 
-    <Variant title="关闭目录（showCatalog = false）">
-      <div style="width: 900px; height: 640px">
+    <Variant title="关闭目录（showCatalog=false）">
+      <div class="pangju-wh-100" style="height: 640px">
         <markdown-viewer
-          :src="markdownFixtures[0].source"
+          :source="first.source as string"
           :show-catalog="false"
           @ready="onReady"
           @error="onError"
+          @progress="onProgress"
+          @module-load-failed="onModuleLoadFailed"
+          @empty-source="onEmptySource"
         />
       </div>
     </Variant>
 
-    <Variant title="对象地址（UrlWithFileEncoding）">
-      <div style="width: 900px; height: 640px">
+    <Variant title="指定文件编码（fileEncoding=gbk）">
+      <div class="pangju-wh-100" style="height: 640px">
         <markdown-viewer
-          :src="{ url: markdownFixtures[1].source, fileEncoding: 'utf-8' }"
+          :source="{ source: first.source, fileEncoding: 'utf-8' }"
           @ready="onReady"
           @error="onError"
+          @progress="onProgress"
+          @module-load-failed="onModuleLoadFailed"
+          @empty-source="onEmptySource"
         />
       </div>
     </Variant>
 
     <Variant title="本地 Blob 内容（不发起请求）">
-      <div style="width: 900px; height: 640px">
+      <div class="pangju-wh-100" style="height: 640px">
         <markdown-viewer
-          :src="localMarkdownBlob"
+          :source="localMarkdownBlob"
           @ready="onReady"
           @error="onError"
+          @progress="onProgress"
+          @module-load-failed="onModuleLoadFailed"
+          @empty-source="onEmptySource"
         />
       </div>
     </Variant>
 
     <Variant title="自定义内容加载器（contentLoader）">
-      <div style="width: 900px; height: 640px">
+      <div class="pangju-wh-100" style="height: 640px">
         <markdown-viewer
-          :src="markdownFixtures[0].source"
+          :source="first.source as string"
           :content-loader="prefixedLoader"
           @ready="onReady"
           @error="onError"
+          @progress="onProgress"
+          @module-load-failed="onModuleLoadFailed"
+          @empty-source="onEmptySource"
         />
       </div>
     </Variant>
 
-    <Variant title="空地址（error 事件）">
-      <div style="width: 900px; height: 320px">
-        <markdown-viewer src="" @ready="onReady" @error="onError" />
+    <Variant title="空地址（empty-source 事件）">
+      <div class="pangju-wh-100" style="height: 320px">
+        <markdown-viewer
+          :source="''"
+          @ready="onReady"
+          @error="onError"
+          @progress="onProgress"
+          @module-load-failed="onModuleLoadFailed"
+          @empty-source="onEmptySource"
+        />
       </div>
     </Variant>
 
     <Variant title="地址不可用（error 事件）">
-      <div style="width: 900px; height: 320px">
+      <div class="pangju-wh-100" style="height: 320px">
         <markdown-viewer
-          :src="brokenMarkdown"
+          :source="brokenMarkdown"
           @ready="onReady"
           @error="onError"
+          @progress="onProgress"
+          @module-load-failed="onModuleLoadFailed"
+          @empty-source="onEmptySource"
         />
       </div>
     </Variant>
   </Story>
 </template>
+
+<docs lang="md">
+# MarkdownViewer Markdown 预览
+
+基于 [`md-editor-v3`](https://imzbf.github.io/md-editor-v3/zh-CN/api#%F0%9F%94%96%20MdPreview%20Props) 的 Markdown 预览组件，支持目录开关与宽度、加载进度、文件编码、自定义内容加载器与查看器属性透传，并透传就绪、加载进度、错误与模块加载失败事件。
+
+## 基本用法
+
+```vue
+<markdown-viewer
+  source="https://example.com/doc.md"
+  @ready="onReady"
+  @error="onError"
+  @progress="onProgress"
+/>
+```
+
+```vue
+<markdown-viewer
+  :source="{ source: 'https://example.com/doc.md', fileEncoding: 'utf-8' }"
+  :show-catalog="false"
+  @ready="onReady"
+  @error="onError"
+  @progress="onProgress"
+/>
+```
+
+## Props
+
+`viewerProps` 为非响应式选项：在查看器实例化阶段读取，运行时变更不会自动应用到已渲染的查看器。
+
+| 属性                | 类型                                                       | 默认值        | 说明                                                                                             |
+| ------------------- | ---------------------------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------ |
+| `source`            | `string \| Blob \| ArrayBuffer \| TextContentSource`       | —             | Markdown 文本来源：地址字符串、本地 `Blob`/`ArrayBuffer`，或含 `source` 与 `fileEncoding` 的对象 |
+| `showProgressBar`   | `boolean`                                                  | `true`        | 是否显示加载进度条                                                                               |
+| `progressBarHeight` | `number`                                                   | 未设置        | 进度条高度（单位 px）                                                                            |
+| `loadingText`       | `string`                                                   | `"加载中..."` | 加载遮罩文案                                                                                     |
+| `showCatalog`       | `boolean`                                                  | `true`        | 是否展示文章目录                                                                                 |
+| `catalogWidth`      | `number \| string`                                         | `350`         | 目录宽度（px 或合法 CSS 长度）                                                                   |
+| `contentLoader`     | `TextContentLoader<TextContentSource>`                     | —             | 自定义内容加载器：根据来源与编码读取并返回 Markdown 文本，缺省走内置读取逻辑                     |
+| `viewerProps`       | `Omit<MdPreviewProps, "id" \| "modelValue" \| "editorId">` | —             | 透传给 `md-editor-v3` 的属性；正文 `modelValue` 由组件内部固定绑定并剔除编辑交互相关属性         |
+
+## 事件
+
+| 事件                 | 载荷                                         | 说明                                                                                     |
+| -------------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `ready`              | —                                            | 内容渲染完成后发出，同一来源仅触发一次                                                   |
+| `error`              | `error: Error \| FetchResponseError`         | 内容加载或解析失败，`error` 为错误对象或响应描述                                         |
+| `progress`           | `(processedSize: number, totalSize: number)` | 读取进度；`processedSize`/`totalSize` 为已读取与总大小（字节），`totalSize` 未知为 `NaN` |
+| `empty-source`       | —                                            | 来源为空，未进入加载流程                                                                 |
+| `module-load-failed` | `(moduleName: string, error?: unknown)`      | `md-editor-v3` 依赖模块加载失败，`moduleName` 为模块标识                                 |
+</docs>

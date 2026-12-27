@@ -30,12 +30,6 @@ const emits = defineEmits<{
   (e: "progress", processedSize: number, totalSize: number): void;
 }>();
 
-const PrettyXml = shallowRef<unknown>();
-
-const progressStatus = ref<
-  "default" | "success" | "error" | "warning" | "info"
->("default");
-
 const { result, loading, currentProgress } = useTextContentLoader({
   source: () => props.source,
   contentLoader: props.contentLoader,
@@ -63,6 +57,12 @@ const { result, loading, currentProgress } = useTextContentLoader({
   onProgress: (processedSize, totalSize) =>
     emits("progress", processedSize, totalSize),
 });
+
+const PrettyXml = shallowRef<unknown>();
+
+const progressStatus = ref<
+  "default" | "success" | "error" | "warning" | "info"
+>("default");
 
 const content = computed(() => {
   if (isString(result.value)) {

@@ -34,6 +34,41 @@ const emits = defineEmits<{
   (e: "progress", processedSize: number, totalSize: number): void;
 }>();
 
+watch(
+  () => props.showCatalog,
+  (val) => {
+    if (isNotNil(editorRef.value)) {
+      editorRef.value?.toggleCatalog(val);
+    }
+  },
+);
+
+const { result, loading, currentProgress } = useTextContentLoader({
+  source: () => props.source,
+  contentLoader: props.contentLoader,
+  onReady: () => emits("ready"),
+  onReset: () => {
+    progressStatus.value = "default";
+  },
+  onError: (error) => {
+    progressStatus.value = "error";
+    emits("error", error);
+  },
+  onEmptySource: () => emits("empty-source"),
+  onMounted: async () => {
+    try {
+      MdEditor.value = (await import("md-editor-v3")).MdEditor;
+      await import("md-editor-v3/lib/style.css");
+    } catch (e) {
+      emits("module-load-failed", "md-editor-v3", e);
+      return false;
+    }
+    return true;
+  },
+  onProgress: (processedSize, totalSize) =>
+    emits("progress", processedSize, totalSize),
+});
+
 const MdEditor = shallowRef<unknown>();
 
 const editorRef = ref();
@@ -41,6 +76,17 @@ const editorRef = ref();
 const progressStatus = ref<
   "default" | "success" | "error" | "warning" | "info"
 >("default");
+
+watch(
+  () => editorRef.value,
+  (editor) => {
+    if (isNotNil(editor)) {
+      editor?.togglePreviewOnly(true);
+      editor?.toggleCatalog(props.showCatalog);
+    }
+  },
+  { immediate: true },
+);
 
 const mdEditorProps = computed(() =>
   omit(props.viewerProps ?? {}, [
@@ -70,7 +116,7 @@ const mdEditorProps = computed(() =>
   ]),
 );
 
-const catalogWidthValue = computed(() => {
+const catalogWidth = computed(() => {
   if (isNumber(props.catalogWidth)) {
     return `${props.catalogWidth}px`;
   } else if (isNotBlankString(props.catalogWidth)) {
@@ -79,52 +125,6 @@ const catalogWidthValue = computed(() => {
     return `${DEFAULT_CATALOG_WIDTH}px`;
   }
 });
-
-const { result, loading, currentProgress } = useTextContentLoader({
-  source: () => props.source,
-  contentLoader: props.contentLoader,
-  onReady: () => emits("ready"),
-  onReset: () => {
-    progressStatus.value = "default";
-  },
-  onError: (error) => {
-    progressStatus.value = "error";
-    emits("error", error);
-  },
-  onEmptySource: () => emits("empty-source"),
-  onMounted: async () => {
-    try {
-      MdEditor.value = (await import("md-editor-v3")).MdEditor;
-      await import("md-editor-v3/lib/style.css");
-    } catch (e) {
-      emits("module-load-failed", "md-editor-v3", e);
-      return false;
-    }
-    return true;
-  },
-  onProgress: (processedSize, totalSize) =>
-    emits("progress", processedSize, totalSize),
-});
-
-watch(
-  () => editorRef.value,
-  (editor) => {
-    if (isNotNil(editor)) {
-      editor?.togglePreviewOnly(true);
-      editor?.toggleCatalog(props.showCatalog);
-    }
-  },
-  { immediate: true },
-);
-
-watch(
-  () => props.showCatalog,
-  (val) => {
-    if (isNotNil(editorRef.value)) {
-      editorRef.value?.toggleCatalog(val);
-    }
-  },
-);
 
 const content = computed(() => {
   if (isString(result.value)) {
@@ -168,7 +168,7 @@ const content = computed(() => {
 <style>
 .pangju-markdown-viewer {
   .md-editor-catalog-editor {
-    width: v-bind(catalogWidthValue);
+    width: v-bind(catalogWidth);
   }
 }
 </style>

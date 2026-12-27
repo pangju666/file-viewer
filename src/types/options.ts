@@ -336,8 +336,10 @@ export type MarkdownViewerProps = {
   /** 目录宽度（px 或合法 CSS 长度），默认值 `350` */
   catalogWidth?: number | string;
   /**
-   * 透传给 `md-editor-v3` 预览组件的属性（剔除 `id`、`modelValue`、`editorId`），
-   * 默认 `undefined`（不额外透传，使用 md-editor-v3 自身默认）。
+   * 透传给 `md-editor-v3` 预览组件的属性。
+   *
+   * 组件内部固定绑定正文 `modelValue`，并剔除编辑交互、工具条、图片上传等相关属性；
+   * 类型层另排除 `id`、`editorId`。默认 `undefined`（不额外透传，使用 md-editor-v3 自身默认）。
    *
    * @see https://imzbf.github.io/md-editor-v3/zh-CN/api#%F0%9F%94%96%20MdPreview%20Props
    */
@@ -345,7 +347,6 @@ export type MarkdownViewerProps = {
   /**
    * 自定义内容加载器：根据来源与文件编码读取并返回 `Markdown` 文本，可异步；
    * 返回值作为展示内容。默认 `undefined`（使用内置加载逻辑）。
-
    */
   contentLoader?: TextContentLoader<TextContentSource>;
 };
@@ -371,9 +372,9 @@ export type TextViewerProps = {
   contentLoader?: TextContentLoader<TextViewerSource>;
   showSearch?: boolean;
   searchPlaceholder?: string;
-  searchInputWidth?: number | string;
   highlightClass?: string;
   highlightStyle?: string | CSSProperties;
+  patterns?: string[];
 };
 
 /**

@@ -8,7 +8,7 @@ describe("XmlViewer（浏览器挂载）", () => {
   it("本地 XML 样本加载后渲染查看器并发出 ready", async () => {
     const sample = xmlFixtures[0].source as string;
     const wrapper = await mountBrowser(XmlViewer, {
-      props: { source: { file: sample } },
+      props: { source: { source: sample } },
     });
     await flushPromises();
 
@@ -24,7 +24,7 @@ describe("XmlViewer（浏览器挂载）", () => {
 
   it("空地址发出 empty-source，不抛错误", async () => {
     const wrapper = await mountBrowser(XmlViewer, {
-      props: { source: { file: "" } },
+      props: { source: { source: "" } },
     });
     await flushPromises();
 
@@ -39,7 +39,7 @@ describe("XmlViewer（浏览器挂载）", () => {
       throw new Error("loader failed");
     });
     const wrapper = await mountBrowser(XmlViewer, {
-      props: { source: { file: "https://example.com/a.xml" }, contentLoader },
+      props: { source: { source: "https://example.com/a.xml" }, contentLoader },
     });
     await flushPromises();
 

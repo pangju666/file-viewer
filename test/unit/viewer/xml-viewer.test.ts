@@ -33,7 +33,7 @@ const XML_SAMPLE =
 // 各用例按需等待 ready / 文本 / 错误事件，错误分支不会触发 ready
 const mountXml = async (props: Record<string, unknown> = {}) => {
   const wrapper = mount(XmlViewer, {
-    props: { source: { file: srcFixture }, ...props },
+    props: { source: { source: srcFixture }, ...props },
   });
   await flushPromises();
   return wrapper;
@@ -60,7 +60,7 @@ describe("XmlViewer", () => {
   it("加载对象地址时取 file 与编码字段", async () => {
     const fetchMock = stubFetch(XML_SAMPLE);
     const wrapper = await mountXml({
-      source: { file: srcFixture, fileEncoding: "gbk" },
+      source: { source: srcFixture, fileEncoding: "gbk" },
     });
 
     await vi.waitFor(() => {
@@ -76,7 +76,7 @@ describe("XmlViewer", () => {
 
   it("空地址发出 empty-source 且不发起请求", async () => {
     const fetchMock = stubFetch("<root/>");
-    const wrapper = mount(XmlViewer, { props: { source: { file: "" } } });
+    const wrapper = mount(XmlViewer, { props: { source: { source: "" } } });
     await vi.waitFor(() => {
       expect(wrapper.emitted("empty-source")).toHaveLength(1);
     });
@@ -101,12 +101,17 @@ describe("XmlViewer", () => {
     const fetchMock = stubFetch("<root/>");
     const contentLoader = vi.fn(() => XML_SAMPLE);
     const wrapper = await mountXml({
-      source: { file: srcFixture, fileEncoding: "gbk" },
+      source: { source: srcFixture, fileEncoding: "gbk" },
       contentLoader,
     });
 
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(contentLoader).toHaveBeenCalledWith(srcFixture, "gbk", expect.any(Function), expect.any(AbortSignal));
+    expect(contentLoader).toHaveBeenCalledWith(
+      { source: srcFixture, fileEncoding: "gbk" },
+      "gbk",
+      expect.any(Function),
+      expect.any(AbortSignal),
+    );
     await vi.waitFor(() => {
       expect(wrapper.text()).toContain("news/1");
     });
@@ -118,7 +123,7 @@ describe("XmlViewer", () => {
       throw new Error("loader failed");
     });
     const wrapper = mount(XmlViewer, {
-      props: { source: { file: srcFixture }, contentLoader },
+      props: { source: { source: srcFixture }, contentLoader },
     });
     await vi.waitFor(() => {
       expect(wrapper.emitted("error")).toHaveLength(1);
@@ -154,7 +159,7 @@ describe("XmlViewer", () => {
     fetchMock.mockImplementation(
       async () => new Response(second, { status: 200 }),
     );
-    await wrapper.setProps({ source: { file: "https://example.com/b.xml" } });
+    await wrapper.setProps({ source: { source: "https://example.com/b.xml" } });
     await flushPromises();
 
     expect(fetchMock).toHaveBeenLastCalledWith(
@@ -171,7 +176,7 @@ describe("XmlViewer", () => {
     stubFetch(XML_SAMPLE);
     const wrapper = await mountXml();
 
-    await wrapper.setProps({ source: { file: "" } });
+    await wrapper.setProps({ source: { source: "" } });
     await flushPromises();
 
     expect(wrapper.emitted("empty-source")).toHaveLength(1);
@@ -181,7 +186,7 @@ describe("XmlViewer", () => {
   it("Blob 入参直接读取文本，不发起请求", async () => {
     const fetchMock = stubFetch("<root/>");
     const blob = new Blob([XML_SAMPLE], { type: "application/xml" });
-    const wrapper = await mountXml({ source: { file: blob } });
+    const wrapper = await mountXml({ source: { source: blob } });
 
     expect(fetchMock).not.toHaveBeenCalled();
     await vi.waitFor(() => {
@@ -193,9 +198,14 @@ describe("XmlViewer", () => {
   it("Blob 入参时 contentLoader 收到 Blob 与 utf8 编码", async () => {
     const contentLoader = vi.fn(() => XML_SAMPLE);
     const blob = new Blob(["x"], { type: "application/xml" });
-    const wrapper = await mountXml({ source: { file: blob }, contentLoader });
+    const wrapper = await mountXml({ source: { source: blob }, contentLoader });
 
-    expect(contentLoader).toHaveBeenCalledWith(blob, utf8Charset, expect.any(Function), expect.any(AbortSignal));
+    expect(contentLoader).toHaveBeenCalledWith(
+      { source: blob },
+      utf8Charset,
+      expect.any(Function),
+      expect.any(AbortSignal),
+    );
     await vi.waitFor(() => {
       expect(wrapper.text()).toContain("news/1");
     });
@@ -213,7 +223,7 @@ describe("XmlViewer", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     const wrapper = await mountXml({
-      source: { file: srcFixture, fileEncoding: "gbk" },
+      source: { source: srcFixture, fileEncoding: "gbk" },
     });
 
     expect(fetchMock).toHaveBeenCalledWith(
@@ -229,7 +239,7 @@ describe("XmlViewer", () => {
   it("contentLoader 返回 Promise 时使用异步结果", async () => {
     const contentLoader = vi.fn(async () => XML_SAMPLE);
     const wrapper = await mountXml({
-      source: { file: srcFixture },
+      source: { source: srcFixture },
       contentLoader,
     });
 
@@ -246,7 +256,7 @@ describe("XmlViewer", () => {
         throw new TypeError("Failed to fetch");
       }),
     );
-    const wrapper = mount(XmlViewer, { props: { source: { file: srcFixture } } });
+    const wrapper = mount(XmlViewer, { props: { source: { source: srcFixture } } });
     await vi.waitFor(() => {
       expect(wrapper.emitted("error")).toHaveLength(1);
     });
@@ -260,9 +270,14 @@ describe("XmlViewer", () => {
   it("Blob 入参时 contentLoader 返回 Promise 也使用异步结果", async () => {
     const contentLoader = vi.fn(async () => XML_SAMPLE);
     const blob = new Blob(["x"], { type: "application/xml" });
-    const wrapper = await mountXml({ source: { file: blob }, contentLoader });
+    const wrapper = await mountXml({ source: { source: blob }, contentLoader });
 
-    expect(contentLoader).toHaveBeenCalledWith(blob, utf8Charset, expect.any(Function), expect.any(AbortSignal));
+    expect(contentLoader).toHaveBeenCalledWith(
+      { source: blob },
+      utf8Charset,
+      expect.any(Function),
+      expect.any(AbortSignal),
+    );
     await vi.waitFor(() => {
       expect(wrapper.text()).toContain("news/1");
     });
@@ -282,7 +297,7 @@ describe("XmlViewer", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
 
-    const wrapper = mount(XmlViewer, { props: { source: { file: srcFixture } } });
+    const wrapper = mount(XmlViewer, { props: { source: { source: srcFixture } } });
     await flushPromises();
 
     const progressEvents = wrapper.emitted("progress") ?? [];

@@ -8,7 +8,7 @@ vi.mock("vue3-json-viewer", () => Promise.reject(new Error("mock json fail")));
 
 const mountJson = async (props: Record<string, unknown> = {}) => {
   const wrapper = mount(JsonViewer, {
-    props: { source: { file: "https://example.com/a.json" }, ...props },
+    props: { source: { source: "https://example.com/a.json" }, ...props },
   });
   await flushPromises();
   await nextTick();

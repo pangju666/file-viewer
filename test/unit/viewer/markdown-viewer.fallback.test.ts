@@ -8,7 +8,7 @@ vi.mock("md-editor-v3", () => Promise.reject(new Error("markdown fail")));
 
 const mountMarkdown = async (props: Record<string, unknown> = {}) => {
   const wrapper = mount(MarkdownViewer, {
-    props: { source: { file: "https://example.com/a.md" }, ...props },
+    props: { source: { source: "https://example.com/a.md" }, ...props },
   });
   await flushPromises();
   await nextTick();

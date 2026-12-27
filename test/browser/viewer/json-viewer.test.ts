@@ -8,7 +8,7 @@ describe("JsonViewer（浏览器挂载）", () => {
   it("本地 JSON 样本加载后渲染查看器并发出 ready", async () => {
     const sample = jsonFixtures[0].source as string;
     const wrapper = await mountBrowser(JsonViewer, {
-      props: { source: { file: sample } },
+      props: { source: { source: sample } },
     });
     await flushPromises();
 
@@ -24,7 +24,7 @@ describe("JsonViewer（浏览器挂载）", () => {
 
   it("空地址发出 empty-source，不抛错误", async () => {
     const wrapper = await mountBrowser(JsonViewer, {
-      props: { source: { file: "" } },
+      props: { source: { source: "" } },
     });
     await flushPromises();
 
@@ -39,7 +39,7 @@ describe("JsonViewer（浏览器挂载）", () => {
       throw new Error("loader failed");
     });
     const wrapper = await mountBrowser(JsonViewer, {
-      props: { source: { file: "https://example.com/a.json" }, contentLoader },
+      props: { source: { source: "https://example.com/a.json" }, contentLoader },
     });
     await flushPromises();
 

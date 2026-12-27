@@ -1,92 +1,124 @@
-<script lang="ts" setup>
+<script setup lang="ts">
 import { logEvent } from "histoire/client";
-import { isBlob } from "es-toolkit/predicate";
+import { isBlob, isPlainObject, isString } from "es-toolkit/predicate";
 import JsonViewer from "@/components/viewer/JsonViewer.vue";
-
-// 真实可访问样本（带 Access-Control-Allow-Origin: *）
-const jsonFixtures = [
-  {
-    name: "Sample 1",
-    filename: "sample-1.json",
-    mimeType: "application/json",
-    source: "https://disk.sample.cat/samples/json/sample-1.json",
-  },
-  {
-    name: "Sample 2",
-    filename: "sample-2.json",
-    mimeType: "application/json",
-    source: "https://disk.sample.cat/samples/json/sample-2.json",
-  },
-];
+import { jsonFixtures } from "../fixtures/json.ts";
+import type {
+  FetchResponseError,
+  TextContentLoader,
+  TextContentSource,
+} from "@/types/common.ts";
 
 // 无效地址，用于演示 error 分支
-const brokenJson = "https://example.invalid/broken.json";
+const brokenJson: string = "https://example.invalid/broken.json";
+
+const first = jsonFixtures[0];
 
 const onReady = (): void => logEvent("ready", undefined);
-const onError = (error: Error): void => logEvent("error", error);
+const onError = (error: Error | FetchResponseError): void =>
+  logEvent("error", error);
+const onProgress = (processedSize: number, totalSize: number): void =>
+  logEvent("progress", { processedSize, totalSize });
+const onModuleLoadFailed = (moduleName: string, error?: unknown): void =>
+  logEvent("module-load-failed", { moduleName, error });
+const onEmptySource = (): void => logEvent("empty-source");
 
-// 自定义加载器：追加一段前言，验证 contentLoader 走通
-const shallowLoader = async (
-  source: string | Blob,
-  fileEncoding: string,
-): Promise<string> => {
-  const text = isBlob(source) ? await source.text() : await (await fetch(source)).text();
+// 自定义加载器：读取来源文本后追加一段前言，验证 contentLoader 走通
+const shallowLoader: TextContentLoader<TextContentSource> = async (
+  source,
+  fileEncoding,
+  onProgress,
+  signal,
+) => {
+  const resolveText = async (src: unknown): Promise<string> => {
+    if (isBlob(src)) {
+      return await src.text();
+    }
+    if (isString(src)) {
+      const response = await fetch(src, { signal });
+      onProgress?.(0, Number.NaN);
+      return await response.text();
+    }
+    if (isPlainObject(src)) {
+      return resolveText((src as TextContentSource).source);
+    }
+    return new TextDecoder(fileEncoding).decode(src as ArrayBuffer);
+  };
 
+  const text = await resolveText(source);
   return `// 由 contentLoader 注入（编码：${fileEncoding}）\n${text}`;
 };
 
 // 本地 Blob 内容，直接传入无需发起网络请求
 const localJsonBlob = new Blob(
-  [
-    '{"store":{"name":"Sample.Cat Store","sku":42,"tags":["demo","viewer"]}}',
-  ],
+  ['{"store":{"name":"Sample.Cat Store","sku":42,"tags":["demo","viewer"]}}'],
   { type: "application/json; charset=utf-8" },
 );
 </script>
 
 <template>
-  <Story title="JsonViewer JSON 预览">
+  <Story title="JsonViewer JSON 预览" :layout="{ type: 'single' }">
     <Variant
-      v-for="item in jsonFixtures"
-      :key="item.filename"
-      :title="`${item.name}（${item.filename}）`"
+      v-for="(item, i) in jsonFixtures"
+      :key="item.originalName"
+      :title="`示例文件${i + 1}：${item.name}（${item.mimeType}）`"
     >
-      <div style="width: 760px; height: 520px">
-        <json-viewer :src="item.source" @ready="onReady" @error="onError" />
+      <div class="pangju-wh-100" style="height: 480px">
+        <json-viewer
+          :source="item.source as string"
+          @ready="onReady"
+          @error="onError"
+          @progress="onProgress"
+          @module-load-failed="onModuleLoadFailed"
+          @empty-source="onEmptySource"
+        />
       </div>
     </Variant>
 
-    <Variant title="对象地址（UrlWithFileEncoding）">
-      <div style="width: 760px; height: 520px">
+    <Variant title="指定文件编码（fileEncoding=gbk）">
+      <div class="pangju-wh-100" style="height: 480px">
         <json-viewer
-          :src="{ url: jsonFixtures[1].source, fileEncoding: 'utf-8' }"
+          :source="{ source: first.source, fileEncoding: 'utf-8' }"
           @ready="onReady"
           @error="onError"
+          @progress="onProgress"
+          @module-load-failed="onModuleLoadFailed"
+          @empty-source="onEmptySource"
         />
       </div>
     </Variant>
 
     <Variant title="本地 Blob 内容（不发起请求）">
-      <div style="width: 760px; height: 520px">
-        <json-viewer :src="localJsonBlob" @ready="onReady" @error="onError" />
-      </div>
-    </Variant>
-
-    <Variant title="自定义内容加载器（contentLoader）">
-      <div style="width: 760px; height: 260px">
+      <div class="pangju-wh-100" style="height: 480px">
         <json-viewer
-          :src="jsonFixtures[0].source"
-          :content-loader="shallowLoader"
+          :source="localJsonBlob"
           @ready="onReady"
           @error="onError"
+          @progress="onProgress"
+          @module-load-failed="onModuleLoadFailed"
+          @empty-source="onEmptySource"
         />
       </div>
     </Variant>
 
-    <Variant title="预览参数（viewerProps：折叠 + 关闭复制）">
-      <div style="width: 760px; height: 320px">
+    <Variant title="自定义内容加载器（contentLoader）">
+      <div class="pangju-wh-100" style="height: 260px">
         <json-viewer
-          :src="jsonFixtures[0].source"
+          :source="first.source as string"
+          :content-loader="shallowLoader"
+          @ready="onReady"
+          @error="onError"
+          @progress="onProgress"
+          @module-load-failed="onModuleLoadFailed"
+          @empty-source="onEmptySource"
+        />
+      </div>
+    </Variant>
+
+    <Variant title="查看器属性（viewerProps：折叠 + 关闭复制）">
+      <div class="pangju-wh-100" style="height: 320px">
+        <json-viewer
+          :source="first.source as string"
           :viewer-props="{
             copyable: false,
             expanded: false,
@@ -94,20 +126,86 @@ const localJsonBlob = new Blob(
           }"
           @ready="onReady"
           @error="onError"
+          @progress="onProgress"
+          @module-load-failed="onModuleLoadFailed"
+          @empty-source="onEmptySource"
         />
       </div>
     </Variant>
 
-    <Variant title="空地址（error 事件）">
-      <div style="width: 760px; height: 160px">
-        <json-viewer src="" @ready="onReady" @error="onError" />
+    <Variant title="空地址（empty-source 事件）">
+      <div class="pangju-wh-100" style="height: 200px">
+        <json-viewer
+          :source="''"
+          @ready="onReady"
+          @error="onError"
+          @progress="onProgress"
+          @module-load-failed="onModuleLoadFailed"
+          @empty-source="onEmptySource"
+        />
       </div>
     </Variant>
 
     <Variant title="地址不可用（error 事件）">
-      <div style="width: 760px; height: 160px">
-        <json-viewer :src="brokenJson" @ready="onReady" @error="onError" />
+      <div class="pangju-wh-100" style="height: 200px">
+        <json-viewer
+          :source="brokenJson"
+          @ready="onReady"
+          @error="onError"
+          @progress="onProgress"
+          @module-load-failed="onModuleLoadFailed"
+          @empty-source="onEmptySource"
+        />
       </div>
     </Variant>
   </Story>
 </template>
+
+<docs lang="md">
+# JsonViewer JSON 预览
+
+基于 [`vue3-json-viewer`](https://vjv-doc-qiuquanwu.vercel.app/#typescript%E6%94%AF%E6%8C%81) 的 JSON 预览组件，支持加载进度、文件编码、自定义内容加载器与查看器属性透传，并透传就绪、加载进度、错误与模块加载失败事件。
+
+## 基本用法
+
+```vue
+<json-viewer
+  source="https://example.com/data.json"
+  @ready="onReady"
+  @error="onError"
+  @progress="onProgress"
+/>
+```
+
+```vue
+<json-viewer
+  :source="{ source: 'https://example.com/data.json', fileEncoding: 'utf-8' }"
+  @ready="onReady"
+  @error="onError"
+  @progress="onProgress"
+/>
+```
+
+## Props
+
+`viewerProps` 为非响应式选项：在查看器实例化阶段读取，运行时变更不会自动应用到已渲染的查看器。
+
+| 属性                | 类型                                                 | 默认值                                                | 说明                                                                                         |
+| ------------------- | ---------------------------------------------------- | ----------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `source`            | `string \| Blob \| ArrayBuffer \| TextContentSource` | —                                                     | JSON 文本来源：地址字符串、本地 `Blob`/`ArrayBuffer`，或含 `source` 与 `fileEncoding` 的对象 |
+| `showProgressBar`   | `boolean`                                            | `true`                                                | 是否显示加载进度条                                                                           |
+| `progressBarHeight` | `number`                                             | 未设置                                                | 进度条高度（单位 px）                                                                        |
+| `loadingText`       | `string`                                             | `"加载中..."`                                         | 加载遮罩文案                                                                                 |
+| `contentLoader`     | `TextContentLoader<TextContentSource>`               | —                                                     | 自定义内容加载器：根据来源与编码读取并返回 JSON 文本，缺省走内置读取逻辑                     |
+| `viewerProps`       | `Omit<Vue3JsonViewerProps, "value">`                 | `{ copyable: true, expanded: true, expandDepth: 10 }` | 透传给 `vue3-json-viewer` 的属性，受控的 `value` 由组件内部绑定并剔除                        |
+
+## 事件
+
+| 事件                 | 载荷                                         | 说明                                                                                     |
+| -------------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `ready`              | —                                            | 内容渲染完成后发出，同一来源仅触发一次                                                   |
+| `error`              | `error: Error \| FetchResponseError`         | 内容加载或解析失败，`error` 为错误对象或响应描述                                         |
+| `progress`           | `(processedSize: number, totalSize: number)` | 读取进度；`processedSize`/`totalSize` 为已读取与总大小（字节），`totalSize` 未知为 `NaN` |
+| `empty-source`       | —                                            | 来源为空，未进入加载流程                                                                 |
+| `module-load-failed` | `(moduleName: string, error?: unknown)`      | `vue3-json-viewer` 依赖模块加载失败，`moduleName` 为模块标识                             |
+</docs>
