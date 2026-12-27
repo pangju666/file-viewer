@@ -205,7 +205,7 @@ const localJsonBlob = new Blob(
 | `showProgressBar`   | `boolean`                                            | `true`                                                | 是否显示加载进度条                                                                           |
 | `progressBarHeight` | `number`                                             | 未设置                                                | 进度条高度（单位 px）                                                                        |
 | `loadingText`       | `string`                                             | `"加载中..."`                                         | 加载进度条文案                                                                               |
-| `contentLoader`     | `TextContentLoader<TextContentSource>`               | —                                                     | 自定义内容加载器：根据来源与编码读取并返回 JSON 文本，缺省走内置读取逻辑                     |
+| `contentLoader`     | `TextContentLoader<TextContentSource>`               | —                                                     | 自定义内容加载器：根据来源与编码读取并返回 JSON 文本，缺省走内置读取逻辑；返回对象形式 `{ source, content }` 可携带 `fileEncoding`，仅返回字符串无法携带编码 |
 | `viewerProps`       | `Omit<Vue3JsonViewerProps, "value">`                 | `{ copyable: true, expanded: true, expandDepth: 10 }` | 透传给 `vue3-json-viewer` 的属性，受控的 `value` 由组件内部绑定并剔除                        |
 
 ## 事件

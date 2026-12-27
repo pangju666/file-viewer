@@ -250,7 +250,7 @@ const onProgress = (
 | `loadingSize`       | `"small" \| "medium" \| "large" \| number`                   | `"large"` | 加载指示器尺寸，可选尺寸档位或像素数值                                                        |
 | `dxfViewerOptions`  | `Omit<DxfViewerProps, "source" \| "showProgressBar">`          | 内置默认 | 透传给内嵌 DXF 查看器的属性（受控 `source` 与进度条配置由本组件剔除）；其中 `viewerOptions` 为非响应式 |
 | `imageViewerOptions` | `Omit<ImageViewerProps, "source">`                           | 内置默认 | 透传给内嵌图片查看器（SVG 兜底预览）的属性（受控 `source` 由本组件剔除）；其中 `viewerOptions` 为非响应式 |
-| `contentLoader`     | `BinaryContentLoader<DwgViewerSource>`                        | —       | 自定义内容加载器：根据来源读取并返回二进制内容（`ArrayBuffer`），缺省走内置读取逻辑          |
+| `contentLoader`     | `BinaryContentLoader<DwgViewerSource>`                        | —       | 自定义内容加载器：根据来源读取并返回二进制内容（`ArrayBuffer`），缺省走内置读取逻辑；返回对象形式 `{ source, content }` 可携带 `fileEncoding`、`fonts`、`workerFactory`、`title` 等附加字段，仅返回 `ArrayBuffer` 无法携带这些字段 |
 
 ## 事件
 

@@ -329,7 +329,7 @@ describe("CompressionViewer（浏览器挂载）", () => {
         showPreview: true,
         archiveOptions: workerOptions,
       },
-      slots: { preview: '<div class="preview-slot">预览区</div>' },
+      slots: { default: '<div class="preview-slot">预览区</div>' },
     });
     await flushPromises();
 

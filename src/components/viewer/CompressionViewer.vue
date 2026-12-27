@@ -128,7 +128,7 @@ const emits = defineEmits<{
   ): void;
   /**
    * 点击文件节点触发，依次回传文件对象、MIME 类型、扩展名与文件编码。
-   * 供 `preview` 插槽或外部预览使用。
+   * 供默认插槽或外部预览使用。
    */
   (
     e: "click-file",
@@ -649,43 +649,15 @@ const handleFetchProgress: ProgressCallback = (processedSize, totalSize) => {
       :min="minSplitSize"
     >
       <template #1>
-        <slot name="tree" :tree-data="treeData">
-          <n-spin
-            v-if="showLoading"
-            :size="loadingSize"
-            class="pangju-wh-100"
-            :description="loadingText"
-            content-class="pangju-wh-100"
-            :show="loading"
-          >
-            <div class="pangju-wh-100">
-              <n-input
-                v-if="showSearch"
-                v-model:value="pattern"
-                placeholder="请输入文件名称"
-              />
-              <n-scrollbar>
-                <n-tree
-                  block-line
-                  ellipsis
-                  expand-on-click
-                  :data="treeData"
-                  :show-line="showLine"
-                  :accordion="accordion"
-                  :render-switcher-icon="
-                    renderSwitcherIcon as RenderSwitcherIcon
-                  "
-                  :default-expand-all="defaultExpandAll"
-                  :node-props="nodeProps"
-                  :render-suffix="treeRenderSuffix as RenderSuffix"
-                  :on-update:expanded-keys="updatePrefixWithExpand"
-                  :show-irrelevant-nodes="showIrrelevantNodes"
-                  :pattern="pattern"
-                />
-              </n-scrollbar>
-            </div>
-          </n-spin>
-          <div v-else class="pangju-wh-100">
+        <n-spin
+          v-if="showLoading"
+          :size="loadingSize"
+          class="pangju-wh-100"
+          :description="loadingText"
+          content-class="pangju-wh-100"
+          :show="loading"
+        >
+          <div class="pangju-wh-100">
             <n-input
               v-if="showSearch"
               v-model:value="pattern"
@@ -709,11 +681,34 @@ const handleFetchProgress: ProgressCallback = (processedSize, totalSize) => {
               />
             </n-scrollbar>
           </div>
-        </slot>
+        </n-spin>
+        <div v-else class="pangju-wh-100">
+          <n-input
+            v-if="showSearch"
+            v-model:value="pattern"
+            placeholder="请输入文件名称"
+          />
+          <n-scrollbar>
+            <n-tree
+              block-line
+              ellipsis
+              expand-on-click
+              :data="treeData"
+              :show-line="showLine"
+              :accordion="accordion"
+              :render-switcher-icon="renderSwitcherIcon as RenderSwitcherIcon"
+              :default-expand-all="defaultExpandAll"
+              :node-props="nodeProps"
+              :render-suffix="treeRenderSuffix as RenderSuffix"
+              :on-update:expanded-keys="updatePrefixWithExpand"
+              :show-irrelevant-nodes="showIrrelevantNodes"
+              :pattern="pattern"
+            />
+          </n-scrollbar>
+        </div>
       </template>
       <template #2>
         <slot
-          name="preview"
           :extension="currentNode?.extension"
           :file="currentNode?.file"
           :original-name="currentNode?.label"
@@ -723,7 +718,7 @@ const handleFetchProgress: ProgressCallback = (processedSize, totalSize) => {
         </slot>
       </template>
     </n-split>
-    <slot v-else name="tree" :tree-data="treeData">
+    <div v-else class="pangju-wh-100">
       <n-spin
         v-if="showLoading"
         :size="loadingSize"
@@ -781,6 +776,6 @@ const handleFetchProgress: ProgressCallback = (processedSize, totalSize) => {
           />
         </n-scrollbar>
       </div>
-    </slot>
+    </div>
   </div>
 </template>

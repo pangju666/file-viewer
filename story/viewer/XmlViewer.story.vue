@@ -201,7 +201,7 @@ const localXmlBlob = new Blob(
 | `showProgressBar`   | `boolean`                                            | `true`                  | 是否显示加载进度条                                                                          |
 | `progressBarHeight` | `number`                                             | 未设置                  | 进度条高度（单位 px）                                                                       |
 | `loadingText`       | `string`                                             | `"加载中..."`           | 加载进度条文案                                                                              |
-| `contentLoader`     | `TextContentLoader<TextContentSource>`               | —                       | 自定义内容加载器：根据来源与编码读取并返回 XML 文本，缺省走内置读取逻辑                     |
+| `contentLoader`     | `TextContentLoader<TextContentSource>`               | —                       | 自定义内容加载器：根据来源与编码读取并返回 XML 文本，缺省走内置读取逻辑；返回对象形式 `{ source, content }` 可携带 `fileEncoding`，仅返回字符串无法携带编码 |
 | `viewerOptions`     | `{ shortRecord: boolean }`                           | `{ shortRecord: true }` | 透传给 `pretty-xml-vue3` 的选项，`shortRecord` 是否折叠短记录                               |
 
 ## 事件

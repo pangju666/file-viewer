@@ -502,7 +502,7 @@ describe("CompressionViewer", () => {
       props: { source: makeZipFile(), showPreview: true },
       global: { stubs: { Tree: NTreeStub } },
       slots: {
-        preview: (props) => {
+        default: (props) => {
           previewProps = props;
           return null;
         },

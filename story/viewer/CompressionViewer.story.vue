@@ -99,7 +99,7 @@ const fileLoader = async (
           @error="onError"
           @progress="onProgress"
         >
-          <template #preview="{ file, mimeType, extension, originalName }">
+          <template #default="{ file, mimeType, extension, originalName }">
             <div class="pangju-wh-100" style="padding: 12px">
               <p>当前选中：{{ originalName }}</p>
               <p>
@@ -326,7 +326,7 @@ const fileLoader = async (
 | 属性                  | 类型                                                                        | 默认值                                                 | 说明                                                                                                                                  |
 | --------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `source`              | `CompressionViewerSource \| Blob \| File \| string`                         | —                                                      | 压缩包来源：地址字符串、`File`、`Blob` 或来源对象                                                                                     |
-| `showPreview`         | `boolean`                                                                   | `false`                                                | 是否在右侧预览区通过 `preview` 插槽展示当前选中文件；为 `true` 时采用左右拆分布局                                                     |
+| `showPreview`         | `boolean`                                                                   | `false`                                                | 是否在右侧预览区通过默认插槽展示当前选中文件；为 `true` 时采用左右拆分布局                                                     |
 | `defaultExpandAll`    | `boolean`                                                                   | `true`                                                 | 是否默认展开全部树节点                                                                                                                |
 | `accordion`           | `boolean`                                                                   | `false`                                                | 是否启用手风琴模式（同一时间仅展开一个同级节点）                                                                                      |
 | `showLine`            | `boolean`                                                                   | `false`                                                | 是否展示树节点之间的连接线                                                                                                            |
@@ -352,8 +352,7 @@ const fileLoader = async (
 
 | 插槽      | 作用域参数                                                  | 说明                                                             |
 | --------- | ----------------------------------------------------------- | ---------------------------------------------------------------- |
-| `tree`    | `{ treeData }`                                              | 自定义左侧文件树内容，缺省渲染内置树                             |
-| `preview` | `{ file, mimeType, extension, originalName, fileEncoding }` | `showPreview` 为 `true` 时右侧预览区内容，展示当前选中的解压条目 |
+| `default` | `{ file, mimeType, extension, originalName, fileEncoding }` | `showPreview` 为 `true` 时右侧预览区内容，展示当前选中的解压条目 |
 
 ## 事件
 

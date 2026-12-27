@@ -220,7 +220,7 @@ const localMarkdownBlob = new Blob(
 | `loadingText`       | `string`                                                   | `"加载中..."` | 加载进度条文案                                                                                   |
 | `showCatalog`       | `boolean`                                                  | `true`        | 是否展示文章目录                                                                                 |
 | `catalogWidth`      | `number \| string`                                         | `350`         | 目录宽度（px 或合法 CSS 长度）                                                                   |
-| `contentLoader`     | `TextContentLoader<TextContentSource>`                     | —             | 自定义内容加载器：根据来源与编码读取并返回 Markdown 文本，缺省走内置读取逻辑                     |
+| `contentLoader`     | `TextContentLoader<TextContentSource>`                     | —             | 自定义内容加载器：根据来源与编码读取并返回 Markdown 文本，缺省走内置读取逻辑；返回对象形式 `{ source, content }` 可携带 `fileEncoding`，仅返回字符串无法携带编码 |
 | `viewerProps`       | `Omit<MdPreviewProps, "id" \| "modelValue" \| "editorId">` | —             | 透传给 `md-editor-v3` 的属性；正文 `modelValue` 由组件内部固定绑定并剔除编辑交互相关属性         |
 
 ## 事件

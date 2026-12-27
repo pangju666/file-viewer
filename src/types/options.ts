@@ -24,11 +24,12 @@ import type { DxfViewerOptions } from "dxf-viewer";
 import type Viewer from "viewerjs";
 import type { JsonViewerProps as Vue3JsonViewerProps } from "vue3-json-viewer";
 import type { MdPreviewProps } from "md-editor-v3";
-import type { Component, CSSProperties, VNodeChild } from "vue";
+import type { Component, VNodeChild } from "vue";
 import type { Lang, Region } from "@onlyoffice/doceditor-types";
 import type { ArchiveOptions } from "libarchive.js";
 import type { ViewerConfig } from "@photo-sphere-viewer/core";
 import type { HotSpot, ShadowQuality } from "@babylonjs/viewer";
+import type { Hljs } from "naive-ui/es/_mixins";
 
 /**
  * `babylon-viewer` 元素的原生属性
@@ -203,6 +204,7 @@ export type DwgViewerProps = {
   /**
    * 自定义内容加载器：根据来源读取并返回二进制内容（`ArrayBuffer`），可异步；
    * 返回值作为 DWG 转换输入。默认 `undefined`（使用内置加载逻辑）。
+   * 若需在结果中回传附加字段，需返回对象形式 `{ source: DwgViewerSource, content }`（`source` 可携带 DXF 透传配置 `fonts`、`workerFactory`、`fileEncoding` 及标题 `title`）；仅返回 `ArrayBuffer` 无法携带这些字段。
    */
   contentLoader?: BinaryContentLoader<DwgViewerSource>;
   /**
@@ -277,6 +279,7 @@ export type JsonViewerProps = {
   /**
    * 自定义内容加载器：根据来源与文件编码读取并返回 `JSON` 文本，可异步；
    * 返回值作为展示内容。默认 `undefined`（使用内置加载逻辑）。
+   * 若需在结果中回传文件编码，需返回对象形式 `{ source: TextContentSource, content }`（`source` 可携带 `fileEncoding`）；仅返回字符串时无法携带编码。
    */
   contentLoader?: TextContentLoader<TextContentSource>;
   /**
@@ -307,6 +310,7 @@ export type XmlViewerProps = {
   /**
    * 自定义内容加载器：根据来源与文件编码读取并返回 `XML` 文本，可异步；
    * 返回值作为展示内容。默认 `undefined`（使用内置加载逻辑）。
+   * 若需在结果中回传文件编码，需返回对象形式 `{ source: TextContentSource, content }`（`source` 可携带 `fileEncoding`）；仅返回字符串时无法携带编码。
    */
   contentLoader?: TextContentLoader<TextContentSource>;
   /**
@@ -347,6 +351,7 @@ export type MarkdownViewerProps = {
   /**
    * 自定义内容加载器：根据来源与文件编码读取并返回 `Markdown` 文本，可异步；
    * 返回值作为展示内容。默认 `undefined`（使用内置加载逻辑）。
+   * 若需在结果中回传文件编码，需返回对象形式 `{ source: TextContentSource, content }`（`source` 可携带 `fileEncoding`）；仅返回字符串时无法携带编码。
    */
   contentLoader?: TextContentLoader<TextContentSource>;
 };
@@ -355,10 +360,8 @@ export type MarkdownViewerProps = {
  * 纯文本预览配置，对应 `TextViewer` 组件的属性。
  */
 export type TextViewerProps = {
-  /** 文件来源：本地 `Blob`、`ArrayBuffer`、资源地址字符串，或纯文本来源对象（在 `TextContentSource` 基础上可附带 `title` 标题） */
+  /** 文件来源：本地 `Blob`、`ArrayBuffer`、资源地址字符串，或纯文本来源对象（在 `TextContentSource` 基础上可附带 `language` 代码语言） */
   source: TextViewerSource | string | Blob | ArrayBuffer;
-  /** 是否显示标题，默认 `true` */
-  showTitle?: boolean;
   /** 是否显示加载进度条，默认 `true` */
   showProgressBar?: boolean;
   /** 进度条高度（单位 px），默认未设置 */
@@ -367,18 +370,22 @@ export type TextViewerProps = {
   loadingText?: string;
   /** 自定义内容加载器：根据来源与文件编码读取并返回纯文本，可异步；
    * 返回值作为展示内容。默认 `undefined`（使用内置加载逻辑）。
+   * 若需在结果中回传文件编码或代码语言，需返回对象形式 `{ source: TextViewerSource, content }`（`source` 可携带 `fileEncoding` 与 `language`）；仅返回字符串时无法携带这些字段。
    */
   contentLoader?: TextContentLoader<TextViewerSource>;
-  /** 是否显示关键字搜索框，默认 `true` */
-  showSearch?: boolean;
-  /** 搜索框占位文案，默认 `"请输入关键字"` */
-  searchPlaceholder?: string;
-  /** 命中高亮文本的自定义类名，可选 */
-  highlightClass?: string;
-  /** 命中高亮文本的内联样式，可选 */
-  highlightStyle?: string | CSSProperties;
-  /** 高亮关键词数组；缺省时取搜索框输入，按 `,`、`|`、`，` 拆分 */
-  patterns?: string[];
+  /** 文本段落层级，取值 `1` / `2` / `3`（或其字符串形式），默认 `undefined`（缺省时不绑定，使用 `naive-ui` 段落自身默认层级）；仅普通段落视图生效 */
+  depth?: 1 | 2 | 3 | "1" | "2" | "3";
+  /**
+   * 外部传入的 `highlight.js` 实例，用于代码语法高亮；缺省 `undefined` 时不启用代码高亮，内容以普通段落渲染。
+   * 仅当来源对象同时携带 `language` 代码语言时，才进入代码视图（`n-code`）。
+   *
+   * @see https://www.naiveui.com/zh-CN/components/code
+   */
+  hljs?: Hljs;
+  /** 代码视图是否显示行号，默认 `true`；仅代码视图生效 */
+  showCodeLineNumbers?: boolean;
+  /** 代码视图是否去除代码首尾空白，默认 `true`；仅代码视图生效 */
+  trimCode?: boolean;
 };
 
 /**
@@ -641,7 +648,7 @@ export type CompressionViewerProps = {
   /** 是否展示树节点之间的连接线，默认 `false` */
   showLine?: boolean;
   /**
-   * 是否在右侧预览区通过 `preview` 插槽展示当前选中的文件，默认 `false`。
+   * 是否在右侧预览区通过默认插槽展示当前选中的文件，默认 `false`。
    * 为 `true` 时组件采用左右拆分布局，树在左侧、预览插槽在右侧。
    */
   showPreview?: boolean;

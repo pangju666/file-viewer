@@ -266,10 +266,8 @@ export type DxfViewerSource = Omit<DxfViewerLoadParams, "progressCbk"> & {
 
 /** DWG 图纸来源：携带二进制文件本体，可附加 DXF 透传配置与标题。 */
 export type DwgViewerSource = Omit<DxfViewerSource, "url"> &
-  Omit<ImageViewerSource, "url"> & {
-    /** 二进制文件本体：本地 `Blob`、`ArrayBuffer` 或资源地址（`string`） */
-    source: Blob | string | ArrayBuffer;
-  };
+  Omit<ImageViewerSource, "url"> &
+  BinaryContentSource;
 
 /** 图片来源：在资源地址基础上附加标题。 */
 export type ImageViewerSource = UrlSource & {
@@ -342,10 +340,14 @@ export type CompressionViewerSource = {
   password?: string;
 };
 
-/** 纯文本内容来源：在文本来源基础上附加标题。 */
+/** 纯文本内容来源：在文本来源基础上附加代码语言。 */
 export type TextViewerSource = TextContentSource & {
-  /** 文本标题，展示在预览区；缺省时不展示标题 */
-  title?: string;
+  /**
+   * 代码在 `highlightjs` 中的语言
+   *
+   * @see https://highlightjs.readthedocs.io/en/latest/supported-languages.html
+   */
+  language?: string;
 };
 
 /** 压缩包树形节点：在 naive-ui `TreeOption` 上附加文件及其类型信息。 */
@@ -362,7 +364,11 @@ export type CompressionFileTreeOption = TreeOption & {
   fileEncoding?: string;
 };
 
-/** 自定义文本内容加载器：根据来源与文件编码读取并返回文本，可异步。 */
+/**
+ * 自定义文本内容加载器：根据来源与文件编码读取并返回文本，可异步。
+ *
+ * 返回对象形式 `{ source, content }` 时，`source` 为来源对象（可携带 `fileEncoding`），用于回传加载结果对应的来源；仅返回字符串时无法回传文件编码。
+ */
 export type TextContentLoader<
   T extends TextContentSource | Blob | string | ArrayBuffer,
 > = (
@@ -380,7 +386,11 @@ export type TextContentLoader<
   | string
   | Promise<string>;
 
-/** 自定义二进制内容加载器：根据来源读取并返回字节缓冲，可异步。 */
+/**
+ * 自定义二进制内容加载器：根据来源读取并返回字节缓冲，可异步。
+ *
+ * 返回对象形式 `{ source, content }` 时，`source` 为来源对象（可携带该来源类型的附加字段）；仅返回字节缓冲时无法回传附加字段。
+ */
 export type BinaryContentLoader<
   T extends BinaryContentSource | Blob | string | ArrayBuffer,
 > = (
