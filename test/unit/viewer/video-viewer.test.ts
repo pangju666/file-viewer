@@ -214,7 +214,8 @@ describe("VideoViewer", () => {
 
     it.each(videoFixtures)(
       "$filename：src 落到媒体元素上",
-      async ({ source, mimeType, hls }) => {
+      async ({ source, mimeType, media }) => {
+        const hls = media?.hls;
         const wrapper = await mountVideo({
           source: {
             url: source,

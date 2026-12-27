@@ -6,16 +6,19 @@ import {
   type UseTextContentLoaderOptions,
   type UseTextContentLoaderReturn,
 } from "@/hooks/useTextContentLoader.ts";
-import type { TextContentSource } from "@/types/common.ts";
+import type {
+  TextContentLoader,
+  TextContentSource,
+} from "@/types/common.ts";
 
 type TextLoaderSource = TextContentSource | string | Blob;
 
 /** 在最小包装组件的 setup 内调用 hook，返回句柄以便断言对外暴露的状态与方法 */
 function mountLoader(
-  options: Omit<UseTextContentLoaderOptions, "source">,
+  options: Omit<UseTextContentLoaderOptions<TextLoaderSource>, "source">,
   initial: TextLoaderSource,
 ) {
-  let loader!: UseTextContentLoaderReturn;
+  let loader!: UseTextContentLoaderReturn<TextLoaderSource>;
 
   const Comp = defineComponent({
     props: { source: { required: true } },
@@ -233,7 +236,9 @@ describe("useTextContentLoader 对外能力", () => {
 
   it("contentLoader 返回空值：触发 onError，不写入 result", async () => {
     const onError = vi.fn();
-    const contentLoader = vi.fn(async () => null);
+    const contentLoader = vi.fn(
+      async () => null,
+    ) as unknown as TextContentLoader<TextLoaderSource>;
 
     const { loader } = mountLoader(
       { contentLoader, onError },

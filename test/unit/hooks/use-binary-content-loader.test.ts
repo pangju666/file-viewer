@@ -6,16 +6,19 @@ import {
   type UseBinaryContentLoaderOptions,
   type UseBinaryContentLoaderReturn,
 } from "@/hooks/useBinaryContentLoader.ts";
-import type { BinaryContentSource } from "@/types/common.ts";
+import type {
+  BinaryContentLoader,
+  BinaryContentSource,
+} from "@/types/common.ts";
 
 type BinaryLoaderSource = BinaryContentSource | Blob | string | ArrayBuffer;
 
 /** 在最小包装组件的 setup 内调用 hook，返回句柄以便断言对外暴露的状态与方法 */
 function mountLoader(
-  options: Omit<UseBinaryContentLoaderOptions, "source">,
+  options: Omit<UseBinaryContentLoaderOptions<BinaryLoaderSource>, "source">,
   initial: BinaryLoaderSource,
 ) {
-  let loader!: UseBinaryContentLoaderReturn;
+  let loader!: UseBinaryContentLoaderReturn<BinaryLoaderSource>;
 
   const Comp = defineComponent({
     props: { source: { required: true } },
@@ -44,7 +47,7 @@ describe("useBinaryContentLoader 对外能力", () => {
     const { loader } = mountLoader({}, "https://example.com/a.bin");
     await flushPromises();
 
-    expect(new Uint8Array(loader.result.value!)).toEqual(
+    expect(new Uint8Array(loader.result.value! as ArrayBuffer)).toEqual(
       new Uint8Array([1, 2, 3]),
     );
     expect(loader.currentSource.value).toBe("https://example.com/a.bin");
@@ -65,7 +68,7 @@ describe("useBinaryContentLoader 对外能力", () => {
     await flushPromises();
 
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(new Uint8Array(loader.result.value!)).toEqual(
+    expect(new Uint8Array(loader.result.value! as ArrayBuffer)).toEqual(
       new Uint8Array([4, 5, 6]),
     );
   });
@@ -95,7 +98,7 @@ describe("useBinaryContentLoader 对外能力", () => {
 
     expect(contentLoader).toHaveBeenCalledTimes(1);
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(new Uint8Array(loader.result.value!)).toEqual(
+    expect(new Uint8Array(loader.result.value! as ArrayBuffer)).toEqual(
       new Uint8Array([10, 11]),
     );
   });
@@ -208,7 +211,9 @@ describe("useBinaryContentLoader 对外能力", () => {
 
   it("contentLoader 返回空值：触发 onError，不写入 result", async () => {
     const onError = vi.fn();
-    const contentLoader = vi.fn(async () => null);
+    const contentLoader = vi.fn(
+      async () => null,
+    ) as unknown as BinaryContentLoader<BinaryLoaderSource>;
 
     const { loader } = mountLoader(
       { contentLoader, onError },
@@ -387,7 +392,7 @@ describe("useBinaryContentLoader 对外能力", () => {
 
     const { loader } = mountLoader(
       { onError, onEmptySource },
-      unsupported as BinaryLoaderSource,
+      unsupported as unknown as BinaryLoaderSource,
     );
     await flushPromises();
 

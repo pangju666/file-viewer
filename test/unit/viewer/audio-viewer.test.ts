@@ -557,7 +557,8 @@ describe("AudioViewer", () => {
   describe("真实样本渲染", () => {
     it.each(audioFixtures)(
       "$filename：src、标题与封面都落到对应节点",
-      async ({ name, source, cover, mimeType, hls }) => {
+      async ({ name, source, cover, mimeType, media }) => {
+        const hls = media?.hls;
         const wrapper = await mountAudio({
           source: {
             url: source,

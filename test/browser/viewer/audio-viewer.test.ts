@@ -155,9 +155,10 @@ describe("AudioViewer（浏览器挂载）", () => {
         mimeType,
         expectedSupport,
         originalName,
-        hls,
+        media,
       }: AudioFixture) => {
         // HLS 仅由来源上的 `hls` 字段显式声明，组件不按 MIME 类型或扩展名自动推断
+        const hls = media?.hls;
         const isHls = hls === true || isPlainObject(hls);
 
         // HLS 基于 MSE；浏览器无 `MediaSource`（如无头 WebKit）时不挂载组件，
