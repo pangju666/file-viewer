@@ -1,5 +1,6 @@
 import { difference } from "es-toolkit/array";
 import type { FileCategory } from "@/types/common.ts";
+import { customAlphabet } from "nanoid";
 
 /** Markdown 文件的 MIME 类型列表。 */
 export const markdownMimTypes: string[] = Object.freeze([
@@ -690,8 +691,13 @@ export const CategoryLabelMap: Readonly<Map<FileCategory, string>> =
       [XMLCategory, "XML"],
       [OfficeCategory, "OFFICE"],
       [CompressionCategory, "压缩包"],
-      [TextCategory, "纯文本"],
+      [TextCategory, "文本"],
       [SphereImageCategory, "全景图"],
       [UnknownCategory, "未知"],
     ]),
   );
+
+/** 生成随机文件名的 nanoid 生成器，字符集为数字与大小写英文字母 */
+export const filenameNanoid = customAlphabet(
+  "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ",
+);

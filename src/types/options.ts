@@ -24,7 +24,7 @@ import type { DxfViewerOptions } from "dxf-viewer";
 import type Viewer from "viewerjs";
 import type { JsonViewerProps as Vue3JsonViewerProps } from "vue3-json-viewer";
 import type { MdPreviewProps } from "md-editor-v3";
-import type { Component, VNodeChild } from "vue";
+import type { Component, CSSProperties, VNodeChild } from "vue";
 import type { Lang, Region } from "@onlyoffice/doceditor-types";
 import type { ArchiveOptions } from "libarchive.js";
 import type { ViewerConfig } from "@photo-sphere-viewer/core";
@@ -369,8 +369,11 @@ export type TextViewerProps = {
    * 返回值作为展示内容。默认 `undefined`（使用内置加载逻辑）。
    */
   contentLoader?: TextContentLoader<TextViewerSource>;
-  /** 文本段落层级，取值 `1` / `2` / `3`（或其字符串形式），默认 `undefined`（缺省时不绑定，使用 `naive-ui` 段落自身默认层级） */
-  depth?: 1 | 2 | 3 | "1" | "2" | "3";
+  showSearch?: boolean;
+  searchPlaceholder?: string;
+  searchInputWidth?: number | string;
+  highlightClass?: string;
+  highlightStyle?: string | CSSProperties;
 };
 
 /**
@@ -559,6 +562,8 @@ export type CompressionViewerProps = {
   showIrrelevantNodes?: boolean;
   /** 是否显示文件名搜索框，默认 `true` */
   showSearch?: boolean;
+  /** 是否显示文件节点内置的下载后缀图标，默认 `true`；为 `false` 时不渲染内置下载图标（`renderSuffix` 自定义后缀仍可覆盖） */
+  showDownload?: boolean;
   /**
    * 文件自身类型为空或为 `application/octet-stream` 时，是否自动探测 MIME 类型。
    * 为 `false` 时跳过类型探测；默认 `true`。
@@ -620,6 +625,8 @@ export type CompressionViewerProps = {
   /**
    * libarchive.js 初始化配置，默认 `{ workerUrl: "libarchive.js/dist/worker-bundle.js" }`。
    * 用于指定 worker 脚本地址等初始化参数。
+   *
+   * 非响应式：在查看器初始化阶段读取，运行时变更不会自动应用到已打开的归档。
    *
    * @see https://www.npmjs.com/package/libarchive.js
    */

@@ -23,7 +23,7 @@ describe("CompressionViewer（浏览器挂载）", () => {
 
     const wrapper = await mountBrowser(CompressionViewer, {
       props: {
-        source: { file: archive.source, mimeType: archive.mimeType },
+        source: { source: archive.source, mimeType: archive.mimeType },
         archiveOptions: workerOptions,
       },
     });
@@ -44,7 +44,7 @@ describe("CompressionViewer（浏览器挂载）", () => {
 
     const wrapper = await mountBrowser(CompressionViewer, {
       props: {
-        source: { file: archive.source, mimeType: archive.mimeType },
+        source: { source: archive.source, mimeType: archive.mimeType },
         archiveOptions: workerOptions,
       },
     });
@@ -62,7 +62,7 @@ describe("CompressionViewer（浏览器挂载）", () => {
 
   it("空地址发出 empty-source，不抛错误", async () => {
     const wrapper = await mountBrowser(CompressionViewer, {
-      props: { source: { file: "" } },
+      props: { source: { source: "" } },
     });
     await flushPromises();
 
@@ -78,9 +78,9 @@ describe("CompressionViewer（浏览器挂载）", () => {
     const wrapper = await mountBrowser(CompressionViewer, {
       props: {
         source: {
-          file: archive.source,
+          source: archive.source,
           mimeType: archive.mimeType,
-          password: archive.password,
+          password: archive.compression?.password,
         },
         archiveOptions: workerOptions,
       },
@@ -103,7 +103,7 @@ describe("CompressionViewer（浏览器挂载）", () => {
     const wrapper = await mountBrowser(CompressionViewer, {
       props: {
         // 刻意省略 password，复现外部无法提供密码的分支
-        source: { file: archive.source, mimeType: archive.mimeType },
+        source: { source: archive.source, mimeType: archive.mimeType },
         archiveOptions: workerOptions,
       },
     });
@@ -122,7 +122,7 @@ describe("CompressionViewer（浏览器挂载）", () => {
 
     const wrapper = await mountBrowser(CompressionViewer, {
       props: {
-        source: { file: archive.source, mimeType: archive.mimeType },
+        source: { source: archive.source, mimeType: archive.mimeType },
         archiveOptions: workerOptions,
       },
     });
@@ -140,7 +140,7 @@ describe("CompressionViewer（浏览器挂载）", () => {
 
     const wrapper = await mountBrowser(CompressionViewer, {
       props: {
-        source: { file: archive.source, mimeType: archive.mimeType },
+        source: { source: archive.source, mimeType: archive.mimeType },
         archiveOptions: workerOptions,
       },
     });
@@ -160,7 +160,7 @@ describe("CompressionViewer（浏览器挂载）", () => {
 
       const wrapper = await mountBrowser(CompressionViewer, {
         props: {
-          source: { file: archive.source, mimeType: archive.mimeType },
+          source: { source: archive.source, mimeType: archive.mimeType },
           archiveOptions: workerOptions,
         },
       });
@@ -183,9 +183,9 @@ describe("CompressionViewer（浏览器挂载）", () => {
     const wrapper = await mountBrowser(CompressionViewer, {
       props: {
         source: {
-          file: archive.source,
+          source: archive.source,
           mimeType: archive.mimeType,
-          password: archive.password,
+          password: archive.compression?.password,
         },
         archiveOptions: workerOptions,
       },
@@ -204,7 +204,7 @@ describe("CompressionViewer（浏览器挂载）", () => {
 
     const wrapper = await mountBrowser(CompressionViewer, {
       props: {
-        source: { file: archive.source, mimeType: archive.mimeType },
+        source: { source: archive.source, mimeType: archive.mimeType },
         archiveOptions: workerOptions,
       },
     });
@@ -225,7 +225,7 @@ describe("CompressionViewer（浏览器挂载）", () => {
 
     const wrapper = await mountBrowser(CompressionViewer, {
       props: {
-        source: { file: archive.source, mimeType: archive.mimeType },
+        source: { source: archive.source, mimeType: archive.mimeType },
         archiveOptions: workerOptions,
       },
     });
@@ -264,7 +264,7 @@ describe("CompressionViewer（浏览器挂载）", () => {
 
     const wrapper = await mountBrowser(CompressionViewer, {
       props: {
-        source: { file: archive.source, mimeType: archive.mimeType },
+        source: { source: archive.source, mimeType: archive.mimeType },
         showPreview: true,
         archiveOptions: workerOptions,
       },

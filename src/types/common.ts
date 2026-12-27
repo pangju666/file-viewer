@@ -332,7 +332,7 @@ export type ModelViewerSource = UrlSource & {
 export type CompressionViewerSource = {
   /** 压缩包本体：本地 `File`、`Blob` 或资源地址（string） */
   source: File | Blob | string;
-  /** 文件的 MIME 类型，用于在嗅探缺失时兜底；缺省时由二进制内容嗅探推断 */
+  /** 文件 MIME 类型；非空时优先采用，跳过响应头与二进制内容嗅探；缺省时由内容嗅探推断 */
   mimeType?: string;
   /**
    * 加密压缩包的解压密码；缺省时遇到加密包会触发 `password-required` 事件。

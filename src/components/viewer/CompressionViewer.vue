@@ -39,7 +39,7 @@ import {
   getMimeTypeCharsetSync,
   OCTET_STREAM_MIME_TYPE,
 } from "@pangju666/utils/file";
-import { customAlphabet, nanoid } from "nanoid";
+import { nanoid } from "nanoid";
 import {
   DownloadOutline,
   FileTrayFullOutline,
@@ -54,6 +54,7 @@ import {
   supportedCompressionMimeTypes,
 } from "@/utils/constants.ts";
 import { downloadFile } from "@pangju666/utils/dom";
+import { filenameNanoid } from "@/utils/constants.ts";
 
 type RenderSwitcherIcon = (props: {
   option: TreeOption;
@@ -66,10 +67,6 @@ type RenderSuffix = (info: {
   checked: boolean;
   selected: boolean;
 }) => VNodeChild;
-
-const filenameNanoid = customAlphabet(
-  "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ",
-);
 
 const props = withDefaults(defineProps<CompressionViewerProps>(), {
   minSplitSize: 0.1,
@@ -85,8 +82,10 @@ const props = withDefaults(defineProps<CompressionViewerProps>(), {
   fileLoader: undefined,
   showIrrelevantNodes: false,
   showSearch: true,
+  showDownload: true,
   autoDetectType: true,
   detectFileType: undefined,
+  customDownload: undefined,
   renderFolderIcon: (entryName: string, isCollapse: boolean) =>
     h(NIcon, null, {
       default: () => h(isCollapse ? Folder : FolderOpenOutline),
@@ -145,13 +144,13 @@ const { isCurrent, loading } = useSourceLoader<
 >({
   source: () => props.source,
   isEmptySource: (source) => {
-    if (!isNotBlankString(source)) {
-      return true;
+    if (isFile(source) || isBlob(source)) {
+      return false;
     }
     if (isPlainObject(source)) {
       return !isNotBlankString(source?.source) && !isBlob(source?.source);
     }
-    return !isBlob(source);
+    return !isNotBlankString(source);
   },
   onEmptySource: () => {
     if (isCurrent()) {
@@ -271,7 +270,11 @@ const defaultRenderSuffix = ({ option }: { option: TreeOption }) =>
   );
 
 const treeRenderSuffix = computed(() =>
-  isFunction(props.renderSuffix) ? props.renderSuffix : defaultRenderSuffix,
+  isFunction(props.renderSuffix)
+    ? props.renderSuffix
+    : props.showDownload
+      ? defaultRenderSuffix
+      : undefined,
 );
 
 async function extract(

@@ -206,7 +206,7 @@ describe("CompressionViewer", () => {
     mocks.open.mockResolvedValueOnce(reader);
 
     const wrapper = await mountCompression({
-      source: { file: makeZipFile(), password: "123456" },
+      source: { source: makeZipFile(), password: "123456" },
     });
 
     expect(reader.usePassword).toHaveBeenCalledWith("123456");
@@ -297,7 +297,7 @@ describe("CompressionViewer", () => {
 
     const wrapper = await mountCompression({
       source: {
-        file: "https://example.com/a.zip",
+        source: "https://example.com/a.zip",
         mimeType: "application/zip",
       },
     });
@@ -318,7 +318,7 @@ describe("CompressionViewer", () => {
     mocks.open.mockResolvedValueOnce(reader);
 
     const wrapper = await mountCompression({
-      source: { file: blob, mimeType: "application/zip" },
+      source: { source: blob, mimeType: "application/zip" },
     });
 
     expect(wrapper.emitted("ready")).toHaveLength(1);
@@ -550,7 +550,7 @@ describe("CompressionViewer", () => {
     const reader = makeReader(false, { "note.txt": inner });
     mocks.open.mockResolvedValueOnce(reader);
 
-    const wrapper = await mountCompression({ source: { file: makeZipFile() } });
+    const wrapper = await mountCompression({ source: { source: makeZipFile() } });
 
     expect(wrapper.emitted("ready")).toHaveLength(1);
     expect(mocks.open.mock.calls[0][0]).toBeInstanceOf(File);
@@ -573,7 +573,7 @@ describe("CompressionViewer", () => {
     const reader = makeReader(false, { "note.txt": inner });
     mocks.open.mockResolvedValueOnce(reader);
 
-    const wrapper = await mountCompression({ source: { file: blob } });
+    const wrapper = await mountCompression({ source: { source: blob } });
 
     expect(wrapper.emitted("ready")).toHaveLength(1);
     expect(mocks.open.mock.calls[0][0]).toBeInstanceOf(File);
@@ -771,7 +771,7 @@ describe("CompressionViewer", () => {
     const reader = makeReader(true);
     mocks.open.mockResolvedValueOnce(reader);
 
-    const wrapper = await mountCompression({ source: { file: makeZipFile() } });
+    const wrapper = await mountCompression({ source: { source: makeZipFile() } });
 
     expect(wrapper.emitted("password-required")).toHaveLength(1);
     expect(reader.usePassword).not.toHaveBeenCalled();
