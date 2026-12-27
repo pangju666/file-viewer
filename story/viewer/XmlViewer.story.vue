@@ -21,7 +21,7 @@ const onProgress = (processedSize: number, totalSize: number): void =>
   logEvent("progress", { processedSize, totalSize });
 const onModuleLoadFailed = (moduleName: string, error?: unknown): void =>
   logEvent("module-load-failed", { moduleName, error });
-const onEmptySource = (): void => logEvent("empty-source");
+const onEmptySource = (): void => logEvent("empty-source", undefined);
 
 // 自定义加载器：读取来源文本后追加一段注释，验证 contentLoader 走通
 const markedLoader: TextContentLoader<TextContentSource> = async (
@@ -191,7 +191,7 @@ const localXmlBlob = new Blob(
 | `source`            | `string \| Blob \| ArrayBuffer \| TextContentSource` | —                       | XML 文本来源：地址字符串、本地 `Blob`/`ArrayBuffer`，或含 `source` 与 `fileEncoding` 的对象 |
 | `showProgressBar`   | `boolean`                                            | `true`                  | 是否显示加载进度条                                                                          |
 | `progressBarHeight` | `number`                                             | 未设置                  | 进度条高度（单位 px）                                                                       |
-| `loadingText`       | `string`                                             | `"加载中..."`           | 加载遮罩文案                                                                                |
+| `loadingText`       | `string`                                             | `"加载中..."`           | 加载进度条文案                                                                              |
 | `contentLoader`     | `TextContentLoader<TextContentSource>`               | —                       | 自定义内容加载器：根据来源与编码读取并返回 XML 文本，缺省走内置读取逻辑                     |
 | `viewerOptions`     | `{ shortRecord: boolean }`                           | `{ shortRecord: true }` | 透传给 `pretty-xml-vue3` 的选项，`shortRecord` 是否折叠短记录                               |
 

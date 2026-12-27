@@ -272,7 +272,7 @@ export type JsonViewerProps = {
   showProgressBar?: boolean;
   /** 进度条高度（单位 px），默认未设置 */
   progressBarHeight?: number;
-  /** 加载遮罩文案，默认 `"加载中..."` */
+  /** 加载进度条文案，默认 `"加载中..."` */
   loadingText?: string;
   /**
    * 自定义内容加载器：根据来源与文件编码读取并返回 `JSON` 文本，可异步；
@@ -302,7 +302,7 @@ export type XmlViewerProps = {
   showProgressBar?: boolean;
   /** 进度条高度（单位 px），默认未设置 */
   progressBarHeight?: number;
-  /** 加载遮罩文案，默认 `"加载中..."` */
+  /** 加载进度条文案，默认 `"加载中..."` */
   loadingText?: string;
   /**
    * 自定义内容加载器：根据来源与文件编码读取并返回 `XML` 文本，可异步；
@@ -327,7 +327,7 @@ export type MarkdownViewerProps = {
   source: TextContentSource | string | Blob | ArrayBuffer;
   /** 是否显示加载进度条，默认 `true` */
   showProgressBar?: boolean;
-  /** 加载遮罩文案，默认 `"加载中..."` */
+  /** 加载进度条文案，默认 `"加载中..."` */
   loadingText?: string;
   /** 进度条高度（单位 px），默认未设置 */
   progressBarHeight?: number;
