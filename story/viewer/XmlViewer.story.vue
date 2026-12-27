@@ -182,13 +182,22 @@ const localXmlBlob = new Blob(
 />
 ```
 
+## 来源 `source`
+
+类型为地址字符串、本地 `Blob`/`ArrayBuffer`，或文本来源对象 `TextContentSource`。
+
+| 字段           | 类型                             | 说明                                                         |
+| -------------- | -------------------------------- | ------------------------------------------------------------ |
+| `source`       | `string \| Blob \| ArrayBuffer` | 文件本体：地址字符串、本地 `Blob` 或 `ArrayBuffer`          |
+| `fileEncoding` | `string`                         | 文本编码，可选；缺省时按默认编码解析                          |
+
 ## Props
 
 `viewerOptions` 为非响应式选项：在查看器实例化阶段读取，运行时变更不会自动应用到已渲染的查看器。
 
 | 属性                | 类型                                                 | 默认值                  | 说明                                                                                        |
 | ------------------- | ---------------------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------- |
-| `source`            | `string \| Blob \| ArrayBuffer \| TextContentSource` | —                       | XML 文本来源：地址字符串、本地 `Blob`/`ArrayBuffer`，或含 `source` 与 `fileEncoding` 的对象 |
+| `source`            | `string \| Blob \| ArrayBuffer \| TextContentSource` | —                       | XML 文本来源：地址字符串、本地 `Blob`/`ArrayBuffer`，或文本来源对象（字段见「来源 `source`」） |
 | `showProgressBar`   | `boolean`                                            | `true`                  | 是否显示加载进度条                                                                          |
 | `progressBarHeight` | `number`                                             | 未设置                  | 进度条高度（单位 px）                                                                       |
 | `loadingText`       | `string`                                             | `"加载中..."`           | 加载进度条文案                                                                              |
