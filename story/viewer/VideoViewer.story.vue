@@ -183,7 +183,7 @@ const onError = (error: Error | MediaError): void => logEvent("error", error);
   @error="onError"
 />
 
-<audio-viewer
+<video-viewer
   source="https://example.com/video.mp4"
   @ready="onReady"
   @error="onError"

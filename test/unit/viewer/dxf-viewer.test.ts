@@ -107,8 +107,6 @@ type MountProps = Partial<{
   showAllLayers: boolean;
   layerListWidth: number | string;
   progressBarHeight: number;
-  fonts: string[];
-  workerFactory: (() => Worker) | null;
   viewerOptions: Record<string, unknown>;
 }>;
 
@@ -192,13 +190,13 @@ describe("DxfViewer", () => {
 
       const params = mocks.spies.load.mock.calls[0][0] as {
         url: string;
-        fonts: string[];
+        fonts: string[] | null;
         progressCbk: unknown;
         workerFactory: (() => Worker) | null;
       };
 
       expect(params.url).toBe(DXF_SRC);
-      expect(params.fonts).toEqual([]);
+      expect(params.fonts).toBeNull();
       expect(typeof params.progressCbk).toBe("function");
       expect(params.workerFactory).toBeNull();
     });
@@ -222,7 +220,7 @@ describe("DxfViewer", () => {
         "/test/foxtires/Roboto-LightItalic.ttf",
       ];
 
-      await mountDxf({ fonts });
+      await mountDxf({ source: { url: DXF_SRC, fonts } });
 
       const params = mocks.spies.load.mock.calls[0][0] as { fonts: string[] };
 
@@ -232,13 +230,25 @@ describe("DxfViewer", () => {
     it("workerFactory 原样透传给查看器", async () => {
       const workerFactory = vi.fn(() => null as unknown as Worker);
 
-      await mountDxf({ workerFactory });
+      await mountDxf({ source: { url: DXF_SRC, workerFactory } });
 
       const params = mocks.spies.load.mock.calls[0][0] as {
         workerFactory: () => Worker;
       };
 
       expect(params.workerFactory).toBe(workerFactory);
+    });
+
+    it("对象来源缺省 fonts/workerFactory 时兜底为 null", async () => {
+      await mountDxf({ source: { url: DXF_SRC } });
+
+      const params = mocks.spies.load.mock.calls[0][0] as {
+        fonts: string[] | null;
+        workerFactory: (() => Worker) | null;
+      };
+
+      expect(params.fonts).toBeNull();
+      expect(params.workerFactory).toBeNull();
     });
 
     it("source 为空时不发起加载并发出 empty-source", async () => {
@@ -254,7 +264,7 @@ describe("DxfViewer", () => {
       const wrapper = await prepareLayers();
 
       await wrapper.setProps({ source: "" });
-      await nextTick();
+      await flushPromises();
 
       expect(mocks.spies.clear).toHaveBeenCalledTimes(1);
       expect(wrapper.findAll(".layer-list-item")).toHaveLength(0);
@@ -268,7 +278,7 @@ describe("DxfViewer", () => {
       expect(wrapper.findAll(".layer-list-item")).toHaveLength(2);
 
       await wrapper.setProps({ source: TestDxfFile3D });
-      await nextTick();
+      await flushPromises();
 
       expect(mocks.spies.load).toHaveBeenCalledTimes(2);
       expect(wrapper.emitted("progress")).toBeUndefined();
@@ -283,7 +293,7 @@ describe("DxfViewer", () => {
       await wrapper.setProps({
         source: { url: TestDxfFile3D, fileEncoding: "gbk" },
       });
-      await nextTick();
+      await flushPromises();
 
       // 编码变更会先销毁旧实例，再重建新实例并加载
       expect(mocks.spies.destroy).toHaveBeenCalledTimes(1);
@@ -602,11 +612,11 @@ describe("DxfViewer", () => {
 
       const params = mocks.spies.load.mock.calls[0][0] as {
         url: string;
-        fonts: string[];
+        fonts: string[] | null;
       };
 
       expect(params.url).toBe(source);
-      expect(params.fonts).toEqual([]);
+      expect(params.fonts).toBeNull();
     });
 
     it.each(remoteSamples)("$name 在渲染完成前不触发 ready", async ({
@@ -640,7 +650,7 @@ describe("DxfViewer", () => {
       const wrapper = await mountDxf({ source: remoteSamples[0].source });
 
       await wrapper.setProps({ source: remoteSamples[1].source });
-      await nextTick();
+      await flushPromises();
 
       expect(mocks.instances).toHaveLength(1);
       expect(mocks.spies.load).toHaveBeenCalledTimes(2);
@@ -654,6 +664,7 @@ describe("DxfViewer", () => {
       const wrapper = await mountDxf({ source: remoteSamples[0].source });
 
       await wrapper.setProps({ source: "" });
+      await flushPromises();
 
       expect(wrapper.emitted("empty-source")).toHaveLength(1);
       expect(wrapper.emitted("error")).toBeUndefined();

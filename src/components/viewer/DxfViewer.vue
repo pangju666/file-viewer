@@ -15,7 +15,13 @@ import type { DxfViewerSource } from "@/types/common.ts";
 import "@/assets/css/pangju.css";
 import type { DxfViewer, LayerInfo } from "dxf-viewer";
 import type { Color } from "three";
-import { isError, isNil, isNotNil, isString } from "es-toolkit/predicate";
+import {
+  isError,
+  isFunction,
+  isNil,
+  isNotNil,
+  isString,
+} from "es-toolkit/predicate";
 import { getFileUrl } from "@/utils/utils.ts";
 import { utf8Charset } from "@/utils/constants.ts";
 import { isNotBlankString } from "@pangju666/utils/predicate";
@@ -29,8 +35,6 @@ const props = withDefaults(defineProps<DxfViewerProps>(), {
   showAllLayers: false,
   layerListWidth: 300,
   progressBarHeight: undefined,
-  fonts: () => [],
-  workerFactory: null,
   viewerOptions: undefined,
 });
 
@@ -54,7 +58,7 @@ const emits = defineEmits<{
 
 const { isCurrent, result } = useSourceLoader<
   DxfViewerSource | string,
-  { url: string; fileEncoding: string }
+  DxfViewerSource
 >({
   source: () => props.source,
   isEmptySource: (src) => isNil(getFileUrl(src)),
@@ -107,16 +111,25 @@ const { isCurrent, result } = useSourceLoader<
     }
   },
   load: async (src) => {
-    const fileUrl = getFileUrl(src);
-    if (isNil(fileUrl)) {
-      return Promise.reject();
+    if (isString(src)) {
+      return {
+        url: src,
+        fileEncoding: utf8Charset,
+        fonts: null,
+        workerFactory: null,
+      };
     }
-    return { url: fileUrl, fileEncoding: getFileEncoding(src) };
+    return {
+      url: src.url,
+      fileEncoding: getFileEncoding(src),
+      fonts: Array.isArray(src.fonts) ? src.fonts : null,
+      workerFactory: isFunction(src.workerFactory) ? src.workerFactory : null,
+    };
   },
   onReady: async (result) => {
     if (isCurrent()) {
       if (currentEncoding !== result.fileEncoding) {
-        currentEncoding = result.fileEncoding;
+        currentEncoding = result.fileEncoding as string;
         initViewer();
       }
 
@@ -125,7 +138,7 @@ const { isCurrent, result } = useSourceLoader<
       }
 
       if (isNotNil(viewer)) {
-        await loadDxf(result.url);
+        await loadDxf(result);
       }
     }
   },
@@ -173,7 +186,7 @@ watch(
       initViewer();
 
       if (isNotNil(result.value) && isCurrent()) {
-        loadDxf(result.value.url);
+        loadDxf(result.value);
       }
     }
   },
@@ -246,16 +259,16 @@ function initViewer() {
   });
 }
 
-async function loadDxf(dxfUrl: string) {
+async function loadDxf(source: DxfViewerSource) {
   try {
     if (!isCurrent() || isNil(viewer)) {
       return;
     }
 
     await viewer.Load({
-      url: dxfUrl,
-      fonts: props.fonts,
-      workerFactory: props.workerFactory,
+      url: source.url,
+      fonts: source.fonts,
+      workerFactory: source.workerFactory,
       progressCbk: (
         phase: "font" | "fetch" | "parse" | "prepare",
         processedSize: number,

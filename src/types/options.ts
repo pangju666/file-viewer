@@ -158,7 +158,7 @@ export type AudioViewerProps = {
  * DXF 图纸预览配置，对应 `DxfViewer` 组件的属性。
  */
 export type DxfViewerProps = {
-  /** 文件来源：地址字符串或带文件编码的来源对象 */
+  /** 文件来源：地址字符串或携带文件编码、字体列表与 Worker 工厂的来源对象 */
   source: DxfViewerSource | string;
   /** 是否显示加载进度条，默认 `true` */
   showProgressBar?: boolean;
@@ -171,19 +171,9 @@ export type DxfViewerProps = {
   /** 进度条高度（单位 px），默认未设置 */
   progressBarHeight?: number;
   /**
-   * 自定义字体文件地址列表，默认空数组
-   *
-   * @see https://github.com/vagran/dxf-viewer/blob/master/docs/api.md#DxfViewer+Load
-   */
-  fonts?: string[];
-  /**
-   * 自定义 Web Worker 工厂，默认 `null`（使用默认 Worker）
-   *
-   * @see https://github.com/vagran/dxf-viewer/blob/master/docs/api.md#DxfViewer+Load
-   */
-  workerFactory?: (() => Worker) | null;
-  /**
    * 透传给 `dxf-viewer` 的选项（剔除 `fileEncoding`）。
+   *
+   * 非响应式：在查看器初始化阶段读取，运行时变更不会自动应用到已渲染图纸。
    *
    * 未传入时使用内置默认配置；一旦传入，将整体覆盖该默认配置。内置默认：
    * - `autoResize`：自适应尺寸，`true`；
