@@ -62,14 +62,18 @@ export const compressionFixtures: FileItem[] = [
     originalName: "sample-1MB-password.zip",
     mimeType: "application/zip",
     source: passwordZip,
-    password: "123456",
+    compression: {
+      password: "123456",
+    },
   },
   {
     name: "sample-1MB-password",
     originalName: "sample-1MB-password.7z",
     mimeType: "application/x-7z-compressed",
     source: password7z,
-    password: "123456",
+    compression: {
+      password: "123456",
+    },
   },
   {
     name: "broken-7z",

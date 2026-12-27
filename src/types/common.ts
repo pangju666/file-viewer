@@ -1,5 +1,6 @@
 import type { TreeOption } from "naive-ui";
 import type { AdapterConstructor } from "@photo-sphere-viewer/core";
+import type { DxfViewerLoadParams } from "dxf-viewer";
 
 /** 响应描述错误：`status` 为 HTTP 状态码，`text` 为响应体文本（可能为空） */
 export type FetchResponseError = { status: number; text?: string };
@@ -119,34 +120,51 @@ export type FileItem = {
   /** 附加描述信息集合 */
   descriptions?: FileDescription[];
   /**
-   * 加密压缩包的解压密码；仅压缩包来源使用，缺省时遇到加密包不自动解压
-   *
-   * @remarks 受 libarchive.js wasm 能力限制，加密 7z（AES-7z）的解密/解压可能失败
+   * 压缩包预览专属配置，仅 `CompressionViewer` 消费。
    */
-  password?: string;
-  /** 视频字幕（单条或多条） */
-  subtitles?: VideoSubtitleTrack | VideoSubtitleTrack[];
+  compression?: {
+    /**
+     * 解压密码；缺省时遇到加密包不自动解压。
+     *
+     * @remarks 受 libarchive.js wasm 能力限制，加密 7z（AES-7z）的解密/解压可能失败
+     */
+    password?: string;
+  };
   /**
-   * HLS 流媒体播放配置。
-   *
-   * - `true`：启用 HLS 播放器；
-   * - 配置对象：可通过 `streamType` 指定流媒体类型（点播 / 直播 / 未知）；
-   * - 缺省或 `false`：走原生媒体播放器。
-   *
-   * 是否启用 HLS 仅依据该字段判定，不按 MIME 类型或扩展名自动推断。
-   *
-   * @see https://videojs.org/docs/framework/html/reference/components/hls-video#attributes
-   * @see https://videojs.org/docs/framework/html/reference/components/hls-audio#attributes
+   * 媒体（音频 / 视频）预览专属配置，仅 `AudioViewer` / `VideoViewer` 消费。
    */
-  hls?:
-    | boolean
-    | {
-        /** 流媒体类型：`on-demand` 点播、`live` 直播、`unknown` 未知；缺省时由播放器使用默认类型 */
-        streamType?: "on-demand" | "live" | "unknown";
-      };
+  media?: {
+    /**
+     * HLS 流媒体播放配置。
+     *
+     * - `true`：启用 HLS 播放器；
+     * - 配置对象：可通过 `streamType` 指定流媒体类型（点播 / 直播 / 未知）；
+     * - 缺省或 `false`：走原生媒体播放器。
+     *
+     * 是否启用 HLS 仅依据该字段判定，不按 MIME 类型或扩展名自动推断。
+     *
+     * @see https://videojs.org/docs/framework/html/reference/components/hls-video#attributes
+     * @see https://videojs.org/docs/framework/html/reference/components/hls-audio#attributes
+     */
+    hls?:
+      | boolean
+      | {
+          /** 流媒体类型：`on-demand` 点播、`live` 直播、`unknown` 未知；缺省时由播放器使用默认类型 */
+          streamType?: "on-demand" | "live" | "unknown";
+        };
+    /**
+     * 视频字幕（单条或多条）；缺省时不附加字幕
+     *
+     * @see https://developer.mozilla.org/zh-CN/docs/Web/HTML/Reference/Elements/track
+     */
+    subtitles?: VideoSubtitleTrack | VideoSubtitleTrack[];
+  };
   /**
-   * 360° 全景图配置：`true` 使用默认全景适配器；传入配置对象时可指定自定义适配器 `adapter` 与全景数据 `panorama`；
-   * `false` 或缺省时按普通图片渲染。
+   * 图片全景预览专属配置，仅 `SphereImageViewer` 消费。
+   *
+   * - `true`：使用默认全景适配器；
+   * - 配置对象：可指定自定义适配器 `adapter` 与全景数据 `panorama`；
+   * - `false` 或缺省：按普通图片渲染。
    *
    * @see https://photo-sphere-viewer.js.org/guide/adapters/cubemap.html
    * @see https://photo-sphere-viewer.js.org/guide/adapters/cubemap-tiles.html
@@ -160,6 +178,15 @@ export type FileItem = {
         /** 全景图数据；缺省时取 `url` 作为全景图地址，结构随所选适配器而定 */
         panorama?: unknown;
       };
+  /**
+   * DXF 预览专属配置，仅 `DxfViewer` 消费并透传至其来源对象。
+   */
+  dxf?: {
+    /** 自定义字体文件地址列表，按 DXF 文本样式中的字体名匹配；缺省时不加载自定义字体 */
+    fonts?: string[];
+    /** 自定义 Web Worker 工厂；缺省时使用默认 Worker */
+    workerFactory?: () => Worker;
+  };
 };
 
 /** 仅含资源地址的最小来源描述。 */
@@ -168,12 +195,18 @@ export type UrlSource = {
   url: string;
 };
 
-/** 文本内容来源：文件本体（Blob）或资源地址，可附带文件编码。 */
-export type TextSource = {
-  /** 文本文件本体：本地 `Blob` 或资源地址（string） */
-  file: Blob | string;
+/** 文本内容来源：本地 `Blob`、`ArrayBuffer` 或资源地址，可附带文件编码。 */
+export type TextContentSource = {
+  /** 文本文件本体：本地 `Blob`、`ArrayBuffer` 或资源地址（`string`） */
+  source: Blob | string | ArrayBuffer;
   /** 文本文件编码 */
   fileEncoding?: string;
+};
+
+/** 二进制内容来源：本地 `Blob`、`ArrayBuffer` 或资源地址。 */
+export type BinaryContentSource = {
+  /** 二进制文件本体：本地 `Blob`、`ArrayBuffer` 或资源地址（`string`） */
+  source: Blob | string | ArrayBuffer;
 };
 
 /** 音频播放来源：在资源地址基础上附加标题与封面。 */
@@ -228,11 +261,18 @@ export type VideoViewerSource = UrlSource & {
   subtitles?: VideoSubtitleTrack | VideoSubtitleTrack[];
 };
 
-/** DXF 图纸来源：在资源地址基础上附加文件编码。 */
-export type DxfViewerSource = UrlSource & {
-  /** 图纸文件编码 */
+/** DXF 图纸来源：在 `dxf-viewer` 加载参数（资源地址、字体列表、Worker 工厂）基础上附加文件编码。 */
+export type DxfViewerSource = Omit<DxfViewerLoadParams, "progressCbk"> & {
+  /** 图纸文件编码；缺省时按 `utf-8` 解析 */
   fileEncoding?: string;
 };
+
+/** DWG 图纸来源：携带二进制文件本体，可附加 DXF 透传配置与标题。 */
+export type DwgViewerSource = Omit<DxfViewerSource, "url"> &
+  Omit<ImageViewerSource, "url"> & {
+    /** 二进制文件本体：本地 `Blob`、`ArrayBuffer` 或资源地址（`string`） */
+    source: Blob | string | ArrayBuffer;
+  };
 
 /** 图片来源：在资源地址基础上附加标题。 */
 export type ImageViewerSource = UrlSource & {
@@ -294,7 +334,7 @@ export type ModelViewerSource = UrlSource & {
 /** 压缩包来源描述对象：文件 / Blob / 资源地址，可携带 MIME 类型与加密密码。 */
 export type CompressionViewerSource = {
   /** 压缩包本体：本地 `File`、`Blob` 或资源地址（string） */
-  file: File | Blob | string;
+  source: File | Blob | string;
   /** 文件的 MIME 类型，用于在嗅探缺失时兜底；缺省时由二进制内容嗅探推断 */
   mimeType?: string;
   /**
@@ -306,7 +346,7 @@ export type CompressionViewerSource = {
 };
 
 /** 纯文本内容来源：在文本来源基础上附加标题。 */
-export type TextViewerSource = TextSource & {
+export type TextViewerSource = TextContentSource & {
   /** 文本标题，展示在预览区；缺省时不展示标题 */
   title?: string;
 };
@@ -326,26 +366,38 @@ export type CompressionFileTreeOption = TreeOption & {
 };
 
 /** 自定义文本内容加载器：根据来源与文件编码读取并返回文本，可异步。 */
-export type TextContentLoader = (
-  /* 待读取的来源：资源地址（`string`）或 `Blob` */
-  source: string | Blob,
+export type TextContentLoader<
+  T extends TextContentSource | Blob | string | ArrayBuffer,
+> = (
+  /* 待读取的来源：`Blob`、`ArrayBuffer`、资源地址（`string`）或 `{ source }` 对象 */
+  source: T | Blob | string | ArrayBuffer,
   /* 文件编码（由调用层兜底为 UTF-8） */
   fileEncoding: string,
   /* 进度回调：`processedSize` 为已读取字节数，`totalSize` 为总字节数（未知为 `NaN`），分块读取时上报 */
   onProgress: ProgressCallback,
   /* 本次加载的中断信号；换代际 / 卸载 / 主动 abort 时触发，加载器应据此取消在途读取 */
   signal?: AbortSignal,
-) => string | Promise<string>;
+) =>
+  | { source: T; content: string }
+  | Promise<{ source: T; content: string }>
+  | string
+  | Promise<string>;
 
 /** 自定义二进制内容加载器：根据来源读取并返回字节缓冲，可异步。 */
-export type BinaryContentLoader = (
-  /* 待读取的来源：资源地址（`string`）或 `Blob` */
-  source: string | Blob,
+export type BinaryContentLoader<
+  T extends BinaryContentSource | Blob | string | ArrayBuffer,
+> = (
+  /* 待读取的来源：`Blob`、`ArrayBuffer`、资源地址（`string`）或 `{ source }` 对象 */
+  source: T | Blob | string | ArrayBuffer,
   /* 进度回调：`processedSize` 为已读取字节数，`totalSize` 为总字节数（未知为 `NaN`），分块读取时上报 */
   onProgress: ProgressCallback,
   /* 本次加载的中断信号；换代际 / 卸载 / 主动 abort 时触发，加载器应据此取消在途读取 */
   signal: AbortSignal,
-) => ArrayBuffer | Promise<ArrayBuffer>;
+) =>
+  | { source: T; content: ArrayBuffer }
+  | Promise<{ source: T; content: ArrayBuffer }>
+  | ArrayBuffer
+  | Promise<ArrayBuffer>;
 
 /** 下载/读取进度回调：`processedSize` 为已处理字节数，`totalSize` 为总字节数（未知为 `NaN`） */
 export type ProgressCallback = (
@@ -357,11 +409,11 @@ export type ProgressCallback = (
  * 预览装配阶段解析出的文件信息：由 `FilePreview` 读取来源后生成，
  * 供模块类型匹配、事件回调与各 ViewerSource 组装使用。
  *
- * 继承 `FileItem` 中的流媒体、全景、字幕、封面、标识与密码等字段。
+ * 继承 `FileItem` 中的媒体、全景、压缩包、DXF、封面与标识等配置。
  */
 export type FilePreviewInfo = Pick<
   FileItem,
-  "hls" | "sphere" | "subtitles" | "cover" | "id" | "password"
+  "cover" | "id" | "media" | "sphere" | "compression" | "dxf"
 > & {
   /** 当前可访问的资源地址；嗅探阶段可能由原始地址转换为 Object URL */
   url: string;

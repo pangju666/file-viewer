@@ -155,11 +155,13 @@ import { CubemapAdapter } from '@photo-sphere-viewer/cubemap-adapter';
 
 ## Props
 
+`viewerOptions` 为非响应式选项：在查看器实例化阶段读取，运行时变更不会自动应用到已渲染全景图。
+
 | 属性            | 类型                                                                      | 默认值 | 说明                                                                                                                                |
 | --------------- | ------------------------------------------------------------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------- |
 | `source`        | `string \| SphereImageViewerSource`                                       | —      | 全景图来源：地址字符串或来源对象                                                                                                    |
 | `showTitle`     | `boolean`                                                                 | `true` | 是否显示标题；关闭后即使来源对象携带 `title` 也不展示 `caption`                                                                     |
-| `viewerOptions` | `Omit<ViewerConfig, "container" \| "panorama" \| "caption" \| "adapter">` | 无     | 透传给 `@photo-sphere-viewer` 的选项，详见 [全景配置](https://photo-sphere-viewer.js.org/guide/config.html)；缺省时不附加内置默认项 |
+| `viewerOptions` | `Omit<ViewerConfig, "container" \| "panorama" \| "caption" \| "adapter">` | 无     | 非响应式；透传给 `@photo-sphere-viewer` 的选项，详见 [全景配置](https://photo-sphere-viewer.js.org/guide/config.html)；缺省时不附加内置默认项 |
 
 ## 事件
 

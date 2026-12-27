@@ -10,13 +10,15 @@ import type {
   ModelViewerSource,
   CompressionViewerSource,
   CompressionFileTreeOption,
-  TextSource,
+  TextContentSource,
   TextContentLoader,
   TextViewerSource,
   DxfViewerSource,
   ProgressCallback,
   FilePreviewInfo,
   SphereImageViewerSource,
+  DwgViewerSource,
+  BinaryContentLoader,
 } from "@/types/common.ts";
 import type { DxfViewerOptions } from "dxf-viewer";
 import type Viewer from "viewerjs";
@@ -190,8 +192,8 @@ export type DxfViewerProps = {
  * DWG 预览配置，对应 `DwgViewer` 组件的属性。
  */
 export type DwgViewerProps = {
-  /** 文件来源：DWG 的 `Blob` 或资源地址字符串 */
-  source: Blob | string;
+  /** 文件来源：DWG 的 `Blob`、`ArrayBuffer`、资源地址字符串或来源对象 */
+  source: DwgViewerSource | Blob | string | ArrayBuffer;
   /** LibreDWG wasm 资源地址，缺省 `undefined`（使用模块内置默认地址） */
   libreDwgWasmUrl?: string;
   /** 预览方式：`"dxf"` 转换为 DXF 后预览；`"image"` 转为 SVG 后预览，默认 `"dxf"` */
@@ -200,6 +202,7 @@ export type DwgViewerProps = {
   showLoading?: boolean;
   /** 加载指示器尺寸，可选 `"small"`、`"medium"`、`"large"` 或像素数值，默认 `"large"` */
   loadingSize?: "small" | "medium" | "large" | number;
+  contentLoader?: BinaryContentLoader<DwgViewerSource>;
   /** 透传给内嵌 DXF 预览器的属性（剔除受控 `source` 与进度条配置） */
   dxfViewerOptions?: Omit<DxfViewerProps, "source" | "showProgressBar">;
   /** 透传给内嵌图片预览器（SVG 兜底预览）的属性（剔除受控 `source`） */
@@ -216,6 +219,8 @@ export type ImageViewerProps = {
   showTitle?: boolean;
   /**
    * 透传给 `viewerjs` 的选项（剔除内联、导航栏、按钮相关配置）。
+   *
+   * 非响应式：在查看器实例化阶段读取，运行时变更不会自动应用到已渲染图片。
    *
    * 未传入时使用内置默认工具栏按钮开关配置；一旦传入，将整体覆盖该默认配置。
    *
@@ -234,6 +239,9 @@ export type SphereImageViewerProps = {
   showTitle?: boolean;
   /**
    * 透传给 `@photo-sphere-viewer` 的选项（剔除 `container`、`panorama`、`caption`、`adapter` 等由组件单独控制的配置）。
+   *
+   * 非响应式：在查看器实例化阶段读取，运行时变更不会自动应用到已渲染全景图。
+   *
    * 仅 `sphere` 非空（`true` 或自定义适配器）的全景来源生效；缺省时不附加任何内置默认项。
    *
    * @see https://photo-sphere-viewer.js.org/guide/config.html
@@ -248,8 +256,8 @@ export type SphereImageViewerProps = {
  * JSON 预览配置，对应 `JsonViewer` 组件的属性。
  */
 export type JsonViewerProps = {
-  /** 文件来源：本地 `Blob`、资源地址字符串，或文本来源对象（`file` 为本地 `Blob` 或资源地址，可附带 `fileEncoding` 编码） */
-  source: TextSource | string | Blob;
+  /** 文件来源：本地 `Blob`、`ArrayBuffer`、资源地址字符串，或文本来源对象（`source` 为本地 `Blob`、`ArrayBuffer` 或资源地址，可附带 `fileEncoding` 编码） */
+  source: TextContentSource | string | Blob | ArrayBuffer;
   /** 是否显示加载进度条，默认 `true` */
   showProgressBar?: boolean;
   /** 进度条高度（单位 px），默认未设置 */
@@ -260,7 +268,7 @@ export type JsonViewerProps = {
    * 自定义内容加载器：根据来源与文件编码读取并返回 `JSON` 文本，可异步；
    * 返回值作为展示内容。默认 `undefined`（使用内置加载逻辑）。
    */
-  contentLoader?: TextContentLoader;
+  contentLoader?: TextContentLoader<TextContentSource>;
   /**
    * 透传给 `vue3-json-viewer` 的属性（剔除受控的 `value`）。
    *
@@ -278,8 +286,8 @@ export type JsonViewerProps = {
  * XML 预览配置，对应 `XmlViewer` 组件的属性。
  */
 export type XmlViewerProps = {
-  /** 文件来源：本地 `Blob`、资源地址字符串，或文本来源对象（`file` 为本地 `Blob` 或资源地址，可附带 `fileEncoding` 编码） */
-  source: TextSource | string | Blob;
+  /** 文件来源：本地 `Blob`、`ArrayBuffer`、资源地址字符串，或文本来源对象（`source` 为本地 `Blob`、`ArrayBuffer` 或资源地址，可附带 `fileEncoding` 编码） */
+  source: TextContentSource | string | Blob | ArrayBuffer;
   /** 是否显示加载进度条，默认 `true` */
   showProgressBar?: boolean;
   /** 进度条高度（单位 px），默认未设置 */
@@ -290,7 +298,7 @@ export type XmlViewerProps = {
    * 自定义内容加载器：根据来源与文件编码读取并返回 `XML` 文本，可异步；
    * 返回值作为展示内容。默认 `undefined`（使用内置加载逻辑）。
    */
-  contentLoader?: TextContentLoader;
+  contentLoader?: TextContentLoader<TextContentSource>;
   /**
    * 透传给 `pretty-xml-vue3` 查看器的选项。
    *
@@ -305,8 +313,8 @@ export type XmlViewerProps = {
  * Markdown 预览配置，对应 `MarkdownViewer` 组件的属性。
  */
 export type MarkdownViewerProps = {
-  /** 文件来源：本地 `Blob`、资源地址字符串，或文本来源对象（`file` 为本地 `Blob` 或资源地址，可附带 `fileEncoding` 编码） */
-  source: TextSource | string | Blob;
+  /** 文件来源：本地 `Blob`、`ArrayBuffer`、资源地址字符串，或文本来源对象（`source` 为本地 `Blob`、`ArrayBuffer` 或资源地址，可附带 `fileEncoding` 编码） */
+  source: TextContentSource | string | Blob | ArrayBuffer;
   /** 是否显示加载进度条，默认 `true` */
   showProgressBar?: boolean;
   /** 加载遮罩文案，默认 `"加载中..."` */
@@ -329,15 +337,15 @@ export type MarkdownViewerProps = {
    * 返回值作为展示内容。默认 `undefined`（使用内置加载逻辑）。
 
    */
-  contentLoader?: TextContentLoader;
+  contentLoader?: TextContentLoader<TextContentSource>;
 };
 
 /**
  * 纯文本预览配置，对应 `TextViewer` 组件的属性。
  */
 export type TextViewerProps = {
-  /** 文件来源：本地 `Blob`、资源地址字符串，或纯文本来源对象（在 `TextSource` 基础上可附带 `title` 标题） */
-  source: TextViewerSource | string | Blob;
+  /** 文件来源：本地 `Blob`、`ArrayBuffer`、资源地址字符串，或纯文本来源对象（在 `TextContentSource` 基础上可附带 `title` 标题） */
+  source: TextViewerSource | string | Blob | ArrayBuffer;
   /** 是否显示标题，默认 `true` */
   showTitle?: boolean;
   /** 是否显示加载进度条，默认 `true` */
@@ -350,7 +358,7 @@ export type TextViewerProps = {
    * 自定义内容加载器：根据来源与文件编码读取并返回纯文本，可异步；
    * 返回值作为展示内容。默认 `undefined`（使用内置加载逻辑）。
    */
-  contentLoader?: TextContentLoader;
+  contentLoader?: TextContentLoader<TextViewerSource>;
   /** 文本段落层级，取值 `1` / `2` / `3`（或其字符串形式），默认 `undefined`（缺省时不绑定，使用 `naive-ui` 段落自身默认层级） */
   depth?: 1 | 2 | 3 | "1" | "2" | "3";
 };
@@ -621,12 +629,13 @@ export type CompressionViewerProps = {
  * XMind 思维导图预览配置，对应 `XmindViewer` 组件的属性。
  */
 export type XmindViewerProps = {
-  /** 文件来源：XMind 文件的 `Blob` 或资源地址字符串 */
-  source: Blob | string;
+  /** 文件来源：XMind 的 `Blob`、`ArrayBuffer` 或资源地址字符串 */
+  source: Blob | string | ArrayBuffer;
   /** 是否在预览区显示加载遮罩，默认 `true` */
   showLoading?: boolean;
   /** 加载指示器尺寸，可选 `"small"`、`"medium"`、`"large"` 或像素数值，默认 `"large"` */
   loadingSize?: "small" | "medium" | "large" | number;
+  contentLoader?: BinaryContentLoader<Blob | string | ArrayBuffer>;
   /**
    * 透传给 `xmind-embed-viewer` 查看器的构造配置
    *

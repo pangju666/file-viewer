@@ -127,11 +127,13 @@ const onError = (error?: Error): void => logEvent("error", error);
 
 ## Props
 
+`viewerOptions` 为非响应式选项：在查看器实例化阶段读取，运行时变更不会自动应用到已渲染图片。
+
 | 属性            | 类型                                                     | 默认值                 | 说明                                                                                                                                   |
 | --------------- | -------------------------------------------------------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | `source`        | `string \| ImageViewerSource`                            | —                      | 图片来源：地址字符串或来源对象                                                                                                         |
 | `showTitle`     | `boolean`                                                | `true`                 | 是否显示标题；展示为「标题 + 尺寸」                                                                                                    |
-| `viewerOptions` | `Omit<Viewer.Options, "inline" \| "navbar" \| "button">` | 内置工具栏按钮开关配置 | 透传给 `viewerjs` 的选项，详见 [viewerjs 选项](https://github.com/fengyuanchen/viewerjs#options)；一旦传入将整体覆盖内置默认工具栏配置 |
+| `viewerOptions` | `Omit<Viewer.Options, "inline" \| "navbar" \| "button">` | 内置工具栏按钮开关配置 | 非响应式；透传给 `viewerjs` 的选项，详见 [viewerjs 选项](https://github.com/fengyuanchen/viewerjs#options)；一旦传入将整体覆盖内置默认工具栏配置 |
 
 ## 事件
 

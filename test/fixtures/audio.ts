@@ -103,6 +103,8 @@ export const audioFixtures: AudioFixture[] = [
     mimeType: "audio/mpegurl",
     source:
       "https://stream.mux.com/BV3YZtogl89mg9VcNBhhnHm02Y34zI1nlMuMQfAbl3dM.m3u8",
-    hls: true,
+    media: {
+      hls: true,
+    },
   },
 ];

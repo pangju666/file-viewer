@@ -36,9 +36,11 @@ export const videoFixtures: StoryFileItem[] = [
     mimeType: "video/mp4",
     source:
       "https://pnb-freetoolsforweb.s3.us-east-2.amazonaws.com/samples/videos/mp4/sample-video-1920x1080-20mb.mp4",
-    subtitles: {
-      src: "https://pnb-freetoolsforweb.s3.us-east-2.amazonaws.com/samples/data/vtt/sample-subtitles.vtt",
-      srclang: "en",
+    media: {
+      subtitles: {
+        src: "https://pnb-freetoolsforweb.s3.us-east-2.amazonaws.com/samples/data/vtt/sample-subtitles.vtt",
+        srclang: "en",
+      },
     },
     extension: "mp4",
   },
@@ -132,7 +134,9 @@ export const videoFixtures: StoryFileItem[] = [
     mimeType: "application/x-mpegurl",
     source:
       "https://stream.mux.com/BV3YZtogl89mg9VcNBhhnHm02Y34zI1nlMuMQfAbl3dM.m3u8",
-    hls: true,
+    media: {
+      hls: true,
+    },
     extension: "m3u8",
   },
 ];

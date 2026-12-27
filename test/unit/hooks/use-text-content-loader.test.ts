@@ -6,9 +6,9 @@ import {
   type UseTextContentLoaderOptions,
   type UseTextContentLoaderReturn,
 } from "@/hooks/useTextContentLoader.ts";
-import type { TextSource } from "@/types/common.ts";
+import type { TextContentSource } from "@/types/common.ts";
 
-type TextLoaderSource = TextSource | string | Blob;
+type TextLoaderSource = TextContentSource | string | Blob;
 
 /** 在最小包装组件的 setup 内调用 hook，返回句柄以便断言对外暴露的状态与方法 */
 function mountLoader(
@@ -38,12 +38,16 @@ describe("useTextContentLoader 对外能力", () => {
       "fetch",
       vi.fn(async () => new Response("hello", { status: 200 })),
     );
-    const source: TextSource = { file: "https://example.com/a.txt" };
+    const source: TextContentSource = { source: "https://example.com/a.txt" };
 
     const { loader } = mountLoader({}, source);
     await flushPromises();
 
-    expect(loader.result.value).toBe("hello");
+    const loaded = loader.result.value as {
+      source: TextContentSource;
+      content: string;
+    };
+    expect(loaded.content).toBe("hello");
     expect(loader.currentSource.value).toEqual(source);
     expect(loader.loading.value).toBe(false);
     expect(loader.isCurrent()).toBe(true);
@@ -66,7 +70,10 @@ describe("useTextContentLoader 对外能力", () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
 
-    const { loader } = mountLoader({}, new Blob(["blob-content"], { type: "text/plain" }));
+    const { loader } = mountLoader(
+      {},
+      new Blob(["blob-content"], { type: "text/plain" }),
+    );
     await flushPromises();
 
     expect(fetchMock).not.toHaveBeenCalled();
@@ -77,8 +84,8 @@ describe("useTextContentLoader 对外能力", () => {
   it("对象来源（Blob）：按传入编码读取 Blob 内容", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
-    const source: TextSource = {
-      file: new Blob(["utf8-content"], { type: "text/plain" }),
+    const source: TextContentSource = {
+      source: new Blob(["utf8-content"], { type: "text/plain" }),
       fileEncoding: "utf-8",
     };
 
@@ -86,7 +93,11 @@ describe("useTextContentLoader 对外能力", () => {
     await flushPromises();
 
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(loader.result.value).toBe("utf8-content");
+    const loaded = loader.result.value as {
+      source: TextContentSource;
+      content: string;
+    };
+    expect(loaded.content).toBe("utf8-content");
   });
 
   it("自定义 contentLoader：使用返回的文本作为 result", async () => {
@@ -119,12 +130,12 @@ describe("useTextContentLoader 对外能力", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("对象 file 为空：不进入加载，不发起请求", async () => {
+  it("对象 source 为空：不进入加载，不发起请求", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
     const onEmptySource = vi.fn();
 
-    const { loader } = mountLoader({ onEmptySource }, { file: "" });
+    const { loader } = mountLoader({ onEmptySource }, { source: "" });
     await flushPromises();
 
     expect(onEmptySource).toHaveBeenCalledTimes(1);
@@ -139,10 +150,7 @@ describe("useTextContentLoader 对外能力", () => {
     );
     const onError = vi.fn();
 
-    const { loader } = mountLoader(
-      { onError },
-      "https://example.com/a.txt",
-    );
+    const { loader } = mountLoader({ onError }, "https://example.com/a.txt");
     await flushPromises();
 
     expect(onError).toHaveBeenCalledTimes(1);
@@ -154,7 +162,7 @@ describe("useTextContentLoader 对外能力", () => {
     const fetchMock = vi.fn(async () => new Response("x", { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
 
-    const { loader } = mountLoader({}, { file: "https://example.com/a.txt" });
+    const { loader } = mountLoader({}, { source: "https://example.com/a.txt" });
     await flushPromises();
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
@@ -169,9 +177,12 @@ describe("useTextContentLoader 对外能力", () => {
     const pending = new Promise<Response>((resolve) => {
       resolveResp = resolve;
     });
-    vi.stubGlobal("fetch", vi.fn(() => pending));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => pending),
+    );
 
-    const { loader } = mountLoader({}, { file: "https://example.com/a.txt" });
+    const { loader } = mountLoader({}, { source: "https://example.com/a.txt" });
     await flushPromises();
     expect(loader.loading.value).toBe(true);
 
@@ -188,11 +199,12 @@ describe("useTextContentLoader 对外能力", () => {
     const bytes = new Uint8Array([1, 2, 3, 4, 5]);
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () =>
-        new Response(bytes, {
-          status: 200,
-          headers: { "Content-Length": String(bytes.length) },
-        }),
+      vi.fn(
+        async () =>
+          new Response(bytes, {
+            status: 200,
+            headers: { "Content-Length": String(bytes.length) },
+          }),
       ),
     );
 
@@ -205,7 +217,10 @@ describe("useTextContentLoader 对外能力", () => {
 
   it("总长度未知：onProgress 的 totalSize 为 NaN，currentProgress 保持 0", async () => {
     const onProgress = vi.fn();
-    vi.stubGlobal("fetch", vi.fn(async () => new Response("hello")));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("hello")),
+    );
 
     const { loader } = mountLoader({ onProgress }, "https://example.com/a.txt");
     await flushPromises();
@@ -234,19 +249,19 @@ describe("useTextContentLoader 对外能力", () => {
   });
 
   it("响应体不可读：触发 onError 并携带响应状态，不写入 result", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => ({
-      ok: true,
-      status: 200,
-      headers: { get: () => null },
-      body: null,
-      text: async () => "",
-    })));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        headers: { get: () => null },
+        body: null,
+        text: async () => "",
+      })),
+    );
     const onError = vi.fn();
 
-    const { loader } = mountLoader(
-      { onError },
-      "https://example.com/a.txt",
-    );
+    const { loader } = mountLoader({ onError }, "https://example.com/a.txt");
     await flushPromises();
 
     expect(onError).toHaveBeenCalledTimes(1);
@@ -262,22 +277,29 @@ describe("useTextContentLoader 对外能力", () => {
     // 0xE9 在 iso-8859-1 下为 é；若按 UTF-8 解码孤立字节会得到替换字符
     const source = new Blob([new Uint8Array([0xe9])], { type: "text/plain" });
 
-    const { loader } = mountLoader({}, {
-      file: source,
-      fileEncoding: "iso-8859-1",
-    });
+    const { loader } = mountLoader(
+      {},
+      {
+        source,
+        fileEncoding: "iso-8859-1",
+      },
+    );
     await flushPromises();
 
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(loader.result.value).toBe("é");
+    const loaded = loader.result.value as {
+      source: TextContentSource;
+      content: string;
+    };
+    expect(loaded.content).toBe("é");
   });
 
   it("对象 Blob 来源：将文件编码作为第二参传给 contentLoader", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
     const contentLoader = vi.fn(async () => "encoded");
-    const source: TextSource = {
-      file: new Blob(["x"], { type: "text/plain" }),
+    const source: TextContentSource = {
+      source: new Blob(["x"], { type: "text/plain" }),
       fileEncoding: "gbk",
     };
 
@@ -285,7 +307,7 @@ describe("useTextContentLoader 对外能力", () => {
     await flushPromises();
 
     expect(contentLoader).toHaveBeenCalledWith(
-      expect.any(Blob),
+      expect.objectContaining({ fileEncoding: "gbk" }),
       "gbk",
       expect.any(Function),
       expect.any(AbortSignal),
