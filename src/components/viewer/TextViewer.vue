@@ -1,10 +1,10 @@
 <script lang="ts" setup>
 import type { TextViewerProps } from "@/types/options.ts";
-import type { FetchResponseError } from "@/types/common.ts";
+import type { FetchResponseError, TextViewerSource } from "@/types/common.ts";
 import { NProgress, NP, NH1 } from "naive-ui";
 import { useTextContentLoader } from "@/hooks/useTextContentLoader.ts";
 import { computed, ref } from "vue";
-import { isBlob, isPlainObject } from "es-toolkit/predicate";
+import { isPlainObject, isString } from "es-toolkit/predicate";
 import { isNotBlankString } from "@pangju666/utils/predicate";
 import "@/assets/css/pangju.css";
 
@@ -32,29 +32,39 @@ const progressStatus = ref<
   "default" | "success" | "error" | "warning" | "info"
 >("default");
 
+const { result, loading, currentProgress } =
+  useTextContentLoader<TextViewerSource>({
+    source: () => props.source,
+    contentLoader: props.contentLoader,
+    onReady: () => emits("ready"),
+    onReset: () => {
+      progressStatus.value = "default";
+    },
+    onError: (error) => {
+      progressStatus.value = "error";
+      emits("error", error);
+    },
+    onEmptySource: () => emits("empty-source"),
+    onProgress: (processedSize, totalSize) =>
+      emits("progress", processedSize, totalSize),
+  });
+
 const title = computed(() => {
-  if (!isBlob(props.source) && isPlainObject(props.source)) {
-    if (isNotBlankString(props.source?.title)) {
-      return props.source?.title;
-    }
+  if (
+    isPlainObject(result.value) &&
+    isPlainObject(result.value?.source) &&
+    isNotBlankString(result.value?.source?.title)
+  ) {
+    return result.value?.source?.title;
   }
   return undefined;
 });
 
-const { result, loading, currentProgress } = useTextContentLoader({
-  source: () => props.source,
-  contentLoader: props.contentLoader,
-  onReady: () => emits("ready"),
-  onReset: () => {
-    progressStatus.value = "default";
-  },
-  onError: (error) => {
-    progressStatus.value = "error";
-    emits("error", error);
-  },
-  onEmptySource: () => emits("empty-source"),
-  onProgress: (processedSize, totalSize) =>
-    emits("progress", processedSize, totalSize),
+const content = computed(() => {
+  if (isString(result.value)) {
+    return result.value;
+  }
+  return result.value?.content;
 });
 </script>
 
@@ -80,7 +90,7 @@ const { result, loading, currentProgress } = useTextContentLoader({
     </div>-->
     <n-h1 v-if="isNotBlankString(title) && showTitle">{{ title }}</n-h1>
     <n-p :depth="depth" class="text-content pangju-wh-100">
-      {{ result }}
+      {{ content }}
     </n-p>
   </div>
 </template>

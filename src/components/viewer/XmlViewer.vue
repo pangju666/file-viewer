@@ -1,10 +1,11 @@
 <script lang="ts" setup>
-import { ref, shallowRef } from "vue";
+import { computed, ref, shallowRef } from "vue";
 import type { XmlViewerProps } from "@/types/options.ts";
 import type { FetchResponseError } from "@/types/common.ts";
 import { useTextContentLoader } from "@/hooks/useTextContentLoader.ts";
 import { NProgress } from "naive-ui";
 import "@/assets/css/pangju.css";
+import { isString } from "es-toolkit/predicate";
 
 const props = withDefaults(defineProps<XmlViewerProps>(), {
   showProgressBar: true,
@@ -62,6 +63,13 @@ const { result, loading, currentProgress } = useTextContentLoader({
   onProgress: (processedSize, totalSize) =>
     emits("progress", processedSize, totalSize),
 });
+
+const content = computed(() => {
+  if (isString(result.value)) {
+    return result.value;
+  }
+  return result.value?.content;
+});
 </script>
 
 <template>
@@ -86,7 +94,7 @@ const { result, loading, currentProgress } = useTextContentLoader({
         :is="PrettyXml"
         v-if="PrettyXml"
         :options="viewerOptions"
-        :xml="result"
+        :xml="content"
       ></component>
     </div>
   </div>

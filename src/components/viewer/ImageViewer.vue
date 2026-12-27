@@ -11,7 +11,7 @@ import {
 } from "es-toolkit/predicate";
 import { type ImageRenderToolbarProps, NImagePreview } from "naive-ui";
 import type Viewer from "viewerjs";
-import { getFileUrl } from "@/utils/utils.ts";
+import { hasFileUrl, getFileUrl } from "@/utils/utils.ts";
 import type { ImageViewerSource } from "@/types/common.ts";
 import { useSourceLoader } from "@/hooks/useSourceLoader.ts";
 
@@ -50,7 +50,7 @@ const { isCurrent, result } = useSourceLoader<
   string
 >({
   source: () => props.source,
-  isEmptySource: (src) => isNil(getFileUrl(src)),
+  isEmptySource: (src) => !hasFileUrl(src),
   onEmptySource: () => {
     if (isCurrent()) {
       emits("empty-source");

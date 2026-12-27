@@ -22,7 +22,7 @@ import {
   isNotNil,
   isString,
 } from "es-toolkit/predicate";
-import { getFileUrl } from "@/utils/utils.ts";
+import { hasFileUrl } from "@/utils/utils.ts";
 import { utf8Charset } from "@/utils/constants.ts";
 import { isNotBlankString } from "@pangju666/utils/predicate";
 import { useSourceLoader } from "@/hooks/useSourceLoader.ts";
@@ -61,7 +61,7 @@ const { isCurrent, result } = useSourceLoader<
   DxfViewerSource
 >({
   source: () => props.source,
-  isEmptySource: (src) => isNil(getFileUrl(src)),
+  isEmptySource: (src) => !hasFileUrl(src),
   onEmptySource: () => {
     viewerReady.value = true;
     if (isCurrent()) {
@@ -259,7 +259,7 @@ function initViewer() {
   });
 }
 
-async function loadDxf(source: DxfViewerSource) {
+async function loadDxf(source: Exclude<DxfViewerSource, string>) {
   try {
     if (!isCurrent() || isNil(viewer)) {
       return;

@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { computed, ref, shallowRef, watch } from "vue";
-import { isNotNil, isNumber } from "es-toolkit/predicate";
+import { isNotNil, isNumber, isString } from "es-toolkit/predicate";
 import type { MarkdownViewerProps } from "@/types/options.ts";
 import { omit } from "es-toolkit/object";
 import { isNotBlankString } from "@pangju666/utils/predicate";
@@ -111,13 +111,27 @@ watch(
   (editor) => {
     if (isNotNil(editor)) {
       editor?.togglePreviewOnly(true);
-      if (props.showCatalog) {
-        editor?.toggleCatalog(true);
-      }
+      editor?.toggleCatalog(props.showCatalog);
     }
   },
   { immediate: true },
 );
+
+watch(
+  () => props.showCatalog,
+  (val) => {
+    if (isNotNil(editorRef.value)) {
+      editorRef.value?.toggleCatalog(val);
+    }
+  },
+);
+
+const content = computed(() => {
+  if (isString(result.value)) {
+    return result.value;
+  }
+  return result.value?.content;
+});
 </script>
 
 <template>
@@ -143,7 +157,7 @@ watch(
       v-bind="mdEditorProps"
       ref="editorRef"
       style="width: 100%; height: 100%"
-      :model-value="result"
+      :model-value="content"
       catalog-layout="flat"
       :toolbars="[]"
       :footers="[]"

@@ -144,12 +144,14 @@ const { isCurrent, loading } = useSourceLoader<
   Record<string, unknown>
 >({
   source: () => props.source,
-  isEmptySource: (src) => {
-    if (isPlainObject(src)) {
-      const source = src as CompressionViewerSource;
-      return !isNotBlankString(source?.file) && !isBlob(source?.file);
+  isEmptySource: (source) => {
+    if (!isNotBlankString(source)) {
+      return true;
     }
-    return isNil(src) || (isString(src) && !isNotBlankString(src));
+    if (isPlainObject(source)) {
+      return !isNotBlankString(source?.source) && !isBlob(source?.source);
+    }
+    return !isBlob(source);
   },
   onEmptySource: () => {
     if (isCurrent()) {
@@ -469,18 +471,18 @@ async function loadSource(
       reportProgress("parse", 100);
     }
   } else if (isPlainObject(source)) {
-    if (isNotBlankString(source?.file)) {
+    if (isNotBlankString(source?.source)) {
       if (isCurrent()) {
         reportProgress("fetch", 0);
       }
-      file = await fetchFile(source?.file, source?.mimeType, signal);
-    } else if (isFile(source?.file)) {
-      file = source?.file;
-    } else if (isBlob(source?.file)) {
+      file = await fetchFile(source?.source, source?.mimeType, signal);
+    } else if (isFile(source?.source)) {
+      file = source?.source;
+    } else if (isBlob(source?.source)) {
       if (isCurrent()) {
         reportProgress("parse", 0);
       }
-      file = await getFile(source?.file, source?.mimeType);
+      file = await getFile(source?.source, source?.mimeType);
       if (isCurrent()) {
         reportProgress("parse", 100);
       }

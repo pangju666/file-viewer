@@ -6,6 +6,7 @@ import type { FetchResponseError } from "@/types/common.ts";
 import { useTextContentLoader } from "@/hooks/useTextContentLoader.ts";
 import { NProgress } from "naive-ui";
 import "@/assets/css/pangju.css";
+import { isString } from "es-toolkit/predicate";
 
 const props = withDefaults(defineProps<JsonViewerProps>(), {
   showProgressBar: true,
@@ -67,6 +68,13 @@ const { result, loading, currentProgress } = useTextContentLoader({
   onProgress: (processedSize, totalSize) =>
     emits("progress", processedSize, totalSize),
 });
+
+const content = computed(() => {
+  if (isString(result.value)) {
+    return result.value;
+  }
+  return result.value?.content;
+});
 </script>
 
 <template>
@@ -91,7 +99,7 @@ const { result, loading, currentProgress } = useTextContentLoader({
         :is="Vue3JsonViewer"
         v-if="Vue3JsonViewer"
         v-bind="vueJsonViewerProps"
-        :value="result"
+        :value="content"
       ></component>
     </div>
   </div>
