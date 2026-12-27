@@ -39,6 +39,67 @@ describe("CompressionViewer（浏览器挂载）", () => {
     );
   });
 
+  it("默认仅叶子节点渲染内置下载按钮，目录节点不渲染", async () => {
+    const archive = findFixture(".zip");
+
+    const wrapper = await mountBrowser(CompressionViewer, {
+      props: {
+        source: { source: archive.source, mimeType: archive.mimeType },
+        archiveOptions: workerOptions,
+      },
+    });
+    await flushPromises();
+
+    await waitFor(
+      () => expect(wrapper.emitted("ready")).toHaveLength(1),
+      { timeout: 10000 },
+    );
+    await waitFor(() =>
+      expect(wrapper.findAll(".n-tree-node-content").length).toBeGreaterThan(0),
+    );
+
+    const rows = wrapper.findAll(".n-tree-node");
+    const isLeafRow = (row: (typeof rows)[number]) =>
+      row
+        .find(".n-tree-node-switcher")
+        .classes()
+        .includes("n-tree-node-switcher--hide");
+
+    const dirRows = rows.filter((row) => !isLeafRow(row));
+    const leafRows = rows.filter(isLeafRow);
+
+    expect(leafRows.length).toBeGreaterThan(0);
+    expect(dirRows.length).toBeGreaterThan(0);
+
+    for (const dir of dirRows) {
+      expect(dir.find(".n-button").exists()).toBe(false);
+    }
+    expect(leafRows.some((leaf) => leaf.find(".n-button").exists())).toBe(true);
+  });
+
+  it("showDownload=false 时不渲染内置下载按钮", async () => {
+    const archive = findFixture(".zip");
+
+    const wrapper = await mountBrowser(CompressionViewer, {
+      props: {
+        source: { source: archive.source, mimeType: archive.mimeType },
+        showDownload: false,
+        archiveOptions: workerOptions,
+      },
+    });
+    await flushPromises();
+
+    await waitFor(
+      () => expect(wrapper.emitted("ready")).toHaveLength(1),
+      { timeout: 10000 },
+    );
+    await waitFor(() =>
+      expect(wrapper.findAll(".n-tree-node-content").length).toBeGreaterThan(0),
+    );
+
+    expect(wrapper.findAll(".n-button").length).toBe(0);
+  });
+
   it("正常 7z 解析后构建文件树并发出 ready", async () => {
     const archive = findFixtureByName("sample-archive-small.7z");
 

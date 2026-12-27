@@ -245,36 +245,35 @@ watch(
 );
 
 const defaultRenderSuffix = ({ option }: { option: TreeOption }) => {
-  return h(
-    NButton,
-    {
-      text: true,
-      type: "primary",
-      onClick: async (event: Event) => {
-        event?.stopPropagation();
+  const node = option as CompressionFileTreeOption;
+  if (node.isLeaf && !node.disabled && isNotNil(node.file)) {
+    return h(
+      NButton,
+      {
+        text: true,
+        type: "primary",
+        onClick: async (event: Event) => {
+          event?.stopPropagation();
 
-        if (option.isLeaf && !option.disabled) {
-          const node = option as CompressionFileTreeOption;
-          if (isNotNil(node.file)) {
-            if (isFunction(props.customDownload)) {
-              props.customDownload(node.file);
-            } else {
-              const downloadUrl = URL.createObjectURL(node.file);
-              downloadFile(downloadUrl, node.file.name);
-              await delay(1000);
-              URL.revokeObjectURL(downloadUrl);
-            }
+          if (isFunction(props.customDownload)) {
+            props.customDownload(node.file as File);
+          } else {
+            const downloadUrl = URL.createObjectURL(node.file as File);
+            downloadFile(downloadUrl, (node.file as File).name);
+            await delay(1000);
+            URL.revokeObjectURL(downloadUrl);
           }
-        }
+        },
       },
-    },
-    {
-      default: () =>
-        h(NIcon, {
-          default: () => h(DownloadOutline),
-        }),
-    },
-  );
+      {
+        default: () =>
+          h(NIcon, {
+            default: () => h(DownloadOutline),
+          }),
+      },
+    );
+  }
+  return undefined;
 };
 
 const treeRenderSuffix = computed(() =>

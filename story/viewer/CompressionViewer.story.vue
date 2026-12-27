@@ -216,7 +216,7 @@ const fileLoader = async (
       </div>
     </Variant>
 
-    <Variant title="隐藏内置下载图标（showDownload=false）">
+    <Variant title="隐藏内置下载按钮（showDownload=false）">
       <div class="pangju-wh-100" style="height: 480px">
         <compression-viewer
           :source="first.source as string"
@@ -332,7 +332,7 @@ const fileLoader = async (
 | `showLine`            | `boolean`                                                                   | `false`                                                | 是否展示树节点之间的连接线                                                                                                            |
 | `showSearch`          | `boolean`                                                                   | `true`                                                 | 是否显示文件名搜索框                                                                                                                  |
 | `showIrrelevantNodes` | `boolean`                                                                   | `false`                                                | 搜索过滤时是否保留不匹配的节点（以折叠形式展示）                                                                                      |
-| `showDownload`        | `boolean`                                                                   | `true`                                                 | 是否显示文件节点内置的下载后缀图标；`renderSuffix` 自定义后缀仍可覆盖                                                                 |
+| `showDownload`        | `boolean`                                                                   | `true`                                                 | 是否显示文件节点内置的下载后缀按钮；`renderSuffix` 自定义后缀仍可覆盖                                                                 |
 | `showLoading`         | `boolean`                                                                   | `true`                                                 | 是否在预览区显示加载遮罩                                                                                                              |
 | `loadingSize`         | `"small" \| "medium" \| "large" \| number`                                  | `"large"`                                              | 加载指示器尺寸，可选尺寸档位或像素数值                                                                                                |
 | `minSplitSize`        | `number \| string`                                                          | `0.1`                                                  | 左右拆分面板的最小占比，仅 `showPreview` 为 `true` 时生效                                                                             |
@@ -341,11 +341,11 @@ const fileLoader = async (
 | `fileLoader`          | `(source: string \| Blob, mimeType?, onProgress?) => File \| Promise<File>` | —                                                      | 自定义压缩文件加载器；缺省走内置读取与规整逻辑                                                                                        |
 | `autoDetectType`      | `boolean`                                                                   | `true`                                                 | 文件自身类型为空或为 `application/octet-stream` 时，是否自动探测 MIME                                                                 |
 | `detectFileType`      | `(file: File) => string \| Promise<string>`                                 | —                                                      | 自定义文件类型探测函数；仅 `autoDetectType` 为 `true` 时生效，缺省用内置 magic bytes 嗅探                                             |
-| `customDownload`      | `(file: File) => void`                                                      | —                                                      | 点击下载图标时的自定义下载处理；缺省使用内置方式（创建临时 Object URL 下载）                                                          |
+| `customDownload`      | `(file: File) => void`                                                      | —                                                      | 点击文件节点下载按钮时的自定义下载处理；缺省使用内置方式（创建临时 Object URL 下载）                                                  |
 | `renderFolderIcon`    | `(entryName, isCollapse) => VNodeChild`                                     | 内置图标                                               | 自定义文件夹图标渲染函数                                                                                                              |
 | `renderFileIcon`      | `(entryName, file, mimeType?, extension?) => VNodeChild`                    | 内置图标                                               | 自定义文件图标渲染函数                                                                                                                |
 | `renderSwitcherIcon`  | `(props) => VNodeChild`                                                     | —                                                      | 自定义树节点展开/折叠切换图标渲染函数                                                                                                 |
-| `renderSuffix`        | `(info) => VNodeChild`                                                      | 内置下载图标                                           | 自定义树节点后缀内容渲染函数                                                                                                          |
+| `renderSuffix`        | `(info) => VNodeChild`                                                      | 叶子内置下载按钮                                       | 自定义树节点后缀内容渲染函数；缺省为文件节点渲染下载按钮，非文件节点不渲染                                                            |
 | `archiveOptions`      | `ArchiveOptions`                                                            | `{ workerUrl: "libarchive.js/dist/worker-bundle.js" }` | 非响应式；libarchive.js 初始化配置，用于指定 worker 脚本地址等参数，详见 [libarchive.js](https://www.npmjs.com/package/libarchive.js) |
 
 ## 插槽

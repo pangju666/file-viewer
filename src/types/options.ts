@@ -567,7 +567,7 @@ export type CompressionViewerProps = {
   showIrrelevantNodes?: boolean;
   /** 是否显示文件名搜索框，默认 `true` */
   showSearch?: boolean;
-  /** 是否显示文件节点内置的下载后缀图标，默认 `true`；为 `false` 时不渲染内置下载图标（`renderSuffix` 自定义后缀仍可覆盖） */
+  /** 是否显示文件节点内置的下载后缀按钮，默认 `true`；为 `false` 时不渲染内置下载按钮（`renderSuffix` 自定义后缀仍可覆盖） */
   showDownload?: boolean;
   /**
    * 文件自身类型为空或为 `application/octet-stream` 时，是否自动探测 MIME 类型。
@@ -583,7 +583,7 @@ export type CompressionViewerProps = {
     /* 解压出的文件对象 */
     file: File,
   ) => string | Promise<string>;
-  /** 点击文件节点下载图标时的自定义下载处理；缺省时使用内置方式（创建临时 Object URL 下载） */
+  /** 点击文件节点下载按钮时的自定义下载处理；缺省时使用内置方式（创建临时 Object URL 下载） */
   customDownload?: (
     /* 待下载的文件对象 */
     file: File,
@@ -617,7 +617,7 @@ export type CompressionViewerProps = {
   ) => VNodeChild;
   /**
    * 自定义树节点后缀内容的渲染函数；`info.option` 为当前节点，`selected`/`checked` 为选中与勾选状态。
-   * 缺省渲染内置下载图标，点击后调用 `customDownload` 或走内置下载。
+   * 缺省为文件节点渲染内置下载按钮，点击后调用 `customDownload` 或走内置下载；非文件节点不渲染。
    */
   renderSuffix?: (info: {
     /* 当前树节点 */
