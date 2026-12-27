@@ -365,15 +365,19 @@ export type TextViewerProps = {
   progressBarHeight?: number;
   /** 加载遮罩文案，默认 `"加载中..."` */
   loadingText?: string;
-  /**
-   * 自定义内容加载器：根据来源与文件编码读取并返回纯文本，可异步；
+  /** 自定义内容加载器：根据来源与文件编码读取并返回纯文本，可异步；
    * 返回值作为展示内容。默认 `undefined`（使用内置加载逻辑）。
    */
   contentLoader?: TextContentLoader<TextViewerSource>;
+  /** 是否显示关键字搜索框，默认 `true` */
   showSearch?: boolean;
+  /** 搜索框占位文案，默认 `"请输入关键字"` */
   searchPlaceholder?: string;
+  /** 命中高亮文本的自定义类名，可选 */
   highlightClass?: string;
+  /** 命中高亮文本的内联样式，可选 */
   highlightStyle?: string | CSSProperties;
+  /** 高亮关键词数组；缺省时取搜索框输入，按 `,`、`|`、`，` 拆分 */
   patterns?: string[];
 };
 

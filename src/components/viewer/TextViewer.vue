@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import type { TextViewerProps } from "@/types/options.ts";
 import type { FetchResponseError, TextViewerSource } from "@/types/common.ts";
-import { NProgress, NP, NH1 } from "naive-ui";
+import { NProgress, NHighlight, NH1, NInput } from "naive-ui";
 import { useTextContentLoader } from "@/hooks/useTextContentLoader.ts";
 import { computed, ref } from "vue";
 import { isPlainObject, isString } from "es-toolkit/predicate";
@@ -14,7 +14,10 @@ const props = withDefaults(defineProps<TextViewerProps>(), {
   progressBarHeight: undefined,
   contentLoader: undefined,
   loadingText: "加载中...",
-  depth: undefined,
+  showSearch: true,
+  searchPlaceholder: "请输入关键字",
+  highlightClass: undefined,
+  highlightStyle: undefined,
 });
 
 const emits = defineEmits<{
@@ -28,10 +31,7 @@ const emits = defineEmits<{
   (e: "progress", processedSize: number, totalSize: number): void;
 }>();
 
-const progressStatus = ref<
-  "default" | "success" | "error" | "warning" | "info"
->("default");
-
+//todo 补log文件支持
 const { result, loading, currentProgress } =
   useTextContentLoader<TextViewerSource>({
     source: () => props.source,
@@ -48,6 +48,12 @@ const { result, loading, currentProgress } =
     onProgress: (processedSize, totalSize) =>
       emits("progress", processedSize, totalSize),
   });
+
+const progressStatus = ref<
+  "default" | "success" | "error" | "warning" | "info"
+>("default");
+
+const keyword = ref<string>();
 
 const title = computed(() => {
   if (
@@ -66,6 +72,12 @@ const content = computed(() => {
   }
   return result.value?.content;
 });
+
+const patterns = computed(() =>
+  Array.isArray(props.patterns)
+    ? props.patterns
+    : (keyword.value?.split(/[,|，]/) ?? []),
+);
 </script>
 
 <template>
@@ -85,18 +97,31 @@ const content = computed(() => {
         {{ loadingText }}
       </n-progress>
     </div>
-    <!--    <div class="text-content pangju-wh-100">
-      <pre>{{ content }}</pre>
-    </div>-->
+    <slot v-if="showSearch" name="search">
+      <n-input
+        v-model:value="keyword"
+        :placeholder="searchPlaceholder"
+        class="search-input"
+      />
+    </slot>
     <n-h1 v-if="isNotBlankString(title) && showTitle">{{ title }}</n-h1>
-    <n-p :depth="depth" class="text-content pangju-wh-100">
-      {{ content }}
-    </n-p>
+    <n-highlight
+      :text="content"
+      :patterns="patterns"
+      class="text-content"
+      :highlight-class="highlightClass"
+      :highlight-style="highlightStyle"
+    />
   </div>
 </template>
 
 <style scoped lang="less">
 .text-viewer {
+  .search-input {
+    margin-bottom: 15px;
+    width: 100%;
+  }
+
   .text-content {
     overflow: hidden auto;
     //padding: 15px;

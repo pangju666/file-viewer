@@ -29,7 +29,7 @@ const srcFixture = "https://example.com/a.txt";
 describe("TextViewer", () => {
   it("加载字符串地址并渲染内容", async () => {
     const fetchMock = stubFetch("hello world");
-    const wrapper = mount(TextViewer, { props: { source: { file: srcFixture } } });
+    const wrapper = mount(TextViewer, { props: { source: { source: srcFixture } } });
     await flushPromises();
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -56,7 +56,7 @@ describe("TextViewer", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
 
-    const wrapper = mount(TextViewer, { props: { source: { file: srcFixture } } });
+    const wrapper = mount(TextViewer, { props: { source: { source: srcFixture } } });
     await flushPromises();
 
     const progressEvents = wrapper.emitted("progress") ?? [];
@@ -67,10 +67,10 @@ describe("TextViewer", () => {
     expect(wrapper.find(".text-content").text()).toBe(body);
   });
 
-  it("加载对象地址时取 url 字段", async () => {
+  it("加载对象地址时取 source 字段", async () => {
     const fetchMock = stubFetch("encoded text");
     const wrapper = mount(TextViewer, {
-      props: { source: { file: srcFixture, fileEncoding: "gbk" } },
+      props: { source: { source: srcFixture, fileEncoding: "gbk" } },
     });
     await flushPromises();
 
@@ -83,7 +83,7 @@ describe("TextViewer", () => {
 
   it("空字符串地址发出 empty-source 且不发起请求", async () => {
     const fetchMock = stubFetch("never");
-    const wrapper = mount(TextViewer, { props: { source: { file: "" } } });
+    const wrapper = mount(TextViewer, { props: { source: { source: "" } } });
     await flushPromises();
 
     expect(fetchMock).not.toHaveBeenCalled();
@@ -93,7 +93,7 @@ describe("TextViewer", () => {
 
   it("纯空白地址按空地址处理", async () => {
     const fetchMock = stubFetch("never");
-    const wrapper = mount(TextViewer, { props: { source: { file: "   " } } });
+    const wrapper = mount(TextViewer, { props: { source: { source: "   " } } });
     await flushPromises();
 
     expect(fetchMock).not.toHaveBeenCalled();
@@ -102,7 +102,7 @@ describe("TextViewer", () => {
 
   it("空对象地址按空地址处理", async () => {
     const fetchMock = stubFetch("never");
-    const wrapper = mount(TextViewer, { props: { source: { file: "" } } });
+    const wrapper = mount(TextViewer, { props: { source: { source: "" } } });
     await flushPromises();
 
     expect(fetchMock).not.toHaveBeenCalled();
@@ -114,7 +114,7 @@ describe("TextViewer", () => {
       status: 404,
       statusText: "Not Found",
     });
-    const wrapper = mount(TextViewer, { props: { source: { file: srcFixture } } });
+    const wrapper = mount(TextViewer, { props: { source: { source: srcFixture } } });
     await flushPromises();
 
     const [error] = wrapper.emitted("error")?.[0] ?? [];
@@ -130,7 +130,7 @@ describe("TextViewer", () => {
         throw new TypeError("Failed to fetch");
       }),
     );
-    const wrapper = mount(TextViewer, { props: { source: { file: srcFixture } } });
+    const wrapper = mount(TextViewer, { props: { source: { source: srcFixture } } });
     await flushPromises();
 
     const [error] = wrapper.emitted("error")?.[0] ?? [];
@@ -138,19 +138,17 @@ describe("TextViewer", () => {
     expect((error as Error).message).toBe("Failed to fetch");
   });
 
-  it("contentLoader 收到文件地址与编码", async () => {
+  it("contentLoader 收到来源对象与编码", async () => {
     const fetchMock = stubFetch("never");
     const contentLoader = vi.fn(() => "loader text");
+    const source = { source: srcFixture, fileEncoding: "gbk" };
     const wrapper = mount(TextViewer, {
-      props: {
-        source: { file: srcFixture, fileEncoding: "gbk" },
-        contentLoader,
-      },
+      props: { source, contentLoader },
     });
     await flushPromises();
 
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(contentLoader).toHaveBeenCalledWith(srcFixture, "gbk", expect.any(Function), expect.any(AbortSignal));
+    expect(contentLoader).toHaveBeenCalledWith(source, "gbk", expect.any(Function), expect.any(AbortSignal));
     expect(wrapper.find(".text-content").text()).toBe("loader text");
     expect(wrapper.emitted("ready")).toHaveLength(1);
   });
@@ -160,13 +158,14 @@ describe("TextViewer", () => {
       onProgress?.(50, 100);
       return "loader text";
     });
+    const source = { source: srcFixture };
     const wrapper = mount(TextViewer, {
-      props: { source: { file: srcFixture }, contentLoader },
+      props: { source, contentLoader },
     });
     await flushPromises();
 
     expect(contentLoader).toHaveBeenCalledWith(
-      srcFixture,
+      source,
       utf8Charset,
       expect.any(Function),
       expect.any(AbortSignal),
@@ -178,7 +177,7 @@ describe("TextViewer", () => {
   it("contentLoader 异步结果同样渲染", async () => {
     const contentLoader = vi.fn(async () => "async loader text");
     const wrapper = mount(TextViewer, {
-      props: { source: { file: srcFixture }, contentLoader },
+      props: { source: { source: srcFixture }, contentLoader },
     });
     await flushPromises();
 
@@ -190,7 +189,7 @@ describe("TextViewer", () => {
       throw new Error("loader failed");
     });
     const wrapper = mount(TextViewer, {
-      props: { source: { file: srcFixture }, contentLoader },
+      props: { source: { source: srcFixture }, contentLoader },
     });
     await flushPromises();
 
@@ -201,14 +200,14 @@ describe("TextViewer", () => {
 
   it("切换地址后重新加载并清空旧内容", async () => {
     const fetchMock = stubFetch("first");
-    const wrapper = mount(TextViewer, { props: { source: { file: srcFixture } } });
+    const wrapper = mount(TextViewer, { props: { source: { source: srcFixture } } });
     await flushPromises();
     expect(wrapper.find(".text-content").text()).toBe("first");
 
     fetchMock.mockImplementation(
       async () => new Response("second", { status: 200 }),
     );
-    await wrapper.setProps({ source: { file: "https://example.com/b.txt" } });
+    await wrapper.setProps({ source: { source: "https://example.com/b.txt" } });
     await flushPromises();
 
     expect(fetchMock).toHaveBeenCalledTimes(2);
@@ -222,10 +221,10 @@ describe("TextViewer", () => {
 
   it("切换到空地址时发出 empty-source", async () => {
     stubFetch("first");
-    const wrapper = mount(TextViewer, { props: { source: { file: srcFixture } } });
+    const wrapper = mount(TextViewer, { props: { source: { source: srcFixture } } });
     await flushPromises();
 
-    await wrapper.setProps({ source: { file: "" } });
+    await wrapper.setProps({ source: { source: "" } });
     await flushPromises();
 
     expect(wrapper.emitted("empty-source")).toHaveLength(1);
@@ -235,7 +234,7 @@ describe("TextViewer", () => {
   it("Blob 入参直接读取文本，不发起请求", async () => {
     const fetchMock = stubFetch("never");
     const blob = new Blob(["hello blob"], { type: "text/plain" });
-    const wrapper = mount(TextViewer, { props: { source: { file: blob } } });
+    const wrapper = mount(TextViewer, { props: { source: blob } });
     await flushPromises();
 
     expect(fetchMock).not.toHaveBeenCalled();
@@ -247,7 +246,7 @@ describe("TextViewer", () => {
     const contentLoader = vi.fn(() => "loader blob text");
     const blob = new Blob(["x"], { type: "text/plain" });
     const wrapper = mount(TextViewer, {
-      props: { source: { file: blob }, contentLoader },
+      props: { source: blob, contentLoader },
     });
     await flushPromises();
 
@@ -268,7 +267,7 @@ describe("TextViewer", () => {
       ),
     );
     const wrapper = mount(TextViewer, {
-      props: { source: { file: srcFixture, fileEncoding: "gbk" } },
+      props: { source: { source: srcFixture, fileEncoding: "gbk" } },
     });
     await flushPromises();
 
@@ -280,7 +279,7 @@ describe("TextViewer", () => {
     const contentLoader = vi.fn(async () => "async blob loader text");
     const blob = new Blob(["x"], { type: "text/plain" });
     const wrapper = mount(TextViewer, {
-      props: { source: { file: blob }, contentLoader },
+      props: { source: blob, contentLoader },
     });
     await flushPromises();
 
@@ -300,7 +299,7 @@ describe("TextViewer 真实远程样本", () => {
   it("加载 Markdown-Demo.md 并渲染英文填充内容", async () => {
     vi.unstubAllGlobals();
     const wrapper = mount(TextViewer, {
-      props: { source: { file: REMOTE_TEXT.markdownDemo } },
+      props: { source: { source: REMOTE_TEXT.markdownDemo } },
     });
 
     await vi.waitFor(
@@ -317,7 +316,7 @@ describe("TextViewer 真实远程样本", () => {
   it("加载 README.md 并渲染英文内容", async () => {
     vi.unstubAllGlobals();
     const wrapper = mount(TextViewer, {
-      props: { source: { file: REMOTE_TEXT.readme } },
+      props: { source: { source: REMOTE_TEXT.readme } },
     });
 
     await vi.waitFor(

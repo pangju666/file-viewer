@@ -5,6 +5,7 @@ import {
   NScrollbar,
   NSpin,
   NSplit,
+  NButton,
   NTree,
   type TreeOption,
 } from "naive-ui";
@@ -243,12 +244,15 @@ watch(
   },
 );
 
-const defaultRenderSuffix = ({ option }: { option: TreeOption }) =>
-  h(
-    NIcon,
+const defaultRenderSuffix = ({ option }: { option: TreeOption }) => {
+  return h(
+    NButton,
     {
-      class: "pangju-cursor-pointer",
-      onClick: async () => {
+      text: true,
+      type: "primary",
+      onClick: async (event: Event) => {
+        event?.stopPropagation();
+
         if (option.isLeaf && !option.disabled) {
           const node = option as CompressionFileTreeOption;
           if (isNotNil(node.file)) {
@@ -265,9 +269,13 @@ const defaultRenderSuffix = ({ option }: { option: TreeOption }) =>
       },
     },
     {
-      default: () => h(DownloadOutline),
+      default: () =>
+        h(NIcon, {
+          default: () => h(DownloadOutline),
+        }),
     },
   );
+};
 
 const treeRenderSuffix = computed(() =>
   isFunction(props.renderSuffix)

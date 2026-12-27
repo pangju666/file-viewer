@@ -8,7 +8,7 @@ describe("TextViewer（浏览器挂载）", () => {
   it("本地文本样本加载后渲染内容并发出 ready", async () => {
     const sample = textFixtures[0].source as string;
     const wrapper = await mountBrowser(TextViewer, {
-      props: { source: { file: sample } },
+      props: { source: { source: sample } },
     });
     await flushPromises();
 
@@ -27,7 +27,7 @@ describe("TextViewer（浏览器挂载）", () => {
   it("来源携带 title 时展示标题", async () => {
     const sample = textFixtures[0].source as string;
     const wrapper = await mountBrowser(TextViewer, {
-      props: { source: { file: sample, title: "示例文本" } },
+      props: { source: { source: sample, title: "示例文本" } },
     });
     await flushPromises();
 
@@ -40,7 +40,7 @@ describe("TextViewer（浏览器挂载）", () => {
 
   it("空地址发出 empty-source，不抛错误", async () => {
     const wrapper = await mountBrowser(TextViewer, {
-      props: { source: { file: "" } },
+      props: { source: { source: "" } },
     });
     await flushPromises();
 
@@ -55,7 +55,7 @@ describe("TextViewer（浏览器挂载）", () => {
       throw new Error("loader failed");
     });
     const wrapper = await mountBrowser(TextViewer, {
-      props: { source: { file: "https://example.com/a.txt" }, contentLoader },
+      props: { source: { source: "https://example.com/a.txt" }, contentLoader },
     });
     await flushPromises();
 
