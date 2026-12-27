@@ -20,9 +20,9 @@ describe("ErrorViewer（浏览器挂载）", () => {
     expect(wrapper.text()).toContain("application/octet-stream");
   });
 
-  it("安全的 http(s)/blob 链接渲染为可访问锚点", async () => {
+  it("安全的 http(s) 链接渲染为可访问锚点", async () => {
     const wrapper = await mountBrowser(ErrorViewer, {
-      props: { src: "https://example.com/a.bin" },
+      props: { url: "https://example.com/a.bin" },
     });
     await flushPromises();
 

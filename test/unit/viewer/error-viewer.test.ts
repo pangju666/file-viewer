@@ -10,11 +10,11 @@ const SRC = "https://disk.sample.cat/files/quarterly-report.pptx";
 const mountError = (props: Record<string, unknown> = {}) =>
   mount(ErrorViewer, { props });
 
-/** 取「文件链接」那一行 */
+/** 取「原始链接」那一行 */
 const findLinkItem = (props: Record<string, unknown> = {}) =>
-  mountError({ ...props, src: props.src ?? SRC })
+  mountError({ ...props, url: props.url ?? SRC })
     .findAll(".description-item")
-    .find((item) => item.find(".title").text() === "文件链接：");
+    .find((item) => item.find(".title").text() === "原始链接：");
 
 describe("ErrorViewer", () => {
   describe("标题", () => {
@@ -50,7 +50,7 @@ describe("ErrorViewer", () => {
       );
 
       expect(item).toHaveLength(1);
-      expect(item[0].find(".title").text()).toBe("文件名称：");
+      expect(item[0].find(".title").text()).toBe("文件名：");
       expect(item[0].text()).toContain(FILENAME);
     });
 
@@ -64,20 +64,20 @@ describe("ErrorViewer", () => {
       expect(item[0].text()).toContain(MIME_TYPE);
     });
 
-    it("三项齐全时按「名称、类型、链接」顺序渲染", () => {
+    it("三项齐全时按「文件名、原始链接、类型」顺序渲染", () => {
       const titles = mountError({
         filename: FILENAME,
         mimeType: MIME_TYPE,
-        src: SRC,
+        url: SRC,
       })
         .findAll(".description-item .title")
         .map((title) => title.text());
 
-      expect(titles).toEqual(["文件名称：", "MIME类型：", "文件链接："]);
+      expect(titles).toEqual(["文件名：", "原始链接：", "MIME类型："]);
     });
   });
 
-  describe("文件链接", () => {
+  describe("原始链接", () => {
     it("https 链接渲染为可点击的外链", () => {
       const anchor = findLinkItem()?.find("a");
 
@@ -89,37 +89,33 @@ describe("ErrorViewer", () => {
     });
 
     it("http 链接同样可点击", () => {
-      const anchor = findLinkItem({ src: "http://10.0.0.8:8080/a.mp3" })?.find(
+      const anchor = findLinkItem({ url: "http://10.0.0.8:8080/a.mp3" })?.find(
         "a",
       );
 
       expect(anchor?.attributes("href")).toBe("http://10.0.0.8:8080/a.mp3");
     });
 
-    it("blob 链接可点击", () => {
+    it("blob 地址不渲染外链", () => {
       const blobUrl = "blob:https://disk.sample.cat/9b7c1f3e-uuid";
-      const anchor = findLinkItem({ src: blobUrl })?.find("a");
 
-      expect(anchor?.attributes("href")).toBe(blobUrl);
+      expect(findLinkItem({ url: blobUrl })).toBeUndefined();
     });
 
     it.each([
       "javascript:alert('xss')",
       "data:text/html,<script>alert(1)</script>",
       "ftp://disk.sample.cat/a.mp3",
-    ])("%s 退化为纯文本", (unsafe) => {
-      const item = findLinkItem({ src: unsafe });
-
-      expect(item?.find("a").exists()).toBe(false);
-      expect(item?.find("span").text()).toBe(unsafe);
+    ])("%s 不渲染外链", (unsafe) => {
+      expect(findLinkItem({ url: unsafe })).toBeUndefined();
     });
 
     it("超长链接保留完整 href", () => {
       const longSrc = `https://disk.sample.cat/files/${"a".repeat(120)}.pptx`;
 
-      expect(findLinkItem({ src: longSrc })?.find("a").attributes("href")).toBe(
-        longSrc,
-      );
+      expect(
+        findLinkItem({ url: longSrc })?.find("a").attributes("href"),
+      ).toBe(longSrc);
     });
   });
 

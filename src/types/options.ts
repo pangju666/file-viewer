@@ -690,7 +690,7 @@ export type ErrorViewerProps = {
     "info" | "success" | "warning" | "error" | "404" | "403" | "500" | "418";
   /** 文件名，展示在描述区 */
   filename?: string;
-  /** 文件地址，展示在描述区 */
+  /** 文件地址；仅 `http(s)` 地址渲染为外链，其余协议（含 `blob:`）不展示链接 */
   url?: string;
   /** 文件 MIME 类型，展示在描述区 */
   mimeType?: string;
