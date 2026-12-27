@@ -18,7 +18,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@mlightcad/libredwg-web", () => ({
   Dwg_File_Type: { DWG: "dwg" },
   LibreDwg: {
-    create: (wasmUrl?: string) => mocks.create(wasmUrl),
+    create: () => mocks.create(),
   },
 }));
 
@@ -106,7 +106,7 @@ describe("DwgViewer 兜底分支", () => {
     expect(wrapper.findComponent(DxfStub).exists()).toBe(false);
     const image = wrapper.findComponent(ImageStub);
     expect(image.exists()).toBe(true);
-    expect(image.props("source")).toBe("blob:mock");
+    expect((image.props("source") as { url: string }).url).toBe("blob:mock");
 
     image.vm.$emit("ready");
     await nextTick();

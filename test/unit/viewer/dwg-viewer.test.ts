@@ -2,6 +2,7 @@ import { flushPromises, mount, type Stubs } from "@vue/test-utils";
 import { nextTick } from "vue";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import DwgViewer from "@/components/viewer/DwgViewer.vue";
+import type { DwgViewerSource } from "@/types/common.ts";
 
 const DWG_URL = "https://example.com/sample.dwg";
 const DWG_BYTES = new Uint8Array([0x41, 0x42, 0x43]);
@@ -20,7 +21,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@mlightcad/libredwg-web", () => ({
   Dwg_File_Type: { DWG: "dwg" },
   LibreDwg: {
-    create: (wasmUrl?: string) => mocks.create(wasmUrl),
+    create: () => mocks.create(),
   },
 }));
 
@@ -143,12 +144,6 @@ describe("DwgViewer", () => {
       expect(dxf.props("source")).not.toHaveProperty("showLayerList");
     });
 
-    it("libreDwgWasmUrl 透传给 LibreDwg.create", async () => {
-      await mountDwg({ libreDwgWasmUrl: "/wasm/libredwg.wasm" });
-
-      expect(mocks.create).toHaveBeenCalledWith("/wasm/libredwg.wasm");
-    });
-
     it("Blob 来源经 arrayBuffer 读取后转换", async () => {
       const file = new File([DWG_BYTES], "sample.dwg", {
         type: "image/vnd.dwg",
@@ -157,6 +152,30 @@ describe("DwgViewer", () => {
 
       expect(mocks.writeDxf).toHaveBeenCalledTimes(1);
       expect(mocks.writeDxf.mock.calls[0][0]).toBeInstanceOf(ArrayBuffer);
+    });
+
+    it("对象来源的 DXF 附属配置透传给内嵌 DxfViewer", async () => {
+      const workerFactory = () => null as unknown as Worker;
+      const source: DwgViewerSource = {
+        source: DWG_URL,
+        fileEncoding: "gbk",
+        fonts: ["https://example.com/font.ttf"],
+        workerFactory,
+      };
+
+      const wrapper = await mountDwg({ source });
+
+      const dxf = wrapper.findComponent(DxfStub);
+      const dxfSource = dxf.props("source") as {
+        url: string;
+        fileEncoding: string;
+        fonts: string[];
+        workerFactory: () => Worker;
+      };
+      expect(dxfSource.url).toBe("blob:mock");
+      expect(dxfSource.fileEncoding).toBe("gbk");
+      expect(dxfSource.fonts).toEqual(["https://example.com/font.ttf"]);
+      expect(dxfSource.workerFactory).toBe(workerFactory);
     });
   });
 

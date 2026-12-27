@@ -2,11 +2,16 @@
 import { computed, onUnmounted, ref } from "vue";
 import type { DwgViewerProps } from "@/types/options.ts";
 import "@/assets/css/pangju.css";
-import { isNil } from "es-toolkit/predicate";
+import { isArrayBuffer, isNil } from "es-toolkit/predicate";
 import type { Dwg_File_Type, LibreDwgEx } from "@mlightcad/libredwg-web";
 import { isNotBlankString } from "@pangju666/utils/predicate";
 import DxfViewer from "@/components/viewer/DxfViewer.vue";
-import type { FetchResponseError } from "@/types/common.ts";
+import type {
+  DwgViewerSource,
+  DxfViewerSource,
+  FetchResponseError,
+  ImageViewerSource,
+} from "@/types/common.ts";
 import { useBinaryContentLoader } from "@/hooks/useBinaryContentLoader.ts";
 import { omit } from "es-toolkit/object";
 import ImageViewer from "@/components/viewer/ImageViewer.vue";
@@ -14,12 +19,12 @@ import { NSpin } from "naive-ui";
 import { utf8Charset } from "@/utils/constants.ts";
 
 const props = withDefaults(defineProps<DwgViewerProps>(), {
-  libreDwgWasmUrl: undefined,
   dxfViewerOptions: undefined,
   imageViewerOptions: undefined,
   showLoading: true,
   loadingSize: "large",
   mode: "dxf",
+  contentLoader: undefined,
 });
 
 const emits = defineEmits<{
@@ -28,8 +33,12 @@ const emits = defineEmits<{
   /** 图纸加载出错，`error` 为错误对象 */
   (e: "error", error?: Error | FetchResponseError): void;
   /**
-   * 图纸加载进度，`phase` 为当前阶段，`progressPercentage` 为进度百分比（0~100）；
-   * 仅 `convert` 阶段拿不到分段进度，以 `0` 开始、`100` 结束，其余阶段为连续进度。
+   * 图纸加载进度，`phase` 为当前阶段，`progressPercentage` 为进度百分比（0~100）。
+   *
+   * - `fetch`：来源为文件地址（URL）时下载文件并上报分块进度；传入本地 `Blob`/`ArrayBuffer` 时不触发；
+   * - `"font" | "parse" | "prepare"`：仅 `dxf` 模式由内嵌 DXF 预览器回传；
+   * - `convert`：图纸转换阶段，两种模式均触发，拿不到分段进度，以 `0` 开始、`100` 结束。
+   * 其余阶段为连续进度。
    */
   (
     e: "progress",
@@ -42,7 +51,7 @@ const emits = defineEmits<{
   (e: "module-load-failed", moduleName: string, error?: unknown): void;
 }>();
 
-const { isCurrent, loading } = useBinaryContentLoader({
+const { isCurrent, loading, result } = useBinaryContentLoader<DwgViewerSource>({
   source: () => props.source,
   onEmptySource: () => {
     viewerReady.value = true;
@@ -55,15 +64,12 @@ const { isCurrent, loading } = useBinaryContentLoader({
     viewerReady.value = false;
     loadingText.value = "";
   },
+  contentLoader: props.contentLoader,
   onMounted: async () => {
     try {
       const { Dwg_File_Type, LibreDwg } =
         await import("@mlightcad/libredwg-web");
-      libreDwg = await LibreDwg.create(
-        isNotBlankString(props.libreDwgWasmUrl)
-          ? props.libreDwgWasmUrl
-          : undefined,
-      );
+      libreDwg = await LibreDwg.create();
       dwgFileType = Dwg_File_Type.DWG;
     } catch (e) {
       viewerReady.value = true;
@@ -105,9 +111,16 @@ const { isCurrent, loading } = useBinaryContentLoader({
     loadingText.value = "正在转换图纸...";
     reportProgress("convert", 0);
 
+    let dwgBytes: ArrayBuffer;
+    if (isArrayBuffer(result)) {
+      dwgBytes = result;
+    } else {
+      dwgBytes = result?.content;
+    }
+
     let blob: Blob;
     if (props.mode === "dxf") {
-      const dxfBytes = libreDwg.dwg_write_dxf(result);
+      const dxfBytes = libreDwg.dwg_write_dxf(dwgBytes);
       if (isNil(dxfBytes)) {
         throw new Error("DWG 转换为 DXF 失败");
       }
@@ -116,7 +129,7 @@ const { isCurrent, loading } = useBinaryContentLoader({
         type: "image/vnd.dxf",
       });
     } else {
-      const dwgData = libreDwg.dwg_read_data(result, dwgFileType!);
+      const dwgData = libreDwg.dwg_read_data(dwgBytes, dwgFileType!);
       if (isNil(dwgData)) {
         throw new Error("DWG 图纸数据解析失败");
       }
@@ -184,10 +197,32 @@ const imageViewerProps = computed(() =>
   omit(props?.imageViewerOptions ?? {}, ["source" as never]),
 );
 
-const dxfSource = computed(() => ({
-  url: blobUrl.value ?? "",
-  fileEncoding: utf8Charset,
-}));
+const dxfSource = computed<DxfViewerSource>(() => {
+  if (isArrayBuffer(result.value)) {
+    return {
+      url: blobUrl.value ?? "",
+      fileEncoding: utf8Charset,
+    };
+  }
+  return {
+    url: blobUrl.value ?? "",
+    fileEncoding: result.value?.source?.fileEncoding,
+    fonts: result.value?.source?.fonts,
+    workerFactory: result.value?.source?.workerFactory,
+  };
+});
+
+const imageSource = computed<ImageViewerSource>(() => {
+  if (isArrayBuffer(result.value)) {
+    return {
+      url: blobUrl.value ?? "",
+    };
+  }
+  return {
+    url: blobUrl.value ?? "",
+    title: result.value?.source?.title,
+  };
+});
 
 function releaseBlobUrl() {
   if (isNotBlankString(blobUrl.value)) {
@@ -289,7 +324,7 @@ function handleError(error?: Error) {
         <image-viewer
           v-else-if="blobUrl"
           v-bind="imageViewerProps"
-          :source="blobUrl"
+          :source="imageSource"
           class="pangju-wh-100"
           @error="handleError"
           @ready="handleReady"
@@ -310,7 +345,7 @@ function handleError(error?: Error) {
         <image-viewer
           v-else-if="blobUrl"
           v-bind="imageViewerProps"
-          :source="blobUrl"
+          :source="imageSource"
           class="pangju-wh-100"
           @error="handleError"
           @ready="handleReady"
