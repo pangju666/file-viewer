@@ -9,6 +9,7 @@ import "@/assets/css/pangju.css";
 import { isFunction } from "es-toolkit/predicate";
 import { omit } from "es-toolkit/object";
 import { isNotBlankString } from "@pangju666/utils/predicate";
+import { OCTET_STREAM_MIME_TYPE } from "@pangju666/utils/file";
 import { nanoid } from "nanoid";
 
 type FilePreviewTabPanel = {
@@ -20,7 +21,7 @@ type FilePreviewTabPanel = {
   fileTypeLoading: boolean;
   loadingText: string | undefined;
 };
-
+//todo 压缩预览迁移到这个组件，改成打开新标签页避免递归
 const props = withDefaults(defineProps<FileViewerProps>(), {
   minSplitSize: 0.1,
   maxSplitSize: 0.9,
@@ -166,13 +167,10 @@ function handleModuleLoadingEnd(
   emits("module-loading-end", category);
 }
 
-function handleFileTypeDetectStart(
-  panel: FilePreviewTabPanel,
-  file: FileItem,
-): void {
+function handleFileTypeDetectStart(panel: FilePreviewTabPanel): void {
   panel.fileTypeLoading = true;
   panel.loadingText = isFunction(props.fileTypeDetectLoadingText)
-    ? props.fileTypeDetectLoadingText(file)
+    ? props.fileTypeDetectLoadingText(panel.file)
     : props.fileTypeDetectLoadingText;
 
   emits("file-type-detect-start");
@@ -180,17 +178,15 @@ function handleFileTypeDetectStart(
 
 function handleFileTypeDetectEnd(
   panel: FilePreviewTabPanel,
-  mimeType: string,
-  file: FileItem,
+  mimeType?: string,
 ): void {
   if (!isActivePanel(panel)) {
     return;
   }
   panel.fileTypeLoading = false;
+  panel.file.mimeType = mimeType ?? OCTET_STREAM_MIME_TYPE;
 
-  file.mimeType = mimeType;
-
-  emits("file-type-detect-end", mimeType);
+  emits("file-type-detect-end", mimeType ?? OCTET_STREAM_MIME_TYPE);
 }
 
 function changeFile(file: FileItem): void {
@@ -292,12 +288,8 @@ defineExpose({
                   @module-loading-end="
                     (category) => handleModuleLoadingEnd(panel, category)
                   "
-                  @file-type-detect-start="
-                    handleFileTypeDetectStart(panel, panel.file)
-                  "
-                  @file-type-detect-end="
-                    handleFileTypeDetectEnd(panel, $event, panel.file)
-                  "
+                  @file-type-detect-start="handleFileTypeDetectStart(panel)"
+                  @file-type-detect-end="handleFileTypeDetectEnd(panel, $event)"
                 />
               </n-spin>
               <slot v-else name="preview" :file="panel.file">
@@ -318,12 +310,8 @@ defineExpose({
                   @module-loading-end="
                     (category) => handleModuleLoadingEnd(panel, category)
                   "
-                  @file-type-detect-start="
-                    handleFileTypeDetectStart(panel, panel.file)
-                  "
-                  @file-type-detect-end="
-                    handleFileTypeDetectEnd(panel, $event, panel.file)
-                  "
+                  @file-type-detect-start="handleFileTypeDetectStart(panel)"
+                  @file-type-detect-end="handleFileTypeDetectEnd(panel, $event)"
                 />
               </slot>
             </template>
@@ -361,15 +349,9 @@ defineExpose({
               @module-loading-end="
                 (category) => handleModuleLoadingEnd(currentPanel!, category)
               "
-              @file-type-detect-start="
-                handleFileTypeDetectStart(currentPanel!, currentPanel.file)
-              "
+              @file-type-detect-start="handleFileTypeDetectStart(currentPanel!)"
               @file-type-detect-end="
-                handleFileTypeDetectEnd(
-                  currentPanel!,
-                  $event,
-                  currentPanel.file,
-                )
+                handleFileTypeDetectEnd(currentPanel!, $event)
               "
             />
           </n-spin>
@@ -393,15 +375,9 @@ defineExpose({
               @module-loading-end="
                 (category) => handleModuleLoadingEnd(currentPanel!, category)
               "
-              @file-type-detect-start="
-                handleFileTypeDetectStart(currentPanel!, currentPanel.file)
-              "
+              @file-type-detect-start="handleFileTypeDetectStart(currentPanel!)"
               @file-type-detect-end="
-                handleFileTypeDetectEnd(
-                  currentPanel!,
-                  $event,
-                  currentPanel.file,
-                )
+                handleFileTypeDetectEnd(currentPanel!, $event)
               "
             />
           </slot>

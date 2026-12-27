@@ -79,6 +79,7 @@
     "@photo-sphere-viewer/core": "^5.15.1",
     "@videojs/html": "10.8.0",
     "dxf-viewer": "^1.0.51",
+    "highlight.js": "^11.13.0",
     "libarchive.js": "^2.0.2",
     "md-editor-v3": "^7.1.2",
     "pretty-xml-vue3": "^1.0.6",
@@ -117,6 +118,9 @@
       "optional": true
     },
     "dxf-viewer": {
+      "optional": true
+    },
+    "highlight.js": {
       "optional": true
     },
     "libarchive.js": {

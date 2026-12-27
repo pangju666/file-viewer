@@ -93,6 +93,7 @@ export default defineConfig({
       "libarchive.js",
       "@file-type/cfbf",
       "@file-type/xml",
+      "highlight.js",
     ],
   },
   plugins: [
