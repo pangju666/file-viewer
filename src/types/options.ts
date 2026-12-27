@@ -375,17 +375,16 @@ export type TextViewerProps = {
   contentLoader?: TextContentLoader<TextViewerSource>;
   /** 文本段落层级，取值 `1` / `2` / `3`（或其字符串形式），默认 `undefined`（缺省时不绑定，使用 `naive-ui` 段落自身默认层级）；仅普通段落视图生效 */
   depth?: 1 | 2 | 3 | "1" | "2" | "3";
-  /**
-   * 外部传入的 `highlight.js` 实例，用于代码语法高亮；缺省 `undefined` 时不启用代码高亮，内容以普通段落渲染。
-   * 仅当来源对象同时携带 `language` 代码语言时，才进入代码视图（`n-code`）。
-   *
-   * @see https://www.naiveui.com/zh-CN/components/code
-   */
-  hljs?: Hljs;
   /** 代码视图是否显示行号，默认 `true`；仅代码视图生效 */
   showCodeLineNumbers?: boolean;
   /** 代码视图是否去除代码首尾空白，默认 `true`；仅代码视图生效 */
   trimCode?: boolean;
+  /**
+   * highlight.js 加载方式：`all` 加载全量包（内置全部语言）；`register` 加载核心包 `lib/core`（按需自行注册语言）；默认 `all`。
+   *
+   * 非响应式：在挂载后的依赖模块加载阶段读取，运行时变更不会重新加载对应 highlight.js 包。
+   */
+  hljsMode?: "all" | "register";
 };
 
 /**

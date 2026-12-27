@@ -30,7 +30,10 @@ describe("TextViewer", () => {
   it("加载字符串地址并渲染内容", async () => {
     const fetchMock = stubFetch("hello world");
     const wrapper = mount(TextViewer, { props: { source: { source: srcFixture } } });
-    await flushPromises();
+    await vi.waitFor(() => expect(wrapper.emitted("ready")).toHaveLength(1), {
+      timeout: 5000,
+      interval: 100,
+    });
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock).toHaveBeenCalledWith(
@@ -38,7 +41,6 @@ describe("TextViewer", () => {
       expect.objectContaining({ redirect: "error" }),
     );
     expect(wrapper.find(".text-content").text()).toBe("hello world");
-    expect(wrapper.emitted("ready")).toHaveLength(1);
     expect(wrapper.emitted("error")).toBeUndefined();
   });
 
@@ -57,7 +59,10 @@ describe("TextViewer", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     const wrapper = mount(TextViewer, { props: { source: { source: srcFixture } } });
-    await flushPromises();
+    await vi.waitFor(() => expect(wrapper.emitted("ready")).toHaveLength(1), {
+      timeout: 5000,
+      interval: 100,
+    });
 
     const progressEvents = wrapper.emitted("progress") ?? [];
     expect(progressEvents.length).toBeGreaterThan(0);
@@ -285,6 +290,32 @@ describe("TextViewer", () => {
 
     expect(contentLoader).toHaveBeenCalledWith(blob, utf8Charset, expect.any(Function), expect.any(AbortSignal));
     expect(wrapper.find(".text-content").text()).toBe("async blob loader text");
+  });
+
+  it("携带 language 时渲染代码视图", async () => {
+    stubFetch("const a = 1;");
+    const wrapper = mount(TextViewer, {
+      props: { source: { source: srcFixture, language: "typescript" } },
+    });
+    await vi.waitFor(() => expect(wrapper.find(".n-code").exists()).toBe(true), {
+      timeout: 5000,
+      interval: 100,
+    });
+    expect(wrapper.find(".n-p").exists()).toBe(false);
+  });
+
+  it("未携带 language 时回退普通段落", async () => {
+    stubFetch("plain text");
+    const wrapper = mount(TextViewer, {
+      props: { source: { source: srcFixture } },
+    });
+    await vi.waitFor(
+      () => expect(wrapper.find(".text-content").text()).toBe("plain text"),
+      { timeout: 5000, interval: 100 },
+    );
+
+    expect(wrapper.find(".n-p").exists()).toBe(true);
+    expect(wrapper.find(".n-code").exists()).toBe(false);
   });
 });
 

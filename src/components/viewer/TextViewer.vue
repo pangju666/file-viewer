@@ -1,23 +1,22 @@
 <script lang="ts" setup>
 import type { TextViewerProps } from "@/types/options.ts";
 import type { FetchResponseError, TextViewerSource } from "@/types/common.ts";
-import { NProgress, NHighlight, NH1, NInput } from "naive-ui";
+import { NProgress, NP, NCode } from "naive-ui";
 import { useTextContentLoader } from "@/hooks/useTextContentLoader.ts";
 import { computed, ref } from "vue";
-import { isPlainObject, isString } from "es-toolkit/predicate";
-import { isNotBlankString } from "@pangju666/utils/predicate";
+import { isNotNil, isString } from "es-toolkit/predicate";
 import "@/assets/css/pangju.css";
+import type { HLJSApi } from "highlight.js";
 
 const props = withDefaults(defineProps<TextViewerProps>(), {
   showProgressBar: true,
-  showTitle: true,
   progressBarHeight: undefined,
   contentLoader: undefined,
   loadingText: "加载中...",
-  showSearch: true,
-  searchPlaceholder: "请输入关键字",
-  highlightClass: undefined,
-  highlightStyle: undefined,
+  depth: undefined,
+  showCodeLineNumbers: true,
+  trimCode: true,
+  hljsMode: "all",
 });
 
 const emits = defineEmits<{
@@ -29,13 +28,26 @@ const emits = defineEmits<{
   (e: "empty-source"): void;
   /** 读取进度，`processedSize`/`totalSize` 为已读取与总大小（字节） */
   (e: "progress", processedSize: number, totalSize: number): void;
+  /** 依赖模块加载失败，`moduleName` 为模块标识，`error` 为加载错误 */
+  (e: "module-load-failed", moduleName: string, error?: unknown): void;
 }>();
 
-//todo 补log文件支持
 const { result, loading, currentProgress } =
   useTextContentLoader<TextViewerSource>({
     source: () => props.source,
     contentLoader: props.contentLoader,
+    onMounted: async () => {
+      try {
+        if (props.hljsMode === "register") {
+          hljs = (await import("highlight.js/lib/core")).default;
+        } else {
+          hljs = (await import("highlight.js")).default;
+        }
+      } catch (e) {
+        emits("module-load-failed", "highlight.js", e);
+      }
+      return true;
+    },
     onReady: () => emits("ready"),
     onReset: () => {
       progressStatus.value = "default";
@@ -49,22 +61,11 @@ const { result, loading, currentProgress } =
       emits("progress", processedSize, totalSize),
   });
 
+let hljs: HLJSApi | undefined;
+
 const progressStatus = ref<
   "default" | "success" | "error" | "warning" | "info"
 >("default");
-
-const keyword = ref<string>();
-
-const title = computed(() => {
-  if (
-    isPlainObject(result.value) &&
-    isPlainObject(result.value?.source) &&
-    isNotBlankString(result.value?.source?.title)
-  ) {
-    return result.value?.source?.title;
-  }
-  return undefined;
-});
 
 const content = computed(() => {
   if (isString(result.value)) {
@@ -73,11 +74,12 @@ const content = computed(() => {
   return result.value?.content;
 });
 
-const patterns = computed(() =>
-  Array.isArray(props.patterns)
-    ? props.patterns
-    : (keyword.value?.split(/[,|，]/) ?? []),
-);
+const language = computed(() => {
+  if (isString(result.value)) {
+    return undefined;
+  }
+  return result.value?.source?.language;
+});
 </script>
 
 <template>
@@ -97,36 +99,27 @@ const patterns = computed(() =>
         {{ loadingText }}
       </n-progress>
     </div>
-    <slot v-if="showSearch" name="search">
-      <n-input
-        v-model:value="keyword"
-        :placeholder="searchPlaceholder"
-        class="search-input"
-      />
-    </slot>
-    <n-h1 v-if="isNotBlankString(title) && showTitle">{{ title }}</n-h1>
-    <n-highlight
-      :text="content"
-      :patterns="patterns"
-      class="text-content"
-      :highlight-class="highlightClass"
-      :highlight-style="highlightStyle"
-    />
+    <div class="text-content pangju-wh-100">
+      <n-code
+        v-if="isNotNil(hljs) && isNotNil(language)"
+        :code="content"
+        :hljs="hljs"
+        :show-line-numbers="showCodeLineNumbers"
+        :trim="trimCode"
+        :language="language"
+      >
+      </n-code>
+      <n-p v-else :depth="depth">
+        {{ content }}
+      </n-p>
+    </div>
   </div>
 </template>
 
 <style scoped lang="less">
 .text-viewer {
-  .search-input {
-    margin-bottom: 15px;
-    width: 100%;
-  }
-
   .text-content {
-    overflow: hidden auto;
-    //padding: 15px;
-    //font-size: 16px;
-    //color: #000;
+    overflow: auto;
 
     //> pre {
     //  white-space: pre-wrap;

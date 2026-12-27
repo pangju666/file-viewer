@@ -467,8 +467,6 @@ export const onlyOfficeSupportedOfficeExtensions = Object.freeze([
 export const textExtensions: string[] = Object.freeze([
   "text",
   "txt",
-  "log",
-  "csv",
 ]) as string[];
 
 /** UTF-8 字符集标识。 */

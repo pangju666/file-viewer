@@ -78,22 +78,10 @@ const localTextBlob = new Blob(
       </div>
     </Variant>
 
-    <Variant title="指定文件编码（fileEncoding=gbk）">
+    <Variant title="指定文件编码（fileEncoding=utf-8）">
       <div class="pangju-wh-100" style="height: 420px">
         <text-viewer
           :source="{ source: first.source, fileEncoding: 'utf-8' }"
-          @ready="onReady"
-          @error="onError"
-          @progress="onProgress"
-          @empty-source="onEmptySource"
-        />
-      </div>
-    </Variant>
-
-    <Variant title="携带标题（title）">
-      <div class="pangju-wh-100" style="height: 420px">
-        <text-viewer
-          :source="{ source: first.source, title: '示例文本' }"
           @ready="onReady"
           @error="onError"
           @progress="onProgress"
@@ -156,7 +144,7 @@ const localTextBlob = new Blob(
 <docs lang="md">
 # TextViewer 纯文本预览
 
-纯文本预览组件，支持文件编码、关键字搜索高亮、加载进度、标题展示与自定义内容加载器，并透传就绪、加载进度、错误与空来源事件。
+纯文本预览组件，支持文件编码、加载进度、自定义内容加载器与段落层级；组件内部按需加载 `highlight.js`，当来源携带 `language` 代码语言时，以代码视图（`n-code`）做语法高亮，否则以普通段落（`n-p`）渲染。透传就绪、加载进度、错误与空来源事件。
 
 ## 基本用法
 
@@ -184,25 +172,23 @@ const localTextBlob = new Blob(
 
 | 字段           | 类型                             | 说明                                                        |
 | -------------- | -------------------------------- | ----------------------------------------------------------- |
-| `source`       | `string \| Blob \| ArrayBuffer` | 文件本体：地址字符串、本地 `Blob` 或 `ArrayBuffer`         |
+| `source`       | `string \| Blob \| ArrayBuffer` | 文件本体：地址字符串、本地 `Blob` 或 `ArrayBuffer`          |
 | `fileEncoding` | `string`                         | 文本编码，可选；缺省时按默认编码解析                        |
-| `title`        | `string`                         | 预览区标题，可选；缺省时不展示标题                          |
+| `language`     | `string`                         | 代码在 `highlight.js` 中的语言，可选；用于代码视图语法高亮 |
 
 ## Props
 
-| 属性                | 类型                                     | 默认值        | 说明                                                         |
-| ------------------- | ---------------------------------------- | ------------- | ------------------------------------------------------------ |
-| `source`            | `string \| Blob \| ArrayBuffer \| TextViewerSource` | —             | 文本来源：地址字符串、本地 `Blob`/`ArrayBuffer`，或来源对象（字段见「来源 `source`」） |
-| `showTitle`         | `boolean`                                | `true`        | 是否展示标题                                                 |
-| `showProgressBar`   | `boolean`                                | `true`        | 是否显示加载进度条                                           |
-| `progressBarHeight` | `number`                                 | 未设置        | 进度条高度（单位 px）                                        |
-| `loadingText`       | `string`                                 | `"加载中..."` | 加载进度条文案                                               |
-| `contentLoader`     | `TextContentLoader<TextViewerSource>`   | —             | 自定义内容加载器：根据来源与编码读取并返回纯文本，缺省走内置读取逻辑 |
-| `showSearch`        | `boolean`                                | `true`        | 是否显示关键字搜索框                                         |
-| `searchPlaceholder` | `string`                                 | `"请输入关键字"` | 搜索框占位文案                                               |
-| `highlightClass`    | `string`                                 | —             | 命中高亮文本的自定义类名                                     |
-| `highlightStyle`    | `string \| CSSProperties`               | —             | 命中高亮文本的内联样式                                       |
-| `patterns`          | `string[]`                               | —             | 高亮关键词数组；缺省时取搜索框输入，按 `,`、`|`、`，` 拆分   |
+| 属性                  | 类型                                     | 默认值        | 说明                                                                 |
+| --------------------- | ---------------------------------------- | ------------- | -------------------------------------------------------------------- |
+| `source`              | `string \| Blob \| ArrayBuffer \| TextViewerSource` | —             | 文本来源：地址字符串、本地 `Blob`/`ArrayBuffer`，或来源对象（字段见「来源 `source`」） |
+| `showProgressBar`     | `boolean`                                | `true`        | 是否显示加载进度条                                                   |
+| `progressBarHeight`   | `number`                                 | 未设置        | 进度条高度（单位 px）                                                |
+| `loadingText`         | `string`                                 | `"加载中..."` | 加载进度条文案                                                       |
+| `contentLoader`       | `TextContentLoader<TextViewerSource>`   | —             | 自定义内容加载器：根据来源与编码读取并返回纯文本，缺省走内置读取逻辑；返回对象形式 `{ source, content }` 可携带 `fileEncoding` 与 `language`，仅返回字符串无法携带这些字段 |
+| `depth`               | `1 \| 2 \| 3 \| "1" \| "2" \| "3"`      | 未设置        | 文本段落层级，仅普通段落视图生效                                     |
+| `hljsMode`            | `"all" \| "register"`                    | `"all"`       | highlight.js 加载方式：`all` 全量包（内置全部语言），`register` 核心包 `lib/core`（按需注册语言）；**非响应式**，挂载后模块加载阶段读取，运行时变更不重新加载包 |
+| `showCodeLineNumbers` | `boolean`                                | `true`        | 代码视图是否显示行号，仅代码视图生效                                 |
+| `trimCode`            | `boolean`                                | `true`        | 代码视图是否去除代码首尾空白，仅代码视图生效                         |
 
 ## 事件
 

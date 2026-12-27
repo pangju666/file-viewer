@@ -112,6 +112,8 @@ import { omit, pick } from "es-toolkit/object";
 import { isNotBlankString } from "@pangju666/utils/predicate";
 import { getExtensionByMimeType } from "@/utils/utils.ts";
 import { useSourceLoader } from "@/hooks/useSourceLoader.ts";
+import type { HLJSApi } from "highlight.js";
+import { flatMap } from "es-toolkit/array";
 
 /* 媒体错误码到对应提示文案的映射类型 */
 type MediaErrorMessages = {
@@ -294,6 +296,8 @@ const errorReason = ref<string | undefined>(undefined);
 
 const viewerError = ref<Error | undefined>(undefined);
 
+const supportedTextExtensions = ref<string[] | undefined>(undefined);
+
 const filePreviewInfo = computed(() =>
   isNotNil(result.value)
     ? (omit(result?.value ?? {}, ["category" as never]) as FilePreviewInfo)
@@ -366,13 +370,13 @@ const textSource = computed<TextViewerSource>(() => {
     return {
       source: result.value?.blob,
       fileEncoding: result.value?.fileEncoding,
-      title: result.value?.title,
+      language: result.value?.text?.language,
     };
   }
   return {
     source: result.value?.url as string,
     fileEncoding: result.value?.fileEncoding,
-    title: result.value?.title,
+    language: result.value?.text?.language,
   };
 });
 
@@ -1060,7 +1064,19 @@ async function loadModule(fileInfo: InternalFilePreviewInfo) {
       console.error("libarchive.js 模块加载失败", e);
     }
   } else if (fileInfo.category === TextCategory) {
-    setSupported(true);
+    emits("module-loading-start", TextCategory);
+    try {
+      if (props?.viewerOptions?.text?.hljsMode === "register") {
+        await import("highlight.js/lib/core");
+      } else {
+        await import("highlight.js");
+      }
+    } catch (e) {
+      console.warn("highlight.js 模块加载失败", e);
+    } finally {
+      setSupported(true);
+      emits("module-loading-end", TextCategory);
+    }
   } else {
     setSupported(false);
   }
@@ -1158,6 +1174,10 @@ async function preloadModules() {
       import("@babylonjs/viewer");
     }
   }
+
+  if (props.enableText && props.matchMode !== "mime") {
+    initTextExtensions();
+  }
 }
 
 function parseExtension(mimeType: string | undefined, file: FileItem) {
@@ -1191,7 +1211,17 @@ function parseFileEncoding(mimeType: string | undefined, file: FileItem) {
   }
 }
 
-function parseCategory(fileInfo: InternalFilePreviewInfo): FileCategory {
+async function parseCategory(
+  fileInfo: InternalFilePreviewInfo,
+): Promise<FileCategory> {
+  if (
+    props.enableText &&
+    props.matchMode !== "mime" &&
+    isNil(supportedTextExtensions.value)
+  ) {
+    await initTextExtensions();
+  }
+
   if (
     props.enableXMind &&
     isMatch(
@@ -1328,7 +1358,12 @@ function parseCategory(fileInfo: InternalFilePreviewInfo): FileCategory {
     return CompressionCategory;
   } else if (
     props.enableText &&
-    isMatch(["text/*"], textExtensions, fileInfo.mimeType, fileInfo.extension)
+    isMatch(
+      ["text/*"],
+      supportedTextExtensions.value ?? [],
+      fileInfo.mimeType,
+      fileInfo.extension,
+    )
   ) {
     return TextCategory;
   } else {
@@ -1497,7 +1532,7 @@ async function readFileInfo(
     fileInfo.extension = parseExtension(fileInfo.mimeType, source);
   }
   fileInfo.fileEncoding = parseFileEncoding(fileInfo.mimeType, source);
-  fileInfo.category = parseCategory(fileInfo);
+  fileInfo.category = await parseCategory(fileInfo);
 
   if (isNotBlankString(source?.originalName)) {
     fileInfo.originalName = source?.originalName;
@@ -1509,7 +1544,7 @@ async function readFileInfo(
 
   fileInfo = {
     ...fileInfo,
-    ...pick(source, ["id", "media", "compression", "sphere", "dxf"]),
+    ...pick(source, ["id", "media", "compression", "sphere", "dxf", "text"]),
   };
 
   return fileInfo;
@@ -1675,6 +1710,25 @@ function validateFileSize(fileInfo: InternalFilePreviewInfo) {
       emits("size-limited", fileInfo.size, maxSizeLimit);
     }
     throw new InternalError("文件大小超过限制");
+  }
+}
+
+async function initTextExtensions() {
+  let hljs;
+  if (props?.viewerOptions?.text?.hljsMode === "register") {
+    hljs = (await import("highlight.js/lib/core")).default;
+  } else {
+    hljs = (await import("highlight.js")).default;
+  }
+
+  if (isNotNil(hljs) && isNil(supportedTextExtensions.value)) {
+    const codeExtensions = flatMap(hljs.listLanguages(), (languageName) => {
+      const language = (hljs as HLJSApi).getLanguage(languageName);
+      return language?.aliases ?? [];
+    });
+    supportedTextExtensions.value = [...codeExtensions, ...textExtensions];
+  } else {
+    supportedTextExtensions.value = textExtensions;
   }
 }
 

@@ -24,20 +24,6 @@ describe("TextViewer（浏览器挂载）", () => {
     );
   });
 
-  it("来源携带 title 时展示标题", async () => {
-    const sample = textFixtures[0].source as string;
-    const wrapper = await mountBrowser(TextViewer, {
-      props: { source: { source: sample, title: "示例文本" } },
-    });
-    await flushPromises();
-
-    await waitFor(
-      () => expect(wrapper.emitted("ready")).toHaveLength(1),
-      { timeout: 5000 },
-    );
-    expect(wrapper.find("h1").text()).toBe("示例文本");
-  });
-
   it("空地址发出 empty-source，不抛错误", async () => {
     const wrapper = await mountBrowser(TextViewer, {
       props: { source: { source: "" } },
