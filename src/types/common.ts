@@ -41,9 +41,6 @@ export type VideoSubtitleTrack = {
   default?: boolean;
 };
 
-/** 文件来源：可访问的资源地址字符串，或二进制 Blob。 */
-export type FileSource = string | Blob;
-
 /**
  * 文件类型标签。
  *
@@ -92,8 +89,8 @@ export type FileDescription = {
  * 文件列表项 / 预览项的数据结构。
  */
 export type FileItem = {
-  /** 文件来源：`URL` 或 `Blob` */
-  source: FileSource;
+  /** 文件来源：`URL` 或 `Blob` 或 `File` */
+  source: string | Blob | File;
   /** 文件 MIME 类型 */
   mimeType?: string;
   /** 文本类文件的编码（如 `utf-8`、`gbk`） */

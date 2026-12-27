@@ -7,9 +7,22 @@ import type {
   FetchResponseError,
   FileItem,
 } from "@/types/common.ts";
+import RobotoLightItalic from "../assets/font/Roboto-LightItalic.ttf?url";
+import NotoSansDisplay from "../assets/font/NotoSansDisplay-SemiCondensedLightItalic.ttf?url";
+import HanaMinA from "../assets/font/HanaMinA.ttf?url";
+import NanumGothic from "../assets/font/NanumGothic-Regular.ttf?url";
 
 // 无效地址，用于演示 error 分支
 const brokenDwg: string = "https://example.invalid/broken.dwg";
+
+// dxf-viewer 从字体文件的 name table 读取字体名，按 DXF 文本样式里的字体名匹配；
+// 中文、韩文图纸需要对应字体，缺字时画布上的文字会退化成占位字符
+const fonts: string[] = [
+  RobotoLightItalic,
+  NotoSansDisplay,
+  HanaMinA,
+  NanumGothic,
+];
 
 const first = dwgFixtures[0];
 
@@ -18,6 +31,16 @@ const toDwgSource = (item: FileItem): string => item.source as string;
 const titledSource: DwgViewerSource = {
   source: first.source as string,
   title: first.name,
+};
+
+const encodingSource: DwgViewerSource = {
+  source: first.source as string,
+  fileEncoding: "gbk",
+};
+
+const fontsSource: DwgViewerSource = {
+  source: first.source as string,
+  fonts,
 };
 
 const onReady = (): void => logEvent("ready", undefined);
@@ -87,6 +110,28 @@ const onProgress = (
       <div class="pangju-wh-100" style="height: 480px">
         <dwg-viewer
           :source="titledSource"
+          @ready="onReady"
+          @error="onError"
+          @progress="onProgress"
+        />
+      </div>
+    </Variant>
+
+    <Variant title="指定文件编码（fileEncoding=gbk）">
+      <div class="pangju-wh-100" style="height: 480px">
+        <dwg-viewer
+          :source="encodingSource"
+          @ready="onReady"
+          @error="onError"
+          @progress="onProgress"
+        />
+      </div>
+    </Variant>
+
+    <Variant title="自定义字体（fonts）">
+      <div class="pangju-wh-100" style="height: 480px">
+        <dwg-viewer
+          :source="fontsSource"
           @ready="onReady"
           @error="onError"
           @progress="onProgress"
@@ -168,6 +213,19 @@ const onProgress = (
 />
 ```
 
+```vue
+<dwg-viewer
+  :source="{
+    source: 'https://example.com/drawing.dwg',
+    fileEncoding: 'gbk',
+    fonts: ['https://example.com/font.ttf'],
+  }"
+  @ready="onReady"
+  @error="onError"
+  @progress="onProgress"
+/>
+```
+
 ## 来源 `source`
 
 类型为资源地址字符串、`Blob`、`ArrayBuffer`，或来源对象 `DwgViewerSource`。
@@ -176,8 +234,8 @@ const onProgress = (
 | -------------- | ------------------------------- | ------------------------------------------------------------------------------------- |
 | `source`       | `Blob \| string \| ArrayBuffer` | 二进制文件本体：本地 `Blob`、`ArrayBuffer` 或资源地址（`string`）                   |
 | `fileEncoding` | `string`                        | 图纸文件编码（如 `utf-8`、`gbk`）；缺省时按 `utf-8` 解析，透传给内嵌 DXF 查看器     |
-| `fonts`        | `string[]`                      | 自定义字体文件地址列表，透传给内嵌 DXF 查看器，匹配图纸文本样式中的字体名            |
-| `workerFactory` | `() => Worker`                 | 自定义 Web Worker 工厂，透传给内嵌 DXF 查看器                                        |
+| `fonts`        | `string[]`                      | 自定义字体文件地址列表，按 DXF 文本样式中的字体名匹配，缺字时画布文字退化为占位字符；示例字体位于 `story/assets/font`，详见 [Load 选项](https://github.com/vagran/dxf-viewer/blob/master/docs/api.md#DxfViewer+Load) |
+| `workerFactory` | `() => Worker`                 | 自定义 Web Worker 工厂；`null` 使用默认 Worker，详见 [Load 选项](https://github.com/vagran/dxf-viewer/blob/master/docs/api.md#DxfViewer+Load) |
 | `title`        | `string`                        | 标题，透传给内嵌图片查看器                                                             |
 
 ## Props

@@ -2,7 +2,7 @@
 import { onUnmounted, ref, watch } from "vue";
 import type { XmindViewerProps } from "@/types/options.ts";
 import "@/assets/css/pangju.css";
-import { isNil, isNotNil } from "es-toolkit/predicate";
+import { isArrayBuffer, isNil, isNotNil } from "es-toolkit/predicate";
 import type { FetchResponseError } from "@/types/common.ts";
 import { useBinaryContentLoader } from "@/hooks/useBinaryContentLoader.ts";
 import type { XMindEmbedViewer } from "xmind-embed-viewer";
@@ -11,6 +11,7 @@ import { NSpin } from "naive-ui";
 const props = withDefaults(defineProps<XmindViewerProps>(), {
   showLoading: true,
   loadingSize: "large",
+  contentLoader: undefined,
   viewerOptions: () => ({
     region: "cn",
   }),
@@ -22,8 +23,10 @@ const emits = defineEmits<{
   /** 加载出错，`error` 为错误对象或 `{ status, text }` 响应描述 */
   (e: "error", error: Error | FetchResponseError): void;
   /**
-   * 图纸加载进度，`phase` 为当前阶段，`progressPercentage` 为进度百分比（0~100）；
-   * `render` 阶段拿不到分段进度，以 `0` 开始、`100` 结束，`fetch` 阶段为连续进度。
+   * 思维导图加载进度，`phase` 为当前阶段，`loadingProgress` 为进度百分比（0~100）。
+   *
+   * - `fetch`：文件地址下载阶段，上报分块连续进度；传入本地 `Blob`/`ArrayBuffer` 时不触发；
+   * - `render`：思维导图渲染阶段，拿不到分段进度，以 `0` 开始、`100` 结束。
    */
   (e: "progress", phase: "fetch" | "render", loadingProgress: number): void;
   /** 文件来源为空，未进入加载流程 */
@@ -33,6 +36,7 @@ const emits = defineEmits<{
 }>();
 
 const { isCurrent, loading, result } = useBinaryContentLoader({
+  watchDeep: false,
   source: () => props.source,
   onEmptySource: () => {
     viewerReady.value = true;
@@ -40,6 +44,7 @@ const { isCurrent, loading, result } = useBinaryContentLoader({
       emits("empty-source");
     }
   },
+  contentLoader: props.contentLoader,
   onReset: () => {
     viewerReady.value = false;
     loadingText.value = "";
@@ -69,8 +74,12 @@ const { isCurrent, loading, result } = useBinaryContentLoader({
 
     viewerReady.value = true;
 
-    if (isCurrent()) {
-      loadFile(result);
+    if (isNotNil(result)) {
+      if (isArrayBuffer(result)) {
+        loadFile(result);
+      } else {
+        loadFile(result?.content);
+      }
     }
   },
   onError: (error) => {
@@ -99,8 +108,12 @@ watch(
       initViewer();
     }
 
-    if (isNotNil(result.value) && isCurrent()) {
-      loadFile(result.value);
+    if (isNotNil(result.value)) {
+      if (isArrayBuffer(result.value)) {
+        loadFile(result.value);
+      } else {
+        loadFile(result.value?.content);
+      }
     }
   },
   { immediate: true },
@@ -110,41 +123,35 @@ const loadingText = ref<string>("");
 const viewerReady = ref<boolean>(false);
 
 const handleViewerMapReady = () => {
-  if (!isCurrent()) {
-    return;
+  if (isCurrent()) {
+    reportProgress("render", 100);
+    viewerReady.value = true;
+    emits("ready");
   }
-
-  reportProgress("render", 100);
-  viewerReady.value = true;
-  emits("ready");
 };
 
 function loadFile(buffer: ArrayBuffer) {
-  if (isNil(viewer)) {
-    return;
+  if (isNotNil(viewer) && isCurrent()) {
+    reportProgress("render", 0);
+    viewer.load(buffer);
   }
-
-  reportProgress("render", 0);
-  viewer.load(buffer);
 }
 
 function reportProgress(phase: "fetch" | "render", progressPercentage: number) {
-  if (isCurrent()) {
-    switch (phase) {
-      case "fetch":
-        loadingText.value = `正在加载文件 ${progressPercentage}%`;
-        emits("progress", "fetch", progressPercentage);
-        break;
-      case "render":
-        loadingText.value = `正在渲染文件...`;
-        emits("progress", "render", progressPercentage);
-        break;
-    }
+  switch (phase) {
+    case "fetch":
+      loadingText.value = `正在加载文件 ${progressPercentage}%`;
+      emits("progress", "fetch", progressPercentage);
+      break;
+    case "render":
+      loadingText.value = `正在渲染文件...`;
+      emits("progress", "render", progressPercentage);
+      break;
   }
 }
 
 function handleFetchProgress(processedSize: number, totalSize: number) {
-  if (Number.isFinite(totalSize) && totalSize > 0) {
+  if (Number.isFinite(totalSize) && totalSize > 0 && isCurrent()) {
     reportProgress(
       "fetch",
       Math.min(Math.floor((processedSize / totalSize) * 100), 100),

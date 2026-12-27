@@ -194,18 +194,28 @@ export type DxfViewerProps = {
 export type DwgViewerProps = {
   /** 文件来源：DWG 的 `Blob`、`ArrayBuffer`、资源地址字符串或来源对象 */
   source: DwgViewerSource | Blob | string | ArrayBuffer;
-  /** LibreDWG wasm 资源地址，缺省 `undefined`（使用模块内置默认地址） */
-  libreDwgWasmUrl?: string;
   /** 预览方式：`"dxf"` 转换为 DXF 后预览；`"image"` 转为 SVG 后预览，默认 `"dxf"` */
   mode?: "dxf" | "image";
   /** 是否在预览区显示加载遮罩，默认 `true` */
   showLoading?: boolean;
   /** 加载指示器尺寸，可选 `"small"`、`"medium"`、`"large"` 或像素数值，默认 `"large"` */
   loadingSize?: "small" | "medium" | "large" | number;
+  /**
+   * 自定义内容加载器：根据来源读取并返回二进制内容（`ArrayBuffer`），可异步；
+   * 返回值作为 DWG 转换输入。默认 `undefined`（使用内置加载逻辑）。
+   */
   contentLoader?: BinaryContentLoader<DwgViewerSource>;
-  /** 透传给内嵌 DXF 预览器的属性（剔除受控 `source` 与进度条配置） */
+  /**
+   * 透传给内嵌 DXF 预览器的属性（剔除受控 `source` 与进度条配置）。
+   *
+   * 其中 `viewerOptions` 为非响应式：在内嵌查看器初始化阶段读取，运行时变更不会自动应用到已渲染图纸。
+   */
   dxfViewerOptions?: Omit<DxfViewerProps, "source" | "showProgressBar">;
-  /** 透传给内嵌图片预览器（SVG 兜底预览）的属性（剔除受控 `source`） */
+  /**
+   * 透传给内嵌图片预览器（SVG 兜底预览）的属性（剔除受控 `source`）。
+   *
+   * 其中 `viewerOptions` 为非响应式：在内嵌查看器实例化阶段读取，运行时变更不会自动应用到已渲染图片。
+   */
   imageViewerOptions?: Omit<ImageViewerProps, "source">;
 };
 
@@ -635,18 +645,24 @@ export type XmindViewerProps = {
   showLoading?: boolean;
   /** 加载指示器尺寸，可选 `"small"`、`"medium"`、`"large"` 或像素数值，默认 `"large"` */
   loadingSize?: "small" | "medium" | "large" | number;
+  /**
+   * 自定义内容加载器：根据来源读取并返回二进制内容（`ArrayBuffer`），可异步；
+   * 返回值作为思维导图载入数据。默认 `undefined`（使用内置加载逻辑）。
+   */
   contentLoader?: BinaryContentLoader<Blob | string | ArrayBuffer>;
   /**
-   * 透传给 `xmind-embed-viewer` 查看器的构造配置
+   * 透传给 `xmind-embed-viewer` 查看器的构造配置。
+   *
+   * 非响应式：在查看器实例化阶段读取，运行时变更不会自动应用到已渲染的查看器。
    *
    * @see https://www.npmjs.com/package/xmind-embed-viewer
    */
   viewerOptions?: {
-    /** 内联样式，作用于查看器 iframe；缺省时使用库默认设置 */
+    /** 查看器 iframe 元素的内联样式；缺省时使用库默认尺寸（`350px` 高、`750px` 宽） */
     styles?: Partial<CSSStyleDeclaration>;
-    /** 是否禁用俯仰（Pitch）模式，缺省时使用库默认设置 */
+    /** 是否禁用俯仰（Pitch）模式；缺省不禁用（`false`） */
     isPitchModeDisabled?: boolean;
-    /** 图库区域：`cn` 使用 xmind.cn 节点，`global` 使用 xmind.app 节点；默认 `cn` */
+    /** 图库区域：`cn` 使用 `xmind.cn` 节点，`global` 使用 `xmind.app` 节点；组件缺省 `cn`（库原生默认 `global`） */
     region?: "cn" | "global";
   };
 };

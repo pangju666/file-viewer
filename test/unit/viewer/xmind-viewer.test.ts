@@ -126,6 +126,21 @@ describe("XmindViewer", () => {
     expect(mocks.instances[0].loaded).toBeInstanceOf(ArrayBuffer);
   });
 
+  it("自定义 contentLoader 返回的字节载入查看器", async () => {
+    const customBuffer = new Uint8Array([0x01, 0x02, 0x03]).buffer;
+    const contentLoader = vi.fn(async () => customBuffer);
+
+    await mountXmind({ contentLoader });
+
+    expect(contentLoader).toHaveBeenCalledTimes(1);
+    expect(contentLoader).toHaveBeenCalledWith(
+      XMIND_URL,
+      expect.any(Function),
+      expect.any(AbortSignal),
+    );
+    expect(mocks.instances[0].loaded).toBe(customBuffer);
+  });
+
   it("viewerOptions 透传给查看器构造参数", async () => {
     await mountXmind({
       viewerOptions: {
@@ -212,7 +227,7 @@ describe("XmindViewer", () => {
     expect(mocks.instances[0].loaded).not.toBe(firstLoaded);
   });
 
-  it("已加载图纸后置空来源，发出 empty-source 且不再载入文件", async () => {
+  it("已加载文件后置空来源，发出 empty-source 且不再载入文件", async () => {
     const wrapper = await mountXmind();
     const firstLoaded = mocks.instances[0].loaded;
 
