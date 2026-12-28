@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { logEvent } from "histoire/client";
 import AudioViewer from "@/components/viewer/AudioViewer.vue";
-import { audioFixtures } from "../fixtures/audio.ts";
-import type { AudioViewerSource, FileItem } from "@/types/common.ts";
+import { audioFixtures, type StoryFileItem } from "../fixtures/audio.ts";
+import type { AudioViewerSource } from "@/types/common.ts";
 
 // 无效地址，用于演示 error 分支
 const brokenAudio: string = "https://example.invalid/broken.mp3";
@@ -12,7 +12,7 @@ const brokenCover: string = "https://example.invalid/broken.png";
 
 const first = audioFixtures[0];
 
-const toAudioSource = (item: FileItem): AudioViewerSource => ({
+const toAudioSource = (item: StoryFileItem): AudioViewerSource => ({
   url: item.source as string,
   title: item.name,
   cover: item.cover,

@@ -6,14 +6,14 @@ export type StoryFileItem = FileItem & {
 
 export const videoFixtures: StoryFileItem[] = [
   {
-    name: "sample-20MB",
+    name: "TS 示例文件",
     originalName: "sample-20MB.ts",
     mimeType: "video/mp2t",
     source: "https://cdn.ai2done.com/sample-file/video/sample-20MB.ts",
     extension: "ts",
   },
   {
-    name: "Full HD 1920x1080 (Seawater, drone view video, 30 FPS) (12 秒)",
+    name: "MOV 示例文件",
     originalName: "1416529-hd_1920_1080_30fps.mov",
     mimeType: "video/quicktime",
     source:
@@ -23,7 +23,7 @@ export const videoFixtures: StoryFileItem[] = [
     extension: "mov",
   },
   {
-    name: "Full HD 1920x1080 (Seawater, drone view video, 30 FPS) (12 秒)",
+    name: "MP4 示例文件",
     originalName: "1416529-hd_1920_1080_30fps.mp4",
     mimeType: "video/mp4",
     source:
@@ -31,7 +31,7 @@ export const videoFixtures: StoryFileItem[] = [
     extension: "mp4",
   },
   {
-    name: "1920 × 1080 • 60 秒",
+    name: "带字幕的示例文件",
     originalName: "sample-video-1920x1080-20mb.mp4",
     mimeType: "video/mp4",
     source:
@@ -45,7 +45,7 @@ export const videoFixtures: StoryFileItem[] = [
     extension: "mp4",
   },
   {
-    name: "1920 × 1080 • 10 秒",
+    name: "MKV 示例文件",
     originalName: "sample-video-1920x1080-2mb.mkv",
     mimeType: "video/x-matroska",
     source:
@@ -54,7 +54,7 @@ export const videoFixtures: StoryFileItem[] = [
     extension: "mkv",
   },
   {
-    name: "Full HD 1920x1080 (Seawater, drone view video, 30 FPS) (12 秒)",
+    name: "WMV 示例文件",
     originalName: "1416529-hd_1920_1080_30fps.wmv",
     mimeType: "video/x-ms-wmv",
     source:
@@ -62,7 +62,7 @@ export const videoFixtures: StoryFileItem[] = [
     extension: "wmv",
   },
   {
-    name: "1280 × 720 • 10 秒",
+    name: "MPEG 示例文件",
     originalName: "sample-video-1280x720-2mb.mpeg",
     mimeType: "video/mpeg",
     source:
@@ -71,7 +71,7 @@ export const videoFixtures: StoryFileItem[] = [
     extension: "mpeg",
   },
   {
-    name: "Full HD 1920x1080 (Seawater, drone view video, 30 FPS) (12 秒)",
+    name: "WEBM 示例文件",
     originalName: "1416529-hd_1920_1080_30fps.webm",
     mimeType: "video/webm",
     source:
@@ -79,7 +79,7 @@ export const videoFixtures: StoryFileItem[] = [
     extension: "webm",
   },
   {
-    name: "1280 × 720 • 10 秒",
+    name: "M4V 示例文件",
     originalName: "sample-video-1280x720-2mb.m4v",
     mimeType: "video/x-m4v",
     source:
@@ -88,7 +88,7 @@ export const videoFixtures: StoryFileItem[] = [
     extension: "m4v",
   },
   {
-    name: "1280 × 720 • 10 秒",
+    name: "AVI 示例文件",
     originalName: "sample-video-1280x720-2mb.avi",
     mimeType: "video/x-msvideo",
     source:
@@ -97,7 +97,7 @@ export const videoFixtures: StoryFileItem[] = [
     extension: "avi",
   },
   {
-    name: "1280 × 720 • 10 秒",
+    name: "FLV 示例文件",
     originalName: "sample-video-1280x720-2mb.flv",
     mimeType: "video/x-flv",
     source:
@@ -106,7 +106,7 @@ export const videoFixtures: StoryFileItem[] = [
     extension: "flv",
   },
   {
-    name: "640 × 360 • 10 秒",
+    name: "3GP 示例文件",
     originalName: "sample-video-640x360-1mb.3gp",
     mimeType: "video/3gpp",
     source:
@@ -115,21 +115,21 @@ export const videoFixtures: StoryFileItem[] = [
     extension: "3gp",
   },
   {
-    name: "SD 640x360 (Seawater, drone view video, 30 FPS) (12 秒)",
+    name: "OGG 示例文件",
     originalName: "1416529-sd_640_360_30fps.ogg",
     mimeType: "video/ogg",
     source: "https://disk.sample.cat/samples/ogg/1416529-sd_640_360_30fps.ogg",
     extension: "ogg",
   },
   {
-    name: "sample-1MB",
+    name: "TS切片 m3u8",
     originalName: "sample-1MB.m3u8",
     mimeType: "application/x-mpegurl",
     source: "https://cdn.ai2done.com/sample-file/video/sample-1MB.m3u8",
     extension: "m3u8",
   },
   {
-    name: "Video.js Demo M3u8",
+    name: "HLS流 m3u8",
     originalName: "BV3YZtogl89mg9VcNBhhnHm02Y34zI1nlMuMQfAbl3dM.m3u8",
     mimeType: "application/x-mpegurl",
     source:
