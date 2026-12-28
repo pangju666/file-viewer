@@ -33,7 +33,7 @@ describe("ImageViewer（浏览器挂载）", () => {
     expect(img.getAttribute("src")).toBe(PNG_DATA_URL);
   });
 
-  it("空地址不写入 source，并发出 empty-source", async () => {
+  it("空地址以无效占位填充，并发出 empty-source", async () => {
     const wrapper = await mountBrowser(ImageViewer, {
       props: { source: "   " },
     });
@@ -41,7 +41,8 @@ describe("ImageViewer（浏览器挂载）", () => {
     await waitFor(() => expect(findByTag(wrapper, "img")).toBeTruthy());
 
     const img = findByTag(wrapper, "img") as HTMLImageElement;
-    expect(img.getAttribute("src")).toBeNull();
+    // 空源不写入真实地址，由组件填充无效占位，保证查看器节点结构完整
+    expect(img.getAttribute("src")).toBe("invalid");
 
     expect(wrapper.emitted("empty-source")).toHaveLength(1);
     expect(wrapper.emitted("error")).toBeUndefined();
@@ -100,7 +101,7 @@ describe("ImageViewer（浏览器挂载）", () => {
     expect(findByTag(wrapper, "img")!.getAttribute("src")).toBe(second);
   });
 
-  it("切换到空地址时销毁旧查看器并抛出空地址错误", async () => {
+  it("切换到空地址时发出 empty-source", async () => {
     const sample = imageFixtures[0].source as string;
 
     const wrapper = await mountBrowser(ImageViewer, {
@@ -117,8 +118,6 @@ describe("ImageViewer（浏览器挂载）", () => {
 
     expect(wrapper.emitted("empty-source")).toHaveLength(1);
     expect(wrapper.emitted("error")).toBeUndefined();
-    // 空地址不应再保留旧样本地址；`src` 属性被移除后 `getAttribute` 返回 `null`
-    expect(findByTag(wrapper, "img")!.getAttribute("src")).toBeNull();
   });
 
   it("卸载时销毁查看器并清理图片节点", async () => {

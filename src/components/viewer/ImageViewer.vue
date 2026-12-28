@@ -53,6 +53,13 @@ const { isCurrent, result } = useSourceLoader<
   isEmptySource: (src) => !hasFileUrl(src),
   onEmptySource: () => {
     if (isCurrent()) {
+      if (isNotNil(containerRef.value)) {
+        addImage("invalid");
+
+        viewer?.update();
+        viewer?.view(0);
+      }
+
       emits("empty-source");
     }
   },
@@ -61,9 +68,9 @@ const { isCurrent, result } = useSourceLoader<
       ViewerClass = (await import("viewerjs")).default;
       await import("viewerjs/dist/viewer.css");
 
-      if (isNotNil(imageRef.value)) {
+      if (isNotNil(containerRef.value)) {
         viewer = new ViewerClass(
-          imageRef.value,
+          containerRef.value,
           getViewerOptions(props.viewerOptions),
         );
       }
@@ -79,9 +86,13 @@ const { isCurrent, result } = useSourceLoader<
     if (isNil(ViewerClass)) {
       emits("ready");
     } else {
-      if (isCurrent() && isNotNil(imageRef.value)) {
-        imageRef.value.src = result;
-        viewer?.update();
+      if (isCurrent()) {
+        if (isNotNil(containerRef.value)) {
+          addImage(result);
+
+          viewer?.update();
+          viewer?.view(0);
+        }
       }
     }
   },
@@ -106,16 +117,16 @@ let ViewerClass: typeof Viewer | undefined;
 
 let viewer: Viewer | null = null;
 
-const imageRef = ref<HTMLImageElement>();
+const containerRef = ref<HTMLElement>();
 
 const useDefault = ref<boolean>(false);
 
 watch(
-  () => imageRef.value,
+  () => containerRef.value,
   (val) => {
     if (isNotNil(val)) {
       if (isCurrent() && isNotNil(result.value)) {
-        val.src = result.value;
+        addImage(result.value);
       }
 
       if (isNotNil(ViewerClass) && isNil(viewer)) {
@@ -129,14 +140,29 @@ watch(
 watch(
   () => props.viewerOptions,
   (val) => {
-    if (isNotNil(val)) {
-      viewer?.update(getViewerOptions(val));
-    }
+    viewer?.update(getViewerOptions(val));
   },
   { deep: true },
 );
 
-function getViewerOptions(options: Viewer.Options) {
+function addImage(imageUrl: string) {
+  if (isNotNil(containerRef.value)) {
+    for (const child of containerRef.value.children) {
+      child.remove();
+    }
+
+    const img = document.createElement("img");
+    img.style.display = "none";
+    img.onerror = handleImageError;
+    img.src = imageUrl;
+
+    const element = document.createElement("li");
+    element.appendChild(img);
+    containerRef.value.insertBefore(element, containerRef.value.firstChild);
+  }
+}
+
+function getViewerOptions(options?: Viewer.Options): Viewer.Options {
   return {
     ...(options ?? {}),
     inline: true,
@@ -161,8 +187,8 @@ function getViewerOptions(options: Viewer.Options) {
   };
 }
 
-function handleImageError(e: Event) {
-  if (e?.type === "error" && isNotNil(result.value) && isCurrent()) {
+function handleImageError() {
+  if (isNotNil(result.value) && isCurrent()) {
     emits("error");
   }
 }
@@ -188,13 +214,13 @@ function renderToolbar({ nodes }: ImageRenderToolbarProps) {
       :src="result"
       @error="handleImageError"
     />
-    <div v-else class="pangju-wh-100">
-      <img
-        ref="imageRef"
-        style="display: none"
-        src=""
-        @error="handleImageError"
-      />
-    </div>
+    <!--    <img
+      v-else
+      ref="imageRef"
+      style="display: none"
+      src=""
+      @error="handleImageError"
+    />-->
+    <ul v-else ref="containerRef" style="display: none"></ul>
   </div>
 </template>

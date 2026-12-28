@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({
   }>,
   destroy: vi.fn(),
   updates: [] as Array<Record<string, unknown> | undefined>,
+  views: [] as Array<number | undefined>,
 }));
 
 // 组件在 onMounted 内动态 import("viewerjs")，这里用 mock 构造器拦截
@@ -36,6 +37,10 @@ vi.mock("viewerjs", () => ({
 
     update(opts?: Record<string, unknown>) {
       mocks.updates.push(opts);
+    }
+
+    view(index?: number) {
+      mocks.views.push(index);
     }
 
     destroy() {
@@ -79,11 +84,11 @@ describe("ImageViewer", () => {
       expect(wrapper.find("img").attributes("src")).toBe(IMAGE);
     });
 
-    it("构造查看器时传入 img 元素并使用默认内联选项", async () => {
+    it("构造查看器时传入 ul 容器并使用默认内联选项", async () => {
       const wrapper = await mountImage();
       const instance = lastInstance();
 
-      expect(instance.el).toBe(wrapper.find("img").element);
+      expect(instance.el).toBe(wrapper.find("ul").element);
       expect(instance.opts.inline).toBe(true);
       expect(instance.opts.navbar).toBe(false);
       expect(instance.opts.button).toBe(false);
@@ -226,7 +231,9 @@ describe("ImageViewer", () => {
       const wrapper = await mountImage();
       mocks.updates.length = 0;
 
-      await wrapper.setProps({ viewerOptions: { title: "动态标题" } });
+      await wrapper.setProps({
+        viewerOptions: { title: "动态标题" },
+      } as Record<string, unknown>);
       await flushPromises();
       await nextTick();
 
