@@ -1,6 +1,5 @@
 import { ref, type Ref } from "vue";
 import { useSourceLoader } from "@/hooks/useSourceLoader.ts";
-import { readResponseBytesWithProgress } from "@/utils/utils.ts";
 import { utf8Charset } from "@/utils/constants.ts";
 import {
   isArrayBuffer,
@@ -16,7 +15,8 @@ import type {
   TextContentLoader,
   TextContentSource,
 } from "@/types/common.ts";
-import { isNotBlankString } from "@pangju666/utils/predicate";
+import { isFiniteNumber, isNotBlankString } from "@pangju666/utils/predicate";
+import { readResponseBytes } from "@pangju666/utils/dom";
 
 /** {@link useTextContentLoader} 的配置与事件回调。 */
 export interface UseTextContentLoaderOptions<
@@ -93,7 +93,7 @@ export function useTextContentLoader<
   const currentProgress = ref<number>(0);
 
   const handleProgress = (processedSize: number, totalSize: number) => {
-    if (Number.isFinite(totalSize) && totalSize > 0) {
+    if (isFiniteNumber(totalSize)) {
       const percentage = (processedSize / totalSize) * 100;
       currentProgress.value = Math.min(Math.floor(percentage), 100);
     }
@@ -250,7 +250,7 @@ async function readFromUrl(
     throw { status: response.status, text: await response.text() };
   }
 
-  const bytes = await readResponseBytesWithProgress(response, onProgress);
+  const bytes = await readResponseBytes(response, onProgress);
   if (isNil(bytes)) {
     throw {
       status: response.status,

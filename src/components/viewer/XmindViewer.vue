@@ -7,6 +7,7 @@ import type { FetchResponseError } from "@/types/common.ts";
 import { useBinaryContentLoader } from "@/hooks/useBinaryContentLoader.ts";
 import type { XMindEmbedViewer } from "xmind-embed-viewer";
 import { NSpin } from "naive-ui";
+import { isFiniteNumber } from "@pangju666/utils/predicate";
 
 const props = withDefaults(defineProps<XmindViewerProps>(), {
   showLoading: true,
@@ -151,7 +152,7 @@ function reportProgress(phase: "fetch" | "render", progressPercentage: number) {
 }
 
 function handleFetchProgress(processedSize: number, totalSize: number) {
-  if (Number.isFinite(totalSize) && totalSize > 0 && isCurrent()) {
+  if (isFiniteNumber(totalSize) && isCurrent()) {
     reportProgress(
       "fetch",
       Math.min(Math.floor((processedSize / totalSize) * 100), 100),

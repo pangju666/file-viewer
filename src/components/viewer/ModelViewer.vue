@@ -7,7 +7,7 @@ import { getExtensionByMimeType, getFileUrl } from "@/utils/utils.ts";
 import "@/assets/css/pangju.css";
 import { omit, toKebabCaseKeys } from "es-toolkit/object";
 import type { ModelViewerSource } from "@/types/common.ts";
-import { isNotBlankString } from "@pangju666/utils/predicate";
+import { isFiniteNumber, isNotBlankString } from "@pangju666/utils/predicate";
 import { getExtensionSync } from "@pangju666/utils/file";
 
 const props = withDefaults(defineProps<ModelViewerProps>(), {
@@ -122,10 +122,7 @@ function handleLoadingProgressChange() {
     return;
   }
 
-  if (
-    isNumber(element.loadingProgress) &&
-    Number.isFinite(element.loadingProgress)
-  ) {
+  if (isFiniteNumber(element.loadingProgress)) {
     emits("progress", element.loadingProgress);
   }
 }

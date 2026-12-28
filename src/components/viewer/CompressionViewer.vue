@@ -11,10 +11,7 @@ import {
 } from "naive-ui";
 import type { CompressionViewerProps } from "@/types/options.ts";
 import { computed, h, ref, type VNodeChild, watch } from "vue";
-import {
-  getExtensionByMimeType,
-  readResponseBytesWithProgress,
-} from "@/utils/utils.ts";
+import { getExtensionByMimeType } from "@/utils/utils.ts";
 import type { Archive } from "libarchive.js";
 import type {
   CompressionFileTreeOption,
@@ -23,7 +20,7 @@ import type {
   ProgressCallback,
 } from "@/types/common.ts";
 import { useSourceLoader } from "@/hooks/useSourceLoader.ts";
-import { isNotBlankString } from "@pangju666/utils/predicate";
+import { isFiniteNumber, isNotBlankString } from "@pangju666/utils/predicate";
 import {
   isBlob,
   isFile,
@@ -47,14 +44,13 @@ import {
   Folder,
   FolderOpenOutline,
 } from "@vicons/ionicons5";
-import { delay } from "es-toolkit/promise";
 import "@/assets/css/pangju.css";
 import type { ArchiveReader } from "libarchive.js/dist/build/compiled/archive-reader";
 import {
   supportedCompressionExtensions,
   supportedCompressionMimeTypes,
 } from "@/utils/constants.ts";
-import { downloadFile } from "@pangju666/utils/dom";
+import { downloadBlob, readResponseBytes } from "@pangju666/utils/dom";
 import { filenameNanoid } from "@/utils/constants.ts";
 
 type RenderSwitcherIcon = (props: {
@@ -246,22 +242,19 @@ watch(
 
 const defaultRenderSuffix = ({ option }: { option: TreeOption }) => {
   const node = option as CompressionFileTreeOption;
-  if (node.isLeaf && !node.disabled && isNotNil(node.file)) {
+  if (node.isLeaf && !node.disabled && isFile(node.file)) {
     return h(
       NButton,
       {
         text: true,
         type: "primary",
-        onClick: async (event: Event) => {
+        onClick: (event: Event) => {
           event?.stopPropagation();
 
           if (isFunction(props.customDownload)) {
             props.customDownload(node.file as File);
           } else {
-            const downloadUrl = URL.createObjectURL(node.file as File);
-            downloadFile(downloadUrl, (node.file as File).name);
-            await delay(1000);
-            URL.revokeObjectURL(downloadUrl);
+            downloadBlob(node.file as File);
           }
         },
       },
@@ -374,7 +367,7 @@ async function setChildren(
           }
         }
 
-        node.fileEncoding = getMimeTypeCharsetSync(node.mimeType);
+        node.fileEncoding = getMimeTypeCharsetSync(node.mimeType as string);
       }
 
       if (isFunction(props.renderFileIcon)) {
@@ -571,10 +564,7 @@ async function fetchFile(
     throw { status: response.status, text: await response.text() };
   }
 
-  const bytes = await readResponseBytesWithProgress(
-    response,
-    handleFetchProgress,
-  );
+  const bytes = await readResponseBytes(response, handleFetchProgress);
   if (isNil(bytes)) {
     throw { status: response.status, text: "无法读取响应内容" };
   }
@@ -629,7 +619,7 @@ function reportProgress(
 }
 
 const handleFetchProgress: ProgressCallback = (processedSize, totalSize) => {
-  if (Number.isFinite(totalSize) && totalSize > 0 && isCurrent()) {
+  if (isFiniteNumber(totalSize) && isCurrent()) {
     reportProgress(
       "fetch",
       Math.min(Math.floor((processedSize / totalSize) * 100), 100),

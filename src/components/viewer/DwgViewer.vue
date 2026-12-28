@@ -4,7 +4,7 @@ import type { DwgViewerProps } from "@/types/options.ts";
 import "@/assets/css/pangju.css";
 import { isArrayBuffer, isNil } from "es-toolkit/predicate";
 import type { Dwg_File_Type, LibreDwgEx } from "@mlightcad/libredwg-web";
-import { isNotBlankString } from "@pangju666/utils/predicate";
+import { isFiniteNumber, isNotBlankString } from "@pangju666/utils/predicate";
 import DxfViewer from "@/components/viewer/DxfViewer.vue";
 import type {
   DwgViewerSource,
@@ -272,7 +272,7 @@ function handleProgress(
   processedSize: number,
   totalSize: number,
 ) {
-  if (Number.isFinite(totalSize) && totalSize > 0) {
+  if (isFiniteNumber(totalSize)) {
     reportProgress(
       phase,
       Math.min(Math.floor((processedSize / totalSize) * 100), 100),

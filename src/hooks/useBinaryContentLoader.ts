@@ -1,6 +1,5 @@
 import { ref, type Ref } from "vue";
 import { useSourceLoader } from "@/hooks/useSourceLoader.ts";
-import { readResponseBytesWithProgress } from "@/utils/utils.ts";
 import {
   isArrayBuffer,
   isBlob,
@@ -8,13 +7,14 @@ import {
   isNil,
   isPlainObject,
 } from "es-toolkit/predicate";
-import { isNotBlankString } from "@pangju666/utils/predicate";
+import { isFiniteNumber, isNotBlankString } from "@pangju666/utils/predicate";
 import type {
   BinaryContentLoader,
   BinaryContentSource,
   FetchResponseError,
   ProgressCallback,
 } from "@/types/common.ts";
+import { readResponseBytes } from "@pangju666/utils/dom";
 
 /** {@link useBinaryContentLoader} 的配置与事件回调。 */
 export interface UseBinaryContentLoaderOptions<
@@ -95,7 +95,7 @@ export function useBinaryContentLoader<
   const currentProgress = ref<number>(0);
 
   const handleProgress = (processedSize: number, totalSize: number) => {
-    if (Number.isFinite(totalSize) && totalSize > 0) {
+    if (isFiniteNumber(totalSize)) {
       const percentage = (processedSize / totalSize) * 100;
       currentProgress.value = Math.min(Math.floor(percentage), 100);
     }
@@ -208,7 +208,7 @@ async function readFromUrl(
     throw { status: response.status, text: await response.text() };
   }
 
-  const bytes = await readResponseBytesWithProgress(response, onProgress);
+  const bytes = await readResponseBytes(response, onProgress);
   if (isNil(bytes)) {
     throw {
       status: response.status,

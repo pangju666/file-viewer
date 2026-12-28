@@ -24,7 +24,7 @@ import {
 } from "es-toolkit/predicate";
 import { hasFileUrl } from "@/utils/utils.ts";
 import { utf8Charset } from "@/utils/constants.ts";
-import { isNotBlankString } from "@pangju666/utils/predicate";
+import { isFiniteNumber, isNotBlankString } from "@pangju666/utils/predicate";
 import { useSourceLoader } from "@/hooks/useSourceLoader.ts";
 
 type DxfLayerItem = LayerInfo & { isVisible: boolean };
@@ -278,7 +278,7 @@ async function loadDxf(source: Exclude<DxfViewerSource, string>) {
           return;
         }
 
-        if (Number.isFinite(totalSize) && totalSize > 0) {
+        if (isFiniteNumber(totalSize)) {
           const percentage = (processedSize / totalSize) * 100;
           currentProgress.value = Math.min(Math.floor(percentage), 100);
         }

@@ -1,10 +1,6 @@
 import { mimeTypeExtensionMap } from "@/utils/constants";
-import type {
-  DataSource,
-  ProgressCallback,
-  UrlSource,
-} from "@/types/common.ts";
-import { isFunction, isNil, isNotNil, isPromise } from "es-toolkit/predicate";
+import type { DataSource, UrlSource } from "@/types/common.ts";
+import { isFunction, isNotNil, isPromise } from "es-toolkit/predicate";
 import { isNotBlankString } from "@pangju666/utils/predicate";
 import { OCTET_STREAM_MIME_TYPE } from "@pangju666/utils/file";
 
@@ -76,50 +72,4 @@ export async function getData<T>(value: DataSource<T>): Promise<T[]> {
   }
 
   return (result as T[]) ?? [];
-}
-
-/**
- * 流式读取响应体为字节数组，并按分块累计上报下载进度。
- * 响应体不可读（无可用 reader）时返回 `null`，由调用方按错误处理。
- *
- * @param response 成功响应
- * @param onProgress 进度回调：`processedSize` 为已读字节数，`totalSize` 为总字节数（未知为 `NaN`）
- * @returns 响应体字节数组；不可读时返回 `null`
- */
-export async function readResponseBytesWithProgress(
-  response: Response,
-  onProgress?: ProgressCallback,
-): Promise<Uint8Array<ArrayBuffer> | null> {
-  const reader = response.body?.getReader();
-  if (isNil(reader)) {
-    return null;
-  }
-
-  const contentLengthHeader = response.headers.get("Content-Length");
-  const totalSize = isNotBlankString(contentLengthHeader)
-    ? parseInt(contentLengthHeader, 10)
-    : NaN;
-
-  const chunks: Uint8Array[] = [];
-  let receivedSize = 0;
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) {
-      break;
-    }
-    if (isNil(value)) {
-      continue;
-    }
-    chunks.push(value);
-    receivedSize += value.length;
-    onProgress?.(receivedSize, totalSize);
-  }
-
-  const all = new Uint8Array(receivedSize);
-  let position = 0;
-  for (const chunk of chunks) {
-    all.set(chunk, position);
-    position += chunk.length;
-  }
-  return all;
 }
