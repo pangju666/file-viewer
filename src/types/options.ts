@@ -553,13 +553,14 @@ export type CompressionViewerProps = {
   loadingSize?: "small" | "medium" | "large" | number;
   /**
    * 自定义压缩文件加载器：将传入的 `Blob` 或资源地址（`string`）读取为压缩文件 `File`，缺省走内置读取与规整逻辑。
+   *
+   * @param source 待规整的来源：资源地址（`string`）或 `Blob`
+   * @param mimeType 来源携带的 MIME 类型，可空
+   * @param onProgress 读取进度回调：`processedSize` 为已读取字节数，`totalSize` 为总字节数（未知为 `NaN`）
    */
   fileLoader?: (
-    /* 待规整的来源：资源地址（`string`）或 `Blob` */
     source: string | Blob,
-    /* 来源携带的 MIME 类型，可空 */
     mimeType?: string,
-    /* 读取进度回调：`processedSize` 为已读取字节数，`totalSize` 为总字节数（未知为 `NaN`） */
     onProgress?: ProgressCallback,
   ) => File | Promise<File>;
   /**
@@ -584,53 +585,62 @@ export type CompressionViewerProps = {
    * 自定义文件类型探测函数：接收解压出的 `File`，返回其 MIME 类型（可异步）。
    * 仅在 `autoDetectType` 为 `true` 时生效；缺省时使用内置 magic bytes 嗅探。
    * 返回空字符串时兜底为 `application/octet-stream`。
+   *
+   * @param file 解压出的文件对象
    */
-  detectFileType?: (
-    /* 解压出的文件对象 */
-    file: File,
-  ) => string | Promise<string>;
-  /** 点击文件节点下载按钮时的自定义下载处理；缺省时使用内置方式（创建临时 Object URL 下载） */
-  customDownload?: (
-    /* 待下载的文件对象 */
-    file: File,
-  ) => void;
-  /** 自定义树节点展开/折叠切换图标的渲染函数；缺省时使用内置图标 */
+  detectFileType?: (file: File) => string | Promise<string>;
+  /**
+   * 点击文件节点下载按钮时的自定义下载处理；缺省时使用内置方式（创建临时 Object URL 下载）。
+   *
+   * @param file 待下载的文件对象
+   */
+  customDownload?: (file: File) => void;
+  /**
+   * 自定义树节点展开/折叠切换图标的渲染函数；缺省时使用内置图标。
+   *
+   * @param props 渲染属性
+   */
   renderSwitcherIcon?: (props: {
-    /* 当前树节点 */
+    /** 当前树节点 */
     option: CompressionFileTreeOption;
-    /* 当前是否展开 */
+    /** 当前是否展开 */
     expanded: boolean;
-    /* 当前是否选中 */
+    /** 当前是否选中 */
     selected: boolean;
   }) => VNodeChild;
-  /** 自定义文件夹图标的渲染函数，入参 `isCollapse` 表示当前是否为折叠态；缺省时使用内置文件夹图标 */
-  renderFolderIcon?: (
-    /* 压缩包内条目名（目录名） */
-    entryName: string,
-    /* 当前是否为折叠态 */
-    isCollapse: boolean,
-  ) => VNodeChild;
-  /** 自定义文件图标的渲染函数；缺省时使用内置文件图标 */
+  /**
+   * 自定义文件夹图标的渲染函数，入参 `isCollapse` 表示当前是否为折叠态；缺省时使用内置文件夹图标。
+   *
+   * @param entryName 压缩包内条目名（目录名）
+   * @param isCollapse 当前是否为折叠态
+   */
+  renderFolderIcon?: (entryName: string, isCollapse: boolean) => VNodeChild;
+  /**
+   * 自定义文件图标的渲染函数；缺省时使用内置文件图标。
+   *
+   * @param entryName 压缩包内条目名（文件名）
+   * @param file 解压出的文件对象
+   * @param mimeType 探测到的 MIME 类型，可能缺失
+   * @param extension 扩展名，可能缺失
+   */
   renderFileIcon?: (
-    /* 压缩包内条目名（文件名） */
     entryName: string,
-    /* 解压出的文件对象 */
     file: File,
-    /* 探测到的 MIME 类型，可能缺失 */
     mimeType?: string,
-    /* 扩展名，可能缺失 */
     extension?: string,
   ) => VNodeChild;
   /**
    * 自定义树节点后缀内容的渲染函数；`info.option` 为当前节点，`selected`/`checked` 为选中与勾选状态。
    * 缺省为文件节点渲染内置下载按钮，点击后调用 `customDownload` 或走内置下载；非文件节点不渲染。
+   *
+   * @param info 渲染信息
    */
   renderSuffix?: (info: {
-    /* 当前树节点 */
+    /** 当前树节点 */
     option: CompressionFileTreeOption;
-    /* 当前是否勾选 */
+    /** 当前是否勾选 */
     checked: boolean;
-    /* 当前是否选中 */
+    /** 当前是否选中 */
     selected: boolean;
   }) => VNodeChild;
   /**
@@ -735,15 +745,16 @@ export type FileListProps = {
   /**
    * 分页加载回调：接收当前页码、已选类型、已选标签、搜索关键字，返回当前页列表项；
    * 传入后列表进入分页加载模式。默认 `undefined`（不分页加载，走本地 `data` 过滤）。
+   *
+   * @param page 当前页码（从 1 起）
+   * @param types 已选类型集合
+   * @param tags 已选标签集合
+   * @param keyword 搜索关键字
    */
   onLoad?: (
-    /* 当前页码（从 1 起） */
     page: number,
-    /* 已选类型集合 */
     types?: string[],
-    /* 已选标签集合 */
     tags?: string[],
-    /* 搜索关键字 */
     keyword?: string,
   ) => Promise<FileItem[]> | FileItem[];
   /** 是否已无更多数据，默认 `undefined`；仅在传入 `onLoad` 分页加载模式时生效 */
@@ -754,22 +765,24 @@ export type FileListProps = {
    *
    * 仅在本地 `data` 模式下生效；传入 `onLoad` 分页加载模式时，
    * 过滤由外部 `onLoad` 回调处理，该函数不参与。
+   *
+   * @param file 当前列表项
+   * @param types 已选类型集合
+   * @param tags 已选标签集合
+   * @param keyword 搜索关键字
    */
   filter?: (
-    /* 当前列表项 */
     file: FileItem,
-    /* 已选类型集合 */
     types?: string[],
-    /* 已选标签集合 */
     tags?: string[],
-    /* 搜索关键字 */
     keyword?: string,
   ) => boolean;
-  /** 自定义下载处理，替代默认下载行为，默认 `undefined` */
-  customDownload?: (
-    /* 待下载的列表项 */
-    fileItem: FileItem,
-  ) => void;
+  /**
+   * 自定义下载处理，替代默认下载行为，默认 `undefined`。
+   *
+   * @param fileItem 待下载的列表项
+   */
+  customDownload?: (fileItem: FileItem) => void;
   /** 类型/标签/关键词筛选触发时是否防抖，默认 `true` */
   debounce?: boolean;
   /** 防抖间隔（单位 ms），默认 `300`；仅在 `debounce` 为 `true` 时生效 */
@@ -844,9 +857,10 @@ export type FilePreviewProps = {
    * 自定义文件类型检测函数，传入后优先于内置检测逻辑；接收当前文件项，
    * 返回（或异步返回）识别出的 MIME 类型与扩展名，缺省字段由内置逻辑兜底。
    * 默认 `undefined`（使用内置检测逻辑）。
+   *
+   * @param file 待检测的当前文件项
    */
   detectFileType?: (
-    /* 待检测的当前文件项 */
     file: FileItem,
   ) =>
     | { mimeType?: string; extension?: string }
@@ -903,11 +917,10 @@ export type FilePreviewProps = {
   /**
    * 自定义文件排除规则：返回 `true` 时排除该文件，不进入预览并派发 `unsupported-type` 事件；
    * 默认 `undefined`（不排除任何文件，使用内置匹配规则）。
+   *
+   * @param fileInfo 解析后的文件信息
    */
-  excludeFile?: (
-    /* 解析后的文件信息 */
-    fileInfo: FilePreviewInfo,
-  ) => boolean;
+  excludeFile?: (fileInfo: FilePreviewInfo) => boolean;
   /**
    * 自定义预览分支匹配规则：接收解析后的文件信息，返回是否命中自定义预览；
    * 默认 `undefined`（使用内置匹配规则）。
@@ -959,37 +972,37 @@ export type FilePreviewProps = {
   maxSizeLimit?:
     | number
     | {
-        /* 自定义预览分支文件的大小上限（字节） */
+        /** 自定义预览分支文件的大小上限（字节） */
         custom?: number;
-        /* 音频分类文件的大小上限（字节） */
+        /** 音频分类文件的大小上限（字节） */
         audio?: number;
-        /* DXF 图纸分类文件的大小上限（字节） */
+        /** DXF 图纸分类文件的大小上限（字节） */
         dxf?: number;
-        /* DWG 图纸分类文件的大小上限（字节） */
+        /** DWG 图纸分类文件的大小上限（字节） */
         dwg?: number;
-        /* 图片分类文件的大小上限（字节） */
+        /** 图片分类文件的大小上限（字节） */
         image?: number;
-        /* 全景图分类文件的大小上限（字节） */
+        /** 全景图分类文件的大小上限（字节） */
         sphereImage?: number;
-        /* JSON 数据分类文件的大小上限（字节） */
+        /** JSON 数据分类文件的大小上限（字节） */
         json?: number;
-        /* Markdown 文档分类文件的大小上限（字节） */
+        /** Markdown 文档分类文件的大小上限（字节） */
         markdown?: number;
-        /* 3D 模型分类文件的大小上限（字节） */
+        /** 3D 模型分类文件的大小上限（字节） */
         model?: number;
-        /* Office 文档分类文件的大小上限（字节） */
+        /** Office 文档分类文件的大小上限（字节） */
         office?: number;
-        /* PDF 文档分类文件的大小上限（字节） */
+        /** PDF 文档分类文件的大小上限（字节） */
         pdf?: number;
-        /* 视频分类文件的大小上限（字节） */
+        /** 视频分类文件的大小上限（字节） */
         video?: number;
-        /* 纯文本分类文件的大小上限（字节） */
+        /** 纯文本分类文件的大小上限（字节） */
         text?: number;
-        /* 压缩包分类文件的大小上限（字节） */
+        /** 压缩包分类文件的大小上限（字节） */
         compression?: number;
-        /* XML 数据分类文件的大小上限（字节） */
+        /** XML 数据分类文件的大小上限（字节） */
         xml?: number;
-        /* XMind 思维导图分类文件的大小上限（字节） */
+        /** XMind 思维导图分类文件的大小上限（字节） */
         xmind?: number;
       };
 };

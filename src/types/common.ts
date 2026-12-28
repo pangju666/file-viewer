@@ -381,17 +381,17 @@ export type CompressionFileTreeOption = TreeOption & {
  * 返回对象形式 `{ source, content }` 时，`source` 为来源对象（可携带 `fileEncoding`），用于回传加载结果对应的来源；仅返回字符串时无法回传文件编码。
  *
  * @template T 来源类型
+ * @param source 待读取的来源：`Blob`、`ArrayBuffer`、资源地址（`string`）或 `{ source }` 对象
+ * @param fileEncoding 文件编码（由调用层兜底为 UTF-8）
+ * @param onProgress 进度回调：`processedSize` 为已读取字节数，`totalSize` 为总字节数（未知为 `NaN`），分块读取时上报
+ * @param signal 本次加载的中断信号；换代际 / 卸载 / 主动 abort 时触发，加载器应据此取消在途读取
  */
 export type TextContentLoader<
   T extends TextContentSource | Blob | string | ArrayBuffer,
 > = (
-  /* 待读取的来源：`Blob`、`ArrayBuffer`、资源地址（`string`）或 `{ source }` 对象 */
   source: T | Blob | string | ArrayBuffer,
-  /* 文件编码（由调用层兜底为 UTF-8） */
   fileEncoding: string,
-  /* 进度回调：`processedSize` 为已读取字节数，`totalSize` 为总字节数（未知为 `NaN`），分块读取时上报 */
   onProgress: ProgressCallback,
-  /* 本次加载的中断信号；换代际 / 卸载 / 主动 abort 时触发，加载器应据此取消在途读取 */
   signal?: AbortSignal,
 ) =>
   | { source: T; content: string }
@@ -405,15 +405,15 @@ export type TextContentLoader<
  * 返回对象形式 `{ source, content }` 时，`source` 为来源对象（可携带该来源类型的附加字段）；仅返回字节缓冲时无法回传附加字段。
  *
  * @template T 来源类型
+ * @param source 待读取的来源：`Blob`、`ArrayBuffer`、资源地址（`string`）或 `{ source }` 对象
+ * @param onProgress 进度回调：`processedSize` 为已读取字节数，`totalSize` 为总字节数（未知为 `NaN`），分块读取时上报
+ * @param signal 本次加载的中断信号；换代际 / 卸载 / 主动 abort 时触发，加载器应据此取消在途读取
  */
 export type BinaryContentLoader<
   T extends BinaryContentSource | Blob | string | ArrayBuffer,
 > = (
-  /* 待读取的来源：`Blob`、`ArrayBuffer`、资源地址（`string`）或 `{ source }` 对象 */
   source: T | Blob | string | ArrayBuffer,
-  /* 进度回调：`processedSize` 为已读取字节数，`totalSize` 为总字节数（未知为 `NaN`），分块读取时上报 */
   onProgress: ProgressCallback,
-  /* 本次加载的中断信号；换代际 / 卸载 / 主动 abort 时触发，加载器应据此取消在途读取 */
   signal: AbortSignal,
 ) =>
   | { source: T; content: ArrayBuffer }
@@ -421,7 +421,12 @@ export type BinaryContentLoader<
   | ArrayBuffer
   | Promise<ArrayBuffer>;
 
-/** 下载/读取进度回调：`processedSize` 为已处理字节数，`totalSize` 为总字节数（未知为 `NaN`） */
+/**
+ * 下载/读取进度回调。
+ *
+ * @param processedSize 已处理字节数
+ * @param totalSize 总字节数；未知为 `NaN`
+ */
 export type ProgressCallback = (
   processedSize: number,
   totalSize: number,
