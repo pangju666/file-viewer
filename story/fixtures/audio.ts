@@ -6,7 +6,7 @@ export type StoryFileItem = FileItem & {
 
 export const audioFixtures: StoryFileItem[] = [
   {
-    name: "300 秒 • 128 kbps",
+    name: "MP3 示例文件",
     originalName: "sample-audio-5min-128kbps.mp3",
     mimeType: "audio/mpeg",
     source:
@@ -17,7 +17,7 @@ export const audioFixtures: StoryFileItem[] = [
     extension: "mp3",
   },
   {
-    name: "60 秒 • AAC 192 kbps",
+    name: "M4A 示例文件",
     originalName: "sample-audio-60s-192kbps.m4a",
     mimeType: "audio/mp4",
     source:
@@ -26,7 +26,7 @@ export const audioFixtures: StoryFileItem[] = [
     extension: "m4a",
   },
   {
-    name: "60 秒 • ADTS 128 kbps",
+    name: "AAC 示例文件",
     originalName: "sample-audio-60s-192kbps.aac",
     mimeType: "audio/aac",
     source:
@@ -35,7 +35,7 @@ export const audioFixtures: StoryFileItem[] = [
     extension: "aac",
   },
   {
-    name: "30 秒 • 16 位 44.1 kHz",
+    name: "WAV 示例文件",
     originalName: "sample-audio-30s-16bit-44khz.wav",
     mimeType: "audio/wav",
     source:
@@ -44,21 +44,21 @@ export const audioFixtures: StoryFileItem[] = [
     extension: "wav",
   },
   {
-    name: "60 秒 • Vorbis q5",
+    name: "OGG 示例文件",
     originalName: "sample-1MB.ogg",
     mimeType: "audio/ogg",
     source: "https://cdn.ai2done.com/sample-file/audio/sample-1MB.ogg",
     extension: "ogg",
   },
   {
-    name: "30 秒 • 无损",
+    name: "FLAC 示例文件",
     originalName: "suzume_no_tojimari.flac",
     mimeType: "audio/flac",
     source: "https://disk.sample.cat/samples/flac/suzume_no_tojimari.flac",
     extension: "flac",
   },
   {
-    name: "60 秒 • Opus 96 kbps",
+    name: "OPUS 示例文件",
     originalName: "sample-audio-60s-96kbps.opus",
     mimeType: "audio/opus",
     source:
@@ -66,7 +66,7 @@ export const audioFixtures: StoryFileItem[] = [
     extension: "opus",
   },
   {
-    name: "60 秒 • WMA 128 kbps",
+    name: "WMA 示例文件",
     originalName: "sample-audio-60s.wma",
     mimeType: "audio/x-ms-wma",
     source:
@@ -75,7 +75,7 @@ export const audioFixtures: StoryFileItem[] = [
     extension: "wma",
   },
   {
-    name: "10 秒 • 16 位 44.1 kHz",
+    name: "AIFF 示例文件",
     originalName: "sample-audio-10s.aiff",
     mimeType: "audio/aiff",
     source:
@@ -84,28 +84,28 @@ export const audioFixtures: StoryFileItem[] = [
     extension: "aiff",
   },
   {
-    name: "sample-1MB AMR",
+    name: "AMR 示例文件",
     originalName: "sample-1MB.amr",
     mimeType: "audio/amr",
     source: "https://cdn.ai2done.com/sample-file/audio/sample-1MB.amr",
     extension: "amr",
   },
   {
-    name: "sample-1MB M4R",
+    name: "M4R 示例文件",
     originalName: "sample-1MB.m4r",
     mimeType: "audio/x-m4r",
     source: "https://cdn.ai2done.com/sample-file/audio/sample-1MB.m4r",
     extension: "m4r",
   },
   {
-    name: "sample-1MB",
+    name: "TS切片 m3u8",
     originalName: "sample-1MB.m3u8",
     mimeType: "application/x-mpegurl",
     source: "https://cdn.ai2done.com/sample-file/video/sample-1MB.m3u8",
     extension: "m3u8",
   },
   {
-    name: "Video.js Demo M3u8",
+    name: "HLS流 m3u8",
     originalName: "BV3YZtogl89mg9VcNBhhnHm02Y34zI1nlMuMQfAbl3dM.m3u8",
     mimeType: "application/x-mpegurl",
     source:

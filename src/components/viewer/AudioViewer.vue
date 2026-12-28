@@ -143,36 +143,40 @@ function handleAudioError(e: Event) {
 
 <template>
   <div class="audio-viewer">
-    <n-image
-      v-if="showCover"
-      :src="cover"
-      :style="coverStyle"
-      :object-fit="coverObjectFit"
-      :height="coverSize"
-      :width="coverSize"
-      preview-disabled
-      class="cover"
-    >
-      <template #error>
-        <img
-          v-if="isNotBlankString(coverFallbackSrc)"
-          :src="coverFallbackSrc"
-          :height="coverSize"
-          :width="coverSize"
-          :style="coverErrorImageStyle"
-        />
-        <n-icon v-else :size="coverSize" :component="coverFallbackIcon" />
-      </template>
-      <template #placeholder>
-        <n-icon :size="coverSize" :component="coverPlaceholderIcon" />
-      </template>
-    </n-image>
-    <n-ellipsis
+    <slot v-if="showCover" name="cover" :cover="cover">
+      <n-image
+        :src="cover"
+        :style="coverStyle"
+        :object-fit="coverObjectFit"
+        :height="coverSize"
+        :width="coverSize"
+        preview-disabled
+        class="cover"
+      >
+        <template #error>
+          <img
+            v-if="isNotBlankString(coverFallbackSrc)"
+            :src="coverFallbackSrc"
+            :height="coverSize"
+            :width="coverSize"
+            :style="coverErrorImageStyle"
+          />
+          <n-icon v-else :size="coverSize" :component="coverFallbackIcon" />
+        </template>
+        <template #placeholder>
+          <n-icon :size="coverSize" :component="coverPlaceholderIcon" />
+        </template>
+      </n-image>
+    </slot>
+    <slot
       v-if="isNotBlankString(title) && showTitle"
-      style="margin-bottom: 20px"
+      name="title"
+      :title="title"
     >
-      <span class="title">{{ title }}</span>
-    </n-ellipsis>
+      <n-ellipsis style="margin-bottom: 20px">
+        <span class="title">{{ title }}</span>
+      </n-ellipsis>
+    </slot>
     <media-i18n v-if="useVideoJs === true" :lang="props.lang">
       <audio-player class="pangju-w-100">
         <audio-skin class="html-audio-skin">
@@ -231,6 +235,7 @@ function handleAudioError(e: Event) {
   justify-content: center;
   align-items: center;
   flex-direction: column;
+  padding: 15px;
 
   .title {
     font-size: 24px;

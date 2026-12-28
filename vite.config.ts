@@ -148,6 +148,14 @@ export default defineConfig({
     vite: {
       base: "/file-viewer/",
     },
+    tree: {
+      groups: [
+        {
+          id: "media",
+          title: "多媒体",
+        },
+      ],
+    },
   },
   test: {
     globals: true,
