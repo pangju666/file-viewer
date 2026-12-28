@@ -29,7 +29,6 @@ import type { Lang, Region } from "@onlyoffice/doceditor-types";
 import type { ArchiveOptions } from "libarchive.js";
 import type { ViewerConfig } from "@photo-sphere-viewer/core";
 import type { HotSpot, ShadowQuality } from "@babylonjs/viewer";
-import type { Hljs } from "naive-ui/es/_mixins";
 
 /**
  * `babylon-viewer` 元素的原生属性
@@ -209,14 +208,10 @@ export type DwgViewerProps = {
   contentLoader?: BinaryContentLoader<DwgViewerSource>;
   /**
    * 透传给内嵌 DXF 预览器的属性（剔除受控 `source` 与进度条配置）。
-   *
-   * 其中 `viewerOptions` 为非响应式：在内嵌查看器初始化阶段读取，运行时变更不会自动应用到已渲染图纸。
    */
   dxfViewerOptions?: Omit<DxfViewerProps, "source" | "showProgressBar">;
   /**
    * 透传给内嵌图片预览器（SVG 兜底预览）的属性（剔除受控 `source`）。
-   *
-   * 其中 `viewerOptions` 为非响应式：在内嵌查看器实例化阶段读取，运行时变更不会自动应用到已渲染图片。
    */
   imageViewerOptions?: Omit<ImageViewerProps, "source">;
 };
@@ -231,10 +226,6 @@ export type ImageViewerProps = {
   showTitle?: boolean;
   /**
    * 透传给 `viewerjs` 的选项（剔除内联、导航栏、按钮相关配置）。
-   *
-   * 非响应式：在查看器实例化阶段读取，运行时变更不会自动应用到已渲染图片。
-   *
-   * 未传入时使用内置默认工具栏按钮开关配置；一旦传入，将整体覆盖该默认配置。
    *
    * @see https://github.com/fengyuanchen/viewerjs#options
    */

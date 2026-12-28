@@ -242,7 +242,7 @@ const onError = (error: Error | MediaError): void => logEvent("error", error);
 | `ready`              | —                                       | 视频进入可播放状态（`canplay`）后发出，同一来源仅触发一次 |
 | `error`              | `MediaError`                            | 加载或解码失败，透传原生媒体错误对象                      |
 | `empty-source`       | —                                       | 来源为空，未进入加载流程                                  |
-| `module-load-failed` | `(moduleName: string, error?: unknown)` | 播放器依赖模块加载失败，`moduleName` 为模块标识           |
+| `module-load-failed` | `(moduleName: string, error?: unknown)` | `@videojs/html` 模块加载失败，`moduleName` 为模块标识     |
 
 ## 格式支持
 

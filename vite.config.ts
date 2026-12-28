@@ -1,7 +1,6 @@
 import { defineConfig } from "vitest/config";
 import vue from "@vitejs/plugin-vue";
 import dts from "unplugin-dts/vite";
-import { HstVue } from "@histoire/plugin-vue";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { playwright } from "@vitest/browser-playwright";
@@ -68,34 +67,6 @@ export default defineConfig({
       },
     },
   },
-  optimizeDeps: {
-    include: [
-      "three",
-      "dxf-viewer",
-      "xmind-embed-viewer",
-      "@mlightcad/libredwg-web",
-      "@babylonjs/core",
-      "@babylonjs/loaders",
-      "@babylonjs/viewer",
-      "viewerjs",
-      "@photo-sphere-viewer/core",
-      "@videojs/html/i18n",
-      "@videojs/html/audio/player",
-      "@videojs/html/audio/skin",
-      "@videojs/html/media/hls-audio",
-      "@videojs/html/video/player",
-      "@videojs/html/video/neutral-skin",
-      "@videojs/html/media/hls-video",
-      "@onlyoffice/document-editor-vue",
-      "md-editor-v3",
-      "vue3-json-viewer",
-      "pretty-xml-vue3",
-      "libarchive.js",
-      "@file-type/cfbf",
-      "@file-type/xml",
-      "highlight.js",
-    ],
-  },
   plugins: [
     vue({
       template: {
@@ -137,25 +108,6 @@ export default defineConfig({
     },
     minify: false,
     sourcemap: false,
-  },
-  histoire: {
-    plugins: [HstVue()],
-    routerMode: "hash",
-    theme: {
-      title: "file-viewer 示例",
-    },
-    viteNodeInlineDeps: [/naive-ui/, /vueuc/, /@vicons\/ionicons5/],
-    vite: {
-      base: "/file-viewer/",
-    },
-    tree: {
-      groups: [
-        {
-          id: "media",
-          title: "多媒体",
-        },
-      ],
-    },
   },
   test: {
     globals: true,

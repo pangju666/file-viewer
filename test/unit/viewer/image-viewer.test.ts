@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => ({
     opts: Record<string, unknown>;
   }>,
   destroy: vi.fn(),
+  updates: [] as Array<Record<string, unknown> | undefined>,
 }));
 
 // 组件在 onMounted 内动态 import("viewerjs")，这里用 mock 构造器拦截
@@ -31,6 +32,10 @@ vi.mock("viewerjs", () => ({
       this.el = el;
       this.opts = opts;
       mocks.instances.push(this);
+    }
+
+    update(opts?: Record<string, unknown>) {
+      mocks.updates.push(opts);
     }
 
     destroy() {
@@ -186,7 +191,7 @@ describe("ImageViewer", () => {
   });
 
   describe("source 变化", () => {
-    it("切换地址时销毁旧实例并重新构造查看器", async () => {
+    it("切换地址时复用查看器实例并刷新图片", async () => {
       const wrapper = await mountImage();
       const instancesBefore = mocks.instances.length;
 
@@ -194,22 +199,40 @@ describe("ImageViewer", () => {
       await flushPromises();
       await nextTick();
 
-      expect(mocks.destroy).toHaveBeenCalled();
-      expect(mocks.instances.length).toBe(instancesBefore + 1);
-      expect(lastInstance().opts).toBeDefined();
+      // 复用同一实例，不销毁、不重新构造
+      expect(mocks.destroy).not.toHaveBeenCalled();
+      expect(mocks.instances.length).toBe(instancesBefore);
+      // onReady 通过 update 刷新查看器，新地址落到 img
+      expect(mocks.updates.length).toBeGreaterThan(0);
+      expect(wrapper.find("img").element.getAttribute("src")).toBe(OTHER_IMAGE);
     });
 
-    it("切换到空地址时销毁旧实例并发出 empty-source", async () => {
+    it("切换到空地址时复用实例并发出 empty-source", async () => {
       const wrapper = await mountImage();
 
       await wrapper.setProps({ source: "" });
       await flushPromises();
       await nextTick();
 
-      expect(mocks.destroy).toHaveBeenCalled();
+      expect(mocks.destroy).not.toHaveBeenCalled();
 
       expect(wrapper.emitted("empty-source")).toHaveLength(1);
       expect(wrapper.emitted("error")).toBeUndefined();
+    });
+  });
+
+  describe("viewerOptions 响应式", () => {
+    it("变更 viewerOptions 后通过 update 把新选项应用到已渲染查看器", async () => {
+      const wrapper = await mountImage();
+      mocks.updates.length = 0;
+
+      await wrapper.setProps({ viewerOptions: { title: "动态标题" } });
+      await flushPromises();
+      await nextTick();
+
+      expect(mocks.updates.length).toBeGreaterThan(0);
+      const lastOpts = mocks.updates[mocks.updates.length - 1];
+      expect(lastOpts?.title).toBe("动态标题");
     });
   });
 });

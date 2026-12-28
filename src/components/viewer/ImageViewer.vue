@@ -56,29 +56,32 @@ const { isCurrent, result } = useSourceLoader<
       emits("empty-source");
     }
   },
-  onReset: () => {
-    viewer?.destroy();
-    viewer = null;
-  },
   onMounted: async () => {
     try {
       ViewerClass = (await import("viewerjs")).default;
       await import("viewerjs/dist/viewer.css");
-      hasViewerJs.value = true;
+
+      if (isNotNil(imageRef.value)) {
+        viewer = new ViewerClass(
+          imageRef.value,
+          getViewerOptions(props.viewerOptions),
+        );
+      }
     } catch (e) {
-      hasViewerJs.value = false;
+      useDefault.value = true;
       emits("module-load-failed", "viewerjs", e);
     }
 
     return true;
   },
   load: (src) => getFileUrl(src) as string,
-  onReady: () => {
+  onReady: (result) => {
     if (isNil(ViewerClass)) {
       emits("ready");
     } else {
-      if (isCurrent() && isNil(viewer)) {
-        initViewer();
+      if (isCurrent() && isNotNil(imageRef.value)) {
+        imageRef.value.src = result;
+        viewer?.update();
       }
     }
   },
@@ -105,46 +108,58 @@ let viewer: Viewer | null = null;
 
 const imageRef = ref<HTMLImageElement>();
 
-const hasViewerJs = ref<boolean | undefined>(undefined);
-
-function initViewer() {
-  if (isNotNil(ViewerClass) && isNotNil(imageRef.value)) {
-    const element = imageRef.value;
-
-    viewer = new ViewerClass(element, {
-      ...(props.viewerOptions ?? {}),
-      inline: true,
-      navbar: false,
-      button: false,
-      title: props.showTitle
-        ? isNotNil(props.viewerOptions?.title)
-          ? props.viewerOptions?.title
-          : defaultTitleRenderer
-        : null,
-      viewed: (event: CustomEvent) => {
-        if (!isCurrent()) {
-          return;
-        }
-
-        if (isFunction(props.viewerOptions?.viewed)) {
-          props.viewerOptions.viewed(event);
-        }
-
-        emits("ready");
-      },
-    });
-  }
-}
+const useDefault = ref<boolean>(false);
 
 watch(
   () => imageRef.value,
-  () => {
-    if (isCurrent() && isNil(viewer)) {
-      initViewer();
+  (val) => {
+    if (isNotNil(val)) {
+      if (isCurrent() && isNotNil(result.value)) {
+        val.src = result.value;
+      }
+
+      if (isNotNil(ViewerClass) && isNil(viewer)) {
+        viewer = new ViewerClass(val, getViewerOptions(props.viewerOptions));
+      }
     }
   },
   { immediate: true },
 );
+
+watch(
+  () => props.viewerOptions,
+  (val) => {
+    if (isNotNil(val)) {
+      viewer?.update(getViewerOptions(val));
+    }
+  },
+  { deep: true },
+);
+
+function getViewerOptions(options: Viewer.Options) {
+  return {
+    ...(options ?? {}),
+    inline: true,
+    navbar: false,
+    button: false,
+    title: props.showTitle
+      ? isNotNil(options?.title)
+        ? options?.title
+        : defaultTitleRenderer
+      : null,
+    viewed: (event: CustomEvent) => {
+      if (!isCurrent()) {
+        return;
+      }
+
+      if (isFunction(options?.viewed)) {
+        options.viewed(event);
+      }
+
+      emits("ready");
+    },
+  };
+}
 
 function handleImageError(e: Event) {
   if (e?.type === "error" && isNotNil(result.value) && isCurrent()) {
@@ -166,20 +181,20 @@ function renderToolbar({ nodes }: ImageRenderToolbarProps) {
 
 <template>
   <div>
-    <div v-if="hasViewerJs === true" class="pangju-wh-100">
-      <img
-        ref="imageRef"
-        style="display: none"
-        :src="result"
-        @error="handleImageError"
-      />
-    </div>
     <n-image-preview
-      v-else-if="hasViewerJs === false"
+      v-if="useDefault"
       :render-toolbar="renderToolbar"
       default-show
       :src="result"
       @error="handleImageError"
     />
+    <div v-else class="pangju-wh-100">
+      <img
+        ref="imageRef"
+        style="display: none"
+        src=""
+        @error="handleImageError"
+      />
+    </div>
   </div>
 </template>

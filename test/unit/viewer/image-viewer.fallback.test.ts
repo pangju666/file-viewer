@@ -3,7 +3,7 @@ import { nextTick } from "vue";
 import { describe, expect, it, vi } from "vitest";
 import { NImagePreview } from "naive-ui";
 
-// viewerjs 模块动态 import 失败，进入 useViewerJs === false 的兜底分支
+// viewerjs 模块动态 import 失败，进入 useDefault 兜底分支
 vi.mock("viewerjs", () => Promise.reject(new Error("mock viewerjs fail")));
 
 import ImageViewer from "@/components/viewer/ImageViewer.vue";

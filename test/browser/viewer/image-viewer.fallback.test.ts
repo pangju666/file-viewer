@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { NImagePreview } from "naive-ui";
 
 // 组件 onMounted 内动态 import("viewerjs")；这里把该模块 mock 成 reject，使组件
-// 进入 catch 分支、置位 `useViewerJs === false`，渲染 naive-ui `<n-image-preview>` 兜底。
+// 进入 catch 分支、置位 `useDefault`，渲染 naive-ui `<n-image-preview>` 兜底。
 // 注意：vi.mock 为文件级生效，兜底用例必须与主路径用例分文件存放。
 vi.mock("viewerjs", () => Promise.reject(new Error("mock viewerjs fail")));
 
