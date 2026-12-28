@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { computed, onMounted, ref, watch } from "vue";
 import type { ModelViewerProps } from "@/types/options.ts";
-import { isNil, isNotNil, isNumber, isPlainObject } from "es-toolkit/predicate";
+import { isNil, isNotNil, isPlainObject } from "es-toolkit/predicate";
 import { type HTML3DElement } from "@babylonjs/viewer";
 import { getExtensionByMimeType, getFileUrl } from "@/utils/utils.ts";
 import "@/assets/css/pangju.css";

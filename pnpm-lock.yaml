@@ -90,6 +90,9 @@ importers:
       '@onlyoffice/doceditor-types':
         specifier: ^9.3.1
         version: 9.4.3
+      '@photo-sphere-viewer/cubemap-adapter':
+        specifier: ^5.15.1
+        version: 5.15.1(@photo-sphere-viewer/core@5.15.1)
       '@types/node':
         specifier: 22.12.0
         version: 22.12.0
@@ -993,6 +996,11 @@ packages:
 
   '@photo-sphere-viewer/core@5.15.1':
     resolution: {integrity: sha512-nhJviczUB1xiAT/I7mGba9iDIw7DvsiK34hbR9t7kIrg9MySG33uA+a4QUk2dEOP5PjcKMj58wod8I/dQ7ePiw==}
+
+  '@photo-sphere-viewer/cubemap-adapter@5.15.1':
+    resolution: {integrity: sha512-l2wan2TxYzEEYpyHEfGbaVn2kiJvBOR94xk4tXafSD1MUg/7bSq3iFYLeKsPiOl9q42kJi7+0OPD6beGhEkCfQ==}
+    peerDependencies:
+      '@photo-sphere-viewer/core': 5.15.1
 
   '@polka/url@1.0.0-next.29':
     resolution: {integrity: sha512-wwQAWhWSuHaag8c4q/KN/vCoeOJYshAIvMQwD4GpSb3OiZklFfvAgmj0VCBBImRpuF/aFgIRzllXlVX93Jevww==}
@@ -4688,6 +4696,10 @@ snapshots:
   '@photo-sphere-viewer/core@5.15.1':
     dependencies:
       three: 0.185.1
+
+  '@photo-sphere-viewer/cubemap-adapter@5.15.1(@photo-sphere-viewer/core@5.15.1)':
+    dependencies:
+      '@photo-sphere-viewer/core': 5.15.1
 
   '@polka/url@1.0.0-next.29': {}
 

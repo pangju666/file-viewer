@@ -212,7 +212,6 @@ function renderToolbar({ nodes }: ImageRenderToolbarProps) {
       :render-toolbar="renderToolbar"
       default-show
       :src="result"
-      @error="handleImageError"
     />
     <!--    <img
       v-else
