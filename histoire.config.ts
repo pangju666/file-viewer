@@ -35,7 +35,7 @@ export default defineConfig({
         "@file-type/cfbf",
         "@file-type/xml",
         "highlight.js",
-        "@photo-sphere-viewer/cubemap-adapter"
+        "@photo-sphere-viewer/cubemap-adapter",
       ],
     },
   },
@@ -55,7 +55,7 @@ export default defineConfig({
       },
       {
         id: "cad",
-        title: "CAD",
+        title: "CAD 图纸",
       },
       {
         id: "other",

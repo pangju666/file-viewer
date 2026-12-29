@@ -167,10 +167,14 @@ watch(
 watch(
   () => props.viewerOptions,
   (val) => {
-    viewer?.destroy();
-    viewer = null;
+    try {
+      viewer?.destroy();
+      viewer = null;
+    } catch (e) {
+      console.warn("旧的 Viewer 实例销毁失败", e);
+    }
 
-    if (isNotNil(containerRef.value)) {
+    if (isNotNil(containerRef.value) && isCurrent() && isNotNil(result.value)) {
       initViewer(containerRef.value, val, result.value, props.adapter);
     }
   },
@@ -180,10 +184,14 @@ watch(
 watch(
   () => props.adapter,
   (val) => {
-    viewer?.destroy();
-    viewer = null;
+    try {
+      viewer?.destroy();
+      viewer = null;
+    } catch (e) {
+      console.warn("旧的 Viewer 实例销毁失败", e);
+    }
 
-    if (isNotNil(containerRef.value)) {
+    if (isNotNil(containerRef.value) && isCurrent() && isNotNil(result.value)) {
       initViewer(containerRef.value, props.viewerOptions, result.value, val);
     }
   },

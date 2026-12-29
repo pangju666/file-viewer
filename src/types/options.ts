@@ -178,7 +178,6 @@ export type DxfViewerProps = {
   /**
    * 透传给 `dxf-viewer` 的选项（剔除 `fileEncoding`）。
    *
-   * 非响应式：在查看器初始化阶段读取，运行时变更不会自动应用到已渲染图纸。
    *
    * 未传入时使用内置默认配置；一旦传入，将整体覆盖该默认配置。内置默认：
    * - `autoResize`：自适应尺寸，`true`；

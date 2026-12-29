@@ -226,10 +226,11 @@ describe("ImageViewer", () => {
     });
   });
 
-  describe("viewerOptions 响应式", () => {
-    it("变更 viewerOptions 后通过 update 把新选项应用到已渲染查看器", async () => {
+  describe("响应式重建", () => {
+    it("变更 viewerOptions 后销毁重建查看器并应用新选项", async () => {
       const wrapper = await mountImage();
-      mocks.updates.length = 0;
+      mocks.destroy.mockClear();
+      const instancesBefore = mocks.instances.length;
 
       await wrapper.setProps({
         viewerOptions: { title: "动态标题" },
@@ -237,9 +238,23 @@ describe("ImageViewer", () => {
       await flushPromises();
       await nextTick();
 
-      expect(mocks.updates.length).toBeGreaterThan(0);
-      const lastOpts = mocks.updates[mocks.updates.length - 1];
-      expect(lastOpts?.title).toBe("动态标题");
+      expect(mocks.destroy).toHaveBeenCalled();
+      expect(mocks.instances.length).toBe(instancesBefore + 1);
+      expect(lastInstance().opts.title).toBe("动态标题");
+    });
+
+    it("切换 showTitle 后销毁重建查看器并按开关置空标题", async () => {
+      const wrapper = await mountImage();
+      mocks.destroy.mockClear();
+      const instancesBefore = mocks.instances.length;
+
+      await wrapper.setProps({ showTitle: false });
+      await flushPromises();
+      await nextTick();
+
+      expect(mocks.destroy).toHaveBeenCalled();
+      expect(mocks.instances.length).toBe(instancesBefore + 1);
+      expect(lastInstance().opts.title).toBeNull();
     });
   });
 });

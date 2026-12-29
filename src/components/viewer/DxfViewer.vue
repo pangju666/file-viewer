@@ -13,7 +13,7 @@ import {
 import type { DxfViewerProps } from "@/types/options.ts";
 import type { DxfViewerSource } from "@/types/common.ts";
 import "@/assets/css/pangju.css";
-import type { DxfViewer, LayerInfo } from "dxf-viewer";
+import type { DxfViewer, DxfViewerOptions, LayerInfo } from "dxf-viewer";
 import type { Color } from "three";
 import {
   isError,
@@ -130,11 +130,16 @@ const { isCurrent, result } = useSourceLoader<
     if (isCurrent()) {
       if (currentEncoding !== result.fileEncoding) {
         currentEncoding = result.fileEncoding as string;
-        initViewer();
+        try {
+          viewer?.Destroy();
+          viewer = null;
+        } catch (e) {
+          console.warn("旧的 DxfViewer 实例销毁失败", e);
+        }
       }
 
       if (isNil(viewer)) {
-        initViewer();
+        initViewer(props.viewerOptions);
       }
 
       if (isNotNil(viewer)) {
@@ -182,10 +187,19 @@ watch(
       return;
     }
 
-    if (isNil(viewer)) {
-      initViewer();
+    if (isCurrent()) {
+      try {
+        if (isNil(viewer)) {
+          initViewer(props.viewerOptions);
+        }
+      } catch (e) {
+        if (isError(e)) {
+          progressStatus.value = "error";
+          emits("error", e);
+        }
+      }
 
-      if (isNotNil(result.value) && isCurrent()) {
+      if (isNotNil(result.value)) {
         loadDxf(result.value);
       }
     }
@@ -193,17 +207,47 @@ watch(
   { immediate: true },
 );
 
+watch(
+  () => props.viewerOptions,
+  (val) => {
+    if (isCurrent()) {
+      if (isNotNil(DxfViewerClass) && isNotNil(containerRef.value)) {
+        try {
+          viewer?.Destroy();
+          viewer = null;
+        } catch (e) {
+          console.warn("旧的 DxfViewer 实例销毁失败", e);
+        }
+
+        try {
+          initViewer(val);
+        } catch (e) {
+          if (isError(e)) {
+            progressStatus.value = "error";
+            emits("error", e);
+          }
+        }
+      }
+
+      if (isNotNil(result.value)) {
+        loadDxf(result.value);
+      }
+    }
+  },
+  { deep: true },
+);
+
 const loading = computed(
   () => currentProgress.value > 0 && currentProgress.value < 100,
 );
 
-function initViewer() {
+function initViewer(options?: DxfViewerOptions) {
   if (isNil(DxfViewerClass) || isNil(containerRef.value)) {
     return;
   }
 
   viewer = new DxfViewerClass(containerRef.value, {
-    ...(props.viewerOptions ?? {
+    ...(options ?? {
       clearColor: isNotNil(ThreeColorClass)
         ? new ThreeColorClass("#fff")
         : undefined,
@@ -260,11 +304,11 @@ function initViewer() {
 }
 
 async function loadDxf(source: Exclude<DxfViewerSource, string>) {
-  try {
-    if (!isCurrent() || isNil(viewer)) {
-      return;
-    }
+  if (!isCurrent() || isNil(viewer)) {
+    return;
+  }
 
+  try {
     await viewer.Load({
       url: source.url,
       fonts: source.fonts,

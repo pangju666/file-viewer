@@ -4,6 +4,7 @@ import "@/assets/css/pangju.css";
 import type { ImageViewerProps } from "@/types/options.ts";
 import { isNotBlankString } from "@pangju666/utils/predicate";
 import {
+  isError,
   isFunction,
   isNil,
   isNotNil,
@@ -27,7 +28,7 @@ const emits = defineEmits<{
   /** 图片预览就绪 */
   (e: "ready"): void;
   /** 图片加载出错 */
-  (e: "error"): void;
+  (e: "error", error?: Error): void;
   /** 文件来源为空，未进入加载流程 */
   (e: "empty-source"): void;
   /** 依赖模块加载失败，`moduleName` 为模块标识，`error` 为加载错误 */
@@ -133,11 +134,23 @@ watch(
   () => props.viewerOptions,
   (val) => {
     if (isNotNil(ViewerClass) && isNotNil(containerRef.value)) {
-      viewer?.destroy();
-      viewer = new ViewerClass(
-        containerRef.value,
-        getViewerOptions(props.showTitle, val),
-      );
+      try {
+        viewer?.destroy();
+        viewer = null;
+      } catch (e) {
+        console.warn("旧的 Viewer 实例销毁失败", e);
+      }
+
+      try {
+        viewer = new ViewerClass(
+          containerRef.value,
+          getViewerOptions(props.showTitle, val),
+        );
+      } catch (e) {
+        if (isError(e)) {
+          emits("error", e);
+        }
+      }
     }
   },
   { deep: true },
@@ -147,11 +160,23 @@ watch(
   () => props.showTitle,
   (val) => {
     if (isNotNil(ViewerClass) && isNotNil(containerRef.value)) {
-      viewer?.destroy();
-      viewer = new ViewerClass(
-        containerRef.value,
-        getViewerOptions(val, props.viewerOptions),
-      );
+      try {
+        viewer?.destroy();
+        viewer = null;
+      } catch (e) {
+        console.warn("旧的 Viewer 实例销毁失败", e);
+      }
+
+      try {
+        viewer = new ViewerClass(
+          containerRef.value,
+          getViewerOptions(val, props.viewerOptions),
+        );
+      } catch (e) {
+        if (isError(e)) {
+          emits("error", e);
+        }
+      }
     }
   },
 );

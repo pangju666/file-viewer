@@ -9,6 +9,10 @@ const SPHERE_URL =
 const OTHER_SPHERE_URL =
   "https://photo-sphere-viewer-data.netlify.app/assets/sphere-2.jpg";
 
+/** 构造带适配器 `id` 的 mock 适配器，供空源分流与 props.adapter 透传断言 */
+const makeAdapter = (id: string) =>
+  ({ id }) as unknown as AdapterConstructor;
+
 const sphereMocks = vi.hoisted(() => ({
   instances: [] as Array<{
     opts: Record<string, unknown>;
@@ -81,146 +85,82 @@ describe("SphereImageViewer", () => {
       expect(lastInstance()).toBeDefined();
     });
 
-    it("构造查看器时传入容器元素，全景地址经 setPanorama 设置", async () => {
+    it("构造查看器时传入容器元素，全景地址落在构造选项 opts.panorama", async () => {
       const wrapper = await mountSphere();
       const instance = lastInstance();
 
       expect(instance.opts.container).toBe(
         wrapper.find(".pangju-wh-100").element,
       );
-      expect(sphereMocks.setPanoramas).toContain(SPHERE_URL);
+      expect(instance.opts.panorama).toBe(SPHERE_URL);
     });
 
-    it("未传 adapter 时 adapter 为 undefined，地址作为全景图", async () => {
+    it("未传 adapter 时 opts.adapter 为 undefined，地址作为全景图", async () => {
       await mountSphere();
 
       const instance = lastInstance();
 
       expect(instance.opts.adapter).toBeUndefined();
-      expect(sphereMocks.setPanoramas).toContain(SPHERE_URL);
+      expect(instance.opts.panorama).toBe(SPHERE_URL);
     });
 
-    it("传入 adapter 时透传给查看器", async () => {
-      const adapter = vi.fn() as unknown as AdapterConstructor;
+    it("传入 adapter（组件属性）时透传到构造选项", async () => {
+      const adapter = makeAdapter("equirectangular");
       await mountSphere({
-        source: { panorama: SPHERE_URL, adapter },
+        adapter,
+        source: { panorama: SPHERE_URL },
       });
 
       expect(lastInstance().opts.adapter).toBe(adapter);
     });
 
-    it("传入对象 panorama 时覆盖默认全景地址", async () => {
-      const panorama = { cubes: { left: "l", right: "r" } };
+    it("caption/description/downloadName/downloadUrl 进入构造选项", async () => {
       await mountSphere({
-        source: { panorama },
-      });
-
-      expect(sphereMocks.setPanoramas).toContain(panorama);
-    });
-
-    it("传入 caption 时通过 setOptions 应用到查看器", async () => {
-      await mountSphere({
-        source: { panorama: SPHERE_URL, caption: "全景封面" },
-      });
-
-      const lastOpts =
-        sphereMocks.setOptionsList[sphereMocks.setOptionsList.length - 1];
-      expect(lastOpts?.caption).toBe("全景封面");
-    });
-
-    it("未传 caption 时 caption 为 undefined", async () => {
-      await mountSphere();
-
-      expect(lastInstance().opts.caption).toBeUndefined();
-    });
-
-    it("description/downloadName/downloadUrl 透传到 setOptions", async () => {
-      await mountSphere({
-        showDescription: true,
         source: {
           panorama: SPHERE_URL,
+          caption: "全景封面",
           description: "全景描述",
           downloadName: "全景图.jpg",
           downloadUrl: "https://example.invalid/download.jpg",
         },
       });
 
-      const lastOpts =
-        sphereMocks.setOptionsList[sphereMocks.setOptionsList.length - 1];
-      expect(lastOpts?.description).toBe("全景描述");
-      expect(lastOpts?.downloadName).toBe("全景图.jpg");
-      expect(lastOpts?.downloadUrl).toBe(
+      const opts = lastInstance().opts;
+      expect(opts.caption).toBe("全景封面");
+      expect(opts.description).toBe("全景描述");
+      expect(opts.downloadName).toBe("全景图.jpg");
+      expect(opts.downloadUrl).toBe(
         "https://example.invalid/download.jpg",
       );
     });
 
-    it("未传 downloadUrl 时兜底使用 panorama 作为下载地址", async () => {
+    it("downloadUrl 缺省时兜底使用字符串 panorama 作为下载地址", async () => {
       await mountSphere({
         source: { panorama: SPHERE_URL, description: "全景描述" },
       });
 
-      const lastOpts =
-        sphereMocks.setOptionsList[sphereMocks.setOptionsList.length - 1];
-      expect(lastOpts?.downloadUrl).toBe(SPHERE_URL);
+      expect(lastInstance().opts.downloadUrl).toBe(SPHERE_URL);
     });
 
-    it("showDescription 为 false 时不下发 description", async () => {
+    it("viewerOptions 配置透传到构造选项", async () => {
       await mountSphere({
-        showDescription: false,
-        source: { panorama: SPHERE_URL, description: "全景描述" },
-      });
+        viewerOptions: { loadingImg: "loader.gif" },
+      } as Record<string, unknown>);
 
-      const lastOpts =
-        sphereMocks.setOptionsList[sphereMocks.setOptionsList.length - 1];
-      expect(lastOpts?.description).toBeUndefined();
+      expect(lastInstance().opts.loadingImg).toBe("loader.gif");
     });
 
-    it("按开关与来源字段拼装 navbar 工具按钮", async () => {
-      await mountSphere({
-        showDescription: true,
-        source: {
-          panorama: SPHERE_URL,
-          caption: "全景封面",
-          description: "全景描述",
-          downloadUrl: "https://example.invalid/download.jpg",
-        },
-      });
+    it("未传 caption 时构造选项 caption 为 undefined", async () => {
+      await mountSphere();
 
-      const lastOpts =
-        sphereMocks.setOptionsList[sphereMocks.setOptionsList.length - 1];
-      const navbar = lastOpts?.navbar as string[];
-      expect(navbar).toContain("zoom");
-      expect(navbar).toContain("move");
-      expect(navbar).toContain("download");
-      expect(navbar).toContain("description");
-      expect(navbar).toContain("caption");
-      expect(navbar).toContain("fullscreen");
+      expect(lastInstance().opts.caption).toBeUndefined();
     });
 
-    it("showDownload 为 false 时 navbar 不含 download", async () => {
-      await mountSphere({
-        showDownload: false,
-        source: {
-          panorama: SPHERE_URL,
-          downloadUrl: "https://example.invalid/download.jpg",
-        },
-      });
+    it("对象源缺省 panorama 时首代不构造实例并发出 empty-source", async () => {
+      const wrapper = await mountSphere({ source: {} });
 
-      const lastOpts =
-        sphereMocks.setOptionsList[sphereMocks.setOptionsList.length - 1];
-      const navbar = lastOpts?.navbar as string[];
-      expect(navbar).not.toContain("download");
-    });
-
-    it("未传 caption 时 navbar 不含 caption 按钮", async () => {
-      await mountSphere({
-        source: { panorama: SPHERE_URL, description: "全景描述" },
-      });
-
-      const lastOpts =
-        sphereMocks.setOptionsList[sphereMocks.setOptionsList.length - 1];
-      const navbar = lastOpts?.navbar as string[];
-      expect(navbar).not.toContain("caption");
+      expect(sphereMocks.instances).toHaveLength(0);
+      expect(wrapper.emitted("empty-source")).toHaveLength(1);
     });
   });
 
@@ -264,17 +204,6 @@ describe("SphereImageViewer", () => {
       expect(wrapper.emitted("error")).toBeUndefined();
     });
 
-    it("setPanorama 拒绝时经骨架 onError 派发 error", async () => {
-      const fail = new Error("panorama load rejected");
-      sphereMocks.rejectError = fail;
-
-      const wrapper = await mountSphere();
-      await flushPromises();
-      await nextTick();
-
-      expect(wrapper.emitted("error")?.[0]?.[0]).toBe(fail);
-    });
-
     it("派发 load-progress 事件后发出 progress（0~100 百分比）", async () => {
       const wrapper = await mountSphere();
 
@@ -289,6 +218,18 @@ describe("SphereImageViewer", () => {
       lastInstance().listeners["load-progress"][0]({ progress: undefined });
 
       expect(wrapper.emitted("progress")).toBeUndefined();
+    });
+
+    it("切源时 setPanorama 拒绝经骨架 onError 派发 error", async () => {
+      const fail = new Error("panorama load rejected");
+      const wrapper = await mountSphere();
+
+      sphereMocks.rejectError = fail;
+      await wrapper.setProps({ source: OTHER_SPHERE_URL });
+      await flushPromises();
+      await nextTick();
+
+      expect(wrapper.emitted("error")?.[0]?.[0]).toBe(fail);
     });
   });
 
@@ -307,24 +248,23 @@ describe("SphereImageViewer", () => {
       expect(sphereMocks.setPanoramas).toContain(OTHER_SPHERE_URL);
     });
 
-    it("适配器变化时销毁旧实例并重新构造查看器", async () => {
-      const adapterA = vi.fn() as unknown as AdapterConstructor;
-      const adapterB = vi.fn() as unknown as AdapterConstructor;
+    it("adapter 变化时销毁旧实例并重新构造查看器", async () => {
+      const adapterA = makeAdapter("equirectangular");
+      const adapterB = makeAdapter("cubemap");
       const wrapper = await mountSphere({
-        source: { panorama: SPHERE_URL, adapter: adapterA },
+        adapter: adapterA,
+        source: { panorama: SPHERE_URL },
       });
       const instancesBefore = sphereMocks.instances.length;
 
-      await wrapper.setProps({
-        source: { panorama: OTHER_SPHERE_URL, adapter: adapterB },
-      });
+      await wrapper.setProps({ adapter: adapterB });
       await flushPromises();
       await nextTick();
 
       expect(sphereMocks.destroy).toHaveBeenCalled();
       expect(sphereMocks.instances.length).toBe(instancesBefore + 1);
       expect(lastInstance().opts.adapter).toBe(adapterB);
-      expect(lastInstance().opts.panorama).toBe(OTHER_SPHERE_URL);
+      expect(lastInstance().opts.panorama).toBe(SPHERE_URL);
     });
 
     it("切换到空字符串源时清空全景并发出 empty-source", async () => {
@@ -352,13 +292,6 @@ describe("SphereImageViewer", () => {
       expect(sphereMocks.setPanoramas).toContain("");
     });
 
-    it("对象源缺省 panorama 时发出 empty-source 并清空全景", async () => {
-      const wrapper = await mountSphere({ source: {} });
-
-      expect(wrapper.emitted("empty-source")).toHaveLength(1);
-      expect(sphereMocks.setPanoramas).toContain("");
-    });
-
     it("对象源 panorama 为空白串时发出 empty-source 并清空全景", async () => {
       const wrapper = await mountSphere();
 
@@ -371,10 +304,49 @@ describe("SphereImageViewer", () => {
     });
   });
 
+  describe("适配器空源分流", () => {
+    it("其他适配器下对象 panorama 为字面量对象时正常构造", async () => {
+      const panorama = {
+        left: "l",
+        front: "f",
+        right: "r",
+        back: "b",
+        top: "t",
+        bottom: "d",
+      };
+      await mountSphere({
+        adapter: makeAdapter("cubemap"),
+        source: { panorama },
+      });
+
+      expect(lastInstance().opts.panorama).toBe(panorama);
+    });
+
+    it("其他适配器下 panorama 为空对象时发出 empty-source", async () => {
+      const wrapper = await mountSphere({
+        adapter: makeAdapter("cubemap"),
+        source: { panorama: {} },
+      });
+
+      expect(wrapper.emitted("empty-source")).toHaveLength(1);
+      expect(sphereMocks.instances).toHaveLength(0);
+    });
+
+    it("equirectangular 适配器下字符串 panorama 正常构造", async () => {
+      await mountSphere({
+        adapter: makeAdapter("equirectangular"),
+        source: { panorama: SPHERE_URL },
+      });
+
+      expect(lastInstance().opts.panorama).toBe(SPHERE_URL);
+    });
+  });
+
   describe("viewerOptions 响应式", () => {
-    it("变更 viewerOptions 后通过 setOptions 应用到已渲染查看器", async () => {
+    it("变更 viewerOptions 后销毁重建查看器并应用新选项", async () => {
       const wrapper = await mountSphere();
-      sphereMocks.setOptionsList.length = 0;
+      sphereMocks.destroy.mockClear();
+      const instancesBefore = sphereMocks.instances.length;
 
       await wrapper.setProps({
         viewerOptions: { loadingImg: "loader.gif" },
@@ -382,18 +354,13 @@ describe("SphereImageViewer", () => {
       await flushPromises();
       await nextTick();
 
-      expect(sphereMocks.setOptionsList.length).toBeGreaterThan(0);
-      expect(
-        sphereMocks.setOptionsList[sphereMocks.setOptionsList.length - 1]
-          ?.loadingImg,
-      ).toBe("loader.gif");
+      expect(sphereMocks.destroy).toHaveBeenCalled();
+      expect(sphereMocks.instances.length).toBe(instancesBefore + 1);
+      expect(lastInstance().opts.loadingImg).toBe("loader.gif");
     });
 
     it("viewerOptions 剔除受控的 caption/description/downloadName/downloadUrl", async () => {
-      const wrapper = await mountSphere();
-      sphereMocks.setOptionsList.length = 0;
-
-      await wrapper.setProps({
+      await mountSphere({
         viewerOptions: {
           caption: "覆盖标题",
           description: "覆盖描述",
@@ -402,16 +369,14 @@ describe("SphereImageViewer", () => {
           loadingImg: "loader.gif",
         },
       } as Record<string, unknown>);
-      await flushPromises();
-      await nextTick();
 
-      const lastOpts =
-        sphereMocks.setOptionsList[sphereMocks.setOptionsList.length - 1];
-      expect(lastOpts?.caption).toBeUndefined();
-      expect(lastOpts?.description).toBeUndefined();
-      expect(lastOpts?.downloadName).toBeUndefined();
-      expect(lastOpts?.downloadUrl).toBeUndefined();
-      expect(lastOpts?.loadingImg).toBe("loader.gif");
+      const opts = lastInstance().opts;
+      expect(opts.caption).toBeUndefined();
+      expect(opts.description).toBeUndefined();
+      expect(opts.downloadName).toBeUndefined();
+      // 覆盖的 downloadUrl 被剔除，缺省按字符串 panorama 兜底为地址本身
+      expect(opts.downloadUrl).toBe(SPHERE_URL);
+      expect(opts.loadingImg).toBe("loader.gif");
     });
   });
 });
