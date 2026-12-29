@@ -1,16 +1,17 @@
 import { difference } from "es-toolkit/array";
 import type { FileCategory } from "@/types/common.ts";
 import { customAlphabet } from "nanoid";
+import type Viewer from "viewerjs";
 
 /** Markdown 文件的 MIME 类型列表。 */
-export const markdownMimTypes: string[] = Object.freeze([
+export const MARKDOWN_MIM_TYPES: string[] = Object.freeze([
   "text/markdown",
   "text/x-markdown",
   "text/x-web-markdown",
 ]) as string[];
 
 /** Markdown 文件扩展名列表。 */
-export const markdownExtensions: string[] = Object.freeze([
+export const MARKDOWN_EXTENSIONS: string[] = Object.freeze([
   "md",
   "markdown",
   "markdn",
@@ -18,33 +19,33 @@ export const markdownExtensions: string[] = Object.freeze([
 ]) as string[];
 
 /** XMIND 文件的 MIME 类型列表。 */
-export const xmindMimeTypes: string[] = Object.freeze([
+export const XMIND_MIME_TYPES: string[] = Object.freeze([
   "application/vnd.xmind.workbook",
 ]) as string[];
 
 /** XMIND 文件扩展名列表。 */
-export const xmindExtensions: string[] = Object.freeze(["xmind"]) as string[];
+export const XMIND_EXTENSIONS: string[] = Object.freeze(["xmind"]) as string[];
 
 /** XML 文件的 MIME 类型列表。 */
-export const xmlMimeTypes: string[] = Object.freeze([
+export const XML_MIME_TYPES: string[] = Object.freeze([
   "application/xml",
   "text/xml",
 ]) as string[];
 
 /** XML 文件扩展名列表。 */
-export const xmlExtensions: string[] = Object.freeze(["xml"]) as string[];
+export const XML_EXTENSIONS: string[] = Object.freeze(["xml"]) as string[];
 
 /** DXF 图纸的 MIME 类型列表。 */
-export const dxfMimeTypes: string[] = Object.freeze([
+export const DXF_MIME_TYPES: string[] = Object.freeze([
   "image/vnd.dxf",
   "application/dxf",
 ]) as string[];
 
 /** DXF 图纸的扩展名。 */
-export const dxfExtension = "dxf" as const;
+export const DXF_EXTENSION = "dxf" as const;
 
 /** DWG 图纸的 MIME 类型列表。 */
-export const dwgMimeTypes: string[] = Object.freeze([
+export const DWG_MIME_TYPES: string[] = Object.freeze([
   "image/vnd.dwg",
   "application/acad",
   "application/x-dwg",
@@ -53,17 +54,17 @@ export const dwgMimeTypes: string[] = Object.freeze([
 ]) as string[];
 
 /** DWG 图纸的扩展名列表。 */
-export const dwgExtensions = Object.freeze(["dwg"]) as string[];
+export const DWG_EXTENSIONS = Object.freeze(["dwg"]) as string[];
 
 /** PDF 文档的 MIME 类型。 */
-export const pdfMimeType = "application/pdf" as const;
+export const PDF_MIME_TYPE = "application/pdf" as const;
 
 /** PDF 文档的扩展名。 */
-export const pdfExtension = "pdf" as const;
+export const PDF_EXTENSION = "pdf" as const;
 
 /** OnlyOffice 可预览的 PDF / 电子文档类 MIME 类型列表。 */
-export const onlyOfficeSupportedPdfMimeTypes: string[] = Object.freeze([
-  pdfMimeType,
+export const ONLY_OFFICE_SUPPORTED_PDF_MIME_TYPES: string[] = Object.freeze([
+  PDF_MIME_TYPE,
   "image/vnd.djvu",
   "image/x-djvu",
   "application/oxps",
@@ -71,8 +72,8 @@ export const onlyOfficeSupportedPdfMimeTypes: string[] = Object.freeze([
 ]) as string[];
 
 /** OnlyOffice 可预览的 PDF / 电子文档类扩展名列表。 */
-export const onlyOfficeSupportedPdfExtensions = Object.freeze([
-  pdfExtension,
+export const ONLY_OFFICE_SUPPORTED_PDF_EXTENSIONS = Object.freeze([
+  PDF_EXTENSION,
   "djvu",
   "ofd",
   "oxps",
@@ -81,28 +82,28 @@ export const onlyOfficeSupportedPdfExtensions = Object.freeze([
 ]) as string[];
 
 /** JSON 文件的 MIME 类型列表。 */
-export const jsonMimeTypes: string[] = Object.freeze([
+export const JSON_MIME_TYPES: string[] = Object.freeze([
   "application/json",
 ]) as string[];
 
 /** JSON 文件的扩展名列表。 */
-export const jsonExtensions: string[] = Object.freeze(["json"]) as string[];
+export const JSON_EXTENSIONS: string[] = Object.freeze(["json"]) as string[];
 
 /** HLS 播放列表的通用 MIME 类型列表。 */
-export const hlsMimeTypes: string[] = Object.freeze([
+export const HLS_MIME_TYPES: string[] = Object.freeze([
   "application/vnd.apple.mpegurl",
   "audio/mpegurl",
 ]) as string[];
 
 /** HLS 播放列表的扩展名列表。 */
-export const hlsExtensions: string[] = Object.freeze([
+export const HLS_EXTENSIONS: string[] = Object.freeze([
   "m3u8",
   "m3u",
 ]) as string[];
 
 /** 支持的音频 MIME 类型列表。 */
-export const supportedAudioMimeTypes: string[] = Object.freeze([
-  ...hlsMimeTypes,
+export const SUPPORTED_AUDIO_MIME_TYPES: string[] = Object.freeze([
+  ...HLS_MIME_TYPES,
   "audio/mpeg",
   "audio/mp3",
   "audio/x-mpeg",
@@ -120,8 +121,8 @@ export const supportedAudioMimeTypes: string[] = Object.freeze([
 ]) as string[];
 
 /** 支持的音频扩展名列表。 */
-export const supportedAudioExtensions: string[] = Object.freeze([
-  ...hlsExtensions,
+export const SUPPORTED_AUDIO_EXTENSIONS: string[] = Object.freeze([
+  ...HLS_EXTENSIONS,
   "mp3",
   "m4r",
   "wav",
@@ -139,8 +140,8 @@ export const supportedAudioExtensions: string[] = Object.freeze([
 ]) as string[];
 
 /** 支持的视频 MIME 类型列表。 */
-export const supportedVideoMimeTypes: string[] = Object.freeze([
-  ...hlsMimeTypes,
+export const SUPPORTED_VIDEO_MIME_TYPES: string[] = Object.freeze([
+  ...HLS_MIME_TYPES,
   "video/mp4",
   "video/quicktime",
   "video/webm",
@@ -150,8 +151,8 @@ export const supportedVideoMimeTypes: string[] = Object.freeze([
 ]) as string[];
 
 /** 支持的视频扩展名列表。 */
-export const supportedVideoExtensions: string[] = Object.freeze([
-  ...hlsExtensions,
+export const SUPPORTED_VIDEO_EXTENSIONS: string[] = Object.freeze([
+  ...HLS_EXTENSIONS,
   "mp4",
   "mp4v",
   "m4v",
@@ -162,7 +163,7 @@ export const supportedVideoExtensions: string[] = Object.freeze([
 ]) as string[];
 
 /** 支持的图片 MIME 类型列表。 */
-export const supportedImageMimeTypes: string[] = Object.freeze([
+export const SUPPORTED_IMAGE_MIME_TYPES: string[] = Object.freeze([
   "image/jpeg",
   "image/png",
   "image/gif",
@@ -178,7 +179,7 @@ export const supportedImageMimeTypes: string[] = Object.freeze([
 ]) as string[];
 
 /** 支持的图片扩展名列表。 */
-export const supportedImageExtensions: string[] = Object.freeze([
+export const SUPPORTED_IMAGE_EXTENSIONS: string[] = Object.freeze([
   "jpg",
   "jpeg",
   "jfif",
@@ -195,20 +196,20 @@ export const supportedImageExtensions: string[] = Object.freeze([
 ]) as string[];
 
 /** glTF 模型（glb / gltf）的 MIME 类型列表。 */
-export const gltfMimeTypes: string[] = Object.freeze([
+export const GLTF_MIME_TYPES: string[] = Object.freeze([
   "model/gltf-binary",
   "model/gltf+json",
 ]) as string[];
 
 /** glTF 模型（glb / gltf）的扩展名列表。 */
-export const gltfExtensions: string[] = Object.freeze([
+export const GLTF_EXTENSIONS: string[] = Object.freeze([
   "glb",
   "gltf",
 ]) as string[];
 
 /** 支持的 3D 模型 MIME 类型列表。 */
-export const supportedModelMimeTypes: string[] = Object.freeze([
-  ...gltfMimeTypes,
+export const SUPPORTED_MODEL_MIME_TYPES: string[] = Object.freeze([
+  ...GLTF_MIME_TYPES,
   "model/obj",
   "model/x.stl-binary",
   "model/x.stl-ascii",
@@ -219,18 +220,18 @@ export const supportedModelMimeTypes: string[] = Object.freeze([
 ]) as string[];
 
 /** Babylon.js 模型文件的扩展名。 */
-export const babylonExtension = "babylon" as const;
+export const BABYLON_EXTENSION = "babylon" as const;
 
 /** Babylon Lite 支持的 3D 模型扩展名列表。 */
-export const babylonLiteSupportedExtensions: string[] = Object.freeze([
-  babylonExtension,
-  ...gltfExtensions,
+export const BABYLON_LITE_SUPPORTED_EXTENSIONS: string[] = Object.freeze([
+  BABYLON_EXTENSION,
+  ...GLTF_EXTENSIONS,
 ]) as string[];
 
 /** 支持的 3D 模型扩展名列表。 */
-export const supportedModelExtensions: string[] = Object.freeze([
-  ...gltfExtensions,
-  babylonExtension,
+export const SUPPORTED_MODEL_EXTENSIONS: string[] = Object.freeze([
+  ...GLTF_EXTENSIONS,
+  BABYLON_EXTENSION,
   "stl",
   "obj",
   "usdz",
@@ -244,7 +245,7 @@ export const supportedModelExtensions: string[] = Object.freeze([
 ]) as string[];
 
 /** 支持的压缩包 MIME 类型列表。 */
-export const supportedCompressionMimeTypes: string[] = Object.freeze([
+export const SUPPORTED_COMPRESSION_MIME_TYPES: string[] = Object.freeze([
   "application/x-zip-compressed",
   "application/zip",
   "application/x-7z-compressed",
@@ -265,7 +266,7 @@ export const supportedCompressionMimeTypes: string[] = Object.freeze([
 ]) as string[];
 
 /** 支持的压缩包扩展名列表。 */
-export const supportedCompressionExtensions: string[] = Object.freeze([
+export const SUPPORTED_COMPRESSION_EXTENSIONS: string[] = Object.freeze([
   "zip",
   "7z",
   "rar",
@@ -275,7 +276,7 @@ export const supportedCompressionExtensions: string[] = Object.freeze([
 ]) as string[];
 
 /** Word 文档的 MIME 类型列表（含普通文档与宏模板）。 */
-export const microsoftWordMimeTypes: string[] = Object.freeze([
+export const MICROSOFT_WORD_MIME_TYPES: string[] = Object.freeze([
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   "application/msword",
   "application/vnd.ms-word",
@@ -285,7 +286,7 @@ export const microsoftWordMimeTypes: string[] = Object.freeze([
 ]) as string[];
 
 /** Excel 表格的 MIME 类型列表（含普通表格与宏模板）。 */
-export const microsoftExcelMimeTypes: string[] = Object.freeze([
+export const MICROSOFT_EXCEL_MIME_TYPES: string[] = Object.freeze([
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   "application/msexcel",
   "application/vnd.ms-excel",
@@ -296,7 +297,7 @@ export const microsoftExcelMimeTypes: string[] = Object.freeze([
 ]) as string[];
 
 /** PowerPoint 演示文稿的 MIME 类型列表（含普通文稿、幻灯片与宏模板）。 */
-export const microsoftPowerPointMimeTypes: string[] = Object.freeze([
+export const MICROSOFT_POWER_POINT_MIME_TYPES: string[] = Object.freeze([
   "application/vnd.openxmlformats-officedocument.presentationml.presentation",
   "application/mspowerpoint",
   "application/vnd.ms-powerpoint",
@@ -308,7 +309,7 @@ export const microsoftPowerPointMimeTypes: string[] = Object.freeze([
 ]) as string[];
 
 /** Visio 图纸的 MIME 类型列表（含图纸、模具与宏模板）。 */
-export const microsoftVisioMimeTypes: string[] = Object.freeze([
+export const MICROSOFT_VISIO_MIME_TYPES: string[] = Object.freeze([
   "application/vnd.ms-visio.drawing",
   "application/vnd.ms-visio.drawing.main+xml",
   "application/vnd.visio2013",
@@ -327,15 +328,15 @@ export const microsoftVisioMimeTypes: string[] = Object.freeze([
 ]) as string[];
 
 /** 微软 Office 全文档族（Word / Excel / PowerPoint / Visio）MIME 类型汇总列表。 */
-export const microsoftOfficeMimeTypes: string[] = Object.freeze([
-  ...microsoftWordMimeTypes,
-  ...microsoftExcelMimeTypes,
-  ...microsoftPowerPointMimeTypes,
-  ...microsoftVisioMimeTypes,
+export const MICROSOFT_OFFICE_MIME_TYPES: string[] = Object.freeze([
+  ...MICROSOFT_WORD_MIME_TYPES,
+  ...MICROSOFT_EXCEL_MIME_TYPES,
+  ...MICROSOFT_POWER_POINT_MIME_TYPES,
+  ...MICROSOFT_VISIO_MIME_TYPES,
 ]) as string[];
 
 /** 微软 Office 全文档族（Word / Excel / PowerPoint / Visio）扩展名汇总列表。 */
-export const microsoftOfficeExtensions: string[] = Object.freeze([
+export const MICROSOFT_OFFICE_EXTENSIONS: string[] = Object.freeze([
   "doc",
   "docm",
   "docx",
@@ -367,13 +368,13 @@ export const microsoftOfficeExtensions: string[] = Object.freeze([
 ]) as string[];
 
 /** OnlyOffice 支持的 Word 类文档 MIME 类型列表（含宏模板、EPUB、FB2、RTF、纯文本、Pages 等）。 */
-export const onlyOfficeSupportedWordMimeTypes: string[] = Object.freeze([
-  ...microsoftWordMimeTypes,
+export const ONLY_OFFICE_SUPPORTED_WORD_MIME_TYPES: string[] = Object.freeze([
+  ...MICROSOFT_WORD_MIME_TYPES,
   "application/epub+zip",
   "application/x-fictionbook+xml",
   "application/x-fictionbook",
   "text/html",
-  ...markdownMimTypes,
+  ...MARKDOWN_MIM_TYPES,
   "application/x-mimearchive",
   "text/rtf",
   "multipart/related",
@@ -387,8 +388,8 @@ export const onlyOfficeSupportedWordMimeTypes: string[] = Object.freeze([
 ]) as string[];
 
 /** OnlyOffice 支持的表格类 MIME 类型列表（含 CSV、Numbers、ODS 等）。 */
-export const onlyOfficeSupportedCellMimeTypes: string[] = Object.freeze([
-  ...microsoftExcelMimeTypes,
+export const ONLY_OFFICE_SUPPORTED_CELL_MIME_TYPES: string[] = Object.freeze([
+  ...MICROSOFT_EXCEL_MIME_TYPES,
   "text/csv",
   "application/vnd.apple.numbers",
   "application/vnd.oasis.opendocument.spreadsheet",
@@ -397,8 +398,8 @@ export const onlyOfficeSupportedCellMimeTypes: string[] = Object.freeze([
 ]) as string[];
 
 /** OnlyOffice 支持的演示文稿类 MIME 类型列表（含 ODP 等）。 */
-export const onlyOfficeSupportedSlideMimeTypes: string[] = Object.freeze([
-  ...microsoftPowerPointMimeTypes,
+export const ONLY_OFFICE_SUPPORTED_SLIDE_MIME_TYPES: string[] = Object.freeze([
+  ...MICROSOFT_POWER_POINT_MIME_TYPES,
   "application/vnd.oasis.opendocument.presentation",
   "application/vnd.oasis.opendocument.presentation-flat-xml",
   "application/vnd.oasis.opendocument.presentation-template",
@@ -407,24 +408,24 @@ export const onlyOfficeSupportedSlideMimeTypes: string[] = Object.freeze([
 ]) as string[];
 
 /** OnlyOffice 支持的 Visio 图纸类 MIME 类型列表。 */
-export const onlyOfficeSupportedDiagramMimeTypes: string[] = Object.freeze(
-  difference(microsoftVisioMimeTypes, [
+export const ONLY_OFFICE_SUPPORTED_DIAGRAM_MIME_TYPES: string[] = Object.freeze(
+  difference(MICROSOFT_VISIO_MIME_TYPES, [
     "application/vnd.visio",
     "application/vnd.ms-visio",
   ]),
 ) as string[];
 
 /** OnlyOffice 支持的全部 Office 文档族（Word / Cell / Slide / Diagram）MIME 类型汇总列表。 */
-export const onlyOfficeSupportedOfficeMimeTypes: string[] = Object.freeze([
-  ...onlyOfficeSupportedWordMimeTypes,
-  ...onlyOfficeSupportedCellMimeTypes,
-  ...onlyOfficeSupportedSlideMimeTypes,
-  ...onlyOfficeSupportedDiagramMimeTypes,
+export const ONLY_OFFICE_SUPPORTED_OFFICE_MIME_TYPES: string[] = Object.freeze([
+  ...ONLY_OFFICE_SUPPORTED_WORD_MIME_TYPES,
+  ...ONLY_OFFICE_SUPPORTED_CELL_MIME_TYPES,
+  ...ONLY_OFFICE_SUPPORTED_SLIDE_MIME_TYPES,
+  ...ONLY_OFFICE_SUPPORTED_DIAGRAM_MIME_TYPES,
 ]) as string[];
 
 /** OnlyOffice 支持的全部 Office 文档族扩展名汇总列表。 */
-export const onlyOfficeSupportedOfficeExtensions = Object.freeze([
-  ...microsoftOfficeExtensions,
+export const ONLY_OFFICE_SUPPORTED_OFFICE_EXTENSIONS = Object.freeze([
+  ...MICROSOFT_OFFICE_EXTENSIONS,
   "fodp",
   "fods",
   "fodt",
@@ -464,22 +465,22 @@ export const onlyOfficeSupportedOfficeExtensions = Object.freeze([
 ]) as string[];
 
 /** 纯文本文件扩展名列表。 */
-export const textExtensions: string[] = Object.freeze([
+export const TEXT_EXTENSIONS: string[] = Object.freeze([
   "text",
   "txt",
 ]) as string[];
 
 /** UTF-8 字符集标识。 */
-export const utf8Charset = "utf-8" as const;
+export const UTF_8_CHARSET = "utf-8" as const;
 
 /** MIME 类型到文件扩展名的映射表。 */
-export const mimeTypeExtensionMap: Readonly<Map<string, string>> =
+export const MIME_TYPE_EXTENSION_MAP: Readonly<Map<string, string>> =
   Object.freeze(
     new Map([
       ["application/xml", "xml"],
       ["text/xml", "xml"],
       ["text/csv", "csv"],
-      [pdfMimeType, "pdf"],
+      [PDF_MIME_TYPE, "pdf"],
       ["application/json", "json"],
       ["application/vnd.xmind.workbook", "xmind"],
       ["text/markdown", "md"],
@@ -673,7 +674,7 @@ export const SphereImageCategory: FileCategory = "Sphere Image" as const;
 export const UnknownCategory: FileCategory = "Unknown" as const;
 
 /** 文件分类到展示文案的映射表。 */
-export const CategoryLabelMap: Readonly<Map<FileCategory, string>> =
+export const CATEGORY_LABEL_MAP: Readonly<Map<FileCategory, string>> =
   Object.freeze(
     new Map([
       [XMindCategory, "思维导图"],
@@ -694,6 +695,51 @@ export const CategoryLabelMap: Readonly<Map<FileCategory, string>> =
       [UnknownCategory, "未知"],
     ]),
   );
+
+/**
+ * `@photo-sphere-viewer` 中文界面语言包，作为组件 `viewerOptions.lang` 的默认值
+ *
+ * @see https://photo-sphere-viewer.js.org/guide/config.html#lang
+ */
+export const PHOTO_SPHERE_VIEWER_LANG_CN: Record<string, string> =
+  Object.freeze({
+    zoom: "缩放",
+    zoomOut: "放大",
+    zoomIn: "缩小",
+    moveUp: "向上",
+    moveDown: "向下",
+    moveLeft: "向左",
+    moveRight: "向右",
+    description: "描述",
+    download: "下载",
+    fullscreen: "全屏",
+    loading: "加载中...",
+    menu: "菜单",
+    close: "关闭",
+    twoFingers: "使用两根手指进行导航",
+    ctrlZoom: "使用 Ctrl + 鼠标滚轮缩放图像",
+    loadError: "全景图无法加载",
+    webglError: "你的浏览器不支持 WebGL",
+  });
+
+/**
+ * `viewerjs` 默认工具栏按钮配置，作为 `ImageViewer` 组件 `viewerOptions.toolbar` 的默认值
+ *
+ * @see https://github.com/fengyuanchen/viewerjs#toolbar
+ */
+export const DEFAULT_VIEWER_JS_TOOLBAR: Viewer.ToolbarOptions = Object.freeze({
+  flipHorizontal: true,
+  flipVertical: true,
+  next: false,
+  oneToOne: true,
+  play: false,
+  prev: false,
+  reset: true,
+  rotateLeft: true,
+  rotateRight: true,
+  zoomIn: true,
+  zoomOut: true,
+});
 
 /** 生成随机文件名的 nanoid 生成器，字符集为数字与大小写英文字母 */
 export const filenameNanoid = customAlphabet(

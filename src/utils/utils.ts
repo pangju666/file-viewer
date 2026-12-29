@@ -1,4 +1,4 @@
-import { mimeTypeExtensionMap } from "@/utils/constants";
+import { MIME_TYPE_EXTENSION_MAP } from "@/utils/constants";
 import type { DataSource, UrlSource } from "@/types/common.ts";
 import { isFunction, isNotNil, isPromise } from "es-toolkit/predicate";
 import { isNotBlankString } from "@pangju666/utils/predicate";
@@ -46,7 +46,7 @@ export function getExtensionByMimeType(mimeType?: string) {
     return undefined;
   }
 
-  return mimeTypeExtensionMap.get(baseMimeType) ?? undefined;
+  return MIME_TYPE_EXTENSION_MAP.get(baseMimeType) ?? undefined;
 }
 
 /**

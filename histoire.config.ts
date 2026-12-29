@@ -35,6 +35,7 @@ export default defineConfig({
         "@file-type/cfbf",
         "@file-type/xml",
         "highlight.js",
+        "@photo-sphere-viewer/cubemap-adapter"
       ],
     },
   },

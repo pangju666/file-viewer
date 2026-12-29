@@ -1,7 +1,7 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { describe, expect, it, vi } from "vitest";
 import MarkdownViewer from "@/components/viewer/MarkdownViewer.vue";
-import { utf8Charset } from "@/utils/constants.ts";
+import { UTF_8_CHARSET } from "@/utils/constants.ts";
 
 const stubFetch = (
   body: string,
@@ -83,7 +83,9 @@ describe("MarkdownViewer", () => {
 
   it("空地址发出 empty-source 且不发起请求", async () => {
     const fetchMock = stubFetch("never");
-    const wrapper = mount(MarkdownViewer, { props: { source: { source: "" } } });
+    const wrapper = mount(MarkdownViewer, {
+      props: { source: { source: "" } },
+    });
     await vi.waitFor(() => {
       expect(wrapper.emitted("empty-source")).toHaveLength(1);
     });
@@ -188,11 +190,14 @@ describe("MarkdownViewer", () => {
   it("Blob 入参时 contentLoader 收到 Blob 与 utf8 编码", async () => {
     const contentLoader = vi.fn(() => "# loader blob");
     const blob = new Blob(["x"], { type: "text/markdown" });
-    const wrapper = await mountMarkdown({ source: { source: blob }, contentLoader });
+    const wrapper = await mountMarkdown({
+      source: { source: blob },
+      contentLoader,
+    });
 
     expect(contentLoader).toHaveBeenCalledWith(
       { source: blob },
-      utf8Charset,
+      UTF_8_CHARSET,
       expect.any(Function),
       expect.any(AbortSignal),
     );
@@ -230,7 +235,10 @@ describe("MarkdownViewer", () => {
 
   it("contentLoader 返回 Promise 时使用异步结果", async () => {
     const contentLoader = vi.fn(async () => "# async loader");
-    const wrapper = await mountMarkdown({ source: { source: srcFixture }, contentLoader });
+    const wrapper = await mountMarkdown({
+      source: { source: srcFixture },
+      contentLoader,
+    });
 
     await vi.waitFor(() => {
       expect(wrapper.find(".md-editor-preview").text()).toContain(
@@ -247,7 +255,9 @@ describe("MarkdownViewer", () => {
         throw new TypeError("Failed to fetch");
       }),
     );
-    const wrapper = mount(MarkdownViewer, { props: { source: { source: srcFixture } } });
+    const wrapper = mount(MarkdownViewer, {
+      props: { source: { source: srcFixture } },
+    });
     await vi.waitFor(() => {
       expect(wrapper.emitted("error")).toHaveLength(1);
     });
@@ -260,11 +270,14 @@ describe("MarkdownViewer", () => {
   it("Blob 入参时 contentLoader 返回 Promise 也使用异步结果", async () => {
     const contentLoader = vi.fn(async () => "# blob loader");
     const blob = new Blob(["x"], { type: "text/markdown" });
-    const wrapper = await mountMarkdown({ source: { source: blob }, contentLoader });
+    const wrapper = await mountMarkdown({
+      source: { source: blob },
+      contentLoader,
+    });
 
     expect(contentLoader).toHaveBeenCalledWith(
       { source: blob },
-      utf8Charset,
+      UTF_8_CHARSET,
       expect.any(Function),
       expect.any(AbortSignal),
     );
@@ -292,7 +305,9 @@ describe("MarkdownViewer 真实远程样本", () => {
 
     await vi.waitFor(
       () => {
-        expect(wrapper.find(".md-editor-preview").text()).toContain("Section 1");
+        expect(wrapper.find(".md-editor-preview").text()).toContain(
+          "Section 1",
+        );
       },
       { timeout: 20000, interval: 300 },
     );

@@ -47,8 +47,8 @@ import {
 import "@/assets/css/pangju.css";
 import type { ArchiveReader } from "libarchive.js/dist/build/compiled/archive-reader";
 import {
-  supportedCompressionExtensions,
-  supportedCompressionMimeTypes,
+  SUPPORTED_COMPRESSION_EXTENSIONS,
+  SUPPORTED_COMPRESSION_MIME_TYPES,
 } from "@/utils/constants.ts";
 import { downloadBlob, readResponseBytes } from "@pangju666/utils/dom";
 import { filenameNanoid } from "@/utils/constants.ts";
@@ -181,9 +181,9 @@ const { isCurrent, loading } = useSourceLoader<
       return Promise.reject();
     }
 
-    if (!supportedCompressionMimeTypes.includes(compressionFile.type)) {
+    if (!SUPPORTED_COMPRESSION_MIME_TYPES.includes(compressionFile.type)) {
       const extension = getExtensionSync(compressionFile?.name);
-      if (!supportedCompressionExtensions.includes(extension ?? "")) {
+      if (!SUPPORTED_COMPRESSION_EXTENSIONS.includes(extension ?? "")) {
         if (isCurrent()) {
           emits("unsupported-type");
         }

@@ -1,7 +1,7 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { describe, expect, it, vi } from "vitest";
 import JsonViewer from "@/components/viewer/JsonViewer.vue";
-import { utf8Charset } from "@/utils/constants.ts";
+import { UTF_8_CHARSET } from "@/utils/constants.ts";
 
 const stubFetch = (
   body: string,
@@ -27,7 +27,9 @@ const srcFixture = "https://example.com/a.json";
 // 等 onMounted 内动态 import("vue3-json-viewer") 完成、组件挂载，
 // 并冲干净加载 hook 内 fetch 的微任务后再返回
 const mountJson = async (props: Record<string, unknown> = {}) => {
-  const wrapper = mount(JsonViewer, { props: { source: { source: srcFixture }, ...props } });
+  const wrapper = mount(JsonViewer, {
+    props: { source: { source: srcFixture }, ...props },
+  });
   await vi.waitFor(
     () => {
       expect(wrapper.find(".jv-container").exists()).toBe(true);
@@ -151,7 +153,9 @@ describe("JsonViewer", () => {
     fetchMock.mockImplementation(
       async () => new Response('{"second":2}', { status: 200 }),
     );
-    await wrapper.setProps({ source: { source: "https://example.com/b.json" } });
+    await wrapper.setProps({
+      source: { source: "https://example.com/b.json" },
+    });
     await flushPromises();
 
     expect(fetchMock).toHaveBeenLastCalledWith(
@@ -177,7 +181,9 @@ describe("JsonViewer", () => {
 
   it("Blob 入参直接读取文本，不发起请求", async () => {
     const fetchMock = stubFetch("{}");
-    const blob = new Blob(['{"name":"Blob Model"}'], { type: "application/json" });
+    const blob = new Blob(['{"name":"Blob Model"}'], {
+      type: "application/json",
+    });
     const wrapper = await mountJson({ source: { source: blob } });
 
     expect(fetchMock).not.toHaveBeenCalled();
@@ -190,11 +196,14 @@ describe("JsonViewer", () => {
   it("Blob 入参时 contentLoader 收到 Blob 与 utf8 编码", async () => {
     const contentLoader = vi.fn(() => '{"from":"loader blob"}');
     const blob = new Blob(["x"], { type: "application/json" });
-    const wrapper = await mountJson({ source: { source: blob }, contentLoader });
+    const wrapper = await mountJson({
+      source: { source: blob },
+      contentLoader,
+    });
 
     expect(contentLoader).toHaveBeenCalledWith(
       { source: blob },
-      utf8Charset,
+      UTF_8_CHARSET,
       expect.any(Function),
       expect.any(AbortSignal),
     );
@@ -274,7 +283,9 @@ describe("JsonViewer", () => {
         throw new TypeError("Failed to fetch");
       }),
     );
-    const wrapper = mount(JsonViewer, { props: { source: { source: srcFixture } } });
+    const wrapper = mount(JsonViewer, {
+      props: { source: { source: srcFixture } },
+    });
     await vi.waitFor(() => {
       expect(wrapper.emitted("error")).toHaveLength(1);
     });
@@ -288,11 +299,14 @@ describe("JsonViewer", () => {
   it("Blob 入参时 contentLoader 返回 Promise 也使用异步结果", async () => {
     const contentLoader = vi.fn(async () => '{"from":"blob-loader"}');
     const blob = new Blob(["x"], { type: "application/json" });
-    const wrapper = await mountJson({ source: { source: blob }, contentLoader });
+    const wrapper = await mountJson({
+      source: { source: blob },
+      contentLoader,
+    });
 
     expect(contentLoader).toHaveBeenCalledWith(
       { source: blob },
-      utf8Charset,
+      UTF_8_CHARSET,
       expect.any(Function),
       expect.any(AbortSignal),
     );

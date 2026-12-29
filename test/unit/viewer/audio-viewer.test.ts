@@ -9,9 +9,7 @@ import "@videojs/html/audio/player";
 import "@videojs/html/audio/skin";
 import "@videojs/html/media/hls-audio";
 import AudioViewer from "@/components/viewer/AudioViewer.vue";
-import {
-  supportedAudioMimeTypes,
-} from "@/utils/constants.ts";
+import { SUPPORTED_AUDIO_MIME_TYPES } from "@/utils/constants.ts";
 
 const AUDIO_SRC = "https://example.com/song.mp3";
 const COVER_SRC = "https://example.com/cover.png";
@@ -118,7 +116,11 @@ describe("AudioViewer", () => {
   describe("标题", () => {
     it("渲染标题", async () => {
       expect(
-        (await mountAudio({ source: { url: AUDIO_SRC, title: "Suzume No Tojimari" } }))
+        (
+          await mountAudio({
+            source: { url: AUDIO_SRC, title: "Suzume No Tojimari" },
+          })
+        )
           .find(".title")
           .text(),
       ).toBe("Suzume No Tojimari");
@@ -126,9 +128,11 @@ describe("AudioViewer", () => {
 
     it("未传或空白标题时不渲染", async () => {
       expect((await mountAudio()).find(".title").exists()).toBe(false);
-      expect((await mountAudio({ source: { url: AUDIO_SRC, title: "   " } })).find(".title").exists()).toBe(
-        false,
-      );
+      expect(
+        (await mountAudio({ source: { url: AUDIO_SRC, title: "   " } }))
+          .find(".title")
+          .exists(),
+      ).toBe(false);
     });
   });
 
@@ -168,7 +172,9 @@ describe("AudioViewer", () => {
     });
 
     it("cover 为空白字符串时走占位图标，不渲染有效封面", async () => {
-      const wrapper = await mountAudio({ source: { url: AUDIO_SRC, cover: "   " } });
+      const wrapper = await mountAudio({
+        source: { url: AUDIO_SRC, cover: "   " },
+      });
       const img = wrapper.find(".n-image img");
 
       // NImage 内部总会挂一个隐藏 img，这里只校验它没有有效封面地址
@@ -339,7 +345,9 @@ describe("AudioViewer", () => {
       const hls = findHlsAudio(wrapper);
 
       expect(hls.exists()).toBe(true);
-      expect((hls.element as HTMLElement & { src?: string }).src).toBe(AUDIO_SRC);
+      expect((hls.element as HTMLElement & { src?: string }).src).toBe(
+        AUDIO_SRC,
+      );
       expect(findAudio(wrapper).exists()).toBe(false);
     });
 
@@ -417,7 +425,7 @@ describe("AudioViewer", () => {
   });
 
   describe("音频类型矩阵", () => {
-    it.each(supportedAudioMimeTypes)(
+    it.each(SUPPORTED_AUDIO_MIME_TYPES)(
       "%s：非 m3u8 类型走普通 audio 分支并写入 src",
       async (mimeType) => {
         const wrapper = await mountAudio({

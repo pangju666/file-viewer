@@ -9,7 +9,7 @@ import "@videojs/html/video/player";
 import "@videojs/html/video/neutral-skin";
 import "@videojs/html/media/hls-video";
 import VideoViewer from "@/components/viewer/VideoViewer.vue";
-import { supportedVideoMimeTypes } from "@/utils/constants.ts";
+import { SUPPORTED_VIDEO_MIME_TYPES } from "@/utils/constants.ts";
 
 const VIDEO =
   "https://stream.mux.com/BV3YZtogl89mg9VcNBhhnHm02Y34zI1nlMuMQfAbl3dM/highest.mp4";
@@ -322,7 +322,7 @@ describe("VideoViewer", () => {
   });
 
   describe("类型矩阵", () => {
-    it.each(supportedVideoMimeTypes)(
+    it.each(SUPPORTED_VIDEO_MIME_TYPES)(
       "%s：渲染普通 video 并写入 src，不进入 hls-video",
       async (mimeType) => {
         const wrapper = await mountVideo({

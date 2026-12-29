@@ -27,7 +27,10 @@ import type { MdPreviewProps } from "md-editor-v3";
 import type { Component, VNodeChild } from "vue";
 import type { Lang, Region } from "@onlyoffice/doceditor-types";
 import type { ArchiveOptions } from "libarchive.js";
-import type { ViewerConfig } from "@photo-sphere-viewer/core";
+import type {
+  AdapterConstructor,
+  ViewerConfig,
+} from "@photo-sphere-viewer/core";
 import type { HotSpot, ShadowQuality } from "@babylonjs/viewer";
 
 /**
@@ -225,7 +228,8 @@ export type ImageViewerProps = {
   /** 是否显示标题，默认 `true` */
   showTitle?: boolean;
   /**
-   * 透传给 `viewerjs` 的选项（剔除内联、导航栏、按钮相关配置）。
+   * 透传给 `viewerjs` 的选项（剔除 `inline`、`navbar`、`button` 等由组件单独控制的配置）；
+   * 缺省时默认 { toolbar: {@link DEFAULT_VIEWER_JS_TOOLBAR} }（内置工具栏按钮开关配置）；
    *
    * @see https://github.com/fengyuanchen/viewerjs#options
    */
@@ -236,22 +240,31 @@ export type ImageViewerProps = {
  * 全景图片预览配置，对应 `SphereImageViewer` 组件的属性。
  */
 export type SphereImageViewerProps = {
-  /** 文件来源：地址字符串或图片来源对象 */
-  source: SphereImageViewerSource | string;
-  /** 是否显示标题，默认 `true` */
-  showTitle?: boolean;
   /**
-   * 透传给 `@photo-sphere-viewer` 的选项（剔除 `container`、`panorama`、`caption`、`adapter` 等由组件单独控制的配置）。
+   * 全景图来源：可为图片地址字符串、全景图来源对象或直接作为适配器全景数据的裸对象（结构随所选适配器而定）
+   */
+  source: SphereImageViewerSource | string | Record<string, unknown>;
+  /**
+   * 自定义适配器
    *
-   * 非响应式：在查看器实例化阶段读取，运行时变更不会自动应用到已渲染全景图。
-   *
-   * 仅 `sphere` 非空（`true` 或自定义适配器）的全景来源生效；缺省时不附加任何内置默认项。
+   * @see https://photo-sphere-viewer.js.org/guide/adapters/
+   */
+  adapter?: AdapterConstructor | [AdapterConstructor, never];
+  /**
+   * 透传给 `@photo-sphere-viewer` 的选项（剔除 `container`、`panorama`、`caption`、`adapter`、`description`、`downloadName`、`downloadUrl` 等由组件单独控制的配置）；
+   * 缺省时默认 `{ lang: {@link PHOTO_SPHERE_VIEWER_LANG_CN} }`；
    *
    * @see https://photo-sphere-viewer.js.org/guide/config.html
    */
   viewerOptions?: Omit<
     ViewerConfig,
-    "container" | "panorama" | "caption" | "adapter"
+    | "container"
+    | "panorama"
+    | "caption"
+    | "adapter"
+    | "description"
+    | "downloadName"
+    | "downloadUrl"
   >;
 };
 

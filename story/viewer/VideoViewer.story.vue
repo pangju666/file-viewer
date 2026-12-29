@@ -173,7 +173,7 @@ const onError = (error: Error | MediaError): void => logEvent("error", error);
 <docs lang="md">
 # VideoViewer 视频预览
 
-基于原生 `<video>` 的视频播放组件。`@videojs/html` 播放器框架加载成功后，普通视频在其播放器外壳内通过原生 `<video>` 播放，source 配置了 `hls` 的流媒体由 `@videojs/html/media/hls-video` 承载；框架模块加载失败时回退为独立的原生 `<video>`。支持封面海报、标题与字幕轨道，对外派发就绪、加载/解码失败、空来源与模块加载失败事件。
+基于原生 `<video>` 的视频播放组件。`@videojs/html` 播放器框架加载成功后，普通视频在其播放器外壳内通过原生 `<video>` 播放，source 配置了 `hls` 的流媒体由 `@videojs/html/media/hls-video` 承载；框架模块加载失败时回退为独立的原生 `<video>`。组件未显式设置宽高时，展示区域按视频尺寸自适应。支持封面海报、标题与字幕轨道，对外派发就绪、加载/解码失败、空来源与模块加载失败事件。
 
 ## 基本用法
 

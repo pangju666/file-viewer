@@ -1,6 +1,6 @@
 import { ref, type Ref } from "vue";
 import { useSourceLoader } from "@/hooks/useSourceLoader.ts";
-import { utf8Charset } from "@/utils/constants.ts";
+import { UTF_8_CHARSET } from "@/utils/constants.ts";
 import {
   isArrayBuffer,
   isBlob,
@@ -144,7 +144,7 @@ export function useTextContentLoader<
       ) {
         const loaderResult = await options.contentLoader(
           source,
-          utf8Charset,
+          UTF_8_CHARSET,
           handleProgress,
           signal,
         );
@@ -153,15 +153,15 @@ export function useTextContentLoader<
         }
         return loaderResult;
       } else if (isBlob(source)) {
-        return await readFromBlob(source, utf8Charset);
+        return await readFromBlob(source, UTF_8_CHARSET);
       } else if (isArrayBuffer(source)) {
-        return readFromArrayBuffer(source, utf8Charset);
+        return readFromArrayBuffer(source, UTF_8_CHARSET);
       } else if (isString(source)) {
-        return await readFromUrl(source, utf8Charset, handleProgress, signal);
+        return await readFromUrl(source, UTF_8_CHARSET, handleProgress, signal);
       } else if (isPlainObject(source)) {
         const fileEncoding = isNotBlankString(source?.fileEncoding)
           ? source?.fileEncoding
-          : utf8Charset;
+          : UTF_8_CHARSET;
 
         if (
           isFunction(options.contentLoader) &&
@@ -228,7 +228,7 @@ function readFromArrayBuffer(
 }
 
 async function readFromBlob(blob: Blob, fileEncoding: string): Promise<string> {
-  if (fileEncoding !== utf8Charset) {
+  if (fileEncoding !== UTF_8_CHARSET) {
     return new TextDecoder(fileEncoding).decode(await blob.arrayBuffer());
   } else {
     return await blob.text();

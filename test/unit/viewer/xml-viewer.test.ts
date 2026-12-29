@@ -1,7 +1,7 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { describe, expect, it, vi } from "vitest";
 import XmlViewer from "@/components/viewer/XmlViewer.vue";
-import { utf8Charset } from "@/utils/constants.ts";
+import { UTF_8_CHARSET } from "@/utils/constants.ts";
 
 type FetchInit = {
   status?: number;
@@ -146,10 +146,8 @@ describe("XmlViewer", () => {
   });
 
   it("切换地址后重新加载", async () => {
-    const first =
-      '<?xml version="1.0"?><root><item>first</item></root>';
-    const second =
-      '<?xml version="1.0"?><root><item>second</item></root>';
+    const first = '<?xml version="1.0"?><root><item>first</item></root>';
+    const second = '<?xml version="1.0"?><root><item>second</item></root>';
     const fetchMock = stubFetch(first);
     const wrapper = await mountXml();
     await vi.waitFor(() => {
@@ -202,7 +200,7 @@ describe("XmlViewer", () => {
 
     expect(contentLoader).toHaveBeenCalledWith(
       { source: blob },
-      utf8Charset,
+      UTF_8_CHARSET,
       expect.any(Function),
       expect.any(AbortSignal),
     );
@@ -256,7 +254,9 @@ describe("XmlViewer", () => {
         throw new TypeError("Failed to fetch");
       }),
     );
-    const wrapper = mount(XmlViewer, { props: { source: { source: srcFixture } } });
+    const wrapper = mount(XmlViewer, {
+      props: { source: { source: srcFixture } },
+    });
     await vi.waitFor(() => {
       expect(wrapper.emitted("error")).toHaveLength(1);
     });
@@ -274,7 +274,7 @@ describe("XmlViewer", () => {
 
     expect(contentLoader).toHaveBeenCalledWith(
       { source: blob },
-      utf8Charset,
+      UTF_8_CHARSET,
       expect.any(Function),
       expect.any(AbortSignal),
     );
@@ -297,7 +297,9 @@ describe("XmlViewer", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
 
-    const wrapper = mount(XmlViewer, { props: { source: { source: srcFixture } } });
+    const wrapper = mount(XmlViewer, {
+      props: { source: { source: srcFixture } },
+    });
     await flushPromises();
 
     const progressEvents = wrapper.emitted("progress") ?? [];

@@ -1,5 +1,4 @@
 import type { TreeOption } from "naive-ui";
-import type { AdapterConstructor } from "@photo-sphere-viewer/core";
 import type { DxfViewerLoadParams } from "dxf-viewer";
 
 /** 响应描述错误：`status` 为 HTTP 状态码，`text` 为响应体文本（可能为空） */
@@ -163,17 +162,22 @@ export type FileItem = {
    * - 配置对象：可指定自定义适配器 `adapter` 与全景数据 `panorama`；
    * - `false` 或缺省：按普通图片渲染。
    *
-   * @see https://photo-sphere-viewer.js.org/guide/adapters/cubemap.html
-   * @see https://photo-sphere-viewer.js.org/guide/adapters/cubemap-tiles.html
-   * @see https://photo-sphere-viewer.js.org/guide/adapters/equirectangular-tiles.html
    */
   sphere?:
     | boolean
     | {
-        /** 自定义适配器构造器（或适配器元组）；缺省时使用默认适配器 */
-        adapter?: AdapterConstructor | [AdapterConstructor, never];
-        /** 全景图数据；缺省时取 `url` 作为全景图地址，结构随所选适配器而定 */
-        panorama?: unknown;
+        /**
+         * 全景图数据；缺省时取 `url` 作为全景图地址，结构随所选适配器而定
+         *
+         * @see https://photo-sphere-viewer.js.org/guide/adapters/
+         */
+        panorama?: Record<string, unknown>;
+        /**
+         * 全景图描述
+         *
+         * @see https://photo-sphere-viewer.js.org/guide/config.html#description
+         */
+        description?: string;
       };
   /**
    * DXF 预览专属配置，仅 `DxfViewer` 消费并透传至其来源对象。
@@ -282,18 +286,38 @@ export type DwgViewerSource = Omit<DxfViewerSource, "url"> &
 
 /** 图片来源：在资源地址基础上附加标题。 */
 export type ImageViewerSource = UrlSource & {
-  /** 图片标题，叠加到尺寸说明文案中；缺省时不展示标题 */
+  /** 图片标题 */
   title?: string;
 };
 
-/** 360° 全景图来源：全景图数据、自定义适配器与标题。 */
+/** 360° 全景图来源：全景图数据及标题、描述、下载等展示信息；适配器由组件属性单独传入。 */
 export type SphereImageViewerSource = {
-  /** 全景图数据；字符串为图片地址，结构随所选适配器而定 */
-  panorama: string | unknown;
-  /** 图片标题，叠加到全景图说明文案中；缺省时不展示标题 */
-  title?: string;
-  /** 自定义适配器构造器（或适配器元组）；缺省时使用默认适配器 */
-  adapter?: AdapterConstructor | [AdapterConstructor, never];
+  /** 全景图数据：字符串为图片地址，对象为对应适配器的全景数据，结构随所选适配器而定 */
+  panorama: string | Record<string, unknown>;
+  /**
+   * 图片标题
+   *
+   * @see https://photo-sphere-viewer.js.org/guide/config.html#caption
+   */
+  caption?: string;
+  /**
+   * 全景图描述
+   *
+   * @see https://photo-sphere-viewer.js.org/guide/config.html#description
+   */
+  description?: string;
+  /**
+   * 下载文件名
+   *
+   * @see https://photo-sphere-viewer.js.org/guide/config.html#downloadname
+   */
+  downloadName?: string;
+  /**
+   * 下载地址；缺省时仅当全景图地址为字符串时兜底，全景图为对象数据时不兜底
+   *
+   * @see https://photo-sphere-viewer.js.org/guide/config.html#downloadurl
+   */
+  downloadUrl?: string;
 };
 
 /**

@@ -31,9 +31,9 @@ const onError = (error?: Error): void => logEvent("error", error);
       :key="item.originalName"
       :title="item.name"
     >
-      <div class="pangju-wh-100" style="height: 420px">
+      <div>
         <image-viewer
-          class="pangju-wh-100"
+          style="height: 500px"
           :source="toImageSource(item)"
           @ready="onReady"
           @error="onError"
@@ -44,6 +44,7 @@ const onError = (error?: Error): void => logEvent("error", error);
     <Variant title="隐藏标题（showTitle=false）">
       <div>
         <image-viewer
+          style="height: 500px"
           :source="toImageSource(first)"
           :show-title="false"
           @ready="onReady"
@@ -55,6 +56,7 @@ const onError = (error?: Error): void => logEvent("error", error);
     <Variant title="自定义查看器选项（viewerOptions）">
       <div>
         <image-viewer
+          style="height: 500px"
           :source="toImageSource(first)"
           :viewer-options="{
             toolbar: {
@@ -75,13 +77,19 @@ const onError = (error?: Error): void => logEvent("error", error);
 
     <Variant title="地址不可用（error 事件）">
       <div>
-        <image-viewer :source="brokenImage" @ready="onReady" @error="onError" />
+        <image-viewer
+          style="height: 500px"
+          :source="brokenImage"
+          @ready="onReady"
+          @error="onError"
+        />
       </div>
     </Variant>
 
     <Variant title="空地址（empty-source 事件）">
       <div>
         <image-viewer
+          style="height: 500px"
           :source="''"
           @ready="onReady"
           @error="onError"
@@ -102,12 +110,14 @@ const onError = (error?: Error): void => logEvent("error", error);
 ```vue
 <image-viewer
   :source="{ url: 'https://example.com/pic.jpg', title: '示例图片' }"
+  style="height: 500px"
   @ready="onReady"
   @error="onError"
 />
 
 <image-viewer
   source="https://example.com/pic.jpg"
+  style="height: 500px"
   @ready="onReady"
   @error="onError"
 />
@@ -117,14 +127,12 @@ const onError = (error?: Error): void => logEvent("error", error);
 
 类型为地址字符串，或图片来源对象 `ImageViewerSource`。
 
-| 字段    | 类型     | 说明                                             |
-| ------- | -------- | ------------------------------------------------ |
-| `url`   | `string` | 图片资源地址                                     |
-| `title` | `string` | 图片标题，叠加到尺寸说明文案中；缺省时不展示标题 |
+| 字段    | 类型     | 说明         |
+| ------- | -------- | ------------ |
+| `url`   | `string` | 图片资源地址 |
+| `title` | `string` | 图片标题     |
 
 ## Props
-
-`viewerOptions` 为响应式选项：实例化阶段读取初始值，运行时变更会通过查看器 `update` 应用到已渲染实例。
 
 | 属性            | 类型                                                     | 默认值                 | 说明                                                                                             |
 | --------------- | -------------------------------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------ |

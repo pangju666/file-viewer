@@ -5,7 +5,7 @@ import { nextTick } from "vue";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NCheckbox, NLayoutSider, NProgress } from "naive-ui";
 import DxfViewer from "@/components/viewer/DxfViewer.vue";
-import { utf8Charset } from "@/utils/constants.ts";
+import { UTF_8_CHARSET } from "@/utils/constants.ts";
 import type { DxfViewerSource } from "@/types/common.ts";
 import TestDxfFile2D from "../../assets/dxf/2d.dxf?url";
 import TestDxfFile3D from "../../assets/dxf/3d.dxf?url";
@@ -157,7 +157,7 @@ describe("DxfViewer", () => {
 
       const options = currentInstance().options;
 
-      expect(options.fileEncoding).toBe(utf8Charset);
+      expect(options.fileEncoding).toBe(UTF_8_CHARSET);
       expect(options.autoResize).toBe(true);
       expect(options.colorCorrection).toBe(true);
       expect(options.sceneOptions).toEqual({ wireframeMesh: true });
@@ -364,9 +364,9 @@ describe("DxfViewer", () => {
       await triggerLoaded();
 
       expect(mocks.spies.showLayer).not.toHaveBeenCalled();
-      expect(
-        wrapper.findAllComponents(NCheckbox)[0].props("checked"),
-      ).toBe(true);
+      expect(wrapper.findAllComponents(NCheckbox)[0].props("checked")).toBe(
+        true,
+      );
     });
 
     it("加载失败时发出 error 并重置状态", async () => {
@@ -504,7 +504,8 @@ describe("DxfViewer", () => {
       const wrapper = await mountDxf();
       await triggerLoaded();
 
-      const style = wrapper.find(".pangju-progress-bar").attributes("style") ?? "";
+      const style =
+        wrapper.find(".pangju-progress-bar").attributes("style") ?? "";
 
       expect(style).toContain("display: none");
     });
@@ -619,32 +620,33 @@ describe("DxfViewer", () => {
       expect(params.fonts).toBeNull();
     });
 
-    it.each(remoteSamples)("$name 在渲染完成前不触发 ready", async ({
-      source,
-    }) => {
-      // 挂起 Load：模拟图纸仍在解析，未派发 loaded 事件前不发出 ready
-      let resolveLoad: () => void;
-      mocks.loadImpl = () =>
-        new Promise<void>((resolve) => {
-          resolveLoad = resolve;
-        });
+    it.each(remoteSamples)(
+      "$name 在渲染完成前不触发 ready",
+      async ({ source }) => {
+        // 挂起 Load：模拟图纸仍在解析，未派发 loaded 事件前不发出 ready
+        let resolveLoad: () => void;
+        mocks.loadImpl = () =>
+          new Promise<void>((resolve) => {
+            resolveLoad = resolve;
+          });
 
-      const wrapper = await mountDxf({ source: source });
-      await flushPromises();
+        const wrapper = await mountDxf({ source: source });
+        await flushPromises();
 
-      expect(wrapper.emitted("ready")).toBeUndefined();
+        expect(wrapper.emitted("ready")).toBeUndefined();
 
-      // Load Promise 完成不等于渲染完成，此时仍不应发出 ready
-      resolveLoad!();
-      await flushPromises();
+        // Load Promise 完成不等于渲染完成，此时仍不应发出 ready
+        resolveLoad!();
+        await flushPromises();
 
-      expect(wrapper.emitted("ready")).toBeUndefined();
+        expect(wrapper.emitted("ready")).toBeUndefined();
 
-      // 派发 loaded 事件（图纸渲染完成）后才发出 ready
-      await triggerLoaded();
+        // 派发 loaded 事件（图纸渲染完成）后才发出 ready
+        await triggerLoaded();
 
-      expect(wrapper.emitted("ready")).toHaveLength(1);
-    });
+        expect(wrapper.emitted("ready")).toHaveLength(1);
+      },
+    );
 
     it("切换远程图纸时复用同一个查看器实例", async () => {
       const wrapper = await mountDxf({ source: remoteSamples[0].source });

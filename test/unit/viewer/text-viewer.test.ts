@@ -1,7 +1,7 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { describe, expect, it, vi } from "vitest";
 import TextViewer from "@/components/viewer/TextViewer.vue";
-import { utf8Charset } from "@/utils/constants.ts";
+import { UTF_8_CHARSET } from "@/utils/constants.ts";
 
 type FetchInit = {
   status?: number;
@@ -29,7 +29,9 @@ const srcFixture = "https://example.com/a.txt";
 describe("TextViewer", () => {
   it("加载字符串地址并渲染内容", async () => {
     const fetchMock = stubFetch("hello world");
-    const wrapper = mount(TextViewer, { props: { source: { source: srcFixture } } });
+    const wrapper = mount(TextViewer, {
+      props: { source: { source: srcFixture } },
+    });
     await vi.waitFor(() => expect(wrapper.emitted("ready")).toHaveLength(1), {
       timeout: 5000,
       interval: 100,
@@ -58,7 +60,9 @@ describe("TextViewer", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
 
-    const wrapper = mount(TextViewer, { props: { source: { source: srcFixture } } });
+    const wrapper = mount(TextViewer, {
+      props: { source: { source: srcFixture } },
+    });
     await vi.waitFor(() => expect(wrapper.emitted("ready")).toHaveLength(1), {
       timeout: 5000,
       interval: 100,
@@ -119,7 +123,9 @@ describe("TextViewer", () => {
       status: 404,
       statusText: "Not Found",
     });
-    const wrapper = mount(TextViewer, { props: { source: { source: srcFixture } } });
+    const wrapper = mount(TextViewer, {
+      props: { source: { source: srcFixture } },
+    });
     await flushPromises();
 
     const [error] = wrapper.emitted("error")?.[0] ?? [];
@@ -135,7 +141,9 @@ describe("TextViewer", () => {
         throw new TypeError("Failed to fetch");
       }),
     );
-    const wrapper = mount(TextViewer, { props: { source: { source: srcFixture } } });
+    const wrapper = mount(TextViewer, {
+      props: { source: { source: srcFixture } },
+    });
     await flushPromises();
 
     const [error] = wrapper.emitted("error")?.[0] ?? [];
@@ -153,7 +161,12 @@ describe("TextViewer", () => {
     await flushPromises();
 
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(contentLoader).toHaveBeenCalledWith(source, "gbk", expect.any(Function), expect.any(AbortSignal));
+    expect(contentLoader).toHaveBeenCalledWith(
+      source,
+      "gbk",
+      expect.any(Function),
+      expect.any(AbortSignal),
+    );
     expect(wrapper.find(".text-content").text()).toBe("loader text");
     expect(wrapper.emitted("ready")).toHaveLength(1);
   });
@@ -171,7 +184,7 @@ describe("TextViewer", () => {
 
     expect(contentLoader).toHaveBeenCalledWith(
       source,
-      utf8Charset,
+      UTF_8_CHARSET,
       expect.any(Function),
       expect.any(AbortSignal),
     );
@@ -205,7 +218,9 @@ describe("TextViewer", () => {
 
   it("切换地址后重新加载并清空旧内容", async () => {
     const fetchMock = stubFetch("first");
-    const wrapper = mount(TextViewer, { props: { source: { source: srcFixture } } });
+    const wrapper = mount(TextViewer, {
+      props: { source: { source: srcFixture } },
+    });
     await flushPromises();
     expect(wrapper.find(".text-content").text()).toBe("first");
 
@@ -226,7 +241,9 @@ describe("TextViewer", () => {
 
   it("切换到空地址时发出 empty-source", async () => {
     stubFetch("first");
-    const wrapper = mount(TextViewer, { props: { source: { source: srcFixture } } });
+    const wrapper = mount(TextViewer, {
+      props: { source: { source: srcFixture } },
+    });
     await flushPromises();
 
     await wrapper.setProps({ source: { source: "" } });
@@ -255,7 +272,12 @@ describe("TextViewer", () => {
     });
     await flushPromises();
 
-    expect(contentLoader).toHaveBeenCalledWith(blob, utf8Charset, expect.any(Function), expect.any(AbortSignal));
+    expect(contentLoader).toHaveBeenCalledWith(
+      blob,
+      UTF_8_CHARSET,
+      expect.any(Function),
+      expect.any(AbortSignal),
+    );
     expect(wrapper.find(".text-content").text()).toBe("loader blob text");
   });
 
@@ -288,7 +310,12 @@ describe("TextViewer", () => {
     });
     await flushPromises();
 
-    expect(contentLoader).toHaveBeenCalledWith(blob, utf8Charset, expect.any(Function), expect.any(AbortSignal));
+    expect(contentLoader).toHaveBeenCalledWith(
+      blob,
+      UTF_8_CHARSET,
+      expect.any(Function),
+      expect.any(AbortSignal),
+    );
     expect(wrapper.find(".text-content").text()).toBe("async blob loader text");
   });
 
@@ -297,10 +324,13 @@ describe("TextViewer", () => {
     const wrapper = mount(TextViewer, {
       props: { source: { source: srcFixture, language: "typescript" } },
     });
-    await vi.waitFor(() => expect(wrapper.find(".n-code").exists()).toBe(true), {
-      timeout: 5000,
-      interval: 100,
-    });
+    await vi.waitFor(
+      () => expect(wrapper.find(".n-code").exists()).toBe(true),
+      {
+        timeout: 5000,
+        interval: 100,
+      },
+    );
     expect(wrapper.find(".n-p").exists()).toBe(false);
   });
 
@@ -352,7 +382,9 @@ describe("TextViewer 真实远程样本", () => {
 
     await vi.waitFor(
       () => {
-        expect(wrapper.find(".text-content").text()).toContain("Sample Business Document");
+        expect(wrapper.find(".text-content").text()).toContain(
+          "Sample Business Document",
+        );
       },
       { timeout: 20000, interval: 300 },
     );

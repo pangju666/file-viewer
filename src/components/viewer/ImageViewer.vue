@@ -14,23 +14,12 @@ import type Viewer from "viewerjs";
 import { hasFileUrl, getFileUrl } from "@/utils/utils.ts";
 import type { ImageViewerSource } from "@/types/common.ts";
 import { useSourceLoader } from "@/hooks/useSourceLoader.ts";
+import { DEFAULT_VIEWER_JS_TOOLBAR } from "@/utils/constants.ts";
 
 const props = withDefaults(defineProps<ImageViewerProps>(), {
   showTitle: true,
   viewerOptions: () => ({
-    toolbar: {
-      flipHorizontal: true,
-      flipVertical: true,
-      next: false,
-      oneToOne: true,
-      play: false,
-      prev: false,
-      reset: true,
-      rotateLeft: true,
-      rotateRight: true,
-      zoomIn: true,
-      zoomOut: true,
-    },
+    toolbar: DEFAULT_VIEWER_JS_TOOLBAR,
   }),
 });
 
@@ -71,7 +60,7 @@ const { isCurrent, result } = useSourceLoader<
       if (isNotNil(containerRef.value)) {
         viewer = new ViewerClass(
           containerRef.value,
-          getViewerOptions(props.viewerOptions),
+          getViewerOptions(props.showTitle, props.viewerOptions),
         );
       }
     } catch (e) {
@@ -130,7 +119,10 @@ watch(
       }
 
       if (isNotNil(ViewerClass) && isNil(viewer)) {
-        viewer = new ViewerClass(val, getViewerOptions(props.viewerOptions));
+        viewer = new ViewerClass(
+          val,
+          getViewerOptions(props.showTitle, props.viewerOptions),
+        );
       }
     }
   },
@@ -140,9 +132,28 @@ watch(
 watch(
   () => props.viewerOptions,
   (val) => {
-    viewer?.update(getViewerOptions(val));
+    if (isNotNil(ViewerClass) && isNotNil(containerRef.value)) {
+      viewer?.destroy();
+      viewer = new ViewerClass(
+        containerRef.value,
+        getViewerOptions(props.showTitle, val),
+      );
+    }
   },
   { deep: true },
+);
+
+watch(
+  () => props.showTitle,
+  (val) => {
+    if (isNotNil(ViewerClass) && isNotNil(containerRef.value)) {
+      viewer?.destroy();
+      viewer = new ViewerClass(
+        containerRef.value,
+        getViewerOptions(val, props.viewerOptions),
+      );
+    }
+  },
 );
 
 function addImage(imageUrl: string) {
@@ -162,13 +173,16 @@ function addImage(imageUrl: string) {
   }
 }
 
-function getViewerOptions(options?: Viewer.Options): Viewer.Options {
+function getViewerOptions(
+  showTitle: boolean,
+  options?: Viewer.Options,
+): Viewer.Options {
   return {
     ...(options ?? {}),
     inline: true,
     navbar: false,
     button: false,
-    title: props.showTitle
+    title: showTitle
       ? isNotNil(options?.title)
         ? options?.title
         : defaultTitleRenderer
@@ -213,13 +227,14 @@ function renderToolbar({ nodes }: ImageRenderToolbarProps) {
       default-show
       :src="result"
     />
-    <!--    <img
-      v-else
-      ref="imageRef"
-      style="display: none"
-      src=""
-      @error="handleImageError"
-    />-->
-    <ul v-else ref="containerRef" style="display: none"></ul>
+    <div v-else class="viewerjs-container pangju-wh-100">
+      <ul ref="containerRef" style="display: none"></ul>
+    </div>
   </div>
 </template>
+
+<style lang="less" scoped>
+.viewerjs-container {
+  display: block;
+}
+</style>
