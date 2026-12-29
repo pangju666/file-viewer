@@ -23,7 +23,7 @@ import {
   isString,
 } from "es-toolkit/predicate";
 import { hasFileUrl } from "@/utils/utils.ts";
-import { utf8Charset } from "@/utils/constants.ts";
+import { UTF_8_CHARSET } from "@/utils/constants.ts";
 import { isFiniteNumber, isNotBlankString } from "@pangju666/utils/predicate";
 import { useSourceLoader } from "@/hooks/useSourceLoader.ts";
 
@@ -114,7 +114,7 @@ const { isCurrent, result } = useSourceLoader<
     if (isString(src)) {
       return {
         url: src,
-        fileEncoding: utf8Charset,
+        fileEncoding: UTF_8_CHARSET,
         fonts: null,
         workerFactory: null,
       };
@@ -173,7 +173,7 @@ const progressStatus = ref<
   "default" | "success" | "error" | "warning" | "info"
 >("default");
 
-let currentEncoding: string = utf8Charset;
+let currentEncoding: string = UTF_8_CHARSET;
 
 watch(
   () => containerRef.value,
@@ -331,7 +331,7 @@ function handleToggleAll(newState: boolean) {
 
 function getFileEncoding(
   src?: DxfViewerSource | string,
-  defaultEncoding: string = utf8Charset,
+  defaultEncoding: string = UTF_8_CHARSET,
 ) {
   if (isString(src)) {
     return defaultEncoding;

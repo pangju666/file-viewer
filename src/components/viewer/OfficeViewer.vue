@@ -20,11 +20,11 @@ import { isNil, isNotNil, isPlainObject } from "es-toolkit/predicate";
 import { isNotBlankString } from "@pangju666/utils/predicate";
 import type { OfficeViewerSource, PdfViewerSource } from "@/types/common.ts";
 import {
-  onlyOfficeSupportedCellMimeTypes,
-  onlyOfficeSupportedDiagramMimeTypes,
-  onlyOfficeSupportedOfficeExtensions,
-  onlyOfficeSupportedSlideMimeTypes,
-  onlyOfficeSupportedWordMimeTypes,
+  ONLY_OFFICE_SUPPORTED_CELL_MIME_TYPES,
+  ONLY_OFFICE_SUPPORTED_DIAGRAM_MIME_TYPES,
+  ONLY_OFFICE_SUPPORTED_OFFICE_EXTENSIONS,
+  ONLY_OFFICE_SUPPORTED_SLIDE_MIME_TYPES,
+  ONLY_OFFICE_SUPPORTED_WORD_MIME_TYPES,
 } from "@/utils/constants.ts";
 
 const props = withDefaults(defineProps<OfficeViewerProps>(), {
@@ -187,13 +187,19 @@ function getDocumentType(
   source: OfficeViewerSource | string,
 ): DocumentType | undefined {
   if (isPlainObject(source) && isNotBlankString(source?.mimeType)) {
-    if (onlyOfficeSupportedWordMimeTypes.includes(source?.mimeType)) {
+    if (ONLY_OFFICE_SUPPORTED_WORD_MIME_TYPES.includes(source?.mimeType)) {
       return "word";
-    } else if (onlyOfficeSupportedCellMimeTypes.includes(source?.mimeType)) {
+    } else if (
+      ONLY_OFFICE_SUPPORTED_CELL_MIME_TYPES.includes(source?.mimeType)
+    ) {
       return "cell";
-    } else if (onlyOfficeSupportedSlideMimeTypes.includes(source?.mimeType)) {
+    } else if (
+      ONLY_OFFICE_SUPPORTED_SLIDE_MIME_TYPES.includes(source?.mimeType)
+    ) {
       return "slide";
-    } else if (onlyOfficeSupportedDiagramMimeTypes.includes(source?.mimeType)) {
+    } else if (
+      ONLY_OFFICE_SUPPORTED_DIAGRAM_MIME_TYPES.includes(source?.mimeType)
+    ) {
       return "diagram";
     }
   }
@@ -203,22 +209,22 @@ function getDocumentType(
 function getFileType(source: PdfViewerSource | string): string | undefined {
   if (isNotBlankString(source)) {
     const extension = getExtensionSync(source);
-    return onlyOfficeSupportedOfficeExtensions.includes(extension ?? "")
+    return ONLY_OFFICE_SUPPORTED_OFFICE_EXTENSIONS.includes(extension ?? "")
       ? extension
       : undefined;
   } else if (isPlainObject(source)) {
     if (isNotBlankString(source?.extension)) {
-      return onlyOfficeSupportedOfficeExtensions.includes(source?.extension)
+      return ONLY_OFFICE_SUPPORTED_OFFICE_EXTENSIONS.includes(source?.extension)
         ? source?.extension
         : undefined;
     } else if (isNotBlankString(source?.mimeType)) {
       const extension = getExtensionByMimeType(source?.mimeType);
-      return onlyOfficeSupportedOfficeExtensions.includes(extension ?? "")
+      return ONLY_OFFICE_SUPPORTED_OFFICE_EXTENSIONS.includes(extension ?? "")
         ? extension
         : undefined;
     } else if (isNotBlankString(source?.url)) {
       const extension = getExtensionSync(source?.url);
-      return onlyOfficeSupportedOfficeExtensions.includes(extension ?? "")
+      return ONLY_OFFICE_SUPPORTED_OFFICE_EXTENSIONS.includes(extension ?? "")
         ? extension
         : undefined;
     }

@@ -19,8 +19,8 @@ import {
 import type { PdfViewerSource } from "@/types/common.ts";
 import { getExtensionSync } from "@pangju666/utils/file";
 import {
-  onlyOfficeSupportedPdfExtensions,
-  onlyOfficeSupportedPdfMimeTypes,
+  ONLY_OFFICE_SUPPORTED_PDF_EXTENSIONS,
+  ONLY_OFFICE_SUPPORTED_PDF_MIME_TYPES,
 } from "@/utils/constants.ts";
 
 const props = withDefaults(defineProps<PdfViewerProps>(), {
@@ -167,23 +167,23 @@ const onlyOfficeConfig = computed<Config>(() => {
 function getFileType(source: PdfViewerSource | string): string | undefined {
   if (isNotBlankString(source)) {
     const extension = getExtensionSync(source);
-    return onlyOfficeSupportedPdfExtensions.includes(extension ?? "")
+    return ONLY_OFFICE_SUPPORTED_PDF_EXTENSIONS.includes(extension ?? "")
       ? extension
       : undefined;
   } else if (isPlainObject(source)) {
     if (isNotBlankString(source?.mimeType)) {
-      if (onlyOfficeSupportedPdfMimeTypes.includes(source?.mimeType)) {
+      if (ONLY_OFFICE_SUPPORTED_PDF_MIME_TYPES.includes(source?.mimeType)) {
         return getExtensionByMimeType(source?.mimeType);
       } else {
         return undefined;
       }
     } else if (isNotBlankString(source?.extension)) {
-      return onlyOfficeSupportedPdfExtensions.includes(source?.extension)
+      return ONLY_OFFICE_SUPPORTED_PDF_EXTENSIONS.includes(source?.extension)
         ? source?.extension
         : undefined;
     } else if (isNotBlankString(source?.url)) {
       const extension = getExtensionSync(source?.url);
-      return onlyOfficeSupportedPdfExtensions.includes(extension ?? "")
+      return ONLY_OFFICE_SUPPORTED_PDF_EXTENSIONS.includes(extension ?? "")
         ? extension
         : undefined;
     }
