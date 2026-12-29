@@ -41,7 +41,7 @@ const onProgress = (
     <Variant
       v-for="(item, i) in dxfFixtures"
       :key="item.originalName"
-      :title="`示例文件${i + 1}：${item.name}（${item.mimeType}）`"
+      :title="`示例文件${i + 1}：${item.name}`"
     >
       <div class="pangju-wh-100">
         <dxf-viewer
@@ -256,8 +256,6 @@ const onProgress = (
 
 ## Props
 
-`viewerOptions` 为响应式选项：变更后会销毁旧查看器实例、按新选项重建并重新加载图纸。
-
 | 属性                | 类型                                     | 默认值       | 说明                                                                                                                                             |
 | ------------------- | ---------------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `source`            | `string \| DxfViewerSource`              | —            | 图纸来源：地址字符串或来源对象                                                                                                                   |
@@ -268,7 +266,7 @@ const onProgress = (
 | `progressBarHeight` | `number`                                 | 未设置       | 进度条高度（单位 px）                                                                                                                            |
 | `viewerOptions`     | `Omit<DxfViewerOptions, "fileEncoding">` | 内置默认配置 | 响应式；透传给 `dxf-viewer` 的选项，详见 [DefaultOptions](https://github.com/vagran/dxf-viewer/blob/master/docs/api.md#DxfViewer.DefaultOptions) |
 
-## 插槽
+## Slots
 
 | 插槽     | 作用域参数 | 说明                                                                           |
 | -------- | ---------- | ------------------------------------------------------------------------------ |

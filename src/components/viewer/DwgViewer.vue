@@ -16,7 +16,7 @@ import { useBinaryContentLoader } from "@/hooks/useBinaryContentLoader.ts";
 import { omit } from "es-toolkit/object";
 import ImageViewer from "@/components/viewer/ImageViewer.vue";
 import { NSpin } from "naive-ui";
-import { utf8Charset } from "@/utils/constants.ts";
+import { UTF_8_CHARSET } from "@/utils/constants.ts";
 
 const props = withDefaults(defineProps<DwgViewerProps>(), {
   dxfViewerOptions: undefined,
@@ -158,9 +158,12 @@ const { isCurrent, loading, result } = useBinaryContentLoader<DwgViewerSource>({
         console.error("创建 Object URL 失败:", e);
         throw new Error("创建图纸预览地址失败", { cause: e });
       }
-    }
 
-    reportProgress("convert", 100);
+      reportProgress("convert", 100);
+      if (props.mode === "image") {
+        viewerReady.value = true;
+      }
+    }
   },
   onError: (error) => {
     viewerReady.value = true;
@@ -201,7 +204,7 @@ const dxfSource = computed<DxfViewerSource>(() => {
   if (isArrayBuffer(result.value)) {
     return {
       url: blobUrl.value ?? "",
-      fileEncoding: utf8Charset,
+      fileEncoding: UTF_8_CHARSET,
     };
   }
   return {
@@ -322,7 +325,7 @@ function handleError(error?: Error) {
           @progress="handleProgress"
         />
         <image-viewer
-          v-else-if="blobUrl"
+          v-else-if="props.mode === 'image' && blobUrl"
           v-bind="imageViewerProps"
           :source="imageSource"
           class="pangju-wh-100"
@@ -332,9 +335,9 @@ function handleError(error?: Error) {
       </div>
     </n-spin>
     <div v-else class="pangju-wh-100">
-      <div class="pangju-wh-100">
+      <slot v-if="props.mode === 'dxf'" name="dxf" :url="blobUrl">
         <dxf-viewer
-          v-if="hasDxfViewer && props.mode === 'dxf'"
+          v-if="hasDxfViewer"
           v-bind="dxfViewerProps"
           :source="dxfSource"
           class="pangju-wh-100"
@@ -342,15 +345,17 @@ function handleError(error?: Error) {
           @ready="handleReady"
           @progress="handleProgress"
         />
+      </slot>
+      <slot v-else name="image" :url="blobUrl">
         <image-viewer
-          v-else-if="blobUrl"
+          v-if="blobUrl"
           v-bind="imageViewerProps"
           :source="imageSource"
           class="pangju-wh-100"
           @error="handleError"
           @ready="handleReady"
         />
-      </div>
+      </slot>
     </div>
   </div>
 </template>

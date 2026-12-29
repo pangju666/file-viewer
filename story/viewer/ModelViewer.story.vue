@@ -185,7 +185,7 @@ const onError = (error: Error): void => logEvent("error", error);
 | `showToolBar`      | `boolean`                     | `true` | 是否显示工具栏                                                                                                                                                                          |
 | `viewerAttributes` | `BabylonViewerAttributes`     | 无     | 透传给 `babylon-viewer` 元素的原生属性；剔除 `source`、`extension`，详见 [元素属性文档](https://doc.babylonjs.com/features/featuresDeepDive/babylonViewer/elementInterface/#attributes) |
 
-## 事件
+## Events
 
 | 事件                 | 载荷                                    | 说明                                                                      |
 | -------------------- | --------------------------------------- | ------------------------------------------------------------------------- |

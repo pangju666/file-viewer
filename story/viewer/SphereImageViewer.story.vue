@@ -212,7 +212,7 @@ import { CubemapAdapter } from '@photo-sphere-viewer/cubemap-adapter';
 | `adapter`       | `AdapterConstructor \| [AdapterConstructor, never]`                                                                           | —                                       | 自定义适配器；缺省时使用默认适配器，详见 [适配器文档](https://photo-sphere-viewer.js.org/guide/adapters/)   |
 | `viewerOptions` | `Omit<ViewerConfig, "container" \| "panorama" \| "caption" \| "adapter" \| "description" \| "downloadName" \| "downloadUrl">` | `{ lang: PHOTO_SPHERE_VIEWER_LANG_CN }` | 透传给 `@photo-sphere-viewer` 的选项，详见 [全景配置](https://photo-sphere-viewer.js.org/guide/config.html) |
 
-## 事件
+## Events
 
 | 事件                 | 载荷                                    | 说明                                                                  |
 | -------------------- | --------------------------------------- | --------------------------------------------------------------------- |

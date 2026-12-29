@@ -27,6 +27,8 @@ vi.mock("@mlightcad/libredwg-web", () => ({
 
 // dxf-viewer 探活成功：走内嵌 DxfViewer（DXF 分支）；SVG 兜底分支由 fallback 用例覆盖。
 vi.mock("dxf-viewer", () => ({}));
+vi.mock("viewerjs", () => ({ default: class {} }));
+vi.mock("viewerjs/dist/viewer.css", () => ({}));
 
 const DxfStub = {
   name: "DxfViewer",
@@ -75,10 +77,11 @@ const stubFetch = (body: Uint8Array, status = 200) => {
 
 const mountDwg = async (
   props: Record<string, unknown> = {},
-  options: { stubs?: Stubs } = {},
+  options: { stubs?: Stubs; slots?: Record<string, unknown> } = {},
 ) => {
   const wrapper = mount(DwgViewer, {
     props: { source: DWG_URL, ...props },
+    slots: options.slots,
     global: {
       stubs: {
         DxfViewer: DxfStub,
@@ -200,6 +203,38 @@ describe("DwgViewer", () => {
 
       expect(mocks.create).toHaveBeenCalledTimes(1);
       expect(mocks.writeDxf).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe("插槽", () => {
+    it("dxf 插槽替换默认内嵌 DXF 预览器并透传图纸地址", async () => {
+      const wrapper = await mountDwg(
+        { showLoading: false },
+        {
+          slots: {
+            dxf: `<template #dxf="{ url }"><div class="custom-dxf">{{ url }}</div></template>`,
+          },
+        },
+      );
+
+      expect(wrapper.find(".custom-dxf").exists()).toBe(true);
+      expect(wrapper.findComponent(DxfStub).exists()).toBe(false);
+      expect(wrapper.find(".custom-dxf").text()).toBe("blob:mock");
+    });
+
+    it("image 插槽替换默认内嵌图片预览器并透传图纸地址", async () => {
+      const wrapper = await mountDwg(
+        { mode: "image", showLoading: false },
+        {
+          slots: {
+            image: `<template #image="{ url }"><div class="custom-image">{{ url }}</div></template>`,
+          },
+        },
+      );
+
+      expect(wrapper.find(".custom-image").exists()).toBe(true);
+      expect(wrapper.findComponent(ImageStub).exists()).toBe(false);
+      expect(wrapper.find(".custom-image").text()).toBe("blob:mock");
     });
   });
 
