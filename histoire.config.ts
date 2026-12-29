@@ -61,6 +61,10 @@ export default defineConfig({
         title: "CAD 图纸",
       },
       {
+        id: "compression",
+        title: "压缩文件",
+      },
+      {
         id: "other",
         title: "其他",
       },

@@ -2,7 +2,7 @@
 import { logEvent } from "histoire/client";
 import CompressionViewer from "@/components/viewer/CompressionViewer.vue";
 import { compressionFixtures } from "../fixtures/compression.ts";
-import type { FetchResponseError } from "@/types/common.ts";
+import type { FetchResponseError, ProgressCallback } from "@/types/common.ts";
 // 与打包产物一致：把 worker bundle 作为资源地址导入，交给 libarchive.js 初始化
 import libarchiveWorkerUrl from "libarchive.js/dist/worker-bundle.js?url";
 
@@ -10,14 +10,14 @@ import libarchiveWorkerUrl from "libarchive.js/dist/worker-bundle.js?url";
 const brokenArchive: string = "https://example.invalid/broken.zip";
 
 // 不被支持的归档后缀，单独用于 unsupported-type 示例，不混入默认遍历
-const UNSUPPORTED_SUFFIXES = [".tar.bz2", ".tar.xz"];
+const UNSUPPORTED_SUFFIXES = [".tar.bz2", ".tar.xz", ".gz"];
 const supportedItems = compressionFixtures.filter(
   (item) =>
     !UNSUPPORTED_SUFFIXES.some((suffix) =>
       String(item.originalName).endsWith(suffix),
     ),
 );
-const first = supportedItems[0];
+const first = supportedItems[2];
 // .tar.bz2 的扩展名（bz2）不在支持列表，用于演示 unsupported-type 分支
 const unsupportedArchive = compressionFixtures.find((item) =>
   String(item.originalName).endsWith(".tar.bz2"),
@@ -54,12 +54,14 @@ const onCustomDownload = (file: File): void =>
 const fileLoader = async (
   source: string | Blob,
   mimeType?: string,
+  onProgress?: ProgressCallback,
 ): Promise<File> => {
   if (typeof source === "string") {
     const response = await fetch(source);
     if (!response.ok) {
       throw new Error(`请求失败：HTTP ${response.status}`);
     }
+    onProgress?.(0, Number.NaN);
     const bytes = await response.blob();
     return new File([bytes], "archive", { type: mimeType || bytes.type });
   }
@@ -70,14 +72,20 @@ const fileLoader = async (
 </script>
 
 <template>
-  <Story title="CompressionViewer 压缩包预览" :layout="{ type: 'single' }">
+  <Story
+    title="CompressionViewer 压缩包预览"
+    :layout="{ type: 'single' }"
+    group="compression"
+  >
     <Variant
-      v-for="(item, i) in supportedItems"
+      v-for="item in supportedItems"
       :key="item.originalName"
-      :title="`示例文件${i + 1}：${item.name}（${item.mimeType}）`"
+      :title="item.name"
     >
-      <div class="pangju-wh-100" style="height: 480px">
+      <div>
         <compression-viewer
+          class="pangju-wh-100"
+          style="width: 500px; height: 500px"
           :source="item.source as string"
           :archive-options="{ workerUrl: libarchiveWorkerUrl }"
           @ready="onReady"
@@ -99,11 +107,16 @@ const fileLoader = async (
           @error="onError"
           @progress="onProgress"
         >
-          <template #default="{ file, mimeType, extension, originalName }">
-            <div class="pangju-wh-100" style="padding: 12px">
+          <template
+            #default="{ file, mimeType, extension, originalName, fileEncoding }"
+          >
+            <div class="pangju-wh-100" style="padding: 12px; width: 800px">
               <p>当前选中：{{ originalName }}</p>
               <p>
                 类型：{{ mimeType || "未知" }}；扩展名：{{ extension || "—" }}
+                <template v-if="fileEncoding"
+                  >；编码：{{ fileEncoding }}</template
+                >
               </p>
               <p v-if="file">大小：{{ file.size }} 字节</p>
             </div>
@@ -170,6 +183,32 @@ const fileLoader = async (
           :source="first.source as string"
           :archive-options="{ workerUrl: libarchiveWorkerUrl }"
           loading-size="medium"
+          @ready="onReady"
+          @error="onError"
+          @progress="onProgress"
+        />
+      </div>
+    </Variant>
+
+    <Variant title="搜索框尺寸（searchInputSize=medium）">
+      <div class="pangju-wh-100" style="height: 480px">
+        <compression-viewer
+          :source="first.source as string"
+          :archive-options="{ workerUrl: libarchiveWorkerUrl }"
+          search-input-size="medium"
+          @ready="onReady"
+          @error="onError"
+          @progress="onProgress"
+        />
+      </div>
+    </Variant>
+
+    <Variant title="树节点缩进（treeIndent=40）">
+      <div class="pangju-wh-100" style="height: 480px">
+        <compression-viewer
+          :source="first.source as string"
+          :archive-options="{ workerUrl: libarchiveWorkerUrl }"
+          :tree-indent="40"
           @ready="onReady"
           @error="onError"
           @progress="onProgress"
@@ -326,7 +365,7 @@ const fileLoader = async (
 | 属性                  | 类型                                                                        | 默认值                                                 | 说明                                                                                                                                  |
 | --------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `source`              | `CompressionViewerSource \| Blob \| File \| string`                         | —                                                      | 压缩包来源：地址字符串、`File`、`Blob` 或来源对象                                                                                     |
-| `showPreview`         | `boolean`                                                                   | `false`                                                | 是否在右侧预览区通过默认插槽展示当前选中文件；为 `true` 时采用左右拆分布局                                                     |
+| `showPreview`         | `boolean`                                                                   | `false`                                                | 是否在右侧预览区通过默认插槽展示当前选中文件；为 `true` 时采用左右拆分布局                                                            |
 | `defaultExpandAll`    | `boolean`                                                                   | `true`                                                 | 是否默认展开全部树节点                                                                                                                |
 | `accordion`           | `boolean`                                                                   | `false`                                                | 是否启用手风琴模式（同一时间仅展开一个同级节点）                                                                                      |
 | `showLine`            | `boolean`                                                                   | `false`                                                | 是否展示树节点之间的连接线                                                                                                            |
@@ -335,9 +374,11 @@ const fileLoader = async (
 | `showDownload`        | `boolean`                                                                   | `true`                                                 | 是否显示文件节点内置的下载后缀按钮；`renderSuffix` 自定义后缀仍可覆盖                                                                 |
 | `showLoading`         | `boolean`                                                                   | `true`                                                 | 是否在预览区显示加载遮罩                                                                                                              |
 | `loadingSize`         | `"small" \| "medium" \| "large" \| number`                                  | `"large"`                                              | 加载指示器尺寸，可选尺寸档位或像素数值                                                                                                |
+| `searchInputSize`     | `"tiny" \| "small" \| "medium" \| "large"`                                  | `"small"`                                              | 搜索输入框尺寸，透传给搜索框（`n-input`）的 `size` 属性                                                                               |
+| `treeIndent`          | `number`                                                                    | `24`                                                   | 树节点层级缩进宽度（单位 px），透传给树（`n-tree`）的 `indent` 属性，缺省沿用组件默认值 `24`                                          |
 | `minSplitSize`        | `number \| string`                                                          | `0.1`                                                  | 左右拆分面板的最小占比，仅 `showPreview` 为 `true` 时生效                                                                             |
 | `maxSplitSize`        | `number \| string`                                                          | `0.9`                                                  | 左右拆分面板的最大占比，仅 `showPreview` 为 `true` 时生效                                                                             |
-| `defaultSplitSize`    | `number \| string`                                                          | `0.8`                                                  | 左右拆分面板的默认占比，仅 `showPreview` 为 `true` 时生效                                                                             |
+| `defaultSplitSize`    | `number \| string`                                                          | `0.2`                                                  | 左右拆分面板的默认占比，仅 `showPreview` 为 `true` 时生效                                                                             |
 | `fileLoader`          | `(source: string \| Blob, mimeType?, onProgress?) => File \| Promise<File>` | —                                                      | 自定义压缩文件加载器；缺省走内置读取与规整逻辑                                                                                        |
 | `autoDetectType`      | `boolean`                                                                   | `true`                                                 | 文件自身类型为空或为 `application/octet-stream` 时，是否自动探测 MIME                                                                 |
 | `detectFileType`      | `(file: File) => string \| Promise<string>`                                 | —                                                      | 自定义文件类型探测函数；仅 `autoDetectType` 为 `true` 时生效，缺省用内置 magic bytes 嗅探                                             |

@@ -555,6 +555,20 @@ export type CompressionViewerProps = {
   /** 加载指示器尺寸，可选 `"small"`、`"medium"`、`"large"` 或像素数值，默认 `"large"` */
   loadingSize?: "small" | "medium" | "large" | number;
   /**
+   * 搜索输入框的尺寸，可选 `"tiny"`、`"small"`、`"medium"`、`"large"`，默认 `"small"`。
+   * 透传给搜索框（`n-input`）的 `size` 属性。
+   *
+   * @see https://www.naiveui.com/zh-CN/components/input#Input-Props
+   */
+  searchInputSize?: "tiny" | "small" | "medium" | "large";
+  /**
+   * 树节点层级缩进宽度（单位 px），缺省时沿用 `n-tree` 默认值 `24`。
+   * 透传给树（`n-tree`）的 `indent` 属性。
+   *
+   * @see https://www.naiveui.com/zh-CN/components/tree#Tree-Props
+   */
+  treeIndent?: number;
+  /**
    * 自定义压缩文件加载器：将传入的 `Blob` 或资源地址（`string`）读取为压缩文件 `File`，缺省走内置读取与规整逻辑。
    *
    * @param source 待规整的来源：资源地址（`string`）或 `Blob`
@@ -567,7 +581,7 @@ export type CompressionViewerProps = {
     onProgress?: ProgressCallback,
   ) => File | Promise<File>;
   /**
-   * 左右拆分面板的默认占比（0~1 之间的小数，或合法 CSS 长度），默认 `0.8`。
+   * 左右拆分面板的默认占比（0~1 之间的小数，或合法 CSS 长度），默认 `0.2`。
    * 仅在 `showPreview` 为 `true` 时生效。
    */
   defaultSplitSize?: number | string;

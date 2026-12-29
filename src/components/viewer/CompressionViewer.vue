@@ -7,6 +7,7 @@ import {
   NSplit,
   NButton,
   NTree,
+  NEllipsis,
   type TreeOption,
 } from "naive-ui";
 import type { CompressionViewerProps } from "@/types/options.ts";
@@ -68,7 +69,8 @@ type RenderSuffix = (info: {
 const props = withDefaults(defineProps<CompressionViewerProps>(), {
   minSplitSize: 0.1,
   maxSplitSize: 0.9,
-  defaultSplitSize: 0.8,
+  defaultSplitSize: 0.2,
+  treeIndent: undefined,
   defaultExpandAll: true,
   renderSwitcherIcon: undefined,
   accordion: false,
@@ -76,6 +78,7 @@ const props = withDefaults(defineProps<CompressionViewerProps>(), {
   showPreview: false,
   showLoading: true,
   loadingSize: "large",
+  searchInputSize: "small",
   fileLoader: undefined,
   showIrrelevantNodes: false,
   showSearch: true,
@@ -242,12 +245,15 @@ watch(
 
 const defaultRenderSuffix = ({ option }: { option: TreeOption }) => {
   const node = option as CompressionFileTreeOption;
-  if (node.isLeaf && !node.disabled && isFile(node.file)) {
+  if (node.isLeaf && isFile(node.file)) {
     return h(
       NButton,
       {
         text: true,
-        type: "primary",
+        style: {
+          fontSize: "24px",
+          margin: "0 8px",
+        },
         onClick: (event: Event) => {
           event?.stopPropagation();
 
@@ -261,7 +267,7 @@ const defaultRenderSuffix = ({ option }: { option: TreeOption }) => {
       {
         default: () =>
           h(NIcon, {
-            default: () => h(DownloadOutline),
+            component: DownloadOutline,
           }),
       },
     );
@@ -429,6 +435,14 @@ function updatePrefixWithExpand(
       }
       break;
   }
+}
+
+function renderTreeLabel(info: {
+  option: TreeOption;
+  checked: boolean;
+  selected: boolean;
+}) {
+  return h(NEllipsis, info.option.label);
 }
 
 function nodeProps({ option }: { option: TreeOption }) {
@@ -619,7 +633,7 @@ function reportProgress(
 }
 
 const handleFetchProgress: ProgressCallback = (processedSize, totalSize) => {
-  if (isFiniteNumber(totalSize) && isCurrent()) {
+  if (isFiniteNumber(totalSize) && totalSize > 0 && isCurrent()) {
     reportProgress(
       "fetch",
       Math.min(Math.floor((processedSize / totalSize) * 100), 100),
@@ -647,11 +661,15 @@ const handleFetchProgress: ProgressCallback = (processedSize, totalSize) => {
           content-class="pangju-wh-100"
           :show="loading"
         >
-          <div class="pangju-wh-100">
+          <div class="pangju-wh-100 tree-container">
             <n-input
               v-if="showSearch"
               v-model:value="pattern"
               placeholder="请输入文件名称"
+              round
+              clearable
+              :size="searchInputSize"
+              class="search-input"
             />
             <n-scrollbar>
               <n-tree
@@ -664,6 +682,7 @@ const handleFetchProgress: ProgressCallback = (processedSize, totalSize) => {
                 :render-switcher-icon="renderSwitcherIcon as RenderSwitcherIcon"
                 :default-expand-all="defaultExpandAll"
                 :node-props="nodeProps"
+                :render-label="renderTreeLabel"
                 :render-suffix="treeRenderSuffix as RenderSuffix"
                 :on-update:expanded-keys="updatePrefixWithExpand"
                 :show-irrelevant-nodes="showIrrelevantNodes"
@@ -672,11 +691,15 @@ const handleFetchProgress: ProgressCallback = (processedSize, totalSize) => {
             </n-scrollbar>
           </div>
         </n-spin>
-        <div v-else class="pangju-wh-100">
+        <div v-else class="pangju-wh-100 tree-container">
           <n-input
             v-if="showSearch"
             v-model:value="pattern"
             placeholder="请输入文件名称"
+            round
+            clearable
+            :size="searchInputSize"
+            class="search-input"
           />
           <n-scrollbar>
             <n-tree
@@ -690,6 +713,7 @@ const handleFetchProgress: ProgressCallback = (processedSize, totalSize) => {
               :default-expand-all="defaultExpandAll"
               :node-props="nodeProps"
               :render-suffix="treeRenderSuffix as RenderSuffix"
+              :render-label="renderTreeLabel"
               :on-update:expanded-keys="updatePrefixWithExpand"
               :show-irrelevant-nodes="showIrrelevantNodes"
               :pattern="pattern"
@@ -717,11 +741,15 @@ const handleFetchProgress: ProgressCallback = (processedSize, totalSize) => {
         content-class="pangju-wh-100"
         :show="loading"
       >
-        <div class="pangju-wh-100">
+        <div class="pangju-wh-100 tree-container">
           <n-input
             v-if="showSearch"
             v-model:value="pattern"
             placeholder="请输入文件名称"
+            :size="searchInputSize"
+            round
+            clearable
+            class="search-input"
           />
           <n-scrollbar>
             <n-tree
@@ -732,6 +760,7 @@ const handleFetchProgress: ProgressCallback = (processedSize, totalSize) => {
               :show-line="showLine"
               :accordion="accordion"
               :render-switcher-icon="renderSwitcherIcon as RenderSwitcherIcon"
+              :render-label="renderTreeLabel"
               :default-expand-all="defaultExpandAll"
               :node-props="nodeProps"
               :render-suffix="treeRenderSuffix as RenderSuffix"
@@ -742,11 +771,15 @@ const handleFetchProgress: ProgressCallback = (processedSize, totalSize) => {
           </n-scrollbar>
         </div>
       </n-spin>
-      <div v-else class="pangju-wh-100">
+      <div v-else class="pangju-wh-100 tree-container">
         <n-input
           v-if="showSearch"
           v-model:value="pattern"
           placeholder="请输入文件名称"
+          :size="searchInputSize"
+          clearable
+          round
+          class="search-input"
         />
         <n-scrollbar>
           <n-tree
@@ -758,6 +791,7 @@ const handleFetchProgress: ProgressCallback = (processedSize, totalSize) => {
             :accordion="accordion"
             :render-switcher-icon="renderSwitcherIcon as RenderSwitcherIcon"
             :default-expand-all="defaultExpandAll"
+            :render-label="renderTreeLabel"
             :node-props="nodeProps"
             :render-suffix="treeRenderSuffix as RenderSuffix"
             :on-update:expanded-keys="updatePrefixWithExpand"
@@ -769,3 +803,15 @@ const handleFetchProgress: ProgressCallback = (processedSize, totalSize) => {
     </div>
   </div>
 </template>
+
+<style lang="less" scoped>
+.tree-container {
+  padding: 8px;
+  width: calc(100% - 16px);
+  height: calc(100% - 16px);
+}
+
+.search-input {
+  margin-bottom: 8px;
+}
+</style>
