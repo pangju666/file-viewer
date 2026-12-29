@@ -275,7 +275,7 @@ function handleProgress(
   processedSize: number,
   totalSize: number,
 ) {
-  if (isFiniteNumber(totalSize)) {
+  if (isFiniteNumber(totalSize) && totalSize > 0) {
     reportProgress(
       phase,
       Math.min(Math.floor((processedSize / totalSize) * 100), 100),

@@ -152,7 +152,7 @@ function reportProgress(phase: "fetch" | "render", progressPercentage: number) {
 }
 
 function handleFetchProgress(processedSize: number, totalSize: number) {
-  if (isFiniteNumber(totalSize) && isCurrent()) {
+  if (isFiniteNumber(totalSize) && totalSize > 0 && isCurrent()) {
     reportProgress(
       "fetch",
       Math.min(Math.floor((processedSize / totalSize) * 100), 100),
@@ -168,7 +168,10 @@ function initViewer() {
   viewer = new XMindEmbedViewerClass({
     el: containerRef.value,
     region: props.viewerOptions?.region,
-    styles: props.viewerOptions?.styles,
+    styles: {
+      width: "100%",
+      height: "100%",
+    },
     isPitchModeDisabled: props.viewerOptions?.isPitchModeDisabled,
   });
 

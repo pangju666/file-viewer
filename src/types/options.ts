@@ -684,16 +684,12 @@ export type XmindViewerProps = {
   /**
    * 透传给 `xmind-embed-viewer` 查看器的构造配置。
    *
-   * 非响应式：在查看器实例化阶段读取，运行时变更不会自动应用到已渲染的查看器。
-   *
    * @see https://www.npmjs.com/package/xmind-embed-viewer
    */
   viewerOptions?: {
-    /** 查看器 iframe 元素的内联样式；缺省时使用库默认尺寸（`350px` 高、`750px` 宽） */
-    styles?: Partial<CSSStyleDeclaration>;
     /** 是否禁用俯仰（Pitch）模式；缺省不禁用（`false`） */
     isPitchModeDisabled?: boolean;
-    /** 图库区域：`cn` 使用 `xmind.cn` 节点，`global` 使用 `xmind.app` 节点；组件缺省 `cn`（库原生默认 `global`） */
+    /** 图库区域：`cn` 使用 `xmind.cn` 节点，`global` 使用 `xmind.app` 节点；组件缺省 `cn` */
     region?: "cn" | "global";
   };
 };
