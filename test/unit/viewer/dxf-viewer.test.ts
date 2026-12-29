@@ -304,6 +304,27 @@ describe("DxfViewer", () => {
       expect(secondLoad.url).toBe(TestDxfFile3D);
       expect(currentInstance().options.fileEncoding).toBe("gbk");
     });
+
+    it("viewerOptions 变更后销毁重建查看器并应用新选项、重新加载", async () => {
+      const wrapper = await mountDxf({
+        viewerOptions: { autoResize: true, colorCorrection: true },
+      });
+
+      expect(mocks.instances).toHaveLength(1);
+      expect(mocks.spies.load).toHaveBeenCalledTimes(1);
+
+      await wrapper.setProps({
+        viewerOptions: { autoResize: false, colorCorrection: false },
+      });
+      await flushPromises();
+
+      // 选项变更会先销毁旧实例，再重建新实例并按新选项重新加载
+      expect(mocks.spies.destroy).toHaveBeenCalledTimes(1);
+      expect(mocks.instances).toHaveLength(2);
+      expect(currentInstance().options.autoResize).toBe(false);
+      expect(currentInstance().options.colorCorrection).toBe(false);
+      expect(mocks.spies.load).toHaveBeenCalledTimes(2);
+    });
   });
 
   describe("事件", () => {
@@ -326,6 +347,8 @@ describe("DxfViewer", () => {
         false,
         true,
       ]);
+      // 部分图层可见时，“全部图层”处于半选状态
+      expect(checkboxes[0].props("indeterminate")).toBe(true);
       // 勾选状态读自图层快照，加载阶段不改动库内部可见性
       expect(mocks.spies.showLayer).not.toHaveBeenCalled();
       expect(mocks.layers.map((layer) => layer.visible)).toEqual([false, true]);
@@ -352,6 +375,7 @@ describe("DxfViewer", () => {
         true,
         true,
       ]);
+      expect(checkboxes[0].props("indeterminate")).toBe(false);
     });
 
     it("showAllLayers 为 true 且图层本就可见时不重复打开", async () => {
@@ -540,6 +564,21 @@ describe("DxfViewer", () => {
 
       expect(wrapper.findComponent(NProgress).props("height")).toBe(6);
     });
+
+    it("layers 插槽替换默认图层列表", async () => {
+      const wrapper = mount(DxfViewer, {
+        props: { source: DXF_SRC },
+        slots: {
+          layers: '<div class="custom-layers">自定义图层面板</div>',
+        },
+      });
+      await flushPromises();
+      await nextTick();
+
+      expect(wrapper.find(".custom-layers").exists()).toBe(true);
+      expect(wrapper.find(".layer-list-title").exists()).toBe(false);
+      expect(wrapper.findAll(".layer-list-item")).toHaveLength(0);
+    });
   });
 
   describe("图层交互", () => {
@@ -555,8 +594,9 @@ describe("DxfViewer", () => {
       const checkboxes = wrapper.findAllComponents(NCheckbox);
 
       expect(checkboxes[1].props("checked")).toBe(false);
-      // 有图层被关闭时“全部图层”不应保持勾选
+      // 有图层被关闭时“全部图层”不应保持勾选，且进入半选状态
       expect(checkboxes[0].props("checked")).toBe(false);
+      expect(checkboxes[0].props("indeterminate")).toBe(true);
     });
 
     it("重新打开被关闭的图层后，全部图层恢复勾选", async () => {
@@ -572,6 +612,7 @@ describe("DxfViewer", () => {
       await nextTick();
 
       expect(checkboxes[0].props("checked")).toBe(true);
+      expect(checkboxes[0].props("indeterminate")).toBe(false);
     });
 
     it("全部图层开关批量切换所有图层", async () => {
@@ -592,6 +633,7 @@ describe("DxfViewer", () => {
         false,
         false,
       ]);
+      expect(checkboxes[0].props("indeterminate")).toBe(false);
     });
   });
 

@@ -9,6 +9,9 @@ export default defineConfig({
   viteNodeInlineDeps: [/naive-ui/, /vueuc/, /@vicons\/ionicons5/],
   vite: {
     base: "/file-viewer/",
+    resolve: {
+      dedupe: ["three"],
+    },
     optimizeDeps: {
       include: [
         "three",

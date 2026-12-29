@@ -89,8 +89,12 @@ const { isCurrent, result } = useSourceLoader<
 });
 
 onUnmounted(() => {
-  viewer?.destroy();
-  viewer = null;
+  try {
+    viewer?.destroy();
+    viewer = null;
+  } catch (e) {
+    console.warn("Viewer 实例销毁失败", e);
+  }
 });
 
 const defaultTitleRenderer = (

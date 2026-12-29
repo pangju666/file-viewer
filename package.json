@@ -194,6 +194,11 @@
     "file-type": "^22.3.0",
     "@photo-sphere-viewer/cubemap-adapter": "^5.15.1"
   },
+  "pnpm": {
+    "overrides": {
+      "three": "^0.186.0"
+    }
+  },
   "lint-staged": {
     "*.{js,ts,vue}": [
       "eslint --fix --max-warnings=0"

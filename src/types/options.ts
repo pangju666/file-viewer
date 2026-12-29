@@ -178,12 +178,12 @@ export type DxfViewerProps = {
   /**
    * 透传给 `dxf-viewer` 的选项（剔除 `fileEncoding`）。
    *
-   *
-   * 未传入时使用内置默认配置；一旦传入，将整体覆盖该默认配置。内置默认：
+   * 缺省使用内置默认配置 {@link DEFAULT_DXF_VIEWER_OPTIONS}，并叠加 `clearColor` 的兜底默认值。内置默认：
    * - `autoResize`：自适应尺寸，`true`；
    * - `colorCorrection`：色彩校正，`true`；
-   * - `sceneOptions.wireframeMesh`：线框网格，`true`；
-   * - `clearColor`：背景色，`three` 加载后默认为白色（`THREE.Color("#fff")`）；three 包未导入时不设置。
+   * - `sceneOptions.wireframeMesh`：线框网格，`true`。
+   *
+   * `clearColor`：背景色，不在默认配置内；未显式传入时，`three` 加载完成后默认为白色（`THREE.Color("#fff")`），`three` 未导入则不设置。
    *
    * @see https://github.com/vagran/dxf-viewer/blob/master/docs/api.md#DxfViewer.DefaultOptions
    */
@@ -213,7 +213,7 @@ export type DwgViewerProps = {
    */
   dxfViewerOptions?: Omit<DxfViewerProps, "source" | "showProgressBar">;
   /**
-   * 透传给内嵌图片预览器（SVG 兜底预览）的属性（剔除受控 `source`）。
+   * 透传给内嵌图片预览器（SVG 预览）的属性（剔除受控 `source`）。
    */
   imageViewerOptions?: Omit<ImageViewerProps, "source">;
 };

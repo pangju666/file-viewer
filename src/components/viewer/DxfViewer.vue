@@ -23,7 +23,10 @@ import {
   isString,
 } from "es-toolkit/predicate";
 import { hasFileUrl } from "@/utils/utils.ts";
-import { UTF_8_CHARSET } from "@/utils/constants.ts";
+import {
+  DEFAULT_DXF_VIEWER_OPTIONS,
+  UTF_8_CHARSET,
+} from "@/utils/constants.ts";
 import { isFiniteNumber, isNotBlankString } from "@pangju666/utils/predicate";
 import { useSourceLoader } from "@/hooks/useSourceLoader.ts";
 
@@ -35,7 +38,7 @@ const props = withDefaults(defineProps<DxfViewerProps>(), {
   showAllLayers: false,
   layerListWidth: 300,
   progressBarHeight: undefined,
-  viewerOptions: undefined,
+  viewerOptions: () => DEFAULT_DXF_VIEWER_OPTIONS,
 });
 
 const emits = defineEmits<{
@@ -74,6 +77,7 @@ const { isCurrent, result } = useSourceLoader<
     currentProgress.value = 0;
     progressStatus.value = "default";
     showAll.value = true;
+    indeterminate.value = false;
     layers.value = [];
 
     const encoding = getFileEncoding(src);
@@ -157,8 +161,12 @@ const { isCurrent, result } = useSourceLoader<
 });
 
 onUnmounted(() => {
-  viewer?.Destroy();
-  viewer = null;
+  try {
+    viewer?.Destroy();
+    viewer = null;
+  } catch (e) {
+    console.warn("DxfViewer 实例销毁失败", e);
+  }
 });
 
 let ThreeColorClass: typeof Color | undefined;
@@ -168,6 +176,7 @@ let viewer: DxfViewer | null = null;
 
 const containerRef = ref<HTMLElement>();
 const showAll = ref(true);
+const indeterminate = ref(false);
 const layers = ref<DxfLayerItem[]>([]);
 
 const currentProgress = ref<number>(0);
@@ -247,16 +256,12 @@ function initViewer(options?: DxfViewerOptions) {
   }
 
   viewer = new DxfViewerClass(containerRef.value, {
-    ...(options ?? {
-      clearColor: isNotNil(ThreeColorClass)
+    ...(options ?? {}),
+    clearColor: isNotNil(options?.clearColor)
+      ? options?.clearColor
+      : isNotNil(ThreeColorClass)
         ? new ThreeColorClass("#fff")
         : undefined,
-      autoResize: true,
-      colorCorrection: true,
-      sceneOptions: {
-        wireframeMesh: true,
-      },
-    }),
     fileEncoding: currentEncoding,
   });
 
@@ -283,6 +288,7 @@ function initViewer(options?: DxfViewerOptions) {
       );
 
       showAll.value = true;
+      indeterminate.value = false;
     } else {
       layers.value = Array.from(viewer?.GetLayers(true) ?? []).map(
         (layerInfo) => ({
@@ -292,6 +298,8 @@ function initViewer(options?: DxfViewerOptions) {
       );
 
       showAll.value = layers.value.every((layer) => layer.isVisible);
+      indeterminate.value =
+        !showAll.value && layers.value.some((layer) => layer.isVisible);
     }
 
     currentProgress.value = 100;
@@ -322,28 +330,24 @@ async function loadDxf(source: Exclude<DxfViewerSource, string>) {
           return;
         }
 
-        if (isFiniteNumber(totalSize)) {
+        if (isFiniteNumber(totalSize) && totalSize > 0) {
           const percentage = (processedSize / totalSize) * 100;
           currentProgress.value = Math.min(Math.floor(percentage), 100);
         }
 
-        if (currentProgress.value === 100) {
-          progressText.value = undefined;
-        } else {
-          switch (phase) {
-            case "font":
-              progressText.value = "正在加载字体...";
-              break;
-            case "prepare":
-              progressText.value = "正在渲染数据...";
-              break;
-            case "fetch":
-              progressText.value = "正在加载文件...";
-              break;
-            case "parse":
-              progressText.value = "正在解析文件...";
-              break;
-          }
+        switch (phase) {
+          case "font":
+            progressText.value = "正在加载字体...";
+            break;
+          case "prepare":
+            progressText.value = "正在渲染数据...";
+            break;
+          case "fetch":
+            progressText.value = "正在加载文件...";
+            break;
+          case "parse":
+            progressText.value = "正在解析文件...";
+            break;
         }
 
         emits("progress", phase, processedSize, totalSize);
@@ -362,10 +366,13 @@ function handleToggleLayer(layer: DxfLayerItem, newState: boolean) {
   layer.isVisible = newState;
   viewer?.ShowLayer(layer.name, newState);
   showAll.value = layers.value.every((item) => item.isVisible);
+  indeterminate.value =
+    !showAll.value && layers.value.some((layer) => layer.isVisible);
 }
 
 function handleToggleAll(newState: boolean) {
   showAll.value = newState;
+  indeterminate.value = false;
   for (const layer of layers.value) {
     if (layer.isVisible !== newState) {
       handleToggleLayer(layer, newState);
@@ -385,6 +392,10 @@ function getFileEncoding(
   }
   return defaultEncoding;
 }
+
+defineExpose({
+  viewer,
+});
 </script>
 
 <template>
@@ -397,48 +408,62 @@ function getFileEncoding(
         :percentage="currentProgress"
         indicator-placement="inside"
         :height="progressBarHeight"
-        :border-radius="0"
-        processing
+        :processing="progressStatus === 'default'"
         :status="progressStatus"
       >
         {{ progressText }}
       </n-progress>
     </div>
-    <n-layout :has-sider="showLayerList" class="pangju-wh-100">
-      <n-layout-sider v-if="showLayerList" :width="layerListWidth" bordered>
+    <n-layout
+      v-if="showLayerList"
+      :has-sider="showLayerList"
+      class="pangju-wh-100"
+    >
+      <n-layout-sider
+        :width="layerListWidth"
+        bordered
+        collapse-mode="width"
+        :collapsed-width="15"
+        show-trigger="arrow-circle"
+        :show-collapsed-content="false"
+      >
         <div class="pangju-wh-100">
-          <div class="layer-list-title">图 层</div>
-          <div v-show="layers.length > 0" class="show-all-layer">
-            <n-checkbox
-              v-model:checked="showAll"
-              label="全部图层"
-              @update:checked="handleToggleAll"
-            />
-          </div>
-          <n-scrollbar style="height: calc(100% - 18px - 32px - 20px - 4px)">
-            <n-flex vertical align="start">
-              <div
-                v-for="layer in layers"
-                :key="layer.name"
-                class="layer-list-item"
-              >
-                <n-checkbox
-                  v-model:checked="layer.isVisible"
-                  @update:checked="handleToggleLayer(layer, $event)"
+          <slot name="layers">
+            <div class="layer-list-title">图 层</div>
+            <div v-show="layers.length > 0" class="show-all-layer">
+              <n-checkbox
+                v-model:checked="showAll"
+                :indeterminate="indeterminate"
+                label="全部图层"
+                @update:checked="handleToggleAll"
+              />
+            </div>
+            <n-scrollbar style="height: calc(100% - 18px - 32px - 20px - 4px)">
+              <n-flex vertical align="start">
+                <div
+                  v-for="layer in layers"
+                  :key="layer.name"
+                  class="layer-list-item"
                 >
-                  <n-ellipsis>
-                    {{ layer.displayName }}
-                  </n-ellipsis>
-                </n-checkbox>
-              </div>
-            </n-flex>
-          </n-scrollbar>
+                  <n-checkbox
+                    v-model:checked="layer.isVisible"
+                    @update:checked="handleToggleLayer(layer, $event)"
+                  >
+                    <n-ellipsis>
+                      {{ layer.displayName }}
+                    </n-ellipsis>
+                  </n-checkbox>
+                </div>
+              </n-flex>
+            </n-scrollbar>
+          </slot>
         </div>
       </n-layout-sider>
       <n-layout-content class="pangju-wh-100">
         <div ref="containerRef" class="pangju-wh-100"></div>
       </n-layout-content>
     </n-layout>
+    <div v-else ref="containerRef" class="pangju-wh-100"></div>
   </div>
 </template>
 

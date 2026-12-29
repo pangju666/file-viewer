@@ -2,6 +2,7 @@ import { difference } from "es-toolkit/array";
 import type { FileCategory } from "@/types/common.ts";
 import { customAlphabet } from "nanoid";
 import type Viewer from "viewerjs";
+import type { DxfViewerOptions } from "dxf-viewer";
 
 /** Markdown 文件的 MIME 类型列表。 */
 export const MARKDOWN_MIM_TYPES: string[] = Object.freeze([
@@ -739,6 +740,19 @@ export const DEFAULT_VIEWER_JS_TOOLBAR: Viewer.ToolbarOptions = Object.freeze({
   rotateRight: true,
   zoomIn: true,
   zoomOut: true,
+});
+
+/**
+ * `dxf-viewer` 查看器默认配置，作为 `DxfViewer` 组件 `viewerOptions` 的默认值。
+ *
+ * @see https://github.com/vagran/dxf-viewer/blob/master/docs/api.md#DxfViewer.DefaultOptions
+ */
+export const DEFAULT_DXF_VIEWER_OPTIONS: DxfViewerOptions = Object.freeze({
+  autoResize: true,
+  colorCorrection: true,
+  sceneOptions: {
+    wireframeMesh: true,
+  },
 });
 
 /** 生成随机文件名的 nanoid 生成器，字符集为数字与大小写英文字母 */
