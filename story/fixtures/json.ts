@@ -9,11 +9,11 @@ export const jsonFixtures: FileItem[] = [
       "https://pnb-freetoolsforweb.s3.us-east-2.amazonaws.com/samples/data/json/sample-data-small.json",
   },
   {
-    name: "sample-data-1000-lines",
-    originalName: "sample-data-1000-lines.json",
+    name: "sample-data-medium",
+    originalName: "sample-data-medium.json",
     mimeType: "application/json",
     source:
-      "https://pnb-freetoolsforweb.s3.us-east-2.amazonaws.com/samples/data/json/sample-data-1000-lines.jsonl",
+      "https://pnb-freetoolsforweb.s3.us-east-2.amazonaws.com/samples/data/json/sample-data-medium.json",
   },
   {
     name: "sample-data-large",

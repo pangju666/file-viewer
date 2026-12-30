@@ -687,6 +687,7 @@ const handleFetchProgress: ProgressCallback = (processedSize, totalSize) => {
                 :on-update:expanded-keys="updatePrefixWithExpand"
                 :show-irrelevant-nodes="showIrrelevantNodes"
                 :pattern="pattern"
+                :indent="treeIndent"
               />
             </n-scrollbar>
           </div>
@@ -717,6 +718,7 @@ const handleFetchProgress: ProgressCallback = (processedSize, totalSize) => {
               :on-update:expanded-keys="updatePrefixWithExpand"
               :show-irrelevant-nodes="showIrrelevantNodes"
               :pattern="pattern"
+              :indent="treeIndent"
             />
           </n-scrollbar>
         </div>
@@ -767,6 +769,7 @@ const handleFetchProgress: ProgressCallback = (processedSize, totalSize) => {
               :on-update:expanded-keys="updatePrefixWithExpand"
               :show-irrelevant-nodes="showIrrelevantNodes"
               :pattern="pattern"
+              :indent="treeIndent"
             />
           </n-scrollbar>
         </div>
@@ -797,6 +800,7 @@ const handleFetchProgress: ProgressCallback = (processedSize, totalSize) => {
             :on-update:expanded-keys="updatePrefixWithExpand"
             :show-irrelevant-nodes="showIrrelevantNodes"
             :pattern="pattern"
+            :indent="treeIndent"
           />
         </n-scrollbar>
       </div>

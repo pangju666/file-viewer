@@ -57,11 +57,11 @@ const localJsonBlob = new Blob(
 </script>
 
 <template>
-  <Story title="JsonViewer JSON 预览" :layout="{ type: 'single' }">
+  <Story title="JsonViewer JSON 预览" :layout="{ type: 'single' }" group="data">
     <Variant
       v-for="(item, i) in jsonFixtures"
       :key="item.originalName"
-      :title="`示例文件${i + 1}：${item.name}（${item.mimeType}）`"
+      :title="`示例文件${i + 1}`"
     >
       <div class="pangju-wh-100" style="height: 480px">
         <json-viewer
@@ -75,7 +75,7 @@ const localJsonBlob = new Blob(
       </div>
     </Variant>
 
-    <Variant title="指定文件编码（fileEncoding=gbk）">
+    <Variant title="指定文件编码（fileEncoding=utf-8）">
       <div class="pangju-wh-100" style="height: 480px">
         <json-viewer
           :source="{ source: first.source, fileEncoding: 'utf-8' }"
@@ -190,23 +190,23 @@ const localJsonBlob = new Blob(
 
 类型为地址字符串、本地 `Blob`/`ArrayBuffer`，或文本来源对象 `TextContentSource`。
 
-| 字段           | 类型                             | 说明                                                         |
-| -------------- | -------------------------------- | ------------------------------------------------------------ |
-| `source`       | `string \| Blob \| ArrayBuffer` | 文件本体：地址字符串、本地 `Blob` 或 `ArrayBuffer`          |
-| `fileEncoding` | `string`                         | 文本编码，可选；缺省时按默认编码解析                          |
+| 字段           | 类型                            | 说明                                               |
+| -------------- | ------------------------------- | -------------------------------------------------- |
+| `source`       | `string \| Blob \| ArrayBuffer` | 文件本体：地址字符串、本地 `Blob` 或 `ArrayBuffer` |
+| `fileEncoding` | `string`                        | 文本编码，可选；缺省时按默认编码解析               |
 
 ## Props
 
 `viewerProps` 为非响应式选项：在查看器实例化阶段读取，运行时变更不会自动应用到已渲染的查看器。
 
-| 属性                | 类型                                                 | 默认值                                                | 说明                                                                                         |
-| ------------------- | ---------------------------------------------------- | ----------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `source`            | `string \| Blob \| ArrayBuffer \| TextContentSource` | —                                                     | JSON 文本来源：地址字符串、本地 `Blob`/`ArrayBuffer`，或文本来源对象（字段见「来源 `source`」） |
-| `showProgressBar`   | `boolean`                                            | `true`                                                | 是否显示加载进度条                                                                           |
-| `progressBarHeight` | `number`                                             | 未设置                                                | 进度条高度（单位 px）                                                                        |
-| `loadingText`       | `string`                                             | `"加载中..."`                                         | 加载进度条文案                                                                               |
+| 属性                | 类型                                                 | 默认值                                                | 说明                                                                                                                                                         |
+| ------------------- | ---------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `source`            | `string \| Blob \| ArrayBuffer \| TextContentSource` | —                                                     | JSON 文本来源：地址字符串、本地 `Blob`/`ArrayBuffer`，或文本来源对象（字段见「来源 `source`」）                                                              |
+| `showProgressBar`   | `boolean`                                            | `true`                                                | 是否显示加载进度条                                                                                                                                           |
+| `progressBarHeight` | `number`                                             | 未设置                                                | 进度条高度（单位 px）                                                                                                                                        |
+| `loadingText`       | `string`                                             | `"加载中..."`                                         | 加载进度条文案                                                                                                                                               |
 | `contentLoader`     | `TextContentLoader<TextContentSource>`               | —                                                     | 自定义内容加载器：根据来源与编码读取并返回 JSON 文本，缺省走内置读取逻辑；返回对象形式 `{ source, content }` 可携带 `fileEncoding`，仅返回字符串无法携带编码 |
-| `viewerProps`       | `Omit<Vue3JsonViewerProps, "value">`                 | `{ copyable: true, expanded: true, expandDepth: 10 }` | 透传给 `vue3-json-viewer` 的属性，受控的 `value` 由组件内部绑定并剔除                        |
+| `viewerProps`       | `Omit<Vue3JsonViewerProps, "value">`                 | `{ copyable: true, expanded: true, expandDepth: 10 }` | 透传给 `vue3-json-viewer` 的属性，受控的 `value` 由组件内部绑定并剔除                                                                                        |
 
 ## 事件
 

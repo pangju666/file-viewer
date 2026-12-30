@@ -6,7 +6,7 @@ import type { FetchResponseError } from "@/types/common.ts";
 import { useTextContentLoader } from "@/hooks/useTextContentLoader.ts";
 import { NProgress } from "naive-ui";
 import "@/assets/css/pangju.css";
-import { isString } from "es-toolkit/predicate";
+import { isNotBlankString } from "@pangju666/utils/predicate";
 
 const props = withDefaults(defineProps<JsonViewerProps>(), {
   showProgressBar: true,
@@ -33,18 +33,37 @@ const emits = defineEmits<{
   (e: "progress", processedSize: number, totalSize: number): void;
 }>();
 
-const { result, loading, currentProgress } = useTextContentLoader({
+const { loading, currentProgress, isCurrent } = useTextContentLoader({
   source: () => props.source,
   contentLoader: props.contentLoader,
-  onReady: () => emits("ready"),
+  onReady: (result) => {
+    if (isCurrent()) {
+      if (isNotBlankString(result)) {
+        content.value = JSON.parse(result);
+      } else if (isNotBlankString(result?.content)) {
+        content.value = JSON.parse(result?.content);
+      } else {
+        content.value = {};
+      }
+      emits("ready");
+    }
+  },
   onReset: () => {
+    content.value = {};
     progressStatus.value = "default";
   },
   onError: (error) => {
-    progressStatus.value = "error";
-    emits("error", error);
+    if (isCurrent()) {
+      progressStatus.value = "error";
+      emits("error", error);
+    }
   },
-  onEmptySource: () => emits("empty-source"),
+  onEmptySource: () => {
+    if (isCurrent()) {
+      content.value = {};
+      emits("empty-source");
+    }
+  },
   onMounted: async () => {
     try {
       Vue3JsonViewer.value = (await import("vue3-json-viewer")).JsonViewer;
@@ -55,8 +74,11 @@ const { result, loading, currentProgress } = useTextContentLoader({
       return false;
     }
   },
-  onProgress: (processedSize, totalSize) =>
-    emits("progress", processedSize, totalSize),
+  onProgress: (processedSize, totalSize) => {
+    if (isCurrent()) {
+      emits("progress", processedSize, totalSize);
+    }
+  },
 });
 
 const Vue3JsonViewer = shallowRef<unknown>();
@@ -65,16 +87,11 @@ const progressStatus = ref<
   "default" | "success" | "error" | "warning" | "info"
 >("default");
 
+const content = ref<unknown>({});
+
 const vueJsonViewerProps = computed(() =>
   omit(props.viewerProps ?? {}, ["value" as never]),
 );
-
-const content = computed(() => {
-  if (isString(result.value)) {
-    return result.value;
-  }
-  return result.value?.content;
-});
 </script>
 
 <template>
@@ -87,9 +104,8 @@ const content = computed(() => {
         :percentage="currentProgress"
         indicator-placement="inside"
         :height="progressBarHeight"
-        :border-radius="0"
-        processing
         :status="progressStatus"
+        :processing="progressStatus === 'default'"
       >
         {{ loadingText }}
       </n-progress>

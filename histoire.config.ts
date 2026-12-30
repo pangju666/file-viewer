@@ -65,6 +65,10 @@ export default defineConfig({
         title: "压缩文件",
       },
       {
+        id: "data",
+        title: "数据",
+      },
+      {
         id: "other",
         title: "其他",
       },
