@@ -58,10 +58,10 @@ const { loading, isCurrent } = useTextContentLoader({
     }
 
     if (isCurrent()) {
-      reportProgress("parse", 100);
-
       jsonData.value = json;
       isReady.value = true;
+
+      reportProgress("parse", 100);
 
       emits("ready");
     }

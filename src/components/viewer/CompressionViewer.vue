@@ -212,10 +212,10 @@ const { isCurrent, loading } = useSourceLoader<
     }
 
     if (isCurrent()) {
-      reportProgress("build", 100);
-
       treeData.value = treeOptions;
       isReady.value = true;
+
+      reportProgress("build", 100);
 
       emits("ready");
     }
