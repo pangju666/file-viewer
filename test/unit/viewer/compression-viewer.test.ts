@@ -430,19 +430,6 @@ describe("CompressionViewer", () => {
     expect(fileEncoding).toBe("utf-8");
   });
 
-  it("showPreview 为 true 时渲染双栏布局", async () => {
-    const inner = new File(["hello"], "note.txt", { type: "text/plain" });
-    const reader = makeReader(false, { "note.txt": inner });
-    mocks.open.mockResolvedValueOnce(reader);
-
-    const wrapper = await mountCompression({
-      source: makeZipFile(),
-      showPreview: true,
-    });
-
-    expect(wrapper.find(".pangju-h-100").exists()).toBe(true);
-  });
-
   it("切源后旧代解压晚到的结果不覆盖新代文件树", async () => {
     const innerA = new File(["old"], "a.txt", { type: "text/plain" });
     const innerB = new File(["new"], "b.txt", { type: "text/plain" });
@@ -482,48 +469,6 @@ describe("CompressionViewer", () => {
 
     expect(labelsAfterNew()).toEqual(["b.txt"]);
     expect(readerA.close).toHaveBeenCalled();
-  });
-
-  it("切源后当前选中文件复位，预览插槽不再残留旧文件", async () => {
-    const innerA = new File(["old"], "a.txt", { type: "text/plain" });
-    const innerB = new File(["new"], "b.txt", { type: "text/plain" });
-
-    const readerA = makeReader(false, { "a.txt": innerA });
-    const readerB = makeReader(false, { "b.txt": innerB });
-    mocks.open.mockResolvedValueOnce(readerA).mockResolvedValueOnce(readerB);
-
-    let previewProps: {
-      file?: File;
-      originalName?: string;
-      mimeType?: string;
-    } | undefined;
-
-    const wrapper = mount(CompressionViewer, {
-      props: { source: makeZipFile(), showPreview: true },
-      global: { stubs: { Tree: NTreeStub } },
-      slots: {
-        default: (props) => {
-          previewProps = props;
-          return null;
-        },
-      },
-    });
-    await flushPromises();
-    await nextTick();
-
-    // 点中 A 包叶子节点后，currentNode 记录为旧文件
-    await wrapper.find(".tree-node").trigger("click");
-    expect(previewProps?.file).toBe(innerA);
-    expect(previewProps?.originalName).toBe("a.txt");
-
-    // 切到 B 包，onReset 复位 currentNode，插槽不应再暴露上一个包的选中文件
-    await wrapper.setProps({ source: makeZipFile() });
-    await flushPromises();
-    await nextTick();
-
-    expect(previewProps?.file).toBeUndefined();
-    expect(previewProps?.originalName).toBeUndefined();
-    expect(previewProps?.mimeType).toBeUndefined();
   });
 
   it("裸 Blob 来源规整为 File 后解析完成", async () => {

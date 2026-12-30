@@ -33,7 +33,6 @@ export default defineConfig({
         "@onlyoffice/document-editor-vue",
         "md-editor-v3",
         "vue3-json-viewer",
-        "pretty-xml-vue3",
         "libarchive.js",
         "@file-type/cfbf",
         "@file-type/xml",

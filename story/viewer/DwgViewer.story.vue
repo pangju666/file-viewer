@@ -208,7 +208,9 @@ const onProgress = (
           @progress="onProgress"
         >
           <template #dxf="{ url }">
-            <div style="padding: 12px">自定义 DXF 预览，图纸地址：{{ url }}</div>
+            <div style="padding: 12px">
+              自定义 DXF 预览，图纸地址：{{ url }}
+            </div>
           </template>
         </dwg-viewer>
       </div>
@@ -227,7 +229,9 @@ const onProgress = (
           @progress="onProgress"
         >
           <template #image="{ url }">
-            <div style="padding: 12px">自定义 SVG 预览，图纸地址：{{ url }}</div>
+            <div style="padding: 12px">
+              自定义 SVG 预览，图纸地址：{{ url }}
+            </div>
           </template>
         </dwg-viewer>
       </div>
@@ -366,7 +370,7 @@ const onProgress = (
 | `mode`               | `"dxf" \| "image"`                                    | `"dxf"`   | 预览方式：`"dxf"` 转换为 DXF 后由 DXF 查看器预览；`"image"` 转为 SVG 后由图片查看器预览                                                                                                                                            |
 | `showLoading`        | `boolean`                                             | `true`    | 是否在预览区显示加载遮罩                                                                                                                                                                                                           |
 | `loadingSize`        | `"small" \| "medium" \| "large" \| number`            | `"large"` | 加载指示器尺寸，可选尺寸档位或像素数值                                                                                                                                                                                             |
-| `dxfViewerOptions`   | `Omit<DxfViewerProps, "source" \| "showProgressBar">` | 内置默认  | 透传给内嵌 DXF 查看器的属性（剔除受控 `source` 与进度条配置 `showProgressBar`）                                                                                                                                                  |
+| `dxfViewerOptions`   | `Omit<DxfViewerProps, "source" \| "showProgressBar">` | 内置默认  | 透传给内嵌 DXF 查看器的属性（剔除受控 `source` 与进度条配置 `showProgressBar`）                                                                                                                                                    |
 | `imageViewerOptions` | `Omit<ImageViewerProps, "source">`                    | 内置默认  | 透传给内嵌图片查看器（SVG 兜底预览）的属性（剔除受控 `source`）                                                                                                                                                                    |
 | `contentLoader`      | `BinaryContentLoader<DwgViewerSource>`                | —         | 自定义内容加载器：根据来源读取并返回二进制内容（`ArrayBuffer`），缺省走内置读取逻辑；返回对象形式 `{ source, content }` 可携带 `fileEncoding`、`fonts`、`workerFactory`、`title` 等附加字段，仅返回 `ArrayBuffer` 无法携带这些字段 |
 
@@ -374,18 +378,18 @@ const onProgress = (
 
 插槽内容在加载遮罩关闭（`showLoading=false`）后的预览区渲染，替换对应模式下的默认内嵌预览器。
 
-| 插槽    | 作用域参数    | 说明                                                                                          |
-| ------- | ------------- | --------------------------------------------------------------------------------------------- |
-| `dxf`   | `url: string` | `mode="dxf"` 时替换默认内嵌 DXF 预览器；`url` 为转换后图纸生成的预览地址                      |
-| `image` | `url: string` | `mode="image"` 时替换默认内嵌图片预览器；`url` 为转换后 SVG 生成的预览地址                    |
+| 插槽    | 作用域参数    | 说明                                                                       |
+| ------- | ------------- | -------------------------------------------------------------------------- |
+| `dxf`   | `url: string` | `mode="dxf"` 时替换默认内嵌 DXF 预览器；`url` 为转换后图纸生成的预览地址   |
+| `image` | `url: string` | `mode="image"` 时替换默认内嵌图片预览器；`url` 为转换后 SVG 生成的预览地址 |
 
 ## Events
 
-| 事件                 | 载荷                                                                                          | 说明                                                                                                                                                                                                                                                               |
-| -------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `ready`              | —                                                                                             | 图纸预览就绪后发出，同一来源仅触发一次                                                                                                                                                                                                                             |
-| `error`              | `error: Error \| FetchResponseError`                                                          | 图纸加载或转换失败，`error` 为错误对象或响应描述                                                                                                                                                                                                                   |
-| `progress`           | `(phase: "font" \| "fetch" \| "parse" \| "prepare" \| "convert", progressPercentage: number)` | 加载进度；`phase` 为当前阶段，`progressPercentage` 为进度百分比（0~100）。`fetch` 为文件地址（URL）下载阶段，传入本地 `Blob`/`ArrayBuffer` 时不触发；`"font" \| "parse" \| "prepare"` 仅 `dxf` 模式由内嵌 DXF 查看器回传；`convert` 为图纸转换阶段，两种模式均触发 |
-| `empty-source`       | —                                                                                             | 来源为空，未进入加载流程                                                                                                                                                                                                                                           |
-| `module-load-failed` | `(moduleName: string, error?: unknown)`                                                       | 依赖模块加载失败，`moduleName` 为模块标识                                                                                                                                                                                                                          |
+| 事件                 | 载荷                                                                                       | 说明                                                                                                                                                                                                                                                            |
+| -------------------- | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ready`              | —                                                                                          | 图纸预览就绪后发出，同一来源仅触发一次                                                                                                                                                                                                                          |
+| `error`              | `error: Error \| FetchResponseError`                                                       | 图纸加载或转换失败，`error` 为错误对象或响应描述                                                                                                                                                                                                                |
+| `progress`           | `(phase: "font" \| "fetch" \| "parse" \| "prepare" \| "convert", loadingProgress: number)` | 加载进度；`phase` 为当前阶段，`loadingProgress` 为进度百分比（0~100）。`fetch` 为文件地址（URL）下载阶段，传入本地 `Blob`/`ArrayBuffer` 时不触发；`"font" \| "parse" \| "prepare"` 仅 `dxf` 模式由内嵌 DXF 查看器回传；`convert` 为图纸转换阶段，两种模式均触发 |
+| `empty-source`       | —                                                                                          | 来源为空，未进入加载流程                                                                                                                                                                                                                                        |
+| `module-load-failed` | `(moduleName: string, error?: unknown)`                                                    | 依赖模块加载失败，`moduleName` 为模块标识                                                                                                                                                                                                                       |
 </docs>

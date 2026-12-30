@@ -10,11 +10,11 @@ export const xmlFixtures: FileItem[] = [
     size: 3174,
   },
   {
-    name: "sample-data-large",
-    originalName: "sample-data-large.xml",
+    name: "sample-data-medium",
+    originalName: "sample-data-medium.xml",
     mimeType: "application/xml",
     source:
-      "https://pnb-freetoolsforweb.s3.us-east-2.amazonaws.com/samples/data/xml/sample-data-large.xml",
+      "https://pnb-freetoolsforweb.s3.us-east-2.amazonaws.com/samples/data/xml/sample-data-medium.xml",
     size: 1512054,
   },
 ];

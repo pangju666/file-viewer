@@ -33,7 +33,7 @@ const emits = defineEmits<{
   /** 图纸加载出错，`error` 为错误对象 */
   (e: "error", error?: Error | FetchResponseError): void;
   /**
-   * 图纸加载进度，`phase` 为当前阶段，`progressPercentage` 为进度百分比（0~100）。
+   * 图纸加载进度，`phase` 为当前阶段，`loadingProgress` 为进度百分比（0~100）。
    *
    * - `fetch`：来源为文件地址（URL）时下载文件并上报分块进度；传入本地 `Blob`/`ArrayBuffer` 时不触发；
    * - `"font" | "parse" | "prepare"`：仅 `dxf` 模式由内嵌 DXF 预览器回传；
@@ -43,7 +43,7 @@ const emits = defineEmits<{
   (
     e: "progress",
     phase: "font" | "fetch" | "parse" | "prepare" | "convert",
-    progressPercentage: number,
+    loadingProgress: number,
   ): void;
   /** 文件来源为空，未进入加载流程 */
   (e: "empty-source"): void;

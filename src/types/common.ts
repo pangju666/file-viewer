@@ -361,10 +361,10 @@ export type ModelViewerSource = UrlSource & {
   mimeType?: string;
 };
 
-/** 压缩包来源描述对象：文件 / Blob / 资源地址，可携带 MIME 类型与加密密码。 */
+/** 压缩包来源描述对象：`File` / `Blob` / `ArrayBuffer` / 资源地址，可携带 MIME 类型与加密密码。 */
 export type CompressionViewerSource = {
-  /** 压缩包本体：本地 `File`、`Blob` 或资源地址（string） */
-  source: File | Blob | string;
+  /** 压缩包本体：本地 `File`、`Blob`、`ArrayBuffer` 或资源地址（string） */
+  source: File | Blob | ArrayBuffer | string;
   /** 文件 MIME 类型；非空时优先采用，跳过响应头与二进制内容嗅探；缺省时由内容嗅探推断 */
   mimeType?: string;
   /**
@@ -386,7 +386,7 @@ export type TextViewerSource = TextContentSource & {
 };
 
 /** 压缩包树形节点：在 naive-ui `TreeOption` 上附加文件及其类型信息。 */
-export type CompressionFileTreeOption = TreeOption & {
+export type CompressionArchiveTreeOption = TreeOption & {
   /** 压缩包内条目名（目录名或文件名） */
   entryName: string;
   /** 节点对应的解压文件（仅叶子节点存在） */
@@ -397,6 +397,20 @@ export type CompressionFileTreeOption = TreeOption & {
   extension?: string;
   /** 文件编码（如 `utf-8`），由 MIME 类型推断，可能为空 */
   fileEncoding?: string;
+};
+
+/** XML 树节点：在 naive-ui `TreeOption` 上附加 XML 节点的标签、属性、内容与类型信息。 */
+export type XmlNodeTreeOption = TreeOption & {
+  /** 标签名；文本、注释节点无标签名，为 `undefined` */
+  tagName?: string;
+  /** 属性名值对，每项为 `[属性名, 属性值]` */
+  attrs: [string, string][];
+  /** 节点文字内容：文本/注释内容，或合并进标签的内部文本 */
+  content?: string;
+  /** 子节点列表 */
+  children: XmlNodeTreeOption[];
+  /** 节点类型：`open` 开标签、`closed` 闭标签、`self-closed` 自闭合标签、`content` 纯文本、`comment` XML 注释 */
+  type: "open" | "closed" | "self-closed" | "content" | "comment";
 };
 
 /**

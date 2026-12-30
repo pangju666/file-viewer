@@ -1,5 +1,6 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { describe, expect, it, vi } from "vitest";
+import { NTree } from "naive-ui";
 import XmlViewer from "@/components/viewer/XmlViewer.vue";
 import { UTF_8_CHARSET } from "@/utils/constants.ts";
 
@@ -53,7 +54,7 @@ describe("XmlViewer", () => {
     await vi.waitFor(() => {
       expect(wrapper.text()).toContain("news/1");
     });
-    expect(wrapper.find(".xml-viewer").exists()).toBe(true);
+    expect(wrapper.findComponent(NTree).exists()).toBe(true);
     expect(wrapper.emitted("error")).toBeUndefined();
   });
 
@@ -134,13 +135,15 @@ describe("XmlViewer", () => {
     expect(wrapper.emitted("ready")).toBeUndefined();
   });
 
-  it("viewerOptions 透传给查看器且正常渲染", async () => {
+  it("renderNode 自定义节点渲染并走通就绪流程", async () => {
     stubFetch(XML_SAMPLE);
-    const wrapper = await mountXml({
-      viewerOptions: { shortRecord: false },
-    });
+    const renderNode = vi.fn((node: { tagName?: string }) => `[${node.tagName}]`);
+    const wrapper = await mountXml({ renderNode });
 
-    expect(wrapper.find(".xml-viewer").exists()).toBe(true);
+    await vi.waitFor(() => {
+      expect(wrapper.text()).toContain("[urlset]");
+    });
+    expect(renderNode).toHaveBeenCalled();
     expect(wrapper.emitted("ready")).toHaveLength(1);
     expect(wrapper.emitted("error")).toBeUndefined();
   });
@@ -283,7 +286,7 @@ describe("XmlViewer", () => {
     });
   });
 
-  it("流式读取时按字节上报 progress 进度", async () => {
+  it("加载过程按 fetch/parse/build 阶段上报进度", async () => {
     const body = XML_SAMPLE;
     const fetchMock = vi.fn(
       async () =>
@@ -304,8 +307,11 @@ describe("XmlViewer", () => {
 
     const progressEvents = wrapper.emitted("progress") ?? [];
     expect(progressEvents.length).toBeGreaterThan(0);
-    const [processedSize, totalSize] = progressEvents[0];
-    expect(totalSize).toBe(body.length);
-    expect(processedSize).toBeGreaterThan(0);
+    const phases = progressEvents.map(([phase]) => phase);
+    expect(phases).toContain("fetch");
+    expect(phases).toContain("parse");
+    expect(phases).toContain("build");
+    const [, loadingProgress] = progressEvents[0];
+    expect(loadingProgress).toBeTypeOf("number");
   });
 });

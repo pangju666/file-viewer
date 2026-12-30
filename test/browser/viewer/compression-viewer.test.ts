@@ -319,24 +319,4 @@ describe("CompressionViewer（浏览器挂载）", () => {
     );
     expect(wrapper.find(".n-tree").exists()).toBe(true);
   });
-
-  it("showPreview 为 true 时渲染右侧预览插槽", async () => {
-    const archive = findFixture(".zip");
-
-    const wrapper = await mountBrowser(CompressionViewer, {
-      props: {
-        source: { source: archive.source, mimeType: archive.mimeType },
-        showPreview: true,
-        archiveOptions: workerOptions,
-      },
-      slots: { default: '<div class="preview-slot">预览区</div>' },
-    });
-    await flushPromises();
-
-    await waitFor(
-      () => expect(wrapper.emitted("ready")).toHaveLength(1),
-      { timeout: 10000 },
-    );
-    expect(wrapper.find(".preview-slot").exists()).toBe(true);
-  });
 });

@@ -9,7 +9,6 @@ import type {
   PdfViewerSource,
   ModelViewerSource,
   CompressionViewerSource,
-  CompressionFileTreeOption,
   TextContentSource,
   TextContentLoader,
   TextViewerSource,
@@ -19,6 +18,8 @@ import type {
   SphereImageViewerSource,
   DwgViewerSource,
   BinaryContentLoader,
+  XmlNodeTreeOption,
+  CompressionArchiveTreeOption,
 } from "@/types/common.ts";
 import type { DxfViewerOptions } from "dxf-viewer";
 import type Viewer from "viewerjs";
@@ -304,26 +305,53 @@ export type JsonViewerProps = {
 export type XmlViewerProps = {
   /** 文件来源：本地 `Blob`、`ArrayBuffer`、资源地址字符串，或文本来源对象（`source` 为本地 `Blob`、`ArrayBuffer` 或资源地址，可附带 `fileEncoding` 编码） */
   source: TextContentSource | string | Blob | ArrayBuffer;
-  /** 是否显示加载进度条，默认 `true` */
-  showProgressBar?: boolean;
-  /** 进度条高度（单位 px），默认未设置 */
-  progressBarHeight?: number;
-  /** 加载进度条文案，默认 `"加载中..."` */
-  loadingText?: string;
+  /** 是否在预览区显示加载遮罩，默认 `true` */
+  showLoading?: boolean;
+  /** 加载指示器尺寸，可选 `"small"`、`"medium"`、`"large"` 或像素数值，默认 `"large"` */
+  loadingSize?: "small" | "medium" | "large" | number;
   /**
    * 自定义内容加载器：根据来源与文件编码读取并返回 `XML` 文本，可异步；
    * 返回值作为展示内容。默认 `undefined`（使用内置加载逻辑）。
    * 若需在结果中回传文件编码，需返回对象形式 `{ source: TextContentSource, content }`（`source` 可携带 `fileEncoding`）；仅返回字符串时无法携带编码。
    */
   contentLoader?: TextContentLoader<TextContentSource>;
+  /** 注释节点的文字颜色，默认 `#6a737d` */
+  commentColor?: string;
+  /** 标签名颜色（开标签、闭标签与自闭合标签），默认 `rgb(207, 42, 42)` */
+  tagNameColor?: string;
+  /** 标签内文本内容的颜色，默认 `#000` */
+  tagContentColor?: string;
+  /** 属性名颜色，默认 `rgb(61, 133, 35)` */
+  attributeNameColor?: string;
+  /** 属性值颜色，默认 `rgb(42, 83, 207)` */
+  attributeValueColor?: string;
+  /** 是否将元素内的文本节点合并进标签节点内容展示；为 `false` 时文本作为独立子节点展示，默认 `true` */
+  mergeText?: boolean;
+  /** 是否在树中展示 XML 注释节点，默认 `true` */
+  includeComments?: boolean;
+  /** 是否启用树节点虚拟滚动，默认 `false`；设置为 `true` 时建议同时设置 `height`，为虚拟滚动提供固定容器高度 */
+  virtualScroll?: boolean;
+  /** 树容器高度（px 数值或合法 CSS 长度），缺省时不限制高度 */
+  height?: string | number;
+  /** 是否默认展开全部树节点，默认 `true` */
+  defaultExpandAll?: boolean;
+  /** 是否启用手风琴模式（同一时间仅展开一个同级节点），默认 `false` */
+  accordion?: boolean;
+  /** 是否展示树节点之间的连接线，默认 `false` */
+  showLine?: boolean;
   /**
-   * 透传给 `pretty-xml-vue3` 查看器的选项。
+   * 树节点层级缩进宽度（单位 px），缺省时沿用 `n-tree` 默认值 `24`。
+   * 透传给树（`n-tree`）的 `indent` 属性。
    *
-   * 未传入时使用内置默认 `{ shortRecord: true }`；一旦传入，将整体覆盖该默认配置。
-   *
-   * @see https://amfeon.github.io/PrettyXml/
+   * @see https://www.naiveui.com/zh-CN/components/tree#Tree-Props
    */
-  viewerOptions?: { shortRecord: boolean };
+  indent?: number;
+  /**
+   * 自定义树节点的渲染函数；传入后替换内置按类型渲染，返回该节点在树中展示的内容。缺省使用内置节点渲染。
+   *
+   * @param node 当前 XML 树节点
+   */
+  renderNode?: (node: XmlNodeTreeOption) => VNodeChild;
 };
 
 /**
@@ -534,63 +562,35 @@ export type VideoViewerProps = {
  */
 export type CompressionViewerProps = {
   /**
-   * 压缩包来源，可为资源地址（string）、`File`、`Blob`，或描述对象 `CompressionViewerSource`。
+   * 压缩包来源，可为资源地址（string）、`File`、`Blob`、`ArrayBuffer`，或描述对象 `CompressionViewerSource`。
    * 描述对象可携带 MIME 类型与加密密码。
    */
-  source: CompressionViewerSource | Blob | File | string;
-  /**
-   * 左右拆分面板的最小占比（0~1 之间的小数，或合法 CSS 长度），默认 `0.1`。
-   * 仅在 `showPreview` 为 `true` 时生效。
-   *
-   * @see https://www.naiveui.com/zh-CN/components/split#Split-Props
-   */
-  minSplitSize?: number | string;
-  /**
-   * 左右拆分面板的最大占比（0~1 之间的小数，或合法 CSS 长度），默认 `0.9`。
-   * 仅在 `showPreview` 为 `true` 时生效。
-   */
-  maxSplitSize?: number | string;
+  source: CompressionViewerSource | Blob | File | ArrayBuffer | string;
   /** 是否在预览区显示加载遮罩，默认 `true` */
   showLoading?: boolean;
   /** 加载指示器尺寸，可选 `"small"`、`"medium"`、`"large"` 或像素数值，默认 `"large"` */
   loadingSize?: "small" | "medium" | "large" | number;
-  /**
-   * 搜索输入框的尺寸，可选 `"tiny"`、`"small"`、`"medium"`、`"large"`，默认 `"small"`。
-   * 透传给搜索框（`n-input`）的 `size` 属性。
-   *
-   * @see https://www.naiveui.com/zh-CN/components/input#Input-Props
-   */
-  searchInputSize?: "tiny" | "small" | "medium" | "large";
   /**
    * 树节点层级缩进宽度（单位 px），缺省时沿用 `n-tree` 默认值 `24`。
    * 透传给树（`n-tree`）的 `indent` 属性。
    *
    * @see https://www.naiveui.com/zh-CN/components/tree#Tree-Props
    */
-  treeIndent?: number;
+  indent?: number;
   /**
-   * 自定义压缩文件加载器：将传入的 `Blob` 或资源地址（`string`）读取为压缩文件 `File`，缺省走内置读取与规整逻辑。
+   * 自定义压缩文件加载器：将传入的 `Blob`、`ArrayBuffer` 或资源地址（`string`）读取为压缩文件 `File`，缺省走内置读取与规整逻辑。
    *
-   * @param source 待规整的来源：资源地址（`string`）或 `Blob`
+   * @param source 待规整的来源：资源地址（`string`）、`Blob` 或 `ArrayBuffer`
    * @param mimeType 来源携带的 MIME 类型，可空
    * @param onProgress 读取进度回调：`processedSize` 为已读取字节数，`totalSize` 为总字节数（未知为 `NaN`）
    */
   fileLoader?: (
-    source: string | Blob,
+    source: string | Blob | ArrayBuffer,
     mimeType?: string,
     onProgress?: ProgressCallback,
   ) => File | Promise<File>;
-  /**
-   * 左右拆分面板的默认占比（0~1 之间的小数，或合法 CSS 长度），默认 `0.2`。
-   * 仅在 `showPreview` 为 `true` 时生效。
-   */
-  defaultSplitSize?: number | string;
   /** 是否默认展开全部树节点，默认 `true` */
   defaultExpandAll?: boolean;
-  /** 搜索过滤时是否保留不匹配的节点（以折叠形式展示），默认 `false` */
-  showIrrelevantNodes?: boolean;
-  /** 是否显示文件名搜索框，默认 `true` */
-  showSearch?: boolean;
   /** 是否显示文件节点内置的下载后缀按钮，默认 `true`；为 `false` 时不渲染内置下载按钮（`renderSuffix` 自定义后缀仍可覆盖） */
   showDownload?: boolean;
   /**
@@ -613,19 +613,6 @@ export type CompressionViewerProps = {
    */
   customDownload?: (file: File) => void;
   /**
-   * 自定义树节点展开/折叠切换图标的渲染函数；缺省时使用内置图标。
-   *
-   * @param props 渲染属性
-   */
-  renderSwitcherIcon?: (props: {
-    /** 当前树节点 */
-    option: CompressionFileTreeOption;
-    /** 当前是否展开 */
-    expanded: boolean;
-    /** 当前是否选中 */
-    selected: boolean;
-  }) => VNodeChild;
-  /**
    * 自定义文件夹图标的渲染函数，入参 `isCollapse` 表示当前是否为折叠态；缺省时使用内置文件夹图标。
    *
    * @param entryName 压缩包内条目名（目录名）
@@ -647,19 +634,12 @@ export type CompressionViewerProps = {
     extension?: string,
   ) => VNodeChild;
   /**
-   * 自定义树节点后缀内容的渲染函数；`info.option` 为当前节点，`selected`/`checked` 为选中与勾选状态。
+   * 自定义树节点后缀内容的渲染函数；`option` 为当前节点。
    * 缺省为文件节点渲染内置下载按钮，点击后调用 `customDownload` 或走内置下载；非文件节点不渲染。
    *
-   * @param info 渲染信息
+   * @param option 当前树节点
    */
-  renderSuffix?: (info: {
-    /** 当前树节点 */
-    option: CompressionFileTreeOption;
-    /** 当前是否勾选 */
-    checked: boolean;
-    /** 当前是否选中 */
-    selected: boolean;
-  }) => VNodeChild;
+  renderSuffix?: (option: CompressionArchiveTreeOption) => VNodeChild;
   /**
    * libarchive.js 初始化配置，默认 `{ workerUrl: "libarchive.js/dist/worker-bundle.js" }`。
    * 用于指定 worker 脚本地址等初始化参数。
@@ -673,11 +653,10 @@ export type CompressionViewerProps = {
   accordion?: boolean;
   /** 是否展示树节点之间的连接线，默认 `false` */
   showLine?: boolean;
-  /**
-   * 是否在右侧预览区通过默认插槽展示当前选中的文件，默认 `false`。
-   * 为 `true` 时组件采用左右拆分布局，树在左侧、预览插槽在右侧。
-   */
-  showPreview?: boolean;
+  /** 是否启用树节点虚拟滚动，默认 `false`；设置为 `true` 时建议同时设置 `height`，为虚拟滚动提供固定容器高度 */
+  virtualScroll?: boolean;
+  /** 树容器高度（px 数值或合法 CSS 长度），缺省时不限制高度 */
+  height?: string | number;
 };
 
 /**
@@ -966,12 +945,9 @@ export type FilePreviewProps = {
     /** 纯文本预览配置 */
     text?: Omit<TextViewerProps, "source" | "showProgressBar">;
     /** 压缩包预览配置 */
-    compression?: Omit<
-      CompressionViewerProps,
-      "source" | "showLoading" | "showPreview"
-    >;
+    compression?: Omit<CompressionViewerProps, "source" | "showLoading">;
     /** XML 预览配置 */
-    xml?: Omit<XmlViewerProps, "source" | "showProgressBar">;
+    xml?: Omit<XmlViewerProps, "source" | "showLoading">;
     /** XMind 预览配置 */
     xmind?: Omit<XmindViewerProps, "source" | "showLoading">;
     /** 全景图片预览配置 */
