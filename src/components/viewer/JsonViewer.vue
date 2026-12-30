@@ -55,6 +55,7 @@ const { loading, currentProgress, isCurrent } = useTextContentLoader({
   onError: (error) => {
     if (isCurrent()) {
       progressStatus.value = "error";
+      content.value = {};
       emits("error", error);
     }
   },
