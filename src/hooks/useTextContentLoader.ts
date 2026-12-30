@@ -81,7 +81,8 @@ export interface UseTextContentLoaderReturn<
  * 文本内容的来源加载 Hook。
  *
  * 基于 {@link useSourceLoader} 骨架完成代际竞态守卫、在途请求中断与生命周期管理；
- * 支持本地 `Blob`、`ArrayBuffer`、资源地址字符串或文本来源对象（`TextContentSource`）读取，按指定编码解码为文本并上报读取进度。
+ * 支持本地 `Blob`、`ArrayBuffer`、资源地址字符串或文本来源对象（`TextContentSource`）：
+ * 对象来源既可读取 `source` 本体并按指定编码解码，也可直接使用内联 `content` 文本，并上报读取进度。
  * 自定义加载器 `contentLoader` 与各事件回调均经选项注入，回调仍在当前代际内执行。
  *
  * @param options 加载配置与事件回调
@@ -119,11 +120,12 @@ export function useTextContentLoader<
         return false;
       }
       if (isPlainObject(src)) {
-        return (
-          !isBlob(src.source) &&
-          !isArrayBuffer(src.source) &&
-          !isNotBlankString(src.source)
-        );
+        const hasSource =
+          isBlob(src.source) ||
+          isArrayBuffer(src.source) ||
+          isNotBlankString(src.source);
+        const hasContent = isNotBlankString(src.content);
+        return !hasSource && !hasContent;
       }
       return !isNotBlankString(src);
     },
@@ -163,12 +165,7 @@ export function useTextContentLoader<
           ? source?.fileEncoding
           : UTF_8_CHARSET;
 
-        if (
-          isFunction(options.contentLoader) &&
-          (isBlob(source?.source) ||
-            isArrayBuffer(source?.source) ||
-            isString(source?.source))
-        ) {
+        if (isFunction(options.contentLoader)) {
           const loaderResult = await options.contentLoader(
             source,
             fileEncoding,
@@ -179,6 +176,14 @@ export function useTextContentLoader<
             throw new Error("内容加载器未返回有效的文本内容");
           }
           return loaderResult;
+        }
+
+        if (isNotBlankString(source.content)) {
+          return source.content;
+        }
+
+        if (isNil(source.source)) {
+          throw new Error("无效的文本来源：source 与 content 均未提供");
         } else if (isBlob(source?.source)) {
           return {
             source: source,

@@ -83,7 +83,7 @@ export interface UseBinaryContentLoaderReturn<
  * 二进制内容的来源加载 Hook。
  *
  * 基于 {@link useSourceLoader} 骨架完成代际竞态守卫、在途请求中断与生命周期管理；
- * 支持本地 `Blob`、`ArrayBuffer`、资源地址字符串或二进制来源对象（`BinaryContentSource`）读取对象来源读取为字节缓冲，并上报读取进度。
+ * 支持本地 `Blob`、`ArrayBuffer`、资源地址字符串或二进制来源对象（`BinaryContentSource`），读取为字节缓冲并上报读取进度。
  * 自定义加载器 `contentLoader` 与各事件回调均经选项注入，回调仍在当前代际内执行。
  *
  * @param options 加载配置与事件回调
@@ -140,9 +140,7 @@ export function useBinaryContentLoader<
       source,
       signal,
     ): Promise<{ source: T; content: ArrayBuffer } | ArrayBuffer> => {
-      if (isArrayBuffer(source)) {
-        return source;
-      } else if (isFunction(options.contentLoader)) {
+      if (isFunction(options.contentLoader)) {
         const loaderResult = await options.contentLoader(
           source,
           handleProgress,
@@ -153,6 +151,8 @@ export function useBinaryContentLoader<
         } else {
           return loaderResult;
         }
+      } else if (isArrayBuffer(source)) {
+        return source;
       } else if (isBlob(source)) {
         return await readFromBlob(source);
       } else if (isNotBlankString(source)) {

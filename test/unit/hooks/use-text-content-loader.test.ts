@@ -103,6 +103,77 @@ describe("useTextContentLoader 对外能力", () => {
     expect(loaded.content).toBe("utf8-content");
   });
 
+  it("对象来源（内联 content）：直接作为 result，不发起请求", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const source: TextContentSource = { content: "inline-content" };
+
+    const { loader } = mountLoader({}, source);
+    await flushPromises();
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    const loaded = loader.result.value as {
+      source: TextContentSource;
+      content: string;
+    };
+    expect(loaded.content).toBe("inline-content");
+    expect(loader.currentSource.value).toEqual(source);
+    expect(loader.loading.value).toBe(false);
+  });
+
+  it("对象来源传 contentLoader 时优先使用加载器返回值", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const contentLoader = vi.fn(async () => "from-loader");
+    const source: TextContentSource = { content: "inline-content" };
+
+    const { loader } = mountLoader({ contentLoader }, source);
+    await flushPromises();
+
+    expect(contentLoader).toHaveBeenCalledTimes(1);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(loader.result.value).toBe("from-loader");
+  });
+
+  it("对象来源同时给 content 与 source：优先使用 content，不读取 source", async () => {
+    const fetchMock = vi.fn(async () => new Response("remote", { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const source: TextContentSource = {
+      source: "https://example.com/a.txt",
+      content: "inline-content",
+    };
+
+    const { loader } = mountLoader({}, source);
+    await flushPromises();
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    const loaded = loader.result.value as {
+      source: TextContentSource;
+      content: string;
+    };
+    expect(loaded.content).toBe("inline-content");
+  });
+
+  it("对象来源 content 为空白字符串：回落读取 source", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("from-source", { status: 200 })),
+    );
+    const source: TextContentSource = {
+      source: "https://example.com/a.txt",
+      content: "   ",
+    };
+
+    const { loader } = mountLoader({}, source);
+    await flushPromises();
+
+    const loaded = loader.result.value as {
+      source: TextContentSource;
+      content: string;
+    };
+    expect(loaded.content).toBe("from-source");
+  });
+
   it("自定义 contentLoader：使用返回的文本作为 result", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
@@ -143,6 +214,20 @@ describe("useTextContentLoader 对外能力", () => {
 
     expect(onEmptySource).toHaveBeenCalledTimes(1);
     expect(loader.result.value).toBeUndefined();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("对象 source 与 content 均为空：不进入加载，不发起请求", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const onEmptySource = vi.fn();
+
+    const { loader } = mountLoader({ onEmptySource }, {});
+    await flushPromises();
+
+    expect(onEmptySource).toHaveBeenCalledTimes(1);
+    expect(loader.result.value).toBeUndefined();
+    expect(loader.loading.value).toBe(false);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

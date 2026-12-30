@@ -146,14 +146,13 @@ describe("XmindViewer", () => {
       viewerOptions: {
         region: "cn",
         isPitchModeDisabled: true,
-        styles: { height: "100%" },
       },
     });
 
     const args = mocks.instances[0].args;
     expect(args.region).toBe("cn");
     expect(args.isPitchModeDisabled).toBe(true);
-    expect(args.styles).toEqual({ height: "100%" });
+    expect(args.styles).toEqual({ width: "100%", height: "100%" });
   });
 
   it("空地址发出 empty-source 且不载入文件", async () => {

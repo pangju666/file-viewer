@@ -251,18 +251,20 @@ describe("useBinaryContentLoader 对外能力", () => {
     expect(loader.result.value).toBeUndefined();
   });
 
-  it("ArrayBuffer 来源：原样透传，不进入自定义 contentLoader", async () => {
+  it("ArrayBuffer 来源：传入自定义 contentLoader 时交由加载器处理", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
-    const contentLoader = vi.fn();
-    const source = new Uint8Array([7, 8, 9]).buffer;
+    const data = new Uint8Array([7, 8, 9]).buffer;
+    const contentLoader = vi.fn(async () => new Uint8Array([20, 21]).buffer);
 
-    const { loader } = mountLoader({ contentLoader }, source);
+    const { loader } = mountLoader({ contentLoader }, data);
     await flushPromises();
 
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(contentLoader).not.toHaveBeenCalled();
-    expect(loader.result.value).toBe(source);
+    expect(contentLoader).toHaveBeenCalledTimes(1);
+    expect(new Uint8Array(loader.result.value as ArrayBuffer)).toEqual(
+      new Uint8Array([20, 21]),
+    );
   });
 
   it("对象来源（ArrayBuffer）：包装为 { source, content }，不发起请求", async () => {
@@ -350,7 +352,7 @@ describe("useBinaryContentLoader 对外能力", () => {
       source: new Uint8Array([3, 4]).buffer,
     };
 
-    const { loader } = mountLoader({ onReady }, source);
+    mountLoader({ onReady }, source);
     await flushPromises();
 
     expect(onReady).toHaveBeenCalledTimes(1);

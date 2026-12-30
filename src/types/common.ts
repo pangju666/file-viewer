@@ -207,11 +207,13 @@ export type UrlSource = {
   url: string;
 };
 
-/** 文本内容来源：本地 `Blob`、`ArrayBuffer` 或资源地址，可附带文件编码。 */
+/** 文本内容来源：可通过 `source` 提供文件本体（资源地址 / `Blob` / `ArrayBuffer`），或通过 `content` 提供内联文本；二者二选一，可附带文件编码。 */
 export type TextContentSource = {
-  /** 文本文件本体：本地 `Blob`、`ArrayBuffer` 或资源地址（`string`） */
-  source: Blob | string | ArrayBuffer;
-  /** 文本文件编码 */
+  /** 文件本体：资源地址（`string`）、本地 `Blob` 或 `ArrayBuffer`；与 `content` 二选一 */
+  source?: Blob | string | ArrayBuffer;
+  /** 内联文本内容；传入后直接作为预览文本，不再读取 `source`；与 `source` 二选一 */
+  content?: string;
+  /** 文本解码编码，仅对 `source`（地址 / `Blob` / `ArrayBuffer`）生效；内联 `content` 不再解码，缺省按 UTF-8 解析 */
   fileEncoding?: string;
 };
 
