@@ -203,11 +203,10 @@ const { isCurrent, loading } = useSourceLoader<
       reportProgress("extract", 100);
     }
 
-    // eslint-disable-next-line no-useless-assignment
     let treeOptions: CompressionArchiveTreeOption[] = [];
     if (isCurrent()) {
       reportProgress("build", 0);
-      treeOptions = await toTree(archives);
+      await toTreeOption(treeOptions, archives);
     } else {
       return Promise.reject();
     }
@@ -285,12 +284,6 @@ async function extract(
   } finally {
     reader?.close().catch(() => {});
   }
-}
-
-async function toTree(archives: Record<string, unknown>) {
-  const nodes: CompressionArchiveTreeOption[] = [];
-  await toTreeOption(nodes, archives);
-  return nodes;
 }
 
 async function toTreeOption(
