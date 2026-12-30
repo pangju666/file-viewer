@@ -84,8 +84,10 @@ const localXmlBlob = new Blob(
     </Variant>
 
     <Variant title="指定文件编码（fileEncoding=utf-8）">
-      <div class="pangju-wh-100" style="height: 480px">
+      <div>
         <xml-viewer
+          class="pangju-wh-100"
+          style="height: 480px"
           :source="{ source: first.source, fileEncoding: 'utf-8' }"
           @ready="onReady"
           @error="onError"
@@ -96,8 +98,10 @@ const localXmlBlob = new Blob(
     </Variant>
 
     <Variant title="本地 Blob 内容（不发起请求）">
-      <div class="pangju-wh-100" style="height: 480px">
+      <div>
         <xml-viewer
+          class="pangju-wh-100"
+          style="height: 480px"
           :source="localXmlBlob"
           @ready="onReady"
           @error="onError"
@@ -108,8 +112,10 @@ const localXmlBlob = new Blob(
     </Variant>
 
     <Variant title="自定义内容加载器（contentLoader）">
-      <div class="pangju-wh-100" style="height: 480px">
+      <div>
         <xml-viewer
+          class="pangju-wh-100"
+          style="height: 480px"
           :source="first.source as string"
           :content-loader="markedLoader"
           @ready="onReady"
@@ -121,8 +127,10 @@ const localXmlBlob = new Blob(
     </Variant>
 
     <Variant title="自定义节点渲染（renderNode）">
-      <div class="pangju-wh-100" style="height: 480px">
+      <div>
         <xml-viewer
+          class="pangju-wh-100"
+          style="height: 480px"
           :source="first.source as string"
           :render-node="customRenderNode"
           @ready="onReady"
@@ -134,8 +142,10 @@ const localXmlBlob = new Blob(
     </Variant>
 
     <Variant title="自定义节点配色">
-      <div class="pangju-wh-100" style="height: 480px">
+      <div>
         <xml-viewer
+          class="pangju-wh-100"
+          style="height: 480px"
           :source="first.source as string"
           comment-color="#8c8c8c"
           tag-name-color="#c0392b"
@@ -151,8 +161,10 @@ const localXmlBlob = new Blob(
     </Variant>
 
     <Variant title="文本独立成节点（mergeText=false）">
-      <div class="pangju-wh-100" style="height: 480px">
+      <div>
         <xml-viewer
+          class="pangju-wh-100"
+          style="height: 480px"
           :source="first.source as string"
           :merge-text="false"
           @ready="onReady"
@@ -164,8 +176,10 @@ const localXmlBlob = new Blob(
     </Variant>
 
     <Variant title="隐藏注释节点（includeComments=false）">
-      <div class="pangju-wh-100" style="height: 240px">
+      <div>
         <xml-viewer
+          class="pangju-wh-100"
+          style="height: 240px"
           :source="localXmlBlob"
           :include-comments="false"
           @ready="onReady"
@@ -177,8 +191,10 @@ const localXmlBlob = new Blob(
     </Variant>
 
     <Variant title="手风琴模式（accordion=true）">
-      <div class="pangju-wh-100" style="height: 480px">
+      <div>
         <xml-viewer
+          class="pangju-wh-100"
+          style="height: 480px"
           :source="first.source as string"
           :accordion="true"
           @ready="onReady"
@@ -190,8 +206,10 @@ const localXmlBlob = new Blob(
     </Variant>
 
     <Variant title="显示节点连接线（showLine=true）">
-      <div class="pangju-wh-100" style="height: 480px">
+      <div>
         <xml-viewer
+          class="pangju-wh-100"
+          style="height: 480px"
           :source="first.source as string"
           :show-line="true"
           @ready="onReady"
@@ -203,8 +221,10 @@ const localXmlBlob = new Blob(
     </Variant>
 
     <Variant title="默认收起节点（defaultExpandAll=false）">
-      <div class="pangju-wh-100" style="height: 480px">
+      <div>
         <xml-viewer
+          class="pangju-wh-100"
+          style="height: 480px"
           :source="first.source as string"
           :default-expand-all="false"
           @ready="onReady"
@@ -216,8 +236,10 @@ const localXmlBlob = new Blob(
     </Variant>
 
     <Variant title="自定义节点缩进（indent=32）">
-      <div class="pangju-wh-100" style="height: 480px">
+      <div>
         <xml-viewer
+          class="pangju-wh-100"
+          style="height: 480px"
           :source="first.source as string"
           :indent="32"
           @ready="onReady"
@@ -229,8 +251,10 @@ const localXmlBlob = new Blob(
     </Variant>
 
     <Variant title="虚拟滚动（virtualScroll=true + treeHeight）">
-      <div class="pangju-wh-100" style="height: 320px">
+      <div>
         <xml-viewer
+          class="pangju-wh-100"
+          style="height: 320px"
           :source="large.source as string"
           :virtual-scroll="true"
           :tree-height="320"
@@ -243,8 +267,10 @@ const localXmlBlob = new Blob(
     </Variant>
 
     <Variant title="小尺寸加载指示器（loadingSize=small）">
-      <div class="pangju-wh-100" style="height: 480px">
+      <div>
         <xml-viewer
+          class="pangju-wh-100"
+          style="height: 480px"
           :source="first.source as string"
           loading-size="small"
           @ready="onReady"
@@ -256,8 +282,10 @@ const localXmlBlob = new Blob(
     </Variant>
 
     <Variant title="隐藏加载遮罩（showLoading=false）">
-      <div class="pangju-wh-100" style="height: 480px">
+      <div>
         <xml-viewer
+          class="pangju-wh-100"
+          style="height: 480px"
           :source="first.source as string"
           :show-loading="false"
           @ready="onReady"
@@ -269,8 +297,10 @@ const localXmlBlob = new Blob(
     </Variant>
 
     <Variant title="空地址（empty-source 事件）">
-      <div class="pangju-wh-100" style="height: 240px">
+      <div>
         <xml-viewer
+          class="pangju-wh-100"
+          style="height: 240px"
           :source="''"
           @ready="onReady"
           @error="onError"
@@ -281,8 +311,10 @@ const localXmlBlob = new Blob(
     </Variant>
 
     <Variant title="地址不可用（error 事件）">
-      <div class="pangju-wh-100" style="height: 240px">
+      <div>
         <xml-viewer
+          class="pangju-wh-100"
+          style="height: 240px"
           :source="brokenXml"
           @ready="onReady"
           @error="onError"

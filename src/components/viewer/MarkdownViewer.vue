@@ -1,24 +1,21 @@
 <script lang="ts" setup>
 import { computed, ref, shallowRef, watch } from "vue";
-import { isNotNil, isNumber, isString } from "es-toolkit/predicate";
+import { isNotNil, isNumber } from "es-toolkit/predicate";
 import type { MarkdownViewerProps } from "@/types/options.ts";
 import { omit } from "es-toolkit/object";
-import { isNotBlankString } from "@pangju666/utils/predicate";
 import type { FetchResponseError } from "@/types/common.ts";
 import { useTextContentLoader } from "@/hooks/useTextContentLoader.ts";
-import { NProgress } from "naive-ui";
+import { NSpin } from "naive-ui";
 import "@/assets/css/pangju.css";
-
-const DEFAULT_CATALOG_WIDTH = 350 as const;
+import { isNotBlankString, isFiniteNumber } from "@pangju666/utils/predicate";
 
 const props = withDefaults(defineProps<MarkdownViewerProps>(), {
   viewerProps: undefined,
   showCatalog: true,
-  catalogWidth: DEFAULT_CATALOG_WIDTH,
-  loadingText: "加载中...",
+  catalogWidth: 350,
   contentLoader: undefined,
-  showProgressBar: true,
-  progressBarHeight: undefined,
+  showLoading: true,
+  loadingSize: "large",
 });
 
 const emits = defineEmits<{
@@ -30,8 +27,11 @@ const emits = defineEmits<{
   (e: "empty-source"): void;
   /** 依赖模块加载失败，`moduleName` 为模块标识，`error` 为加载错误 */
   (e: "module-load-failed", moduleName: string, error?: unknown): void;
-  /** 读取进度，`processedSize`/`totalSize` 为已读取与总大小（字节） */
-  (e: "progress", processedSize: number, totalSize: number): void;
+  /**
+   * 读取进度。`phase` 为加载阶段：`fetch` 文件加载（下载/读取）、`render` 文档渲染；
+   * `loadingProgress` 为该阶段进度：`fetch` 为连续读取百分比，`render` 仅在阶段开始与结束上报 `0` 与 `100`。
+   */
+  (e: "progress", phase: "fetch" | "render", loadingProgress: number): void;
 }>();
 
 watch(
@@ -43,18 +43,40 @@ watch(
   },
 );
 
-const { result, loading, currentProgress } = useTextContentLoader({
+const { loading, isCurrent } = useTextContentLoader({
   source: () => props.source,
   contentLoader: props.contentLoader,
-  onReady: () => emits("ready"),
   onReset: () => {
-    progressStatus.value = "default";
+    content.value = "";
+    isReady.value = false;
   },
   onError: (error) => {
-    progressStatus.value = "error";
-    emits("error", error);
+    if (isCurrent()) {
+      isReady.value = true;
+      content.value = "";
+
+      emits("error", error);
+    }
   },
-  onEmptySource: () => emits("empty-source"),
+  onReady: (result) => {
+    if (isCurrent()) {
+      if (isNotBlankString(result)) {
+        content.value = result;
+      } else {
+        content.value = result?.content;
+      }
+
+      reportProgress("render", 0);
+    }
+  },
+  onEmptySource: () => {
+    if (isCurrent()) {
+      content.value = "";
+      isReady.value = true;
+
+      emits("empty-source");
+    }
+  },
   onMounted: async () => {
     try {
       MdEditor.value = (await import("md-editor-v3")).MdEditor;
@@ -65,17 +87,18 @@ const { result, loading, currentProgress } = useTextContentLoader({
     }
     return true;
   },
-  onProgress: (processedSize, totalSize) =>
-    emits("progress", processedSize, totalSize),
+  onProgress: handleFetchProgress,
 });
 
 const MdEditor = shallowRef<unknown>();
 
 const editorRef = ref();
 
-const progressStatus = ref<
-  "default" | "success" | "error" | "warning" | "info"
->("default");
+const loadingText = ref<string>();
+
+const isReady = ref<boolean>(false);
+
+const content = ref<string>("");
 
 watch(
   () => editorRef.value,
@@ -119,54 +142,92 @@ const mdEditorProps = computed(() =>
 const catalogWidth = computed(() => {
   if (isNumber(props.catalogWidth)) {
     return `${props.catalogWidth}px`;
-  } else if (isNotBlankString(props.catalogWidth)) {
-    return props.catalogWidth;
-  } else {
-    return `${DEFAULT_CATALOG_WIDTH}px`;
   }
+  return props.catalogWidth;
 });
 
-const content = computed(() => {
-  if (isString(result.value)) {
-    return result.value;
+function handleMdEditorChange() {
+  if (isCurrent()) {
+    isReady.value = true;
+    reportProgress("render", 100);
+    emits("ready");
   }
-  return result.value?.content;
-});
+}
+
+function reportProgress(phase: "fetch" | "render", loadingProgress: number) {
+  if (!isCurrent()) {
+    return;
+  }
+
+  switch (phase) {
+    case "fetch":
+      loadingText.value = `正在加载文件 ${loadingProgress}%`;
+      emits("progress", "fetch", loadingProgress);
+      break;
+    case "render":
+      loadingText.value = "正在渲染文档...";
+      emits("progress", "render", loadingProgress);
+      break;
+  }
+}
+
+function handleFetchProgress(processedSize: number, totalSize: number) {
+  if (isFiniteNumber(totalSize) && totalSize > 0) {
+    reportProgress(
+      "fetch",
+      Math.min(Math.floor((processedSize / totalSize) * 100), 100),
+    );
+  }
+}
 </script>
 
 <template>
-  <div class="pangju-markdown-viewer">
-    <div v-if="showProgressBar" style="position: relative">
-      <n-progress
-        v-show="loading"
-        class="pangju-progress-bar"
-        type="line"
-        :percentage="currentProgress"
-        indicator-placement="inside"
-        :height="progressBarHeight"
-        :border-radius="0"
-        processing
-        :status="progressStatus"
-      >
-        {{ loadingText }}
-      </n-progress>
+  <div>
+    <n-spin
+      v-if="showLoading"
+      :size="loadingSize"
+      class="pangju-wh-100"
+      :description="loadingText"
+      content-class="pangju-wh-100"
+      :show="loading || !isReady"
+    >
+      <div class="markdown-viewer pangju-wh-100">
+        <component
+          :is="MdEditor"
+          v-if="MdEditor"
+          v-bind="mdEditorProps"
+          ref="editorRef"
+          :model-value="content"
+          catalog-layout="flat"
+          :toolbars="[]"
+          :footers="[]"
+          :on-change="handleMdEditorChange"
+        ></component>
+      </div>
+    </n-spin>
+    <div v-else class="markdown-viewer pangju-wh-100">
+      <component
+        :is="MdEditor"
+        v-if="MdEditor"
+        v-bind="mdEditorProps"
+        ref="editorRef"
+        :model-value="content"
+        catalog-layout="flat"
+        :toolbars="[]"
+        :footers="[]"
+        :on-change="handleMdEditorChange"
+      ></component>
     </div>
-    <component
-      :is="MdEditor"
-      v-if="MdEditor"
-      v-bind="mdEditorProps"
-      ref="editorRef"
-      style="width: 100%; height: 100%"
-      :model-value="content"
-      catalog-layout="flat"
-      :toolbars="[]"
-      :footers="[]"
-    ></component>
   </div>
 </template>
 
 <style>
-.pangju-markdown-viewer {
+.markdown-viewer {
+  .md-editor {
+    width: 100%;
+    height: 100%;
+  }
+
   .md-editor-catalog-editor {
     width: v-bind(catalogWidth);
   }

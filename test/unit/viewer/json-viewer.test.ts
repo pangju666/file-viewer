@@ -132,6 +132,22 @@ describe("JsonViewer", () => {
     expect(wrapper.emitted("ready")).toBeUndefined();
   });
 
+  it("返回非法 JSON 文本时上报解析失败错误", async () => {
+    const contentLoader = vi.fn(() => "this is not a json string");
+    const wrapper = await mountJson({
+      source: { source: srcFixture },
+      contentLoader,
+    });
+
+    await vi.waitFor(() => {
+      expect(wrapper.emitted("error")).toHaveLength(1);
+    });
+
+    const [error] = wrapper.emitted("error")?.[0] ?? [];
+    expect((error as Error).message).toBe("JSON解析失败");
+    expect(wrapper.emitted("ready")).toBeUndefined();
+  });
+
   it("关闭复制按钮（viewerProps.copyable 为 false）", async () => {
     stubFetch('{"a":1}');
     const copyableWrapper = await mountJson();

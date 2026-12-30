@@ -4,14 +4,13 @@ import type { JsonViewerProps } from "@/types/options.ts";
 import { omit } from "es-toolkit/object";
 import type { FetchResponseError } from "@/types/common.ts";
 import { useTextContentLoader } from "@/hooks/useTextContentLoader.ts";
-import { NProgress } from "naive-ui";
+import { NSpin } from "naive-ui";
 import "@/assets/css/pangju.css";
-import { isNotBlankString } from "@pangju666/utils/predicate";
+import { isNotBlankString, isFiniteNumber } from "@pangju666/utils/predicate";
 
 const props = withDefaults(defineProps<JsonViewerProps>(), {
-  showProgressBar: true,
-  progressBarHeight: undefined,
-  loadingText: "加载中...",
+  showLoading: true,
+  loadingSize: "large",
   viewerProps: () => ({
     copyable: true,
     expanded: true,
@@ -29,39 +28,61 @@ const emits = defineEmits<{
   (e: "empty-source"): void;
   /** 依赖模块加载失败，`moduleName` 为模块标识，`error` 为加载错误 */
   (e: "module-load-failed", moduleName: string, error?: unknown): void;
-  /** 读取进度，`processedSize`/`totalSize` 为已读取与总大小（字节） */
-  (e: "progress", processedSize: number, totalSize: number): void;
+  /**
+   * 读取进度。`phase` 为加载阶段：`fetch` 文件加载（下载/读取）、`parse` JSON 解析；
+   * `loadingProgress` 为该阶段进度：`fetch` 为连续读取百分比，`parse` 仅在阶段开始与结束上报 `0` 与 `100`。
+   */
+  (e: "progress", phase: "fetch" | "parse", loadingProgress: number): void;
 }>();
 
-const { loading, currentProgress, isCurrent } = useTextContentLoader({
+const { loading, isCurrent } = useTextContentLoader({
   source: () => props.source,
   contentLoader: props.contentLoader,
   onReady: (result) => {
-    if (isCurrent()) {
-      if (isNotBlankString(result)) {
-        content.value = JSON.parse(result);
-      } else if (isNotBlankString(result?.content)) {
-        content.value = JSON.parse(result?.content);
+    if (!isCurrent()) {
+      return;
+    }
+
+    const content: string = isNotBlankString(result) ? result : result?.content;
+
+    let json: Record<string, unknown>;
+    try {
+      if (isCurrent()) {
+        reportProgress("parse", 0);
+        json = JSON.parse(content);
       } else {
-        content.value = {};
+        return;
       }
+    } catch (e) {
+      throw new Error("JSON解析失败", { cause: e });
+    }
+
+    if (isCurrent()) {
+      reportProgress("parse", 100);
+
+      jsonData.value = json;
+      isReady.value = true;
+
       emits("ready");
     }
   },
   onReset: () => {
-    content.value = {};
-    progressStatus.value = "default";
+    jsonData.value = {};
+    isReady.value = false;
   },
   onError: (error) => {
     if (isCurrent()) {
-      progressStatus.value = "error";
-      content.value = {};
+      isReady.value = true;
+      jsonData.value = {};
+
       emits("error", error);
     }
   },
   onEmptySource: () => {
     if (isCurrent()) {
-      content.value = {};
+      isReady.value = true;
+      jsonData.value = {};
+
       emits("empty-source");
     }
   },
@@ -75,48 +96,73 @@ const { loading, currentProgress, isCurrent } = useTextContentLoader({
       return false;
     }
   },
-  onProgress: (processedSize, totalSize) => {
-    if (isCurrent()) {
-      emits("progress", processedSize, totalSize);
-    }
-  },
+  onProgress: handleFetchProgress,
 });
 
 const Vue3JsonViewer = shallowRef<unknown>();
 
-const progressStatus = ref<
-  "default" | "success" | "error" | "warning" | "info"
->("default");
+const loadingText = ref<string>();
 
-const content = ref<unknown>({});
+const isReady = ref<boolean>(false);
+
+const jsonData = ref<unknown>({});
 
 const vueJsonViewerProps = computed(() =>
   omit(props.viewerProps ?? {}, ["value" as never]),
 );
+
+function reportProgress(phase: "fetch" | "parse", loadingProgress: number) {
+  if (!isCurrent()) {
+    return;
+  }
+
+  switch (phase) {
+    case "fetch":
+      loadingText.value = `正在加载文件 ${loadingProgress}%`;
+      emits("progress", "fetch", loadingProgress);
+      break;
+    case "parse":
+      loadingText.value = "正在解析文件...";
+      emits("progress", "parse", loadingProgress);
+      break;
+  }
+}
+
+function handleFetchProgress(processedSize: number, totalSize: number) {
+  if (isFiniteNumber(totalSize) && totalSize > 0) {
+    reportProgress(
+      "fetch",
+      Math.min(Math.floor((processedSize / totalSize) * 100), 100),
+    );
+  }
+}
 </script>
 
 <template>
   <div>
-    <div v-if="showProgressBar" style="position: relative">
-      <n-progress
-        v-show="loading"
-        class="pangju-progress-bar"
-        type="line"
-        :percentage="currentProgress"
-        indicator-placement="inside"
-        :height="progressBarHeight"
-        :status="progressStatus"
-        :processing="progressStatus === 'default'"
-      >
-        {{ loadingText }}
-      </n-progress>
-    </div>
-    <div class="json-viewer pangju-wh-100">
+    <n-spin
+      v-if="showLoading"
+      :size="loadingSize"
+      class="pangju-wh-100"
+      :description="loadingText"
+      content-class="pangju-wh-100"
+      :show="loading || !isReady"
+    >
+      <div class="json-viewer pangju-wh-100">
+        <component
+          :is="Vue3JsonViewer"
+          v-if="Vue3JsonViewer"
+          v-bind="vueJsonViewerProps"
+          :value="jsonData"
+        ></component>
+      </div>
+    </n-spin>
+    <div v-else class="json-viewer pangju-wh-100">
       <component
         :is="Vue3JsonViewer"
         v-if="Vue3JsonViewer"
         v-bind="vueJsonViewerProps"
-        :value="content"
+        :value="jsonData"
       ></component>
     </div>
   </div>

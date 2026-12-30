@@ -84,7 +84,6 @@ const fileLoader = async (
     >
       <div>
         <compression-viewer
-          class="pangju-wh-100"
           style="width: 500px; height: 500px"
           :source="item.source as string"
           :archive-options="{ workerUrl: libarchiveWorkerUrl }"
@@ -98,8 +97,9 @@ const fileLoader = async (
     </Variant>
 
     <Variant title="手风琴模式（accordion=true）">
-      <div class="pangju-wh-100" style="height: 480px">
+      <div>
         <compression-viewer
+          style="width: 500px; height: 500px"
           :source="first.source as string"
           :archive-options="{ workerUrl: libarchiveWorkerUrl }"
           :accordion="true"
@@ -111,8 +111,9 @@ const fileLoader = async (
     </Variant>
 
     <Variant title="显示节点连接线（showLine=true）">
-      <div class="pangju-wh-100" style="height: 480px">
+      <div>
         <compression-viewer
+          style="width: 500px; height: 500px"
           :source="first.source as string"
           :archive-options="{ workerUrl: libarchiveWorkerUrl }"
           :show-line="true"
@@ -124,8 +125,9 @@ const fileLoader = async (
     </Variant>
 
     <Variant title="隐藏加载遮罩（showLoading=false）">
-      <div class="pangju-wh-100" style="height: 480px">
+      <div>
         <compression-viewer
+          style="width: 500px; height: 500px"
           :source="first.source as string"
           :archive-options="{ workerUrl: libarchiveWorkerUrl }"
           :show-loading="false"
@@ -137,8 +139,9 @@ const fileLoader = async (
     </Variant>
 
     <Variant title="加载指示器尺寸（loadingSize=medium）">
-      <div class="pangju-wh-100" style="height: 480px">
+      <div>
         <compression-viewer
+          style="width: 500px; height: 500px"
           :source="first.source as string"
           :archive-options="{ workerUrl: libarchiveWorkerUrl }"
           loading-size="medium"
@@ -150,8 +153,9 @@ const fileLoader = async (
     </Variant>
 
     <Variant title="树节点缩进（indent=40）">
-      <div class="pangju-wh-100" style="height: 480px">
+      <div>
         <compression-viewer
+          style="width: 500px; height: 500px"
           :source="first.source as string"
           :archive-options="{ workerUrl: libarchiveWorkerUrl }"
           :indent="40"
@@ -163,8 +167,9 @@ const fileLoader = async (
     </Variant>
 
     <Variant title="自定义文件加载器（fileLoader）">
-      <div class="pangju-wh-100" style="height: 480px">
+      <div>
         <compression-viewer
+          style="width: 500px; height: 500px"
           :source="first.source as string"
           :archive-options="{ workerUrl: libarchiveWorkerUrl }"
           :file-loader="fileLoader"
@@ -176,8 +181,9 @@ const fileLoader = async (
     </Variant>
 
     <Variant title="默认折叠节点（defaultExpandAll=false）">
-      <div class="pangju-wh-100" style="height: 480px">
+      <div>
         <compression-viewer
+          style="width: 500px; height: 500px"
           :source="first.source as string"
           :archive-options="{ workerUrl: libarchiveWorkerUrl }"
           :default-expand-all="false"
@@ -189,8 +195,9 @@ const fileLoader = async (
     </Variant>
 
     <Variant title="虚拟滚动（virtualScroll=true + height=320）">
-      <div class="pangju-wh-100" style="height: 480px">
+      <div>
         <compression-viewer
+          style="width: 500px; height: 500px"
           :source="first.source as string"
           :archive-options="{ workerUrl: libarchiveWorkerUrl }"
           :virtual-scroll="true"
@@ -203,8 +210,9 @@ const fileLoader = async (
     </Variant>
 
     <Variant title="隐藏内置下载按钮（showDownload=false）">
-      <div class="pangju-wh-100" style="height: 480px">
+      <div>
         <compression-viewer
+          style="width: 500px; height: 500px"
           :source="first.source as string"
           :archive-options="{ workerUrl: libarchiveWorkerUrl }"
           :show-download="false"
@@ -216,8 +224,9 @@ const fileLoader = async (
     </Variant>
 
     <Variant title="自定义下载处理（customDownload）">
-      <div class="pangju-wh-100" style="height: 480px">
+      <div>
         <compression-viewer
+          style="width: 500px; height: 500px"
           :source="first.source as string"
           :archive-options="{ workerUrl: libarchiveWorkerUrl }"
           :custom-download="onCustomDownload"
@@ -229,8 +238,9 @@ const fileLoader = async (
     </Variant>
 
     <Variant title="不支持格式（unsupported-type 事件）">
-      <div class="pangju-wh-100" style="height: 480px">
+      <div>
         <compression-viewer
+          style="width: 500px; height: 500px"
           :source="{
             source: unsupportedArchive.source as string,
             mimeType: unsupportedArchive.mimeType,
@@ -244,8 +254,9 @@ const fileLoader = async (
     </Variant>
 
     <Variant title="加载失败（error 事件）">
-      <div class="pangju-wh-100" style="height: 480px">
+      <div>
         <compression-viewer
+          style="width: 500px; height: 500px"
           :source="brokenArchive"
           :archive-options="{ workerUrl: libarchiveWorkerUrl }"
           @ready="onReady"
@@ -256,8 +267,9 @@ const fileLoader = async (
     </Variant>
 
     <Variant title="空地址（empty-source 事件）">
-      <div class="pangju-wh-100" style="height: 320px">
+      <div>
         <compression-viewer
+          style="width: 500px; height: 500px"
           :source="''"
           @ready="onReady"
           @error="onError"
