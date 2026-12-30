@@ -96,6 +96,7 @@ const { loading, isCurrent } = useTextContentLoader({
   onError: (error) => {
     if (isCurrent()) {
       isReady.value = true;
+      treeData.value = [];
 
       emits("error", error);
     }
@@ -107,8 +108,7 @@ const { loading, isCurrent } = useTextContentLoader({
       emits("empty-source");
     }
   },
-  onProgress: (processedSize, totalSize) =>
-    handleProgress("fetch", processedSize, totalSize),
+  onProgress: handleFetchProgress,
 });
 
 const parser = new DOMParser();
@@ -133,7 +133,7 @@ function parseXml(content: string) {
 
   const parserError = xmlDocument.querySelector("parsererror");
   if (parserError) {
-    throw new Error("解析失败");
+    throw new Error("XML解析失败");
   }
 
   return xmlDocument;
@@ -367,14 +367,10 @@ function reportProgress(
   }
 }
 
-function handleProgress(
-  phase: "fetch" | "parse" | "build",
-  processedSize: number,
-  totalSize: number,
-) {
+function handleFetchProgress(processedSize: number, totalSize: number) {
   if (isFiniteNumber(totalSize) && totalSize > 0) {
     reportProgress(
-      phase,
+      "fetch",
       Math.min(Math.floor((processedSize / totalSize) * 100), 100),
     );
   }
@@ -390,20 +386,21 @@ function handleProgress(
       :description="loadingText"
       content-class="pangju-wh-100"
       :show="loading || !isReady"
-      :content-style="virtualScroll ? '' : 'overflow: auto'"
     >
-      <n-tree
-        :data="treeData"
-        :default-expand-all="defaultExpandAll"
-        :accordion="accordion"
-        :show-line="showLine"
-        block-node
-        expand-on-click
-        :render-label="renderLabel"
-        :virtual-scroll="virtualScroll"
-        :style="treeStyle"
-        :indent="indent"
-      />
+      <div :style="virtualScroll ? '' : 'overflow: auto'" class="pangju-wh-100">
+        <n-tree
+          :data="treeData"
+          :default-expand-all="defaultExpandAll"
+          :accordion="accordion"
+          :show-line="showLine"
+          block-node
+          expand-on-click
+          :render-label="renderLabel"
+          :virtual-scroll="virtualScroll"
+          :style="treeStyle"
+          :indent="indent"
+        />
+      </div>
     </n-spin>
     <div
       v-else

@@ -645,23 +645,24 @@ const handleFetchProgress: ProgressCallback = (processedSize, totalSize) => {
       :description="loadingText"
       content-class="pangju-wh-100"
       :show="loading || !isReady"
-      :content-style="virtualScroll ? '' : 'overflow: auto'"
     >
-      <n-tree
-        :style="treeStyle"
-        :virtual-scroll="virtualScroll"
-        block-line
-        ellipsis
-        expand-on-click
-        :data="treeData"
-        :show-line="showLine"
-        :accordion="accordion"
-        :default-expand-all="defaultExpandAll"
-        :render-label="renderTreeLabel"
-        :node-props="nodeProps"
-        :on-update:expanded-keys="updatePrefixWithExpand"
-        :indent="indent"
-      />
+      <div :style="virtualScroll ? '' : 'overflow: auto'" class="pangju-wh-100">
+        <n-tree
+          :style="treeStyle"
+          :virtual-scroll="virtualScroll"
+          block-line
+          ellipsis
+          expand-on-click
+          :data="treeData"
+          :show-line="showLine"
+          :accordion="accordion"
+          :default-expand-all="defaultExpandAll"
+          :render-label="renderTreeLabel"
+          :node-props="nodeProps"
+          :on-update:expanded-keys="updatePrefixWithExpand"
+          :indent="indent"
+        />
+      </div>
     </n-spin>
     <div
       v-else

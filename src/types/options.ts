@@ -274,12 +274,10 @@ export type SphereImageViewerProps = {
 export type JsonViewerProps = {
   /** 文件来源：本地 `Blob`、`ArrayBuffer`、资源地址字符串，或文本来源对象（`source` 为本地 `Blob`、`ArrayBuffer` 或资源地址，可附带 `fileEncoding` 编码） */
   source: TextContentSource | string | Blob | ArrayBuffer;
-  /** 是否显示加载进度条，默认 `true` */
-  showProgressBar?: boolean;
-  /** 进度条高度（单位 px），默认未设置 */
-  progressBarHeight?: number;
-  /** 加载进度条文案，默认 `"加载中..."` */
-  loadingText?: string;
+  /** 是否在预览区显示加载遮罩，默认 `true` */
+  showLoading?: boolean;
+  /** 加载指示器尺寸，可选 `"small"`、`"medium"`、`"large"` 或像素数值，默认 `"large"` */
+  loadingSize?: "small" | "medium" | "large" | number;
   /**
    * 自定义内容加载器：根据来源与文件编码读取并返回 `JSON` 文本，可异步；
    * 返回值作为展示内容。默认 `undefined`（使用内置加载逻辑）。
@@ -360,12 +358,10 @@ export type XmlViewerProps = {
 export type MarkdownViewerProps = {
   /** 文件来源：本地 `Blob`、`ArrayBuffer`、资源地址字符串，或文本来源对象（`source` 为本地 `Blob`、`ArrayBuffer` 或资源地址，可附带 `fileEncoding` 编码） */
   source: TextContentSource | string | Blob | ArrayBuffer;
-  /** 是否显示加载进度条，默认 `true` */
-  showProgressBar?: boolean;
-  /** 加载进度条文案，默认 `"加载中..."` */
-  loadingText?: string;
-  /** 进度条高度（单位 px），默认未设置 */
-  progressBarHeight?: number;
+  /** 是否在预览区显示加载遮罩，默认 `true` */
+  showLoading?: boolean;
+  /** 加载指示器尺寸，可选 `"small"`、`"medium"`、`"large"` 或像素数值，默认 `"large"` */
+  loadingSize?: "small" | "medium" | "large" | number;
   /** 是否展示文章目录，默认 `true` */
   showCatalog?: boolean;
   /** 目录宽度（px 或合法 CSS 长度），默认值 `350` */
@@ -931,9 +927,9 @@ export type FilePreviewProps = {
     /** 图片预览配置 */
     image?: Omit<ImageViewerProps, "source">;
     /** JSON 预览配置 */
-    json?: Omit<JsonViewerProps, "source" | "showProgressBar">;
+    json?: Omit<JsonViewerProps, "source" | "showLoading">;
     /** Markdown 预览配置 */
-    markdown?: Omit<MarkdownViewerProps, "source" | "showProgressBar">;
+    markdown?: Omit<MarkdownViewerProps, "source" | "showLoading">;
     /** 3D 模型预览配置 */
     model?: Omit<ModelViewerProps, "source" | "showProgressBar">;
     /** Office 文档预览配置 */
