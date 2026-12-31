@@ -19,6 +19,9 @@ const NO_HEADER_CSV =
 const TSV =
   "order_id\tcustomer\tregion\nPB-100001\tPrairie Wind Farms\tAlberta";
 
+const QUOTED_CSV =
+  '"PB-100001","2025-08-27","Prairie Wind Farms","Alberta","Data Migration","Services","9","2400.0","21600.0","Paid","Line one\nline two, with ""quotes"" and a comma #0"';
+
 const stubFetch = (body: string, init: FetchInit = {}) => {
   const response = () =>
     new Response(body, {
@@ -216,6 +219,20 @@ describe("CsvViewer", () => {
 
     expect(fetchMock).not.toHaveBeenCalled();
     expect(wrapper.text()).toContain("Harbourfront Textiles");
+    expect(wrapper.emitted("ready")).toHaveLength(1);
+  });
+
+  it("引号包裹字段：分隔符与换行不拆分，双引号转义还原", async () => {
+    const fetchMock = stubFetch("never");
+    const wrapper = mount(CsvViewer, {
+      props: { source: { content: QUOTED_CSV } },
+    });
+    await flushPromises();
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(wrapper.text()).toContain("第10列");
+    expect(wrapper.text()).not.toContain("第11列");
+    expect(wrapper.text()).toContain("line two, with \"quotes\" and a comma #0");
     expect(wrapper.emitted("ready")).toHaveLength(1);
   });
 
