@@ -373,6 +373,8 @@ const onProgress = (
 | `dxfViewerOptions`   | `Omit<DxfViewerProps, "source" \| "showProgressBar">` | 内置默认  | 透传给内嵌 DXF 查看器的属性（剔除受控 `source` 与进度条配置 `showProgressBar`）         |
 | `imageViewerOptions` | `Omit<ImageViewerProps, "source">`                    | 内置默认  | 透传给内嵌图片查看器（SVG 兜底预览）的属性（剔除受控 `source`）                         |
 | `contentLoader`      | `BinaryContentLoader<DwgViewerSource>`                | —         | 自定义内容加载器：根据来源读取并返回二进制内容（`ArrayBuffer`），缺省走内置读取逻辑     |
+| `contentClass`       | `string`                                              | —         | 预览内容容器的自定义类名，缺省不附加                                                    |
+| `contentStyle`       | `CSSProperties \| string`                             | —         | 预览内容容器的自定义内联样式，可为 CSS 属性对象或样式字符串，缺省不附加                  |
 
 ## Slots
 

@@ -132,23 +132,40 @@ export function useSourceLoader<S, T>(
       return;
     }
 
+    let loaded!: T;
+
     try {
-      const loaded = await options.load(source, signal, isCurrentGen);
-      if (gen !== generation) {
-        return;
-      }
-      result.value = loaded;
-      await options.onReady?.(loaded, source);
-    } catch (e) {
-      if (gen === generation && !signal?.aborted) {
-        result.value = undefined;
-        if (isError(e) || isPlainObject(e)) {
-          options.onError?.(e as Error | FetchResponseError);
+      try {
+        loaded = await options.load(source, signal, isCurrentGen);
+        if (gen !== generation) {
+          return;
         }
+        result.value = loaded;
+        loading.value = false;
+      } catch (e) {
+        if (gen === generation && !signal?.aborted) {
+          result.value = undefined;
+          if (isError(e) || isPlainObject(e)) {
+            options.onError?.(e as Error | FetchResponseError);
+          }
+        }
+        return;
       }
     } finally {
       if (gen === generation) {
         loading.value = false;
+      }
+    }
+
+    try {
+      if (gen === generation && !signal?.aborted) {
+        await options.onReady?.(loaded, source);
+      }
+    } catch (e) {
+      if (gen === generation && !signal?.aborted) {
+        if (isError(e) || isPlainObject(e)) {
+          options.onError?.(e as Error | FetchResponseError);
+        }
       }
     }
   }

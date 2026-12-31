@@ -15,6 +15,14 @@ export const xmlFixtures: FileItem[] = [
     mimeType: "application/xml",
     source:
       "https://pnb-freetoolsforweb.s3.us-east-2.amazonaws.com/samples/data/xml/sample-data-medium.xml",
+    size: 151502,
+  },
+  {
+    name: "sample-data-large.xml",
+    originalName: "sample-data-large.xml",
+    mimeType: "application/xml",
+    source:
+      "https://pnb-freetoolsforweb.s3.us-east-2.amazonaws.com/samples/data/xml/sample-data-large.xml",
     size: 1512054,
   },
 ];

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { onUnmounted, ref, watch } from "vue";
+import { computed, onUnmounted, ref, watch } from "vue";
 import type { XmindViewerProps } from "@/types/options.ts";
 import "@/assets/css/pangju.css";
 import { isNil, isNotNil } from "es-toolkit/predicate";
@@ -7,7 +7,7 @@ import type { FetchResponseError } from "@/types/common.ts";
 import { useBinaryContentLoader } from "@/hooks/useBinaryContentLoader.ts";
 import type { XMindEmbedViewer } from "xmind-embed-viewer";
 import { NSpin } from "naive-ui";
-import { isFiniteNumber } from "@pangju666/utils/predicate";
+import { isFiniteNumber, isNotBlankString } from "@pangju666/utils/predicate";
 
 const props = withDefaults(defineProps<XmindViewerProps>(), {
   showLoading: true,
@@ -16,6 +16,8 @@ const props = withDefaults(defineProps<XmindViewerProps>(), {
   viewerOptions: () => ({
     region: "cn",
   }),
+  contentClass: undefined,
+  contentStyle: undefined,
 });
 
 const emits = defineEmits<{
@@ -112,6 +114,11 @@ watch(
 const loadingText = ref<string>("");
 const viewerReady = ref<boolean>(false);
 
+const spinContentClass = computed(
+  () =>
+    `pangju-wh-100 "${isNotBlankString(props.contentClass) ? props.contentClass : ""}`,
+);
+
 const handleViewerMapReady = () => {
   if (isCurrent()) {
     reportProgress("render", 100);
@@ -175,7 +182,8 @@ function initViewer() {
       :size="loadingSize"
       class="pangju-wh-100"
       :description="loadingText"
-      content-class="pangju-wh-100"
+      :content-class="spinContentClass"
+      :content-style="contentStyle"
       :show="loading || !viewerReady"
     >
       <div ref="containerRef" class="pangju-wh-100"></div>

@@ -15,6 +15,7 @@ import type {
   ProgressCallback,
 } from "@/types/common.ts";
 import { readResponseBytes } from "@pangju666/utils/dom";
+import { isEmptyBinarySource } from "@/utils/utils.ts";
 
 /** {@link useBinaryContentLoader} 的配置与事件回调。 */
 export interface UseBinaryContentLoaderOptions<
@@ -112,19 +113,7 @@ export function useBinaryContentLoader<
   } = useSourceLoader<T | string | Blob | ArrayBuffer, ArrayBuffer>({
     source: options.source,
     watchDeep: options.watchDeep,
-    isEmptySource: (src) => {
-      if (isBlob(src) || isArrayBuffer(src)) {
-        return false;
-      }
-      if (isPlainObject(src)) {
-        return (
-          !isBlob(src.source) &&
-          !isArrayBuffer(src.source) &&
-          !isNotBlankString(src.source)
-        );
-      }
-      return !isNotBlankString(src);
-    },
+    isEmptySource: isEmptyBinarySource,
     onEmptySource: options.onEmptySource,
     onReset: async (src) => {
       currentProgress.value = 0;

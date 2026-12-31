@@ -26,7 +26,7 @@ import type { DxfViewerOptions } from "dxf-viewer";
 import type Viewer from "viewerjs";
 import type { JsonViewerProps as Vue3JsonViewerProps } from "vue3-json-viewer";
 import type { MdPreviewProps } from "md-editor-v3";
-import type { Component, VNodeChild } from "vue";
+import type { Component, CSSProperties, VNodeChild } from "vue";
 import type { Lang, Region } from "@onlyoffice/doceditor-types";
 import type { ArchiveOptions } from "libarchive.js";
 import type {
@@ -218,6 +218,10 @@ export type DwgViewerProps = {
    * 透传给内嵌图片预览器（SVG 预览）的属性（剔除受控 `source`）。
    */
   imageViewerOptions?: Omit<ImageViewerProps, "source">;
+  /** 预览内容容器的自定义类名，缺省不附加 */
+  contentClass?: string;
+  /** 预览内容容器的自定义内联样式；可为 CSS 属性对象或样式字符串，缺省不附加 */
+  contentStyle?: CSSProperties | string;
 };
 
 /**
@@ -296,6 +300,10 @@ export type JsonViewerProps = {
    * @see https://vjv-doc-qiuquanwu.vercel.app/#typescript%E6%94%AF%E6%8C%81
    */
   viewerProps?: Omit<Vue3JsonViewerProps, "value">;
+  /** 预览内容容器的自定义类名，缺省不附加 */
+  contentClass?: string;
+  /** 预览内容容器的自定义内联样式；可为 CSS 属性对象或样式字符串，缺省不附加 */
+  contentStyle?: CSSProperties | string;
 };
 
 /**
@@ -328,7 +336,7 @@ export type XmlViewerProps = {
   mergeText?: boolean;
   /** 是否在树中展示 XML 注释节点，默认 `true` */
   includeComments?: boolean;
-  /** 是否启用树节点虚拟滚动，默认 `false`；设置为 `true` 时建议同时设置 `height`，为虚拟滚动提供固定容器高度 */
+  /** 是否启用树节点虚拟滚动，默认 `false`；开启后需通过 CSS 为组件设置固定容器高度，否则虚拟列表无法正确计算可视区 */
   virtualScroll?: boolean;
   /** 是否默认展开全部树节点，默认 `true` */
   defaultExpandAll?: boolean;
@@ -349,6 +357,10 @@ export type XmlViewerProps = {
    * @param node 当前 XML 树节点
    */
   renderNode?: (node: XmlNodeTreeOption) => VNodeChild;
+  /** 预览内容容器的自定义类名，缺省不附加 */
+  contentClass?: string;
+  /** 预览内容容器的自定义内联样式；可为 CSS 属性对象或样式字符串，缺省不附加 */
+  contentStyle?: CSSProperties | string;
 };
 
 /**
@@ -380,6 +392,10 @@ export type MarkdownViewerProps = {
    * 来源附加字段（`fileEncoding`）从传入的 `source` 读取，不由返回值携带。
    */
   contentLoader?: TextContentLoader<TextSource>;
+  /** 预览内容容器的自定义类名，缺省不附加 */
+  contentClass?: string;
+  /** 预览内容容器的自定义内联样式；可为 CSS 属性对象或样式字符串，缺省不附加 */
+  contentStyle?: CSSProperties | string;
 };
 
 /**
@@ -415,21 +431,11 @@ export type TextViewerProps = {
 
 export type CsvViewerProps = {
   source: CsvViewerSource | string | Blob | ArrayBuffer;
-  /** 是否在预览区显示加载遮罩，默认 `true` */
-  showLoading?: boolean;
-  /** 加载指示器尺寸，可选 `"small"`、`"medium"`、`"large"` 或像素数值，默认 `"large"` */
-  loadingSize?: "small" | "medium" | "large" | number;
+  /** 是否显示加载进度条，默认 `true` */
+  showProgressBar?: boolean;
+  /** 进度条高度（单位 px），默认未设置 */
+  progressBarHeight?: number;
   contentLoader?: TextContentLoader<TextViewerSource>;
-  streamLoader?: (
-    source: TextViewerSource | Blob | string | ArrayBuffer,
-    fileEncoding: string,
-    onProgress: ProgressCallback,
-    signal?: AbortSignal,
-  ) =>
-    | { source: TextViewerSource; stream: ReadableStream<Uint8Array> }
-    | Promise<{ source: TextViewerSource; stream: ReadableStream<Uint8Array> }>
-    | ReadableStream<Uint8Array>
-    | Promise<ReadableStream<Uint8Array>>;
   striped?: boolean;
   bordered?: boolean;
   singleColumn?: boolean;
@@ -589,10 +595,10 @@ export type VideoViewerProps = {
  */
 export type CompressionViewerProps = {
   /**
-   * 压缩包来源，可为资源地址（string）、`File`、`Blob`、`ArrayBuffer`，或描述对象 `CompressionViewerSource`。
+   * 压缩包来源，可为资源地址（string）、`Blob`、`ArrayBuffer`，或描述对象 `CompressionViewerSource`。
    * 描述对象可携带 MIME 类型与加密密码。
    */
-  source: CompressionViewerSource | Blob | File | ArrayBuffer | string;
+  source: CompressionViewerSource | Blob | ArrayBuffer | string;
   /** 是否在预览区显示加载遮罩，默认 `true` */
   showLoading?: boolean;
   /** 加载指示器尺寸，可选 `"small"`、`"medium"`、`"large"` 或像素数值，默认 `"large"` */
@@ -680,10 +686,12 @@ export type CompressionViewerProps = {
   accordion?: boolean;
   /** 是否展示树节点之间的连接线，默认 `false` */
   showLine?: boolean;
-  /** 是否启用树节点虚拟滚动，默认 `false`；设置为 `true` 时建议同时设置 `height`，为虚拟滚动提供固定容器高度 */
+  /** 是否启用树节点虚拟滚动，默认 `false`；开启后需通过 CSS 为组件设置固定容器高度，否则虚拟列表无法正确计算可视区 */
   virtualScroll?: boolean;
-  /** 树容器高度（px 数值或合法 CSS 长度），缺省时不限制高度 */
-  height?: string | number;
+  /** 预览内容容器的自定义类名，缺省不附加 */
+  contentClass?: string;
+  /** 预览内容容器的自定义内联样式；可为 CSS 属性对象或样式字符串，缺省不附加 */
+  contentStyle?: CSSProperties | string;
 };
 
 /**
@@ -696,6 +704,10 @@ export type XmindViewerProps = {
   showLoading?: boolean;
   /** 加载指示器尺寸，可选 `"small"`、`"medium"`、`"large"` 或像素数值，默认 `"large"` */
   loadingSize?: "small" | "medium" | "large" | number;
+  /** 预览内容容器的自定义类名，缺省不附加 */
+  contentClass?: string;
+  /** 预览内容容器的自定义内联样式；可为 CSS 属性对象或样式字符串，缺省不附加 */
+  contentStyle?: CSSProperties | string;
   /**
    * 自定义内容加载器：根据来源读取并返回二进制内容（`ArrayBuffer`），可异步；
    * 返回值作为思维导图载入数据。默认 `undefined`（使用内置加载逻辑）。

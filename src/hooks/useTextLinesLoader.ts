@@ -21,6 +21,7 @@ import {
   UTF_8_CHARSET,
   readBatchLinesFromStream,
 } from "@pangju666/utils/dom";
+import { getProgressPercentage, isEmptyTextSource } from "@/utils/utils.ts";
 
 /** {@link useTextLinesLoader} 的配置项与事件回调。 */
 export interface UseTextLinesLoaderOptions<
@@ -128,10 +129,11 @@ export function useTextLinesLoader<
   const currentProgress = ref<number>(0);
 
   const handleProgress = (processedSize: number, totalSize: number) => {
-    if (isFiniteNumber(totalSize)) {
-      const percentage = (processedSize / totalSize) * 100;
-      currentProgress.value = Math.min(Math.floor(percentage), 100);
+    const percentage = getProgressPercentage(processedSize, totalSize);
+    if (!Number.isNaN(percentage)) {
+      currentProgress.value = percentage;
     }
+
     options.onProgress?.(processedSize, totalSize);
   };
 
@@ -157,20 +159,7 @@ export function useTextLinesLoader<
   } = useSourceLoader<T | string | Blob | ArrayBuffer, { totalLines: number }>({
     source: options.source,
     watchDeep: options.watchDeep,
-    isEmptySource: (src) => {
-      if (isBlob(src) || isArrayBuffer(src)) {
-        return false;
-      }
-      if (isPlainObject(src)) {
-        const hasSource =
-          isBlob(src.source) ||
-          isArrayBuffer(src.source) ||
-          isNotBlankString(src.source);
-        const hasContent = isNotBlankString(src.content);
-        return !hasSource && !hasContent;
-      }
-      return !isNotBlankString(src);
-    },
+    isEmptySource: isEmptyTextSource,
     onEmptySource: options.onEmptySource,
     onReset: async (src) => {
       cancelActiveStream();

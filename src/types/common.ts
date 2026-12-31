@@ -363,11 +363,9 @@ export type ModelViewerSource = UrlSource & {
   mimeType?: string;
 };
 
-/** 压缩包来源描述对象：`File` / `Blob` / `ArrayBuffer` / 资源地址，可携带 MIME 类型与加密密码。 */
-export type CompressionViewerSource = {
-  /** 压缩包本体：本地 `File`、`Blob`、`ArrayBuffer` 或资源地址（string） */
-  source: File | Blob | ArrayBuffer | string;
-  /** 文件 MIME 类型；非空时优先采用，跳过响应头与二进制内容嗅探；缺省时由内容嗅探推断 */
+/** 压缩包来源描述对象：在二进制来源（`source` 字段）基础上附加 MIME 类型与加密密码。 */
+export type CompressionViewerSource = BinarySource & {
+  /** 文件 MIME 类型；非空时直接采用并跳过响应头与二进制内容推断，缺省时按响应头（地址）或二进制内容（`Blob` / `ArrayBuffer`）嗅探 */
   mimeType?: string;
   /**
    * 加密压缩包的解压密码；缺省时遇到加密包会触发 `password-required` 事件。

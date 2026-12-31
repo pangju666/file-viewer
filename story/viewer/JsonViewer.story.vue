@@ -249,6 +249,8 @@ const localJsonBlob = new Blob(
 | `loadingSize`   | `"small" \| "medium" \| "large" \| number`    | `"large"`                                             | 加载指示器尺寸，可选尺寸档位或像素数值                                                          |
 | `contentLoader` | `TextContentLoader<TextSource>`               | —                                                     | 自定义内容加载器：根据来源与编码读取并返回 JSON 文本，缺省走内置读取逻辑                        |
 | `viewerProps`   | `Omit<Vue3JsonViewerProps, "value">`          | `{ copyable: true, expanded: true, expandDepth: 10 }` | 透传给 `vue3-json-viewer` 的属性，受控的 `value` 由组件内部绑定并剔除                           |
+| `contentClass`  | `string`                                      | —                                                     | 预览内容容器的自定义类名，缺省不附加                                                            |
+| `contentStyle`  | `CSSProperties \| string`                      | —                                                     | 预览内容容器的自定义内联样式，可为 CSS 属性对象或样式字符串，缺省不附加                          |
 
 ## 事件
 

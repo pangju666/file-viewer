@@ -22,7 +22,7 @@ import {
   isNotNil,
   isString,
 } from "es-toolkit/predicate";
-import { hasFileUrl } from "@/utils/utils.ts";
+import { getProgressPercentage, hasFileUrl } from "@/utils/utils.ts";
 import { DEFAULT_DXF_VIEWER_OPTIONS } from "@/utils/constants.ts";
 import { isFiniteNumber, isNotBlankString } from "@pangju666/utils/predicate";
 import { useSourceLoader } from "@/hooks/useSourceLoader.ts";
@@ -328,9 +328,9 @@ async function loadDxf(source: Exclude<DxfViewerSource, string>) {
           return;
         }
 
-        if (isFiniteNumber(totalSize) && totalSize > 0) {
-          const percentage = (processedSize / totalSize) * 100;
-          currentProgress.value = Math.min(Math.floor(percentage), 100);
+        const percentage = getProgressPercentage(processedSize, totalSize);
+        if (!Number.isNaN(percentage)) {
+          currentProgress.value = percentage;
         }
 
         switch (phase) {

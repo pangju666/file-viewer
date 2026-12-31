@@ -25,6 +25,8 @@ const props = withDefaults(defineProps<DwgViewerProps>(), {
   loadingSize: "large",
   mode: "dxf",
   contentLoader: undefined,
+  contentClass: undefined,
+  contentStyle: undefined,
 });
 
 const emits = defineEmits<{
@@ -231,6 +233,11 @@ const imageSource = computed<ImageViewerSource>(() => {
   }
 });
 
+const spinContentClass = computed(
+  () =>
+    `pangju-wh-100 "${isNotBlankString(props.contentClass) ? props.contentClass : ""}`,
+);
+
 function releaseBlobUrl() {
   if (isNotBlankString(blobUrl.value)) {
     try {
@@ -315,7 +322,8 @@ function handleError(error?: Error) {
       :size="loadingSize"
       class="pangju-wh-100"
       :description="loadingText"
-      content-class="pangju-wh-100"
+      :content-class="spinContentClass"
+      :content-style="contentStyle"
       :show="loading || !viewerReady"
     >
       <div class="pangju-wh-100">

@@ -1,7 +1,20 @@
 import { MIME_TYPE_EXTENSION_MAP } from "@/utils/constants";
-import type { DataSource, UrlSource } from "@/types/common.ts";
-import { isFunction, isNotNil, isPromise } from "es-toolkit/predicate";
-import { isNotBlankString } from "@pangju666/utils/predicate";
+import type {
+  BinarySource,
+  DataSource,
+  TextSource,
+  UrlSource,
+} from "@/types/common.ts";
+import {
+  isArrayBuffer,
+  isBlob,
+  isFile,
+  isFunction,
+  isNotNil,
+  isPlainObject,
+  isPromise,
+} from "es-toolkit/predicate";
+import { isFiniteNumber, isNotBlankString } from "@pangju666/utils/predicate";
 import { OCTET_STREAM_MIME_TYPE } from "@pangju666/utils/file";
 
 /**
@@ -72,4 +85,77 @@ export async function getData<T>(value: DataSource<T>): Promise<T[]> {
   }
 
   return (result as T[]) ?? [];
+}
+
+/**
+ * 判断文本来源是否为空。
+ *
+ * - 本地 `Blob` / `ArrayBuffer` 视为非空；
+ * - 来源对象中 `source` 为 `Blob` / `ArrayBuffer` / 非空字符串，或 `content` 为非空字符串时视为非空，两者都缺才判定为空；
+ * - 字符串按非空串判断。
+ *
+ * @template T 来源对象类型
+ * @param source 文本来源（字符串、`Blob`、`ArrayBuffer` 或来源对象）
+ * @returns 来源为空时返回 `true`
+ */
+export function isEmptyTextSource<T extends TextSource>(
+  source: string | Blob | ArrayBuffer | T,
+) {
+  if (isBlob(source) || isArrayBuffer(source)) {
+    return false;
+  }
+  if (isPlainObject(source)) {
+    const hasSource =
+      isBlob(source.source) ||
+      isArrayBuffer(source.source) ||
+      isNotBlankString(source.source);
+    const hasContent = isNotBlankString(source.content);
+    return !hasSource && !hasContent;
+  }
+  return !isNotBlankString(source);
+}
+
+/**
+ * 判断二进制来源是否为空。
+ *
+ * - 本地 `Blob` / `ArrayBuffer` 视为非空；
+ * - 来源对象中 `source` 为 `Blob` / `ArrayBuffer` / 非空字符串时视为非空，三者都缺才判定为空；
+ * - 字符串按非空串判断。
+ *
+ * @template T 来源对象类型
+ * @param source 二进制来源（字符串、`Blob`、`ArrayBuffer` 或来源对象）
+ * @returns 来源为空时返回 `true`
+ */
+export function isEmptyBinarySource<T extends BinarySource>(
+  source: string | Blob | ArrayBuffer | T,
+) {
+  if (isBlob(source) || isArrayBuffer(source)) {
+    return false;
+  }
+  if (isPlainObject(source)) {
+    return (
+      !isNotBlankString(source?.source) &&
+      !isBlob(source?.source) &&
+      !isArrayBuffer(source?.source)
+    );
+  }
+  return !isNotBlankString(source);
+}
+
+/**
+ * 计算已处理字节占总字节的百分比（`0–100`，向下取整并封顶 `100`）。
+ *
+ * @param processedSize 已处理字节数
+ * @param totalSize 总字节数；非有限正数时无法计算进度
+ * @returns 进度百分比；总大小不可用时返回 `NaN`，调用方需用 `Number.isNaN` 判断
+ */
+export function getProgressPercentage(
+  processedSize: number,
+  totalSize: number,
+) {
+  if (isFiniteNumber(totalSize) && totalSize > 0) {
+    const percentage = (processedSize / totalSize) * 100;
+    return Math.min(Math.floor(percentage), 100);
+  }
+  return NaN;
 }

@@ -14,7 +14,10 @@ const brokenXml: string = "https://example.invalid/broken.xml";
 
 const first = xmlFixtures[0];
 
-const large = xmlFixtures[1];
+const fixtures = [...xmlFixtures];
+fixtures.pop();
+
+const large = xmlFixtures[2];
 
 const onReady = (): void => logEvent("ready", undefined);
 const onError = (error: Error | FetchResponseError): void =>
@@ -66,7 +69,7 @@ const localXmlBlob = new Blob(
 <template>
   <Story title="XmlViewer XML 预览" :layout="{ type: 'single' }" group="data">
     <Variant
-      v-for="(item, i) in xmlFixtures"
+      v-for="(item, i) in fixtures"
       :key="item.originalName"
       :title="`示例文件${i + 1}`"
     >
@@ -250,13 +253,12 @@ const localXmlBlob = new Blob(
       </div>
     </Variant>
 
-    <Variant title="虚拟滚动（virtualScroll=true + treeHeight）">
+    <Variant title="虚拟滚动（virtualScroll=true，需固定容器高度）">
       <div>
         <xml-viewer
           style="padding: 15px; height: 500px"
           :source="large.source as string"
           :virtual-scroll="true"
-          :tree-height="320"
           @ready="onReady"
           @error="onError"
           @progress="onProgress"
@@ -361,26 +363,27 @@ const localXmlBlob = new Blob(
 
 ## Props
 
-| 属性                  | 类型                                          | 默认值                  | 说明                                                                                           |
-| --------------------- | --------------------------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------- |
-| `source`              | `string \| Blob \| ArrayBuffer \| TextSource` | —                       | XML 文本来源：地址字符串、本地 `Blob`/`ArrayBuffer`，或文本来源对象（字段见「来源 `source`」） |
-| `showLoading`         | `boolean`                                     | `true`                  | 是否在预览区显示加载遮罩                                                                       |
-| `loadingSize`         | `"small" \| "medium" \| "large" \| number`    | `"large"`               | 加载指示器尺寸，可选尺寸档位或像素数值                                                         |
-| `contentLoader`       | `TextContentLoader<TextSource>`               | —                       | 自定义内容加载器：根据来源与编码读取并返回 XML 文本，缺省走内置读取逻辑                        |
-| `commentColor`        | `string`                                      | `#6a737d`               | 注释节点文字颜色                                                                               |
-| `tagNameColor`        | `string`                                      | `rgb(207, 42, 42)`      | 标签名颜色（开标签、闭标签与自闭合标签）                                                       |
-| `tagContentColor`     | `string`                                      | `#000`                  | 标签内文本内容颜色                                                                             |
-| `attributeNameColor`  | `string`                                      | `rgb(61, 133, 35)`      | 属性名颜色                                                                                     |
-| `attributeValueColor` | `string`                                      | `rgb(42, 83, 207)`      | 属性值颜色                                                                                     |
-| `mergeText`           | `boolean`                                     | `true`                  | 是否将元素内文本节点合并进标签节点内容；为 `false` 时文本作为独立子节点展示                    |
-| `includeComments`     | `boolean`                                     | `true`                  | 是否在树中展示 XML 注释节点                                                                    |
-| `virtualScroll`       | `boolean`                                     | `false`                 | 是否启用树节点虚拟滚动；设置为 `true` 时建议同时设置 `height`                                  |
-| `height`              | `number \| string`                            | 未设置                  | 树容器高度（px 数值或合法 CSS 长度）                                                           |
-| `defaultExpandAll`    | `boolean`                                     | `true`                  | 是否默认展开全部树节点                                                                         |
-| `accordion`           | `boolean`                                     | `false`                 | 是否启用手风琴模式（同一时间仅展开一个同级节点）                                               |
-| `showLine`            | `boolean`                                     | `false`                 | 是否展示树节点之间的连接线                                                                     |
-| `indent`              | `number`                                      | `24`（`n-tree` 默认值） | 树节点层级缩进宽度（单位 px）                                                                  |
-| `renderNode`          | `(node: XmlNodeTreeOption) => VNodeChild`     | —                       | 自定义树节点渲染函数；传入后替换内置按类型渲染，返回该节点在树中展示的内容                     |
+| 属性                  | 类型                                          | 默认值                  | 说明                                                                                            |
+| --------------------- | --------------------------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------- |
+| `source`              | `string \| Blob \| ArrayBuffer \| TextSource` | —                       | XML 文本来源：地址字符串、本地 `Blob`/`ArrayBuffer`，或文本来源对象（字段见「来源 `source`」）  |
+| `showLoading`         | `boolean`                                     | `true`                  | 是否在预览区显示加载遮罩                                                                        |
+| `loadingSize`         | `"small" \| "medium" \| "large" \| number`    | `"large"`               | 加载指示器尺寸，可选尺寸档位或像素数值                                                          |
+| `contentLoader`       | `TextContentLoader<TextSource>`               | —                       | 自定义内容加载器：根据来源与编码读取并返回 XML 文本，缺省走内置读取逻辑                         |
+| `commentColor`        | `string`                                      | `#6a737d`               | 注释节点文字颜色                                                                                |
+| `tagNameColor`        | `string`                                      | `rgb(207, 42, 42)`      | 标签名颜色（开标签、闭标签与自闭合标签）                                                        |
+| `tagContentColor`     | `string`                                      | `#000`                  | 标签内文本内容颜色                                                                              |
+| `attributeNameColor`  | `string`                                      | `rgb(61, 133, 35)`      | 属性名颜色                                                                                      |
+| `attributeValueColor` | `string`                                      | `rgb(42, 83, 207)`      | 属性值颜色                                                                                      |
+| `mergeText`           | `boolean`                                     | `true`                  | 是否将元素内文本节点合并进标签节点内容；为 `false` 时文本作为独立子节点展示                     |
+| `includeComments`     | `boolean`                                     | `true`                  | 是否在树中展示 XML 注释节点                                                                     |
+| `virtualScroll`       | `boolean`                                     | `false`                 | 是否启用树节点虚拟滚动；开启后需通过 CSS 为组件设置固定容器高度，否则虚拟列表无法正确计算可视区 |
+| `defaultExpandAll`    | `boolean`                                     | `true`                  | 是否默认展开全部树节点                                                                          |
+| `accordion`           | `boolean`                                     | `false`                 | 是否启用手风琴模式（同一时间仅展开一个同级节点）                                                |
+| `showLine`            | `boolean`                                     | `false`                 | 是否展示树节点之间的连接线                                                                      |
+| `indent`              | `number`                                      | `24`（`n-tree` 默认值） | 树节点层级缩进宽度（单位 px）                                                                   |
+| `renderNode`          | `(node: XmlNodeTreeOption) => VNodeChild`     | —                       | 自定义树节点渲染函数；传入后替换内置按类型渲染，返回该节点在树中展示的内容                      |
+| `contentClass`        | `string`                                      | —                       | 预览内容容器的自定义类名，缺省不附加                                                            |
+| `contentStyle`        | `CSSProperties \| string`                     | —                       | 预览内容容器的自定义内联样式，可为 CSS 属性对象或样式字符串，缺省不附加                         |
 
 ## Events
 

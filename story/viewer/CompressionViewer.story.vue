@@ -23,6 +23,8 @@ const unsupportedArchive = compressionFixtures.find((item) =>
   String(item.originalName).endsWith(".tar.bz2"),
 )!;
 
+const visualScrollFixtures = compressionFixtures[1];
+
 const onReady = (): void => logEvent("ready", undefined);
 const onError = (error: Error | FetchResponseError): void =>
   logEvent("error", error);
@@ -194,14 +196,13 @@ const fileLoader = async (
       </div>
     </Variant>
 
-    <Variant title="虚拟滚动（virtualScroll=true + height=320）">
+    <Variant title="虚拟滚动（virtualScroll=true，需固定容器高度）">
       <div>
         <compression-viewer
           style="width: 500px; height: 500px"
-          :source="first.source as string"
+          :source="visualScrollFixtures.source as string"
           :archive-options="{ workerUrl: libarchiveWorkerUrl }"
           :virtual-scroll="true"
-          :height="320"
           @ready="onReady"
           @error="onError"
           @progress="onProgress"
@@ -337,8 +338,9 @@ const fileLoader = async (
 | `archiveOptions`   | `ArchiveOptions`                                                                           | `{ workerUrl: "libarchive.js/dist/worker-bundle.js" }` | libarchive.js 初始化配置，用于指定 worker 脚本地址等参数，详见 [libarchive.js](https://www.npmjs.com/package/libarchive.js) |
 | `accordion`        | `boolean`                                                                                  | `false`                                                | 是否启用手风琴模式（同一时间仅展开一个同级节点）                                                                            |
 | `showLine`         | `boolean`                                                                                  | `false`                                                | 是否展示树节点之间的连接线                                                                                                  |
-| `virtualScroll`    | `boolean`                                                                                  | `false`                                                | 是否启用树节点虚拟滚动；为 `true` 时建议同时设置 `height`，为虚拟滚动提供固定容器高度                                       |
-| `height`           | `string \| number`                                                                         | —                                                      | 树容器高度（px 数值或合法 CSS 长度），缺省时不限制高度                                                                      |
+| `virtualScroll`    | `boolean`                                                                                  | `false`                                                | 是否启用树节点虚拟滚动；开启后需通过 CSS 为组件设置固定容器高度，否则虚拟列表无法正确计算可视区                             |
+| `contentClass`     | `string`                                                                                   | —                                                      | 预览内容容器的自定义类名，缺省不附加                                                                                        |
+| `contentStyle`     | `CSSProperties \| string`                                                                  | —                                                      | 预览内容容器的自定义内联样式，可为 CSS 属性对象或样式字符串，缺省不附加                                                     |
 
 ## Events
 

@@ -7,7 +7,7 @@ import type { FetchResponseError } from "@/types/common.ts";
 import { useTextContentLoader } from "@/hooks/useTextContentLoader.ts";
 import { NSpin } from "naive-ui";
 import "@/assets/css/pangju.css";
-import { isFiniteNumber } from "@pangju666/utils/predicate";
+import { isFiniteNumber, isNotBlankString } from "@pangju666/utils/predicate";
 
 const props = withDefaults(defineProps<MarkdownViewerProps>(), {
   viewerProps: undefined,
@@ -16,6 +16,8 @@ const props = withDefaults(defineProps<MarkdownViewerProps>(), {
   contentLoader: undefined,
   showLoading: true,
   loadingSize: "large",
+  contentClass: undefined,
+  contentStyle: undefined,
 });
 
 const emits = defineEmits<{
@@ -142,6 +144,11 @@ const catalogWidth = computed(() => {
   return props.catalogWidth;
 });
 
+const spinContentClass = computed(
+  () =>
+    `pangju-wh-100 "${isNotBlankString(props.contentClass) ? props.contentClass : ""}`,
+);
+
 function handleMdEditorChange() {
   if (isCurrent()) {
     isReady.value = true;
@@ -184,7 +191,8 @@ function handleFetchProgress(processedSize: number, totalSize: number) {
       :size="loadingSize"
       class="pangju-wh-100"
       :description="loadingText"
-      content-class="pangju-wh-100"
+      :content-class="spinContentClass"
+      :content-style="contentStyle"
       :show="loading || !isReady"
     >
       <div class="markdown-viewer pangju-wh-100">

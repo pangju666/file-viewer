@@ -1,11 +1,15 @@
 <script lang="ts" setup>
-import { ref, h } from "vue";
+import { ref, h, computed } from "vue";
 import type { XmlViewerProps } from "@/types/options.ts";
 import type { FetchResponseError, XmlNodeTreeOption } from "@/types/common.ts";
 import { useTextContentLoader } from "@/hooks/useTextContentLoader.ts";
 import { NEllipsis, NSpin, NTree, type TreeOption } from "naive-ui";
 import "@/assets/css/pangju.css";
-import { isNotEmptyString, isFiniteNumber } from "@pangju666/utils/predicate";
+import {
+  isNotEmptyString,
+  isFiniteNumber,
+  isNotBlankString,
+} from "@pangju666/utils/predicate";
 import { nanoid } from "nanoid";
 import { isFunction, isNotNil } from "es-toolkit/predicate";
 
@@ -20,12 +24,13 @@ const props = withDefaults(defineProps<XmlViewerProps>(), {
   attributeValueColor: "rgb(42, 83, 207)",
   mergeText: true,
   includeComments: true,
-  height: undefined,
   defaultExpandAll: true,
   accordion: false,
   showLine: false,
   virtualScroll: false,
   indent: undefined,
+  contentClass: undefined,
+  contentStyle: undefined,
 });
 
 const emits = defineEmits<{
@@ -112,6 +117,11 @@ const loadingText = ref<string>();
 const treeData = ref<TreeOption[]>([]);
 
 const isReady = ref<boolean>(false);
+
+const spinContentClass = computed(
+  () =>
+    `pangju-wh-100 "${isNotBlankString(props.contentClass) ? props.contentClass : ""}`,
+);
 
 function parseXml(content: string) {
   const xmlDocument = parser.parseFromString(content, "application/xml");
@@ -369,7 +379,8 @@ function handleFetchProgress(processedSize: number, totalSize: number) {
       :size="loadingSize"
       class="pangju-wh-100"
       :description="loadingText"
-      content-class="pangju-wh-100"
+      :content-class="spinContentClass"
+      :content-style="contentStyle"
       :show="loading || !isReady"
     >
       <div :style="virtualScroll ? '' : 'overflow: auto'" class="pangju-wh-100">

@@ -1,4 +1,4 @@
-import { flushPromises, mount, type Stubs } from "@vue/test-utils";
+import { flushPromises, mount, type ComponentMountingOptions, type Stubs } from "@vue/test-utils";
 import { nextTick } from "vue";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import DwgViewer from "@/components/viewer/DwgViewer.vue";
@@ -77,7 +77,10 @@ const stubFetch = (body: Uint8Array, status = 200) => {
 
 const mountDwg = async (
   props: Record<string, unknown> = {},
-  options: { stubs?: Stubs; slots?: Record<string, unknown> } = {},
+  options: {
+    stubs?: Stubs;
+    slots?: ComponentMountingOptions<typeof DwgViewer>["slots"];
+  } = {},
 ) => {
   const wrapper = mount(DwgViewer, {
     props: { source: DWG_URL, ...props },

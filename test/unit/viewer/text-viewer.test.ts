@@ -1,7 +1,7 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { describe, expect, it, vi } from "vitest";
 import TextViewer from "@/components/viewer/TextViewer.vue";
-import { UTF_8_CHARSET } from "@/utils/constants.ts";
+import { UTF_8_CHARSET } from "@pangju666/utils/dom";
 
 type FetchInit = {
   status?: number;

@@ -8,8 +8,8 @@ import {
   type TreeOption,
 } from "naive-ui";
 import type { CompressionViewerProps } from "@/types/options.ts";
-import { h, ref } from "vue";
-import { getExtensionByMimeType } from "@/utils/utils.ts";
+import { computed, h, ref } from "vue";
+import { getExtensionByMimeType, isEmptyBinarySource } from "@/utils/utils.ts";
 import type { Archive } from "libarchive.js";
 import type {
   CompressionArchiveTreeOption,
@@ -58,7 +58,6 @@ const props = withDefaults(defineProps<CompressionViewerProps>(), {
   showLine: false,
   showLoading: true,
   virtualScroll: false,
-  height: undefined,
   loadingSize: "large",
   fileLoader: undefined,
   showDownload: true,
@@ -77,6 +76,8 @@ const props = withDefaults(defineProps<CompressionViewerProps>(), {
   archiveOptions: () => ({
     workerUrl: "libarchive.js/dist/worker-bundle.js",
   }),
+  contentClass: undefined,
+  contentStyle: undefined,
 });
 
 const emits = defineEmits<{
@@ -122,19 +123,7 @@ const { isCurrent, loading } = useSourceLoader<
   File
 >({
   source: () => props.source,
-  isEmptySource: (source) => {
-    if (isFile(source) || isBlob(source) || isArrayBuffer(source)) {
-      return false;
-    }
-    if (isPlainObject(source)) {
-      return (
-        !isNotBlankString(source?.source) &&
-        !isBlob(source?.source) &&
-        !isArrayBuffer(source?.source)
-      );
-    }
-    return !isNotBlankString(source);
-  },
+  isEmptySource: isEmptyBinarySource,
   onEmptySource: () => {
     if (isCurrent()) {
       isReady.value = true;
@@ -233,6 +222,11 @@ const currentNode = ref<CompressionArchiveTreeOption>();
 const loadingText = ref<string>("");
 
 const isReady = ref<boolean>(false);
+
+const spinContentClass = computed(
+  () =>
+    `pangju-wh-100 "${isNotBlankString(props.contentClass) ? props.contentClass : ""}`,
+);
 
 async function extract(
   file: File,
@@ -629,7 +623,8 @@ const handleFetchProgress: ProgressCallback = (processedSize, totalSize) => {
       :size="loadingSize"
       class="pangju-wh-100"
       :description="loadingText"
-      content-class="pangju-wh-100"
+      :content-class="spinContentClass"
+      :content-style="contentStyle"
       :show="loading || !isReady"
     >
       <div :style="virtualScroll ? '' : 'overflow: auto'" class="pangju-wh-100">

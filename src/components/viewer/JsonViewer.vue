@@ -6,7 +6,7 @@ import type { FetchResponseError } from "@/types/common.ts";
 import { useTextContentLoader } from "@/hooks/useTextContentLoader.ts";
 import { NSpin } from "naive-ui";
 import "@/assets/css/pangju.css";
-import { isFiniteNumber } from "@pangju666/utils/predicate";
+import { isFiniteNumber, isNotBlankString } from "@pangju666/utils/predicate";
 
 const props = withDefaults(defineProps<JsonViewerProps>(), {
   showLoading: true,
@@ -17,6 +17,8 @@ const props = withDefaults(defineProps<JsonViewerProps>(), {
     expandDepth: 10,
   }),
   contentLoader: undefined,
+  contentClass: undefined,
+  contentStyle: undefined,
 });
 
 const emits = defineEmits<{
@@ -109,6 +111,11 @@ const vueJsonViewerProps = computed(() =>
   omit(props.viewerProps ?? {}, ["value" as never]),
 );
 
+const spinContentClass = computed(
+  () =>
+    `pangju-wh-100 "${isNotBlankString(props.contentClass) ? props.contentClass : ""}`,
+);
+
 function reportProgress(phase: "fetch" | "parse", loadingProgress: number) {
   if (!isCurrent()) {
     return;
@@ -143,7 +150,8 @@ function handleFetchProgress(processedSize: number, totalSize: number) {
       :size="loadingSize"
       class="pangju-wh-100"
       :description="loadingText"
-      content-class="pangju-wh-100"
+      :content-class="spinContentClass"
+      :content-style="contentStyle"
       :show="loading || !isReady"
     >
       <div class="json-viewer pangju-wh-100">
