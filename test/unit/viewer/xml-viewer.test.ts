@@ -2,7 +2,7 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { describe, expect, it, vi } from "vitest";
 import { NTree } from "naive-ui";
 import XmlViewer from "@/components/viewer/XmlViewer.vue";
-import { UTF_8_CHARSET } from "@/utils/constants.ts";
+import { UTF_8_CHARSET } from "@pangju666/utils/dom";
 
 type FetchInit = {
   status?: number;
@@ -137,7 +137,9 @@ describe("XmlViewer", () => {
 
   it("renderNode 自定义节点渲染并走通就绪流程", async () => {
     stubFetch(XML_SAMPLE);
-    const renderNode = vi.fn((node: { tagName?: string }) => `[${node.tagName}]`);
+    const renderNode = vi.fn(
+      (node: { tagName?: string }) => `[${node.tagName}]`,
+    );
     const wrapper = await mountXml({ renderNode });
 
     await vi.waitFor(() => {

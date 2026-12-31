@@ -8,7 +8,7 @@ import {
   type TreeOption,
 } from "naive-ui";
 import type { CompressionViewerProps } from "@/types/options.ts";
-import { computed, h, ref } from "vue";
+import { h, ref } from "vue";
 import { getExtensionByMimeType } from "@/utils/utils.ts";
 import type { Archive } from "libarchive.js";
 import type {
@@ -25,7 +25,6 @@ import {
   isFunction,
   isNil,
   isNotNil,
-  isNumber,
   isArrayBuffer,
   isPlainObject,
   isString,
@@ -238,15 +237,6 @@ const currentNode = ref<CompressionArchiveTreeOption>();
 const loadingText = ref<string>("");
 
 const isReady = ref<boolean>(false);
-
-const treeStyle = computed(() => {
-  if (isNil(props.height)) {
-    return "";
-  } else if (isNumber(props.height)) {
-    return `height: ${props.height}px`;
-  }
-  return `height: ${props.height}`;
-});
 
 async function extract(
   file: File,
@@ -648,7 +638,7 @@ const handleFetchProgress: ProgressCallback = (processedSize, totalSize) => {
     >
       <div :style="virtualScroll ? '' : 'overflow: auto'" class="pangju-wh-100">
         <n-tree
-          :style="treeStyle"
+          class="pangju-wh-100"
           :virtual-scroll="virtualScroll"
           block-line
           ellipsis
@@ -670,7 +660,7 @@ const handleFetchProgress: ProgressCallback = (processedSize, totalSize) => {
       class="pangju-wh-100"
     >
       <n-tree
-        :style="treeStyle"
+        class="pangju-wh-100"
         :virtual-scroll="virtualScroll"
         block-line
         ellipsis

@@ -16,7 +16,7 @@ import { useBinaryContentLoader } from "@/hooks/useBinaryContentLoader.ts";
 import { omit } from "es-toolkit/object";
 import ImageViewer from "@/components/viewer/ImageViewer.vue";
 import { NSpin } from "naive-ui";
-import { UTF_8_CHARSET } from "@/utils/constants.ts";
+import { UTF_8_CHARSET } from "@pangju666/utils/dom";
 
 const props = withDefaults(defineProps<DwgViewerProps>(), {
   dxfViewerOptions: undefined,

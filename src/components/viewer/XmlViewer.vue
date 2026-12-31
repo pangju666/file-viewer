@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ref, h, computed } from "vue";
+import { ref, h } from "vue";
 import type { XmlViewerProps } from "@/types/options.ts";
 import type { FetchResponseError, XmlNodeTreeOption } from "@/types/common.ts";
 import { useTextContentLoader } from "@/hooks/useTextContentLoader.ts";
@@ -11,7 +11,7 @@ import {
   isFiniteNumber,
 } from "@pangju666/utils/predicate";
 import { nanoid } from "nanoid";
-import { isFunction, isNil, isNotNil, isNumber } from "es-toolkit/predicate";
+import { isFunction, isNotNil } from "es-toolkit/predicate";
 
 const props = withDefaults(defineProps<XmlViewerProps>(), {
   showLoading: true,
@@ -118,15 +118,6 @@ const loadingText = ref<string>();
 const treeData = ref<TreeOption[]>([]);
 
 const isReady = ref<boolean>(false);
-
-const treeStyle = computed(() => {
-  if (isNil(props.height)) {
-    return "";
-  } else if (isNumber(props.height)) {
-    return `height: ${props.height}px`;
-  }
-  return `height: ${props.height}`;
-});
 
 function parseXml(content: string) {
   const xmlDocument = parser.parseFromString(content, "application/xml");
@@ -397,7 +388,7 @@ function handleFetchProgress(processedSize: number, totalSize: number) {
           expand-on-click
           :render-label="renderLabel"
           :virtual-scroll="virtualScroll"
-          :style="treeStyle"
+          class="pangju-wh-100"
           :indent="indent"
         />
       </div>
@@ -416,8 +407,8 @@ function handleFetchProgress(processedSize: number, totalSize: number) {
         expand-on-click
         :render-label="renderLabel"
         :virtual-scroll="virtualScroll"
-        :style="treeStyle"
         :indent="indent"
+        class="pangju-wh-100"
       />
     </div>
   </div>

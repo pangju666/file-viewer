@@ -5,7 +5,7 @@ import { nextTick } from "vue";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NCheckbox, NLayoutSider, NProgress } from "naive-ui";
 import DxfViewer from "@/components/viewer/DxfViewer.vue";
-import { UTF_8_CHARSET } from "@/utils/constants.ts";
+import { UTF_8_CHARSET } from "@pangju666/utils/dom";
 import type { DxfViewerSource } from "@/types/common.ts";
 import TestDxfFile2D from "../../assets/dxf/2d.dxf?url";
 import TestDxfFile3D from "../../assets/dxf/3d.dxf?url";

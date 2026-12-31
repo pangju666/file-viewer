@@ -1,7 +1,7 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { describe, expect, it, vi } from "vitest";
 import MarkdownViewer from "@/components/viewer/MarkdownViewer.vue";
-import { UTF_8_CHARSET } from "@/utils/constants.ts";
+import { UTF_8_CHARSET } from "@pangju666/utils/dom";
 
 const stubFetch = (
   body: string,

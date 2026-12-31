@@ -253,8 +253,7 @@ const localXmlBlob = new Blob(
     <Variant title="虚拟滚动（virtualScroll=true + treeHeight）">
       <div>
         <xml-viewer
-          class="pangju-wh-100"
-          style="height: 320px"
+          style="padding: 15px; height: 500px"
           :source="large.source as string"
           :virtual-scroll="true"
           :tree-height="320"

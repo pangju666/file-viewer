@@ -23,12 +23,10 @@ import {
   isString,
 } from "es-toolkit/predicate";
 import { hasFileUrl } from "@/utils/utils.ts";
-import {
-  DEFAULT_DXF_VIEWER_OPTIONS,
-  UTF_8_CHARSET,
-} from "@/utils/constants.ts";
+import { DEFAULT_DXF_VIEWER_OPTIONS } from "@/utils/constants.ts";
 import { isFiniteNumber, isNotBlankString } from "@pangju666/utils/predicate";
 import { useSourceLoader } from "@/hooks/useSourceLoader.ts";
+import { UTF_8_CHARSET } from "@pangju666/utils/dom";
 
 type DxfLayerItem = LayerInfo & { isVisible: boolean };
 

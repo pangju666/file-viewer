@@ -14,6 +14,7 @@ import CompressionViewer from "@/components/viewer/CompressionViewer.vue";
 import DwgViewer from "@/components/viewer/DwgViewer.vue";
 import XmindViewer from "@/components/viewer/XmindViewer.vue";
 import XmlViewer from "@/components/viewer/XmlViewer.vue";
+import CsvViewer from "@/components/viewer/CsvViewer.vue";
 import SphereImageViewer from "@/components/viewer/SphereImageViewer.vue";
 import FileViewer from "@/components/FileViewer.vue";
 import FilePreview from "@/components/FilePreview.vue";
@@ -45,6 +46,7 @@ export type {
   CompressionArchiveTreeOption,
   TextContentLoader,
   BinaryContentLoader,
+  LineStreamBatch,
   ProgressCallback,
   FilePreviewInfo,
   FileCategory,
@@ -94,6 +96,12 @@ export type {
 } from "./hooks/useBinaryContentLoader.ts";
 export { useBinaryContentLoader } from "./hooks/useBinaryContentLoader.ts";
 
+export type {
+  UseLineStreamLoaderOptions,
+  UseLineStreamLoaderReturn,
+} from "./hooks/useLineStreamLoader.ts";
+export { useLineStreamLoader } from "./hooks/useLineStreamLoader.ts";
+
 export {
   FileList,
   FilePreview,
@@ -113,6 +121,7 @@ export {
   XmlViewer,
   DwgViewer,
   XmindViewer,
+  CsvViewer,
   SphereImageViewer,
 };
 
@@ -135,6 +144,7 @@ export default (app: App): void => {
   app.component("XmlViewer", XmlViewer);
   app.component("PdfViewer", PdfViewer);
   app.component("DwgViewer", DwgViewer);
+  app.component("CsvViewer", CsvViewer);
   app.component("XmindViewer", XmindViewer);
   app.component("TextViewer", TextViewer);
   app.component("VideoViewer", VideoViewer);

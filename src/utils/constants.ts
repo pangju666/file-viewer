@@ -471,8 +471,15 @@ export const TEXT_EXTENSIONS: string[] = Object.freeze([
   "txt",
 ]) as string[];
 
-/** UTF-8 字符集标识。 */
-export const UTF_8_CHARSET = "utf-8" as const;
+export const CSV_MIME_TYPES: string[] = Object.freeze([
+  "text/tab-separated-values",
+  "text/csv",
+]) as string[];
+
+export const CSV_EXTENSIONS: string[] = Object.freeze([
+  "csv",
+  "tsv",
+]) as string[];
 
 /** MIME 类型到文件扩展名的映射表。 */
 export const MIME_TYPE_EXTENSION_MAP: Readonly<Map<string, string>> =
