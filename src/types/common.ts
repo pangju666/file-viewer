@@ -199,6 +199,12 @@ export type FileItem = {
      */
     language?: string;
   };
+  csv?: {
+    /** 列分隔符，缺省 `","`；制表符分隔的 TSV 传 `"\t"` */
+    separator?: string;
+    /** 首行是否作为表头，缺省 `false`（列名按"第 N 列"生成）；为 `true` 时首行作为表头并从数据行中剔除 */
+    hasHeader?: boolean;
+  };
 };
 
 /** 仅含资源地址的最小来源描述。 */
@@ -386,8 +392,11 @@ export type TextViewerSource = TextSource & {
   extension?: string;
 };
 
+/** CSV 内容来源：在文本来源基础上附加列分隔符与表头规则。 */
 export type CsvViewerSource = TextSource & {
+  /** 列分隔符，缺省 `","`；制表符分隔的 TSV 传 `"\t"` */
   separator?: string;
+  /** 首行是否作为表头，缺省 `false`（列名按"第 N 列"生成）；为 `true` 时首行作为表头并从数据行中剔除 */
   hasHeader?: boolean;
 };
 
@@ -464,7 +473,10 @@ export type BinaryContentLoader<
  *
  * @template T 来源类型
  * @param source 待读取的来源：`Blob`、`ArrayBuffer`、资源地址（`string`）或 `{ source }` 对象
- * @param fileEncoding 文件编码（由调用层兜底为 UTF-8）
+ * @param options 读取配置项
+ * @param options.fileEncoding 文件编码（由调用层兜底为 UTF-8）
+ * @param options.batchSize 每批行数阈值（不大于 `1` 时每行单独成批）
+ * @param options.respectQuotes 是否识别双引号包裹，引号内换行不作为行分隔
  * @param onBatch 批次回调：每读到一批行触发一次，入参依次为本批行内容、本批首行行号、累计已读行数
  * @param reportProgress 进度回调：`processedSize` 为已读取字节数，`totalSize` 为总字节数（未知为 `NaN`）
  * @param signal 本次加载的中断信号；换代际 / 卸载 / 主动 abort 时触发，处理器应据此取消在途读取
@@ -473,7 +485,11 @@ export type TextLinesProcessor<
   T extends TextSource | Blob | string | ArrayBuffer,
 > = (
   source: T | Blob | string | ArrayBuffer,
-  fileEncoding: string,
+  options: {
+    fileEncoding: string;
+    batchSize: number;
+    respectQuotes: boolean;
+  },
   onBatch: (
     /** 本批行内容（不含换行符，空行同样计入） */
     lines: string[],
@@ -483,6 +499,7 @@ export type TextLinesProcessor<
     totalLines: number,
   ) => void,
   reportProgress: ProgressCallback,
+
   signal?: AbortSignal,
 ) => void | Promise<void>;
 
@@ -505,7 +522,7 @@ export type ProgressCallback = (
  */
 export type FilePreviewInfo = Pick<
   FileItem,
-  "cover" | "id" | "media" | "sphere" | "compression" | "dxf" | "text"
+  "cover" | "id" | "media" | "sphere" | "compression" | "dxf" | "text" | "csv"
 > & {
   /** 当前可访问的资源地址；嗅探阶段可能由原始地址转换为 Object URL */
   url: string;
@@ -552,4 +569,5 @@ export type FileCategory =
   | "Compression"
   | "Text"
   | "Sphere Image"
+  | "CSV"
   | "Unknown";

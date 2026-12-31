@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { computed, ref, shallowRef, watch } from "vue";
-import { isNotNil, isNumber } from "es-toolkit/predicate";
+import { isNotNil } from "es-toolkit/predicate";
 import type { MarkdownViewerProps } from "@/types/options.ts";
 import { omit } from "es-toolkit/object";
 import type { FetchResponseError } from "@/types/common.ts";
@@ -138,7 +138,7 @@ const mdEditorProps = computed(() =>
 );
 
 const catalogWidth = computed(() => {
-  if (isNumber(props.catalogWidth)) {
+  if (isFiniteNumber(props.catalogWidth)) {
     return `${props.catalogWidth}px`;
   }
   return props.catalogWidth;

@@ -31,7 +31,7 @@ export interface UseTextLinesLoaderOptions<
   source: () => T | string | Blob | ArrayBuffer;
   /**
    * 自定义行批处理器；读取来源并经 `onBatch` 按批推送行内容。
-   * 缺省时使用内置读取逻辑，分批方式由 `batchSize` 决定。
+   * 缺省时使用内置读取逻辑。
    */
   processor?: TextLinesProcessor<T>;
   /**
@@ -84,6 +84,10 @@ export interface UseTextLinesLoaderOptions<
    * 来源为对象时，其内部字段（如编码）原地变化保持深监听；传 `false` 按引用浅比较。
    */
   watchDeep?: boolean;
+  /**
+   * 是否识别双引号包裹：引号内的换行不作为行分隔（适用于 CSV 等场景），缺省 `true`。
+   */
+  respectQuotes?: boolean;
 }
 
 /** {@link useTextLinesLoader} 的返回状态：读取进度、加载态与骨架中断 / 重载方法。 */
@@ -214,7 +218,11 @@ export function useTextLinesLoader<
       if (isFunction(options.processor)) {
         await options.processor(
           source,
-          encoding,
+          {
+            fileEncoding: encoding,
+            batchSize: options.batchSize ?? 1,
+            respectQuotes: options.respectQuotes ?? true,
+          },
           emitBatch,
           handleProgress,
           signal,
@@ -223,7 +231,9 @@ export function useTextLinesLoader<
       }
 
       if (isArrayBuffer(source)) {
-        emitAllBatches(splitBufferLines(source, encoding));
+        emitAllBatches(
+          splitBufferLines(source, encoding, options.respectQuotes),
+        );
         return { totalLines: lineIndex };
       }
 
@@ -232,6 +242,7 @@ export function useTextLinesLoader<
           useBatch,
           batchSize,
           onProgress: handleProgress,
+          respectQuotes: options.respectQuotes,
           registerStream: (stream) => {
             activeStream = stream;
           },
@@ -243,6 +254,7 @@ export function useTextLinesLoader<
         await readFromUrl(source, encoding, emitBatch, signal, {
           useBatch,
           batchSize,
+          respectQuotes: options.respectQuotes,
           onProgress: handleProgress,
           registerStream: (stream) => {
             activeStream = stream;
@@ -253,7 +265,7 @@ export function useTextLinesLoader<
 
       if (isPlainObject(source)) {
         if (isNotBlankString(source.content)) {
-          emitAllBatches(splitTextLines(source.content));
+          emitAllBatches(splitTextLines(source.content, options.respectQuotes));
           return { totalLines: lineIndex };
         }
 
@@ -261,12 +273,15 @@ export function useTextLinesLoader<
         if (isNil(content)) {
           throw new Error("无效的文本来源：source 与 content 均未提供");
         } else if (isArrayBuffer(content)) {
-          emitAllBatches(splitBufferLines(content, encoding));
+          emitAllBatches(
+            splitBufferLines(content, encoding, options.respectQuotes),
+          );
           return { totalLines: lineIndex };
         } else if (isBlob(content)) {
           await readFromBlob(content, encoding, emitBatch, {
             useBatch,
             batchSize,
+            respectQuotes: options.respectQuotes,
             onProgress: handleProgress,
             registerStream: (stream) => {
               activeStream = stream;
@@ -277,6 +292,7 @@ export function useTextLinesLoader<
           await readFromUrl(content, encoding, emitBatch, signal, {
             useBatch,
             batchSize,
+            respectQuotes: options.respectQuotes,
             onProgress: handleProgress,
             registerStream: (stream) => {
               activeStream = stream;
@@ -306,16 +322,51 @@ export function useTextLinesLoader<
   };
 }
 
-function splitTextLines(text: string): string[] {
-  const lines = text.split(/\r\n|\n/);
-  if (text.endsWith("\n") || text.endsWith("\r")) {
+function splitTextLines(text: string, respectQuotes?: boolean): string[] {
+  const normalized = text.replace(/\r\n|\r/g, "\n");
+  const shouldRespectQuotes = respectQuotes ?? true;
+
+  if (!shouldRespectQuotes) {
+    const lines = normalized.split("\n");
+    if (normalized.endsWith("\n")) {
+      lines.pop();
+    }
+    return lines;
+  }
+
+  const lines: string[] = [];
+  let currentLine = "";
+  let inQuotes = false;
+
+  for (let i = 0; i < normalized.length; i++) {
+    const char = normalized[i];
+    if (char === '"') {
+      inQuotes = !inQuotes;
+      currentLine += char;
+    } else if (char === "\n" && !inQuotes) {
+      lines.push(currentLine);
+      currentLine = "";
+    } else {
+      currentLine += char;
+    }
+  }
+  lines.push(currentLine);
+
+  if (normalized.endsWith("\n")) {
     lines.pop();
   }
   return lines;
 }
 
-function splitBufferLines(buffer: ArrayBuffer, encoding: string): string[] {
-  return splitTextLines(new TextDecoder(encoding).decode(buffer));
+function splitBufferLines(
+  buffer: ArrayBuffer,
+  encoding: string,
+  respectQuotes?: boolean,
+): string[] {
+  return splitTextLines(
+    new TextDecoder(encoding).decode(buffer),
+    respectQuotes,
+  );
 }
 
 async function readFromUrl(
@@ -326,6 +377,7 @@ async function readFromUrl(
   options: {
     useBatch: boolean;
     batchSize?: number;
+    respectQuotes?: boolean;
     onProgress: ProgressCallback;
     registerStream: (stream: ReadableStream<Uint8Array>) => void;
   },
@@ -352,11 +404,13 @@ async function readFromUrl(
       encoding,
       batchSize: options.batchSize,
       onProgress: options.onProgress,
+      respectQuotes: options.respectQuotes,
     });
   } else {
     await readLinesFromResponse(response, (line) => emitBatch([line]), {
       encoding,
       onProgress: options.onProgress,
+      respectQuotes: options.respectQuotes,
     });
   }
 }
@@ -368,6 +422,7 @@ async function readFromBlob(
   options: {
     useBatch: boolean;
     batchSize?: number;
+    respectQuotes?: boolean;
     onProgress: ProgressCallback;
     registerStream: (stream: ReadableStream<Uint8Array>) => void;
   },
@@ -382,12 +437,14 @@ async function readFromBlob(
       batchSize: options.batchSize,
       onProgress: options.onProgress,
       totalSize: blob.size,
+      respectQuotes: options.respectQuotes,
     });
   } else {
     await readLinesFromStream(stream, (line) => emitBatch([line]), {
       encoding,
       onProgress: options.onProgress,
       totalSize: blob.size,
+      respectQuotes: options.respectQuotes,
     });
   }
 }

@@ -21,6 +21,7 @@ import type {
   XmlNodeTreeOption,
   CompressionArchiveTreeOption,
   CsvViewerSource,
+  TextLinesProcessor,
 } from "@/types/common.ts";
 import type { DxfViewerOptions } from "dxf-viewer";
 import type Viewer from "viewerjs";
@@ -429,26 +430,60 @@ export type TextViewerProps = {
   hljsMode?: "all" | "register";
 };
 
+/**
+ * CSV 表格预览配置，对应 `CsvViewer` 组件的属性。
+ */
 export type CsvViewerProps = {
+  /** 文件来源：资源地址（`string`）、本地 `Blob`/`ArrayBuffer`，或 CSV 来源对象 `CsvViewerSource`（可附带 `fileEncoding`、`separator`、`hasHeader`） */
   source: CsvViewerSource | string | Blob | ArrayBuffer;
   /** 是否显示加载进度条，默认 `true` */
   showProgressBar?: boolean;
   /** 进度条高度（单位 px），默认未设置 */
   progressBarHeight?: number;
-  contentLoader?: TextContentLoader<TextViewerSource>;
-  striped?: boolean;
-  bordered?: boolean;
-  singleColumn?: boolean;
-  singleLine?: boolean;
-  size?: "small" | "medium" | "large";
-  virtualScroll?: boolean;
-  virtualScrollX?: boolean;
-  columnWidth?: number;
-  minRowHeight?: number;
-  heightForRow?: (rowData: object, index: number) => number;
-  virtualScrollHeader?: boolean;
-  headerHeight?: number;
+  /** 分批读取解析的行数，即每批推送到表格的数据量，默认 `100` */
   batchSize?: number;
+  /**
+   * 自定义行批处理器：读取来源并经回调按批推送行内容，可异步；
+   * 第二参携带文件编码、批次与引号识别配置；缺省 `undefined`（使用内置读取逻辑），分批数量由 `batchSize` 决定。
+   */
+  linesProcessor?: TextLinesProcessor<CsvViewerSource>;
+  /** 是否显示斑马纹间隔行，缺省 `undefined`（不绑定，使用 naive-ui 数据表格自身默认 `false`） */
+  striped?: boolean;
+  /** 是否显示表格边框，缺省 `undefined`（不绑定，使用 naive-ui 数据表格自身默认 `true`） */
+  bordered?: boolean;
+  /** 是否隐藏行与行之间的横分割线（单元格 `border-bottom`），缺省 `undefined`（不绑定，使用 naive-ui 数据表格自身默认 `false`） */
+  singleColumn?: boolean;
+  /** 是否隐藏列与列之间的竖分割线（单元格 `border-right`），缺省 `undefined`（不绑定，使用 naive-ui 数据表格自身默认 `true`） */
+  singleLine?: boolean;
+  /** 表格尺寸档位，取值 `"small"` / `"medium"` / `"large"`，缺省 `undefined`（不绑定，使用 naive-ui 数据表格自身默认 `"medium"`） */
+  size?: "small" | "medium" | "large";
+  /** 是否开启单元格内容省略；为 `true` 时超出列宽的内容显示省略号并悬浮 tooltip，默认 `true` */
+  ellipsis?: boolean;
+  /** 固定列宽（单位 px），缺省 `undefined`（不固定列宽，宽度随内容）；设置后作为每列宽度，未设置且 `virtualScrollX` 开启时列宽兜底 `100` */
+  columnWidth?: number;
+  /** 是否启用纵向行虚拟滚动，默认 `false`；开启后需通过 CSS 为组件设置固定容器高度，否则虚拟列表无法正确计算可视区 */
+  virtualScroll?: boolean;
+  /** 是否启用横向滚动；开启后按 `columnWidth` 求和计算横向滚动宽度，默认 `false` */
+  virtualScrollX?: boolean;
+  /** 虚拟滚动时的最小行高（单位 px），默认 `48` */
+  minRowHeight?: number;
+  /**
+   * 虚拟滚动时按行计算行高（单位 px）。
+   *
+   * @param rowData 行数据
+   * @param index 行索引
+   */
+  heightForRow?: (rowData: object, index: number) => number;
+  /** 虚拟滚动时是否固定表头，默认 `false` */
+  virtualScrollHeader?: boolean;
+  /** 表头高度（单位 px），配合 `virtualScrollHeader` 使用，默认 `48` */
+  headerHeight?: number;
+  /** 表格是否撑满外层容器高度，默认 `true`；为 `true` 时 `maxHeight` / `minHeight` 不生效 */
+  flexHeight?: boolean;
+  /** 表格最大高度（单位 px 或 CSS 高度字符串）；仅 `flexHeight` 为 `false` 时生效 */
+  maxHeight?: number | string;
+  /** 表格最小高度（单位 px 或 CSS 高度字符串）；仅 `flexHeight` 为 `false` 时生效 */
+  minHeight?: number | string;
 };
 
 /**
@@ -935,6 +970,8 @@ export type FilePreviewProps = {
   enableDwg?: boolean;
   /** 是否启用 XMind 思维导图预览，默认 `true` */
   enableXMind?: boolean;
+  /** 是否启用 CSV 数据预览，默认 `true` */
+  enableCsv?: boolean;
   /** 是否启用错误预览，默认 `true` */
   enableError?: boolean;
   /** 是否展示无法识别类型文件的兜底错误预览，默认 `true` */
@@ -989,6 +1026,8 @@ export type FilePreviewProps = {
     xml?: Omit<XmlViewerProps, "source" | "showLoading">;
     /** XMind 预览配置 */
     xmind?: Omit<XmindViewerProps, "source" | "showLoading">;
+    /** CSV 预览配置 */
+    csv?: Omit<CsvViewerProps, "source" | "showProgressBar">;
     /** 全景图片预览配置 */
     sphereImage?: Omit<SphereImageViewerProps, "source">;
   };
@@ -1032,6 +1071,8 @@ export type FilePreviewProps = {
         xml?: number;
         /** XMind 思维导图分类文件的大小上限（字节） */
         xmind?: number;
+        /** CSV 数据分类文件的大小上限（字节） */
+        csv?: number;
       };
 };
 

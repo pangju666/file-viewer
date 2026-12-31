@@ -7,7 +7,7 @@ import {
   isNil,
   isPlainObject,
 } from "es-toolkit/predicate";
-import { isFiniteNumber, isNotBlankString } from "@pangju666/utils/predicate";
+import { isNotBlankString } from "@pangju666/utils/predicate";
 import type {
   BinaryContentLoader,
   BinarySource,
@@ -15,7 +15,7 @@ import type {
   ProgressCallback,
 } from "@/types/common.ts";
 import { readResponseBytes } from "@pangju666/utils/dom";
-import { isEmptyBinarySource } from "@/utils/utils.ts";
+import { getProgressPercentage, isEmptyBinarySource } from "@/utils/utils.ts";
 
 /** {@link useBinaryContentLoader} 的配置与事件回调。 */
 export interface UseBinaryContentLoaderOptions<
@@ -95,10 +95,11 @@ export function useBinaryContentLoader<
   const currentProgress = ref<number>(0);
 
   const handleProgress = (processedSize: number, totalSize: number) => {
-    if (isFiniteNumber(totalSize)) {
-      const percentage = (processedSize / totalSize) * 100;
-      currentProgress.value = Math.min(Math.floor(percentage), 100);
+    const percentage = getProgressPercentage(processedSize, totalSize);
+    if (!Number.isNaN(percentage)) {
+      currentProgress.value = percentage;
     }
+
     options.onProgress?.(processedSize, totalSize);
   };
 

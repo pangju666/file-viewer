@@ -488,6 +488,7 @@ export const MIME_TYPE_EXTENSION_MAP: Readonly<Map<string, string>> =
       ["application/xml", "xml"],
       ["text/xml", "xml"],
       ["text/csv", "csv"],
+      ["text/tab-separated-values", "tsv"],
       [PDF_MIME_TYPE, "pdf"],
       ["application/json", "json"],
       ["application/vnd.xmind.workbook", "xmind"],
@@ -670,6 +671,8 @@ export const MarkdownCategory: FileCategory = "Markdown" as const;
 export const JSONCategory: FileCategory = "JSON" as const;
 /** XML 数据分类。 */
 export const XMLCategory: FileCategory = "XML" as const;
+/** CSV 数据分类。 */
+export const CSVCategory: FileCategory = "CSV" as const;
 /** Office 文档分类。 */
 export const OfficeCategory: FileCategory = "Office" as const;
 /** 压缩包分类。 */
@@ -700,6 +703,7 @@ export const CATEGORY_LABEL_MAP: Readonly<Map<FileCategory, string>> =
       [CompressionCategory, "压缩包"],
       [TextCategory, "文本"],
       [SphereImageCategory, "全景图"],
+      [CSVCategory, "数据"],
       [UnknownCategory, "未知"],
     ]),
   );

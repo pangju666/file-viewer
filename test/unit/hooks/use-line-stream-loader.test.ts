@@ -111,6 +111,67 @@ describe("useTextLinesLoader 对外能力", () => {
     expect(loader.result.value).toEqual({ totalLines: 2 });
   });
 
+  it("内联 content：缺省尊重双引号，引号内换行不拆行", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const onBatch = vi.fn();
+    const onReady = vi.fn();
+    const source: TextSource = {
+      source: "https://example.com/a.csv",
+      content: '"a\nb"\nc',
+    };
+
+    const { loader } = mountLoader({ onBatch, onReady }, source);
+    await flushPromises();
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(onBatch).toHaveBeenNthCalledWith(1, ['"a\nb"'], 0, 1, source);
+    expect(onBatch).toHaveBeenNthCalledWith(2, ["c"], 1, 2, source);
+    expect(onReady).toHaveBeenCalledWith(2, source);
+    expect(loader.result.value).toEqual({ totalLines: 2 });
+  });
+
+  it("内联 content：respectQuotes=false 时按纯换行切分", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const onBatch = vi.fn();
+    const onReady = vi.fn();
+    const source: TextSource = {
+      source: "https://example.com/a.csv",
+      content: '"a\nb"\nc',
+    };
+
+    const { loader } = mountLoader(
+      { onBatch, onReady, respectQuotes: false },
+      source,
+    );
+    await flushPromises();
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(onBatch).toHaveBeenNthCalledWith(1, ['"a'], 0, 1, source);
+    expect(onBatch).toHaveBeenNthCalledWith(2, ['b"'], 1, 2, source);
+    expect(onBatch).toHaveBeenNthCalledWith(3, ["c"], 2, 3, source);
+    expect(onReady).toHaveBeenCalledWith(3, source);
+  });
+
+  it("ArrayBuffer：缺省尊重双引号，引号内换行不拆行", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const onBatch = vi.fn();
+    const onReady = vi.fn();
+    const encoded = new TextEncoder().encode('"a\nb"\nc');
+    const buffer = new Uint8Array(encoded).buffer;
+
+    const { loader } = mountLoader({ onBatch, onReady }, buffer);
+    await flushPromises();
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(onBatch).toHaveBeenNthCalledWith(1, ['"a\nb"'], 0, 1, buffer);
+    expect(onBatch).toHaveBeenNthCalledWith(2, ["c"], 1, 2, buffer);
+    expect(onReady).toHaveBeenCalledWith(2, buffer);
+    expect(loader.result.value).toEqual({ totalLines: 2 });
+  });
+
   it("对象（远程地址）：每行一批", async () => {
     vi.stubGlobal(
       "fetch",
@@ -339,7 +400,7 @@ describe("useTextLinesLoader 对外能力", () => {
     const onReady = vi.fn();
     const source = "https://example.com/a.csv";
     const processor = vi.fn(
-      async (_source, _encoding, onBatch) => {
+      async (_source, options, onBatch) => {
         onBatch(["l1"]);
         onBatch(["l2", "l3"]);
       },
@@ -351,6 +412,13 @@ describe("useTextLinesLoader 对外能力", () => {
     expect(fetchMock).not.toHaveBeenCalled();
     expect(processor).toHaveBeenCalledTimes(1);
     expect(processor.mock.lastCall?.[0]).toBe(source);
+    expect(processor.mock.lastCall?.[1]).toEqual(
+      expect.objectContaining({
+        fileEncoding: "utf-8",
+        batchSize: 1,
+        respectQuotes: true,
+      }),
+    );
     expect(onBatch).toHaveBeenNthCalledWith(1, ["l1"], 0, 1, source);
     expect(onBatch).toHaveBeenNthCalledWith(2, ["l2", "l3"], 1, 3, source);
     expect(onReady).toHaveBeenCalledWith(3, source);
@@ -384,7 +452,7 @@ describe("useTextLinesLoader 对外能力", () => {
     const onBatch = vi.fn();
     const onReady = vi.fn();
     const processor = vi.fn(
-      async (_source, _encoding, onBatch) => {
+      async (_source, options, onBatch) => {
         onBatch(["buf"]);
       },
     );
@@ -395,6 +463,13 @@ describe("useTextLinesLoader 对外能力", () => {
 
     expect(processor).toHaveBeenCalledTimes(1);
     expect(processor.mock.lastCall?.[0]).toBe(buffer);
+    expect(processor.mock.lastCall?.[1]).toEqual(
+      expect.objectContaining({
+        fileEncoding: "utf-8",
+        batchSize: 1,
+        respectQuotes: true,
+      }),
+    );
     expect(fetchMock).not.toHaveBeenCalled();
     expect(onBatch).toHaveBeenCalledWith(["buf"], 0, 1, buffer);
     expect(onReady).toHaveBeenCalledWith(1, buffer);
