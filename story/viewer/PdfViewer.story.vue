@@ -21,7 +21,7 @@ const onModuleLoadFailed = (moduleName: string, error?: unknown): void =>
 </script>
 
 <template>
-  <Story title="PdfViewer PDF 预览">
+  <Story title="PdfViewer PDF 预览" group="document">
     <Variant
       v-for="item in pdfFixtures"
       :key="item.originalName"
@@ -147,13 +147,13 @@ const onModuleLoadFailed = (moduleName: string, error?: unknown): void =>
 
 类型为地址字符串，或 PDF 来源对象 `PdfViewerSource`。
 
-| 字段        | 类型      | 说明                                                                     |
-| ----------- | --------- | ------------------------------------------------------------------------ |
-| `url`       | `string`  | 资源地址                                                                 |
-| `mimeType` | `string`  | 文件 MIME 类型，可选                                                     |
-| `extension` | `string` | 文件扩展名，前导点可有可无、大小写不敏感，可选                           |
-| `key`       | `string`  | 文档唯一标识；缺失时由组件自动生成                                       |
-| `title`     | `string`  | 文档标题；缺省时不展示标题                                               |
+| 字段        | 类型     | 说明                                           |
+| ----------- | -------- | ---------------------------------------------- |
+| `url`       | `string` | 资源地址                                       |
+| `mimeType`  | `string` | 文件 MIME 类型，可选                           |
+| `extension` | `string` | 文件扩展名，前导点可有可无、大小写不敏感，可选 |
+| `key`       | `string` | 文档唯一标识；缺失时由组件自动生成             |
+| `title`     | `string` | 文档标题；缺省时不展示标题                     |
 
 ## 使用说明
 
@@ -164,7 +164,7 @@ const onModuleLoadFailed = (moduleName: string, error?: unknown): void =>
 
 | 属性                  | 类型                        | 默认值                                               | 说明                                                                                                                                     |
 | --------------------- | --------------------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `source`              | `string \| PdfViewerSource` | —                                                    | PDF 来源：地址字符串或来源对象（字段见「来源 `source`」）                                                                             |
+| `source`              | `string \| PdfViewerSource` | —                                                    | PDF 来源：地址字符串或来源对象（字段见「来源 `source`」）                                                                                |
 | `showTitle`           | `boolean`                   | `true`                                               | 是否在 OnlyOffice 预览区显示标题                                                                                                         |
 | `id`                  | `string`                    | `"only-office-pdf-editor"`                           | OnlyOffice 编辑器容器 id                                                                                                                 |
 | `token`               | `string`                    | —                                                    | OnlyOffice 加密签名；缺省为无鉴权，详见 [OnlyOffice Config token](https://api.onlyoffice.com/zh-CN/docs/docs-api/usage-api/config#token) |

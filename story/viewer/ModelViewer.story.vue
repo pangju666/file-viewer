@@ -22,7 +22,11 @@ const onError = (error: Error): void => logEvent("error", error);
 </script>
 
 <template>
-  <Story title="ModelViewer 3D 模型预览" :layout="{ type: 'single' }">
+  <Story
+    title="ModelViewer 3D 模型预览"
+    :layout="{ type: 'single' }"
+    group="data"
+  >
     <Variant
       v-for="(item, i) in modelFixtures"
       :key="item.originalName"

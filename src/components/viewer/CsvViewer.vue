@@ -65,7 +65,7 @@ const { loading, currentProgress, isCurrent } =
 
         if (columns.value.length === 0) {
           const firstLine = lines.find((item) => isNotBlankString(item));
-          const firstLineValues = (firstLine ?? "").split(separator);
+          const firstLineValues = parseCsvLine(firstLine ?? "", separator);
 
           if (hasHeader) {
             if (isNil(firstLine)) {
@@ -109,7 +109,7 @@ const { loading, currentProgress, isCurrent } =
           .filter((line) => isNotBlankString(line))
           .map((line) => {
             const rowData: Record<string, string> = {};
-            line.split(separator).forEach((value, index) => {
+            parseCsvLine(line, separator).forEach((value, index) => {
               rowData[`col-${index}`] = value;
             });
             return rowData;
@@ -178,6 +178,53 @@ function handleProgress(processedSize: number, totalSize: number) {
     currentProgress.value = percentage;
     emits("progress", processedSize, totalSize);
   }
+}
+
+function parseCsvLine(line: string, separator: string): string[] {
+  const fields: string[] = [];
+  let field = "";
+  let inQuotes = false;
+  let i = 0;
+  const length = line.length;
+
+  while (i < length) {
+    const char = line[i];
+
+    if (inQuotes) {
+      if (char === '"') {
+        if (line[i + 1] === '"') {
+          field += '"';
+          i += 2;
+          continue;
+        }
+        inQuotes = false;
+        i += 1;
+        continue;
+      }
+      field += char;
+      i += 1;
+      continue;
+    }
+
+    if (char === '"') {
+      inQuotes = true;
+      i += 1;
+      continue;
+    }
+
+    if (char === separator) {
+      fields.push(field);
+      field = "";
+      i += 1;
+      continue;
+    }
+
+    field += char;
+    i += 1;
+  }
+
+  fields.push(field);
+  return fields;
 }
 </script>
 

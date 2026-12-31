@@ -21,7 +21,7 @@ const onModuleLoadFailed = (moduleName: string, error?: unknown): void =>
 </script>
 
 <template>
-  <Story title="OfficeViewer Office 文档预览">
+  <Story title="OfficeViewer Office 文档预览" group="document">
     <Variant
       v-for="item in officeFixtures"
       :key="item.originalName"
