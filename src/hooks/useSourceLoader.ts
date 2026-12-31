@@ -45,8 +45,11 @@ export interface UseSourceLoaderOptions<S, T> {
     signal: AbortSignal,
     isCurrent: () => boolean,
   ) => Promise<T> | T;
-  /** 加载成功回调（仅当前代际触发） */
-  onReady?: (result: T) => void | Promise<void>;
+  /**
+   * 加载成功回调（仅当前代际触发）；
+   * `result` 为本次加载结果，`source` 为本次进入加载流程的来源。
+   */
+  onReady?: (result: T, source: S) => void | Promise<void>;
   /** 加载出错回调；被中断或过期的错误不会冒泡 */
   onError?: (error: Error | FetchResponseError) => void;
   /**
@@ -135,7 +138,7 @@ export function useSourceLoader<S, T>(
         return;
       }
       result.value = loaded;
-      await options.onReady?.(loaded);
+      await options.onReady?.(loaded, source);
     } catch (e) {
       if (gen === generation && !signal?.aborted) {
         result.value = undefined;

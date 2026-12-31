@@ -233,7 +233,7 @@ const localJsonBlob = new Blob(
 
 ## 来源 `source`
 
-类型为地址字符串、本地 `Blob`/`ArrayBuffer`，或文本来源对象 `TextContentSource`。
+类型为地址字符串、本地 `Blob`/`ArrayBuffer`，或文本来源对象 `TextSource`。
 
 | 字段           | 类型                            | 说明                                               |
 | -------------- | ------------------------------- | -------------------------------------------------- |
@@ -242,13 +242,13 @@ const localJsonBlob = new Blob(
 
 ## Props
 
-| 属性            | 类型                                                 | 默认值                                                | 说明                                                                                                                                                                                                                              |
-| --------------- | ---------------------------------------------------- | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `source`        | `string \| Blob \| ArrayBuffer \| TextContentSource` | —                                                     | JSON 文本来源：地址字符串、本地 `Blob`/`ArrayBuffer`，或文本来源对象（字段见「来源 `source`」）                                                                                                                                   |
-| `showLoading`   | `boolean`                                            | `true`                                                | 是否在预览区显示加载遮罩                                                                                                                                                                                                          |
-| `loadingSize`   | `"small" \| "medium" \| "large" \| number`           | `"large"`                                             | 加载指示器尺寸，可选尺寸档位或像素数值                                                                                                                                                                                            |
-| `contentLoader` | `TextContentLoader<TextSource>`                      | —                                                     | 自定义内容加载器：根据来源与编码读取并返回 JSON 文本，缺省走内置读取逻辑；返回的字符串 / `content` 须为合法 JSON，否则解析失败走 `error` 分支；返回对象形式 `{ source, content }` 可携带 `fileEncoding`，仅返回字符串无法携带编码 |
-| `viewerProps`   | `Omit<Vue3JsonViewerProps, "value">`                 | `{ copyable: true, expanded: true, expandDepth: 10 }` | 透传给 `vue3-json-viewer` 的属性，受控的 `value` 由组件内部绑定并剔除                                                                                                                                                             |
+| 属性            | 类型                                          | 默认值                                                | 说明                                                                                            |
+| --------------- | --------------------------------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `source`        | `string \| Blob \| ArrayBuffer \| TextSource` | —                                                     | JSON 文本来源：地址字符串、本地 `Blob`/`ArrayBuffer`，或文本来源对象（字段见「来源 `source`」） |
+| `showLoading`   | `boolean`                                     | `true`                                                | 是否在预览区显示加载遮罩                                                                        |
+| `loadingSize`   | `"small" \| "medium" \| "large" \| number`    | `"large"`                                             | 加载指示器尺寸，可选尺寸档位或像素数值                                                          |
+| `contentLoader` | `TextContentLoader<TextSource>`               | —                                                     | 自定义内容加载器：根据来源与编码读取并返回 JSON 文本，缺省走内置读取逻辑                        |
+| `viewerProps`   | `Omit<Vue3JsonViewerProps, "value">`          | `{ copyable: true, expanded: true, expandDepth: 10 }` | 透传给 `vue3-json-viewer` 的属性，受控的 `value` 由组件内部绑定并剔除                           |
 
 ## 事件
 

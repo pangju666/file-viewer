@@ -2,7 +2,7 @@
 import { onUnmounted, ref, watch } from "vue";
 import type { XmindViewerProps } from "@/types/options.ts";
 import "@/assets/css/pangju.css";
-import { isArrayBuffer, isNil, isNotNil } from "es-toolkit/predicate";
+import { isNil, isNotNil } from "es-toolkit/predicate";
 import type { FetchResponseError } from "@/types/common.ts";
 import { useBinaryContentLoader } from "@/hooks/useBinaryContentLoader.ts";
 import type { XMindEmbedViewer } from "xmind-embed-viewer";
@@ -74,14 +74,7 @@ const { isCurrent, loading, result } = useBinaryContentLoader({
     }
 
     viewerReady.value = true;
-
-    if (isNotNil(result)) {
-      if (isArrayBuffer(result)) {
-        loadFile(result);
-      } else {
-        loadFile(result?.content);
-      }
-    }
+    loadFile(result);
   },
   onError: (error) => {
     viewerReady.value = true;
@@ -110,11 +103,7 @@ watch(
     }
 
     if (isNotNil(result.value)) {
-      if (isArrayBuffer(result.value)) {
-        loadFile(result.value);
-      } else {
-        loadFile(result.value?.content);
-      }
+      loadFile(result.value);
     }
   },
   { immediate: true },

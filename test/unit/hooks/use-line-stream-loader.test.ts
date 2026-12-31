@@ -38,22 +38,20 @@ describe("useTextLinesLoader 对外能力", () => {
       "fetch",
       vi.fn(async () => new Response("line1\nline2\nline3", { status: 200 })),
     );
+    const source = "https://example.com/a.csv";
     const onBatch = vi.fn();
     const onReady = vi.fn();
 
-    const { loader } = mountLoader(
-      { onBatch, onReady },
-      "https://example.com/a.csv",
-    );
+    const { loader } = mountLoader({ onBatch, onReady }, source);
     await flushPromises();
 
-    expect(onBatch).toHaveBeenNthCalledWith(1, ["line1"], 0, 1);
-    expect(onBatch).toHaveBeenNthCalledWith(2, ["line2"], 1, 2);
-    expect(onBatch).toHaveBeenNthCalledWith(3, ["line3"], 2, 3);
+    expect(onBatch).toHaveBeenNthCalledWith(1, ["line1"], 0, 1, source);
+    expect(onBatch).toHaveBeenNthCalledWith(2, ["line2"], 1, 2, source);
+    expect(onBatch).toHaveBeenNthCalledWith(3, ["line3"], 2, 3, source);
     expect(onReady).toHaveBeenCalledTimes(1);
-    expect(onReady).toHaveBeenCalledWith(3);
+    expect(onReady).toHaveBeenCalledWith(3, source);
     expect(loader.result.value).toEqual({ totalLines: 3 });
-    expect(loader.currentSource.value).toBe("https://example.com/a.csv");
+    expect(loader.currentSource.value).toBe(source);
     expect(loader.loading.value).toBe(false);
     expect(loader.isCurrent()).toBe(true);
   });
@@ -64,17 +62,15 @@ describe("useTextLinesLoader 对外能力", () => {
     vi.stubGlobal("fetch", fetchMock);
     const onBatch = vi.fn();
     const onReady = vi.fn();
+    const source = new Blob(["a\nb"], { type: "text/csv" });
 
-    const { loader } = mountLoader(
-      { onBatch, onReady },
-      new Blob(["a\nb"], { type: "text/csv" }),
-    );
+    const { loader } = mountLoader({ onBatch, onReady }, source);
     await flushPromises();
 
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(onBatch).toHaveBeenNthCalledWith(1, ["a"], 0, 1);
-    expect(onBatch).toHaveBeenNthCalledWith(2, ["b"], 1, 2);
-    expect(onReady).toHaveBeenCalledWith(2);
+    expect(onBatch).toHaveBeenNthCalledWith(1, ["a"], 0, 1, source);
+    expect(onBatch).toHaveBeenNthCalledWith(2, ["b"], 1, 2, source);
+    expect(onReady).toHaveBeenCalledWith(2, source);
     expect(loader.result.value).toEqual({ totalLines: 2 });
   });
 
@@ -89,9 +85,9 @@ describe("useTextLinesLoader 对外能力", () => {
     await flushPromises();
 
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(onBatch).toHaveBeenNthCalledWith(1, ["x"], 0, 1);
-    expect(onBatch).toHaveBeenNthCalledWith(2, ["y"], 1, 2);
-    expect(onReady).toHaveBeenCalledWith(2);
+    expect(onBatch).toHaveBeenNthCalledWith(1, ["x"], 0, 1, buffer);
+    expect(onBatch).toHaveBeenNthCalledWith(2, ["y"], 1, 2, buffer);
+    expect(onReady).toHaveBeenCalledWith(2, buffer);
     expect(loader.result.value).toEqual({ totalLines: 2 });
   });
 
@@ -109,9 +105,9 @@ describe("useTextLinesLoader 对外能力", () => {
     await flushPromises();
 
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(onBatch).toHaveBeenNthCalledWith(1, ["c1"], 0, 1);
-    expect(onBatch).toHaveBeenNthCalledWith(2, ["c2"], 1, 2);
-    expect(onReady).toHaveBeenCalledWith(2);
+    expect(onBatch).toHaveBeenNthCalledWith(1, ["c1"], 0, 1, source);
+    expect(onBatch).toHaveBeenNthCalledWith(2, ["c2"], 1, 2, source);
+    expect(onReady).toHaveBeenCalledWith(2, source);
     expect(loader.result.value).toEqual({ totalLines: 2 });
   });
 
@@ -129,9 +125,9 @@ describe("useTextLinesLoader 对外能力", () => {
     const { loader } = mountLoader({ onBatch, onReady }, source);
     await flushPromises();
 
-    expect(onBatch).toHaveBeenNthCalledWith(1, ["r1"], 0, 1);
-    expect(onBatch).toHaveBeenNthCalledWith(2, ["r2"], 1, 2);
-    expect(onReady).toHaveBeenCalledWith(2);
+    expect(onBatch).toHaveBeenNthCalledWith(1, ["r1"], 0, 1, source);
+    expect(onBatch).toHaveBeenNthCalledWith(2, ["r2"], 1, 2, source);
+    expect(onReady).toHaveBeenCalledWith(2, source);
     expect(loader.result.value).toEqual({ totalLines: 2 });
   });
 
@@ -147,8 +143,8 @@ describe("useTextLinesLoader 对外能力", () => {
     await flushPromises();
 
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(onBatch).toHaveBeenNthCalledWith(1, ["b1"], 0, 1);
-    expect(onBatch).toHaveBeenNthCalledWith(2, ["b2"], 1, 2);
+    expect(onBatch).toHaveBeenNthCalledWith(1, ["b1"], 0, 1, source);
+    expect(onBatch).toHaveBeenNthCalledWith(2, ["b2"], 1, 2, source);
   });
 
   it("空字符串来源：不进入加载，不触发批次与就绪回调", async () => {
@@ -322,19 +318,17 @@ describe("useTextLinesLoader 对外能力", () => {
       "fetch",
       vi.fn(async () => new Response("a\n\nb", { status: 200 })),
     );
+    const source = "https://example.com/a.csv";
     const onBatch = vi.fn();
     const onReady = vi.fn();
 
-    const { loader } = mountLoader(
-      { onBatch, onReady },
-      "https://example.com/a.csv",
-    );
+    const { loader } = mountLoader({ onBatch, onReady }, source);
     await flushPromises();
 
-    expect(onBatch).toHaveBeenNthCalledWith(1, ["a"], 0, 1);
-    expect(onBatch).toHaveBeenNthCalledWith(2, [""], 1, 2);
-    expect(onBatch).toHaveBeenNthCalledWith(3, ["b"], 2, 3);
-    expect(onReady).toHaveBeenCalledWith(3);
+    expect(onBatch).toHaveBeenNthCalledWith(1, ["a"], 0, 1, source);
+    expect(onBatch).toHaveBeenNthCalledWith(2, [""], 1, 2, source);
+    expect(onBatch).toHaveBeenNthCalledWith(3, ["b"], 2, 3, source);
+    expect(onReady).toHaveBeenCalledWith(3, source);
     expect(loader.result.value).toEqual({ totalLines: 3 });
   });
 
@@ -343,30 +337,23 @@ describe("useTextLinesLoader 对外能力", () => {
     vi.stubGlobal("fetch", fetchMock);
     const onBatch = vi.fn();
     const onReady = vi.fn();
+    const source = "https://example.com/a.csv";
     const processor = vi.fn(
-      async (
-        source: unknown,
-        _encoding: unknown,
-        onBatch: (lines: string[]) => void,
-      ) => {
+      async (_source, _encoding, onBatch) => {
         onBatch(["l1"]);
         onBatch(["l2", "l3"]);
-        void source;
       },
     );
 
-    const { loader } = mountLoader(
-      { onBatch, onReady, processor },
-      "https://example.com/a.csv",
-    );
+    const { loader } = mountLoader({ onBatch, onReady, processor }, source);
     await flushPromises();
 
     expect(fetchMock).not.toHaveBeenCalled();
     expect(processor).toHaveBeenCalledTimes(1);
-    expect(processor.mock.lastCall?.[0]).toBe("https://example.com/a.csv");
-    expect(onBatch).toHaveBeenNthCalledWith(1, ["l1"], 0, 1);
-    expect(onBatch).toHaveBeenNthCalledWith(2, ["l2", "l3"], 1, 3);
-    expect(onReady).toHaveBeenCalledWith(3);
+    expect(processor.mock.lastCall?.[0]).toBe(source);
+    expect(onBatch).toHaveBeenNthCalledWith(1, ["l1"], 0, 1, source);
+    expect(onBatch).toHaveBeenNthCalledWith(2, ["l2", "l3"], 1, 3, source);
+    expect(onReady).toHaveBeenCalledWith(3, source);
     expect(loader.result.value).toEqual({ totalLines: 3 });
   });
 
@@ -397,13 +384,8 @@ describe("useTextLinesLoader 对外能力", () => {
     const onBatch = vi.fn();
     const onReady = vi.fn();
     const processor = vi.fn(
-      async (
-        source: unknown,
-        _encoding: unknown,
-        onBatch: (lines: string[]) => void,
-      ) => {
+      async (_source, _encoding, onBatch) => {
         onBatch(["buf"]);
-        void source;
       },
     );
     const buffer = new Uint8Array([120, 10, 121]).buffer;
@@ -414,8 +396,8 @@ describe("useTextLinesLoader 对外能力", () => {
     expect(processor).toHaveBeenCalledTimes(1);
     expect(processor.mock.lastCall?.[0]).toBe(buffer);
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(onBatch).toHaveBeenCalledWith(["buf"], 0, 1);
-    expect(onReady).toHaveBeenCalledWith(1);
+    expect(onBatch).toHaveBeenCalledWith(["buf"], 0, 1, buffer);
+    expect(onReady).toHaveBeenCalledWith(1, buffer);
     expect(loader.result.value).toEqual({ totalLines: 1 });
   });
 
@@ -424,18 +406,16 @@ describe("useTextLinesLoader 对外能力", () => {
       "fetch",
       vi.fn(async () => new Response("a\nb\nc\nd", { status: 200 })),
     );
+    const source = "https://example.com/a.csv";
     const onBatch = vi.fn();
     const onReady = vi.fn();
 
-    const { loader } = mountLoader(
-      { onBatch, onReady, batchSize: 2 },
-      "https://example.com/a.csv",
-    );
+    const { loader } = mountLoader({ onBatch, onReady, batchSize: 2 }, source);
     await flushPromises();
 
-    expect(onBatch).toHaveBeenNthCalledWith(1, ["a", "b"], 0, 2);
-    expect(onBatch).toHaveBeenNthCalledWith(2, ["c", "d"], 2, 4);
-    expect(onReady).toHaveBeenCalledWith(4);
+    expect(onBatch).toHaveBeenNthCalledWith(1, ["a", "b"], 0, 2, source);
+    expect(onBatch).toHaveBeenNthCalledWith(2, ["c", "d"], 2, 4, source);
+    expect(onReady).toHaveBeenCalledWith(4, source);
     expect(loader.result.value).toEqual({ totalLines: 4 });
   });
 
@@ -453,9 +433,9 @@ describe("useTextLinesLoader 对外能力", () => {
     await flushPromises();
 
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(onBatch).toHaveBeenNthCalledWith(1, ["a", "b"], 0, 2);
-    expect(onBatch).toHaveBeenNthCalledWith(2, ["c"], 2, 3);
-    expect(onReady).toHaveBeenCalledWith(3);
+    expect(onBatch).toHaveBeenNthCalledWith(1, ["a", "b"], 0, 2, buffer);
+    expect(onBatch).toHaveBeenNthCalledWith(2, ["c"], 2, 3, buffer);
+    expect(onReady).toHaveBeenCalledWith(3, buffer);
     expect(loader.result.value).toEqual({ totalLines: 3 });
   });
 
@@ -473,9 +453,9 @@ describe("useTextLinesLoader 对外能力", () => {
     await flushPromises();
 
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(onBatch).toHaveBeenNthCalledWith(1, ["a", "b"], 0, 2);
-    expect(onBatch).toHaveBeenNthCalledWith(2, ["c"], 2, 3);
-    expect(onReady).toHaveBeenCalledWith(3);
+    expect(onBatch).toHaveBeenNthCalledWith(1, ["a", "b"], 0, 2, source);
+    expect(onBatch).toHaveBeenNthCalledWith(2, ["c"], 2, 3, source);
+    expect(onReady).toHaveBeenCalledWith(3, source);
     expect(loader.result.value).toEqual({ totalLines: 3 });
   });
 
@@ -494,9 +474,9 @@ describe("useTextLinesLoader 对外能力", () => {
     await flushPromises();
 
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(onBatch).toHaveBeenNthCalledWith(1, ["a", "b"], 0, 2);
-    expect(onBatch).toHaveBeenNthCalledWith(2, ["c"], 2, 3);
-    expect(onReady).toHaveBeenCalledWith(3);
+    expect(onBatch).toHaveBeenNthCalledWith(1, ["a", "b"], 0, 2, source);
+    expect(onBatch).toHaveBeenNthCalledWith(2, ["c"], 2, 3, source);
+    expect(onReady).toHaveBeenCalledWith(3, source);
     expect(loader.result.value).toEqual({ totalLines: 3 });
   });
 

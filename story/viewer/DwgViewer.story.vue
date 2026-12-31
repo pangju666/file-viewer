@@ -53,7 +53,7 @@ const fontsSource: DwgViewerSource = {
 };
 
 // 自定义加载器：读取来源字节后直接作为 DWG 转换输入，验证 contentLoader 走通；
-// 仅返回字节缓冲，无法携带编码、字体、标题等附加字段
+// 附加字段从传入的 `source` 读取，不由返回值携带
 const binaryLoader: BinaryContentLoader<DwgViewerSource> = async (
   source,
   onProgress,
@@ -364,15 +364,15 @@ const onProgress = (
 
 ## Props
 
-| 属性                 | 类型                                                  | 默认值    | 说明                                                                                                                                                                                                                               |
-| -------------------- | ----------------------------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `source`             | `DwgViewerSource \| Blob \| string \| ArrayBuffer`    | —         | DWG 图纸来源                                                                                                                                                                                                                       |
-| `mode`               | `"dxf" \| "image"`                                    | `"dxf"`   | 预览方式：`"dxf"` 转换为 DXF 后由 DXF 查看器预览；`"image"` 转为 SVG 后由图片查看器预览                                                                                                                                            |
-| `showLoading`        | `boolean`                                             | `true`    | 是否在预览区显示加载遮罩                                                                                                                                                                                                           |
-| `loadingSize`        | `"small" \| "medium" \| "large" \| number`            | `"large"` | 加载指示器尺寸，可选尺寸档位或像素数值                                                                                                                                                                                             |
-| `dxfViewerOptions`   | `Omit<DxfViewerProps, "source" \| "showProgressBar">` | 内置默认  | 透传给内嵌 DXF 查看器的属性（剔除受控 `source` 与进度条配置 `showProgressBar`）                                                                                                                                                    |
-| `imageViewerOptions` | `Omit<ImageViewerProps, "source">`                    | 内置默认  | 透传给内嵌图片查看器（SVG 兜底预览）的属性（剔除受控 `source`）                                                                                                                                                                    |
-| `contentLoader`      | `BinaryContentLoader<DwgViewerSource>`                | —         | 自定义内容加载器：根据来源读取并返回二进制内容（`ArrayBuffer`），缺省走内置读取逻辑；返回对象形式 `{ source, content }` 可携带 `fileEncoding`、`fonts`、`workerFactory`、`title` 等附加字段，仅返回 `ArrayBuffer` 无法携带这些字段 |
+| 属性                 | 类型                                                  | 默认值    | 说明                                                                                    |
+| -------------------- | ----------------------------------------------------- | --------- | --------------------------------------------------------------------------------------- |
+| `source`             | `DwgViewerSource \| Blob \| string \| ArrayBuffer`    | —         | DWG 图纸来源                                                                            |
+| `mode`               | `"dxf" \| "image"`                                    | `"dxf"`   | 预览方式：`"dxf"` 转换为 DXF 后由 DXF 查看器预览；`"image"` 转为 SVG 后由图片查看器预览 |
+| `showLoading`        | `boolean`                                             | `true`    | 是否在预览区显示加载遮罩                                                                |
+| `loadingSize`        | `"small" \| "medium" \| "large" \| number`            | `"large"` | 加载指示器尺寸，可选尺寸档位或像素数值                                                  |
+| `dxfViewerOptions`   | `Omit<DxfViewerProps, "source" \| "showProgressBar">` | 内置默认  | 透传给内嵌 DXF 查看器的属性（剔除受控 `source` 与进度条配置 `showProgressBar`）         |
+| `imageViewerOptions` | `Omit<ImageViewerProps, "source">`                    | 内置默认  | 透传给内嵌图片查看器（SVG 兜底预览）的属性（剔除受控 `source`）                         |
+| `contentLoader`      | `BinaryContentLoader<DwgViewerSource>`                | —         | 自定义内容加载器：根据来源读取并返回二进制内容（`ArrayBuffer`），缺省走内置读取逻辑     |
 
 ## Slots
 

@@ -190,7 +190,7 @@ describe("useBinaryContentLoader 对外能力", () => {
     expect(loader.currentProgress.value).toBe(100);
   });
 
-  it("总长度未知：onProgress 的 totalSize 为 NaN，currentProgress 保持 0", async () => {
+  it("总长度未知：不上报进度，currentProgress 保持 0", async () => {
     const onProgress = vi.fn();
     vi.stubGlobal(
       "fetch",
@@ -200,9 +200,7 @@ describe("useBinaryContentLoader 对外能力", () => {
     const { loader } = mountLoader({ onProgress }, "https://example.com/a.bin");
     await flushPromises();
 
-    expect(onProgress).toHaveBeenCalled();
-    const [, totalSize] = onProgress.mock.lastCall ?? [];
-    expect(Number.isNaN(totalSize)).toBe(true);
+    expect(onProgress).not.toHaveBeenCalled();
     expect(loader.currentProgress.value).toBe(0);
   });
 
@@ -264,7 +262,7 @@ describe("useBinaryContentLoader 对外能力", () => {
     );
   });
 
-  it("对象来源（ArrayBuffer）：包装为 { source, content }，不发起请求", async () => {
+  it("对象来源（ArrayBuffer）：原样透传缓冲，不发起请求", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
     const data = new Uint8Array([11, 12]).buffer;
@@ -274,15 +272,11 @@ describe("useBinaryContentLoader 对外能力", () => {
     await flushPromises();
 
     expect(fetchMock).not.toHaveBeenCalled();
-    const loaded = loader.result.value as {
-      source: BinarySource;
-      content: ArrayBuffer;
-    };
-    expect(loaded.source).toEqual(source);
-    expect(loaded.content).toBe(data);
+    expect(loader.result.value).toBe(data);
+    expect(loader.currentSource.value).toEqual(source);
   });
 
-  it("对象来源（Blob）：读取 Blob 字节后包装为 { source, content }，不发起请求", async () => {
+  it("对象来源（Blob）：读取 Blob 字节，不发起请求", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
     const source: BinarySource = {
@@ -293,15 +287,13 @@ describe("useBinaryContentLoader 对外能力", () => {
     await flushPromises();
 
     expect(fetchMock).not.toHaveBeenCalled();
-    const loaded = loader.result.value as {
-      source: BinarySource;
-      content: ArrayBuffer;
-    };
-    expect(loaded.source).toEqual(source);
-    expect(new Uint8Array(loaded.content)).toEqual(new Uint8Array([13, 14]));
+    expect(new Uint8Array(loader.result.value as ArrayBuffer)).toEqual(
+      new Uint8Array([13, 14]),
+    );
+    expect(loader.currentSource.value).toEqual(source);
   });
 
-  it("对象来源（远程地址）：读取字节后包装为 { source, content }", async () => {
+  it("对象来源（远程地址）：读取字节缓冲", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(
@@ -313,12 +305,10 @@ describe("useBinaryContentLoader 对外能力", () => {
     const { loader } = mountLoader({}, source);
     await flushPromises();
 
-    const loaded = loader.result.value as {
-      source: BinarySource;
-      content: ArrayBuffer;
-    };
-    expect(loaded.source).toEqual(source);
-    expect(new Uint8Array(loaded.content)).toEqual(new Uint8Array([5, 6, 7]));
+    expect(new Uint8Array(loader.result.value as ArrayBuffer)).toEqual(
+      new Uint8Array([5, 6, 7]),
+    );
+    expect(loader.currentSource.value).toEqual(source);
   });
 
   it("对象 source 为空：不进入加载，不发起请求与自定义加载", async () => {
@@ -339,7 +329,7 @@ describe("useBinaryContentLoader 对外能力", () => {
     expect(contentLoader).not.toHaveBeenCalled();
   });
 
-  it("onReady 收到对象分支读取结果", async () => {
+  it("onReady 回调回传本次缓冲与对应来源", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => new Response(new Uint8Array([3, 4]))),
@@ -353,12 +343,11 @@ describe("useBinaryContentLoader 对外能力", () => {
     await flushPromises();
 
     expect(onReady).toHaveBeenCalledTimes(1);
-    const loaded = onReady.mock.lastCall?.[0] as {
-      source: BinarySource;
-      content: ArrayBuffer;
-    };
-    expect(loaded.source).toEqual(source);
-    expect(new Uint8Array(loaded.content)).toEqual(new Uint8Array([3, 4]));
+    const [result, resultSource] = onReady.mock.lastCall ?? [];
+    expect(resultSource).toEqual(source);
+    expect(new Uint8Array(result as ArrayBuffer)).toEqual(
+      new Uint8Array([3, 4]),
+    );
   });
 
   it("contentLoader 接收本次加载的中断信号", async () => {

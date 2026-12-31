@@ -424,7 +424,7 @@ export type XmlNodeTreeOption = TreeOption & {
 /**
  * 自定义文本内容加载器：根据来源与文件编码读取并返回文本，可异步。
  *
- * 返回对象形式 `{ source, content }` 时，`source` 为来源对象（可携带 `fileEncoding`），用于回传加载结果对应的来源；仅返回字符串时无法回传文件编码。
+ * 返回本次读取到的文本；对应的来源由 `onReady` 第二参回传，不在返回值中携带。
  *
  * @template T 来源类型
  * @param source 待读取的来源：`Blob`、`ArrayBuffer`、资源地址（`string`）或 `{ source }` 对象
@@ -439,16 +439,12 @@ export type TextContentLoader<
   fileEncoding: string,
   reportProgress: ProgressCallback,
   signal?: AbortSignal,
-) =>
-  | { source: T; content: string }
-  | Promise<{ source: T; content: string }>
-  | string
-  | Promise<string>;
+) => string | Promise<string>;
 
 /**
  * 自定义二进制内容加载器：根据来源读取并返回字节缓冲，可异步。
  *
- * 返回对象形式 `{ source, content }` 时，`source` 为来源对象（可携带该来源类型的附加字段）；仅返回字节缓冲时无法回传附加字段。
+ * 返回本次读取到的字节缓冲；对应的来源由 `onReady` 第二参回传，不在返回值中携带。
  *
  * @template T 来源类型
  * @param source 待读取的来源：`Blob`、`ArrayBuffer`、资源地址（`string`）或 `{ source }` 对象
@@ -461,11 +457,7 @@ export type BinaryContentLoader<
   source: T | Blob | string | ArrayBuffer,
   reportProgress: ProgressCallback,
   signal: AbortSignal,
-) =>
-  | { source: T; content: ArrayBuffer }
-  | Promise<{ source: T; content: ArrayBuffer }>
-  | ArrayBuffer
-  | Promise<ArrayBuffer>;
+) => ArrayBuffer | Promise<ArrayBuffer>;
 
 /**
  * 自定义行批处理器：读取来源并通过 `onBatch` 按批推送行内容，可异步。

@@ -27,7 +27,6 @@ import {
   isNotNil,
   isArrayBuffer,
   isPlainObject,
-  isString,
 } from "es-toolkit/predicate";
 import {
   detectFileType,
@@ -120,7 +119,7 @@ const emits = defineEmits<{
 
 const { isCurrent, loading } = useSourceLoader<
   CompressionViewerSource | Blob | File | ArrayBuffer | string,
-  { password?: string; file: File }
+  File
 >({
   source: () => props.source,
   isEmptySource: (source) => {
@@ -162,26 +161,17 @@ const { isCurrent, loading } = useSourceLoader<
   },
   load: async (source, signal, isCurrent) => {
     if (isNotNil(ArchiveClass) || isCurrent()) {
-      return {
-        password:
-          !isBlob(source) &&
-          !isArrayBuffer(source) &&
-          !isString(source) &&
-          isPlainObject(source)
-            ? source?.password
-            : undefined,
-        file: await loadSource(source, signal, isCurrent),
-      };
+      return await loadSource(source, signal, isCurrent);
     }
     return Promise.reject();
   },
-  onReady: async ({ password, file }) => {
+  onReady: async (result, source) => {
     if (!isCurrent()) {
       return Promise.reject();
     }
 
-    if (!SUPPORTED_COMPRESSION_MIME_TYPES.includes(file.type)) {
-      const extension = getExtensionSync(file?.name);
+    if (!SUPPORTED_COMPRESSION_MIME_TYPES.includes(result.type)) {
+      const extension = getExtensionSync(result?.name);
       if (!SUPPORTED_COMPRESSION_EXTENSIONS.includes(extension ?? "")) {
         if (isCurrent()) {
           emits("unsupported-type");
@@ -194,7 +184,13 @@ const { isCurrent, loading } = useSourceLoader<
     let archives: Record<string, unknown> = {};
     if (isCurrent()) {
       reportProgress("extract", 0);
-      archives = await extract(file, password);
+
+      archives = await extract(
+        result,
+        isPlainObject(source) && "password" in source
+          ? source.password
+          : undefined,
+      );
     } else {
       return Promise.reject();
     }

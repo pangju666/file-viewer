@@ -2,7 +2,7 @@
 import { computed, onUnmounted, ref } from "vue";
 import type { DwgViewerProps } from "@/types/options.ts";
 import "@/assets/css/pangju.css";
-import { isArrayBuffer, isNil } from "es-toolkit/predicate";
+import { isNil, isPlainObject } from "es-toolkit/predicate";
 import type { Dwg_File_Type, LibreDwgEx } from "@mlightcad/libredwg-web";
 import { isFiniteNumber, isNotBlankString } from "@pangju666/utils/predicate";
 import DxfViewer from "@/components/viewer/DxfViewer.vue";
@@ -51,127 +51,121 @@ const emits = defineEmits<{
   (e: "module-load-failed", moduleName: string, error?: unknown): void;
 }>();
 
-const { isCurrent, loading, result } = useBinaryContentLoader<DwgViewerSource>({
-  source: () => props.source,
-  onEmptySource: () => {
-    viewerReady.value = true;
-    if (isCurrent()) {
-      emits("empty-source");
-    }
-  },
-  onReset: () => {
-    releaseBlobUrl();
-    viewerReady.value = false;
-    loadingText.value = "";
-  },
-  contentLoader: props.contentLoader,
-  onMounted: async () => {
-    try {
-      const { Dwg_File_Type, LibreDwg } =
-        await import("@mlightcad/libredwg-web");
-      libreDwg = await LibreDwg.create();
-      dwgFileType = Dwg_File_Type.DWG;
-    } catch (e) {
+const { isCurrent, loading, currentSource } =
+  useBinaryContentLoader<DwgViewerSource>({
+    source: () => props.source,
+    onEmptySource: () => {
       viewerReady.value = true;
-
-      emits("module-load-failed", "@mlightcad/libredwg-web", e);
-      return false;
-    }
-
-    if (props.mode === "dxf") {
+      if (isCurrent()) {
+        emits("empty-source");
+      }
+    },
+    onReset: () => {
+      releaseBlobUrl();
+      viewerReady.value = false;
+      loadingText.value = "";
+    },
+    contentLoader: props.contentLoader,
+    onMounted: async () => {
       try {
-        await import("dxf-viewer");
-        hasDxfViewer.value = true;
+        const { Dwg_File_Type, LibreDwg } =
+          await import("@mlightcad/libredwg-web");
+        libreDwg = await LibreDwg.create();
+        dwgFileType = Dwg_File_Type.DWG;
       } catch (e) {
-        hasDxfViewer.value = false;
         viewerReady.value = true;
 
-        emits("module-load-failed", "dxf-viewer", e);
+        emits("module-load-failed", "@mlightcad/libredwg-web", e);
         return false;
       }
-    } else {
-      try {
-        await import("viewerjs");
-        await import("viewerjs/dist/viewer.css");
-      } catch (e) {
-        console.warn("viewerjs 模块加载失败", e);
-      }
-    }
 
-    return true;
-  },
-  onProgress: (processedSize, totalSize) =>
-    handleProgress("fetch", processedSize, totalSize),
-  onReady: (result) => {
-    if (isNil(libreDwg) || !isCurrent()) {
-      viewerReady.value = true;
-      return;
-    }
+      if (props.mode === "dxf") {
+        try {
+          await import("dxf-viewer");
+          hasDxfViewer.value = true;
+        } catch (e) {
+          hasDxfViewer.value = false;
+          viewerReady.value = true;
 
-    loadingText.value = "正在转换图纸...";
-    reportProgress("convert", 0);
-
-    let dwgBytes: ArrayBuffer;
-    if (isArrayBuffer(result)) {
-      dwgBytes = result;
-    } else {
-      dwgBytes = result?.content;
-    }
-
-    let blob: Blob;
-    if (props.mode === "dxf") {
-      const dxfBytes = libreDwg.dwg_write_dxf(dwgBytes);
-      if (isNil(dxfBytes)) {
-        throw new Error("DWG 转换为 DXF 失败");
+          emits("module-load-failed", "dxf-viewer", e);
+          return false;
+        }
+      } else {
+        try {
+          await import("viewerjs");
+          await import("viewerjs/dist/viewer.css");
+        } catch (e) {
+          console.warn("viewerjs 模块加载失败", e);
+        }
       }
 
-      blob = new Blob([dxfBytes as never], {
-        type: "image/vnd.dxf",
-      });
-    } else {
-      const dwgData = libreDwg.dwg_read_data(dwgBytes, dwgFileType!);
-      if (isNil(dwgData)) {
-        throw new Error("DWG 图纸数据解析失败");
-      }
-
-      const dwgDatabase = libreDwg.convert(dwgData);
-      try {
-        libreDwg.dwg_free(dwgData);
-      } catch (e) {
-        console.warn("释放 DWG 数据内存失败", e);
-      }
-
-      const dwgSvg = libreDwg.dwg_to_svg(dwgDatabase);
-      if (!isNotBlankString(dwgSvg)) {
-        throw new Error("DWG 转换为 SVG 失败");
-      }
-
-      blob = new Blob([dwgSvg], {
-        type: "image/svg+xml",
-      });
-    }
-
-    if (isCurrent()) {
-      try {
-        blobUrl.value = URL.createObjectURL(blob);
-      } catch (e) {
-        console.error("创建 Object URL 失败:", e);
-        throw new Error("创建图纸预览地址失败", { cause: e });
-      }
-
-      reportProgress("convert", 100);
-      if (props.mode === "image") {
+      return true;
+    },
+    onProgress: (processedSize, totalSize) =>
+      handleProgress("fetch", processedSize, totalSize),
+    onReady: (result) => {
+      if (isNil(libreDwg) || !isCurrent()) {
         viewerReady.value = true;
+        return;
       }
-    }
-  },
-  onError: (error) => {
-    viewerReady.value = true;
-    if (isCurrent()) {
-      emits("error", error);
-    }
-  },
-});
+
+      loadingText.value = "正在转换图纸...";
+      reportProgress("convert", 0);
+
+      let blob: Blob;
+      if (props.mode === "dxf") {
+        const dxfBytes = libreDwg.dwg_write_dxf(result);
+        if (isNil(dxfBytes)) {
+          throw new Error("DWG 转换为 DXF 失败");
+        }
+
+        blob = new Blob([dxfBytes as never], {
+          type: "image/vnd.dxf",
+        });
+      } else {
+        const dwgData = libreDwg.dwg_read_data(result, dwgFileType!);
+        if (isNil(dwgData)) {
+          throw new Error("DWG 图纸数据解析失败");
+        }
+
+        const dwgDatabase = libreDwg.convert(dwgData);
+        try {
+          libreDwg.dwg_free(dwgData);
+        } catch (e) {
+          console.warn("释放 DWG 数据内存失败", e);
+        }
+
+        const dwgSvg = libreDwg.dwg_to_svg(dwgDatabase);
+        if (!isNotBlankString(dwgSvg)) {
+          throw new Error("DWG 转换为 SVG 失败");
+        }
+
+        blob = new Blob([dwgSvg], {
+          type: "image/svg+xml",
+        });
+      }
+
+      if (isCurrent()) {
+        try {
+          blobUrl.value = URL.createObjectURL(blob);
+        } catch (e) {
+          console.error("创建 Object URL 失败:", e);
+          throw new Error("创建图纸预览地址失败", { cause: e });
+        }
+
+        reportProgress("convert", 100);
+        if (props.mode === "image") {
+          viewerReady.value = true;
+        }
+      }
+    },
+    onError: (error) => {
+      viewerReady.value = true;
+      if (isCurrent()) {
+        emits("error", error);
+      }
+    },
+  });
 
 onUnmounted(() => {
   releaseBlobUrl();
@@ -201,30 +195,40 @@ const imageViewerProps = computed(() =>
 );
 
 const dxfSource = computed<DxfViewerSource>(() => {
-  if (isArrayBuffer(result.value)) {
+  if (isPlainObject(currentSource.value)) {
+    return {
+      url: blobUrl.value ?? "",
+      fileEncoding:
+        "fileEncoding" in currentSource.value
+          ? currentSource.value?.fileEncoding
+          : undefined,
+      fonts:
+        "fonts" in currentSource.value ? currentSource.value?.fonts : undefined,
+      workerFactory:
+        "workerFactory" in currentSource.value
+          ? currentSource.value?.workerFactory
+          : undefined,
+    };
+  } else {
     return {
       url: blobUrl.value ?? "",
       fileEncoding: UTF_8_CHARSET,
     };
   }
-  return {
-    url: blobUrl.value ?? "",
-    fileEncoding: result.value?.source?.fileEncoding,
-    fonts: result.value?.source?.fonts,
-    workerFactory: result.value?.source?.workerFactory,
-  };
 });
 
 const imageSource = computed<ImageViewerSource>(() => {
-  if (isArrayBuffer(result.value)) {
+  if (isPlainObject(currentSource.value)) {
+    return {
+      url: blobUrl.value ?? "",
+      title:
+        "title" in currentSource.value ? currentSource.value?.title : undefined,
+    };
+  } else {
     return {
       url: blobUrl.value ?? "",
     };
   }
-  return {
-    url: blobUrl.value ?? "",
-    title: result.value?.source?.title,
-  };
 });
 
 function releaseBlobUrl() {

@@ -6,7 +6,7 @@ import type { FetchResponseError } from "@/types/common.ts";
 import { useTextContentLoader } from "@/hooks/useTextContentLoader.ts";
 import { NSpin } from "naive-ui";
 import "@/assets/css/pangju.css";
-import { isNotBlankString, isFiniteNumber } from "@pangju666/utils/predicate";
+import { isFiniteNumber } from "@pangju666/utils/predicate";
 
 const props = withDefaults(defineProps<JsonViewerProps>(), {
   showLoading: true,
@@ -43,13 +43,11 @@ const { loading, isCurrent } = useTextContentLoader({
       return;
     }
 
-    const content: string = isNotBlankString(result) ? result : result?.content;
-
     let json: Record<string, unknown>;
     try {
       if (isCurrent()) {
         reportProgress("parse", 0);
-        json = JSON.parse(content);
+        json = JSON.parse(result);
       } else {
         return;
       }

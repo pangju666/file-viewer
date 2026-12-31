@@ -5,11 +5,7 @@ import type { FetchResponseError, XmlNodeTreeOption } from "@/types/common.ts";
 import { useTextContentLoader } from "@/hooks/useTextContentLoader.ts";
 import { NEllipsis, NSpin, NTree, type TreeOption } from "naive-ui";
 import "@/assets/css/pangju.css";
-import {
-  isNotBlankString,
-  isNotEmptyString,
-  isFiniteNumber,
-} from "@pangju666/utils/predicate";
+import { isNotEmptyString, isFiniteNumber } from "@pangju666/utils/predicate";
 import { nanoid } from "nanoid";
 import { isFunction, isNotNil } from "es-toolkit/predicate";
 
@@ -58,12 +54,10 @@ const { loading, isCurrent } = useTextContentLoader({
       return;
     }
 
-    const content: string = isNotBlankString(result) ? result : result?.content;
-
     let document: Document;
     if (isCurrent()) {
       reportProgress("parse", 0);
-      document = parseXml(content);
+      document = parseXml(result);
     } else {
       return;
     }

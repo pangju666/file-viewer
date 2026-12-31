@@ -43,14 +43,25 @@ describe("useTextContentLoader 对外能力", () => {
     const { loader } = mountLoader({}, source);
     await flushPromises();
 
-    const loaded = loader.result.value as {
-      source: TextSource;
-      content: string;
-    };
-    expect(loaded.content).toBe("hello");
+    expect(loader.result.value).toBe("hello");
     expect(loader.currentSource.value).toEqual(source);
     expect(loader.loading.value).toBe(false);
     expect(loader.isCurrent()).toBe(true);
+  });
+
+  it("onReady 回调回传本次文本与对应来源", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("ready", { status: 200 })),
+    );
+    const onReady = vi.fn();
+    const source: TextSource = { source: "https://example.com/a.txt" };
+
+    const { loader } = mountLoader({ onReady }, source);
+    await flushPromises();
+
+    expect(onReady).toHaveBeenCalledWith("ready", source);
+    expect(loader.currentSource.value).toEqual(source);
   });
 
   it("裸字符串地址：读取成功后写入 result", async () => {
@@ -93,11 +104,7 @@ describe("useTextContentLoader 对外能力", () => {
     await flushPromises();
 
     expect(fetchMock).not.toHaveBeenCalled();
-    const loaded = loader.result.value as {
-      source: TextSource;
-      content: string;
-    };
-    expect(loaded.content).toBe("utf8-content");
+    expect(loader.result.value).toBe("utf8-content");
   });
 
   it("对象来源（内联 content）：直接作为 result，不发起请求", async () => {
@@ -109,11 +116,7 @@ describe("useTextContentLoader 对外能力", () => {
     await flushPromises();
 
     expect(fetchMock).not.toHaveBeenCalled();
-    const loaded = loader.result.value as {
-      source: TextSource;
-      content: string;
-    };
-    expect(loaded.content).toBe("inline-content");
+    expect(loader.result.value).toBe("inline-content");
     expect(loader.currentSource.value).toEqual(source);
     expect(loader.loading.value).toBe(false);
   });
@@ -146,11 +149,7 @@ describe("useTextContentLoader 对外能力", () => {
     await flushPromises();
 
     expect(fetchMock).not.toHaveBeenCalled();
-    const loaded = loader.result.value as {
-      source: TextSource;
-      content: string;
-    };
-    expect(loaded.content).toBe("inline-content");
+    expect(loader.result.value).toBe("inline-content");
   });
 
   it("对象来源 content 为空白字符串：回落读取 source", async () => {
@@ -166,11 +165,7 @@ describe("useTextContentLoader 对外能力", () => {
     const { loader } = mountLoader({}, source);
     await flushPromises();
 
-    const loaded = loader.result.value as {
-      source: TextSource;
-      content: string;
-    };
-    expect(loaded.content).toBe("from-source");
+    expect(loader.result.value).toBe("from-source");
   });
 
   it("自定义 contentLoader：使用返回的文本作为 result", async () => {
@@ -302,7 +297,7 @@ describe("useTextContentLoader 对外能力", () => {
     expect(loader.currentProgress.value).toBe(100);
   });
 
-  it("总长度未知：onProgress 的 totalSize 为 NaN，currentProgress 保持 0", async () => {
+  it("总长度未知：不上报进度，currentProgress 保持 0", async () => {
     const onProgress = vi.fn();
     vi.stubGlobal(
       "fetch",
@@ -312,9 +307,7 @@ describe("useTextContentLoader 对外能力", () => {
     const { loader } = mountLoader({ onProgress }, "https://example.com/a.txt");
     await flushPromises();
 
-    expect(onProgress).toHaveBeenCalled();
-    const [, totalSize] = onProgress.mock.lastCall ?? [];
-    expect(Number.isNaN(totalSize)).toBe(true);
+    expect(onProgress).not.toHaveBeenCalled();
     expect(loader.currentProgress.value).toBe(0);
   });
 
@@ -376,11 +369,7 @@ describe("useTextContentLoader 对外能力", () => {
     await flushPromises();
 
     expect(fetchMock).not.toHaveBeenCalled();
-    const loaded = loader.result.value as {
-      source: TextSource;
-      content: string;
-    };
-    expect(loaded.content).toBe("é");
+    expect(loader.result.value).toBe("é");
   });
 
   it("对象 Blob 来源：将文件编码作为第二参传给 contentLoader", async () => {

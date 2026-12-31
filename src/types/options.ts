@@ -207,7 +207,7 @@ export type DwgViewerProps = {
   /**
    * 自定义内容加载器：根据来源读取并返回二进制内容（`ArrayBuffer`），可异步；
    * 返回值作为 DWG 转换输入。默认 `undefined`（使用内置加载逻辑）。
-   * 若需在结果中回传附加字段，需返回对象形式 `{ source: DwgViewerSource, content }`（`source` 可携带 DXF 透传配置 `fonts`、`workerFactory`、`fileEncoding` 及标题 `title`）；仅返回 `ArrayBuffer` 无法携带这些字段。
+   * 来源附加字段（DXF 透传配置 `fonts`、`workerFactory`、`fileEncoding` 及标题 `title`）从传入的 `source` 读取，不由返回值携带。
    */
   contentLoader?: BinaryContentLoader<DwgViewerSource>;
   /**
@@ -282,7 +282,7 @@ export type JsonViewerProps = {
   /**
    * 自定义内容加载器：根据来源与文件编码读取并返回 `JSON` 文本，可异步；
    * 返回值作为展示内容。默认 `undefined`（使用内置加载逻辑）。
-   * 若需在结果中回传文件编码，需返回对象形式 `{ source: TextContentSource, content }`（`source` 可携带 `fileEncoding`）；仅返回字符串时无法携带编码。
+   * 来源附加字段（`fileEncoding`）从传入的 `source` 读取，不由返回值携带。
    */
   contentLoader?: TextContentLoader<TextSource>;
   /**
@@ -311,7 +311,7 @@ export type XmlViewerProps = {
   /**
    * 自定义内容加载器：根据来源与文件编码读取并返回 `XML` 文本，可异步；
    * 返回值作为展示内容。默认 `undefined`（使用内置加载逻辑）。
-   * 若需在结果中回传文件编码，需返回对象形式 `{ source: TextContentSource, content }`（`source` 可携带 `fileEncoding`）；仅返回字符串时无法携带编码。
+   * 来源附加字段（`fileEncoding`）从传入的 `source` 读取，不由返回值携带。
    */
   contentLoader?: TextContentLoader<TextSource>;
   /** 注释节点的文字颜色，默认 `#6a737d` */
@@ -377,7 +377,7 @@ export type MarkdownViewerProps = {
   /**
    * 自定义内容加载器：根据来源与文件编码读取并返回 `Markdown` 文本，可异步；
    * 返回值作为展示内容。默认 `undefined`（使用内置加载逻辑）。
-   * 若需在结果中回传文件编码，需返回对象形式 `{ source: TextContentSource, content }`（`source` 可携带 `fileEncoding`）；仅返回字符串时无法携带编码。
+   * 来源附加字段（`fileEncoding`）从传入的 `source` 读取，不由返回值携带。
    */
   contentLoader?: TextContentLoader<TextSource>;
 };
@@ -386,7 +386,7 @@ export type MarkdownViewerProps = {
  * 纯文本预览配置，对应 `TextViewer` 组件的属性。
  */
 export type TextViewerProps = {
-  /** 文件来源：本地 `Blob`、`ArrayBuffer`、资源地址字符串，或纯文本来源对象（在 `TextContentSource` 基础上可附带 `language` 代码语言） */
+  /** 文件来源：本地 `Blob`、`ArrayBuffer`、资源地址字符串，或纯文本来源对象（在 `TextSource` 基础上可附带 `language` 代码语言） */
   source: TextViewerSource | string | Blob | ArrayBuffer;
   /** 是否显示加载进度条，默认 `true` */
   showProgressBar?: boolean;
@@ -396,7 +396,7 @@ export type TextViewerProps = {
   loadingText?: string;
   /** 自定义内容加载器：根据来源与文件编码读取并返回纯文本，可异步；
    * 返回值作为展示内容。默认 `undefined`（使用内置加载逻辑）。
-   * 若需在结果中回传文件编码或代码语言，需返回对象形式 `{ source: TextViewerSource, content }`（`source` 可携带 `fileEncoding` 与 `language`）；仅返回字符串时无法携带这些字段。
+   * 来源附加字段（`fileEncoding`、`language`）从传入的 `source` 读取，不由返回值携带。
    */
   contentLoader?: TextContentLoader<TextViewerSource>;
   /** 文本段落层级，取值 `1` / `2` / `3`（或其字符串形式），默认 `undefined`（缺省时不绑定，使用 `naive-ui` 段落自身默认层级）；仅普通段落视图生效 */
@@ -442,7 +442,7 @@ export type CsvViewerProps = {
   heightForRow?: (rowData: object, index: number) => number;
   virtualScrollHeader?: boolean;
   headerHeight?: number;
-  stream?: boolean;
+  batchSize?: number;
 };
 
 /**

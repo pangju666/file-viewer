@@ -25,9 +25,12 @@ export interface UseTextContentLoaderOptions<
   source: () => T | string | Blob | ArrayBuffer;
   /** 自定义内容加载器，缺省走内置读取逻辑 */
   contentLoader?: TextContentLoader<T>;
-  /** 内容就绪回调，入参为本次读取到的文本：裸字符串，或对象来源的 `{ source, content }` 包装；仅当前代际触发 */
+  /**
+   * 内容就绪回调，仅当前代际触发；`result` 为本次读取到的文本，`source` 为本次进入加载流程的来源。
+   */
   onReady?: (
-    result: { source: T; content: string } | string,
+    result: string,
+    source: T | string | Blob | ArrayBuffer,
   ) => void | Promise<void>;
   /** 加载出错回调，`error` 为错误对象或 `{ status, text }` 响应描述 */
   onError?: (error: Error | FetchResponseError) => void;
@@ -35,7 +38,7 @@ export interface UseTextContentLoaderOptions<
   onEmptySource?: () => void;
   /** 重置回调：每次切换来源、主动 `reload` 前调用，用于清理上一代遗留的内容与进度；首次挂载不触发，支持同步或异步实现 */
   onReset?: (source: T | string | Blob | ArrayBuffer) => void | Promise<void>;
-  /** 读取进度回调（分块读取时上报）；`totalSize` 为总字节数，未知时为 `NaN` */
+  /** 读取进度回调（可获取总字节数时上报）；`totalSize` 为总字节数 */
   onProgress?: (processedSize: number, totalSize: number) => void;
   /**
    * 挂载后、首次内容加载前的前置准备（如动态加载依赖模块）；
@@ -62,8 +65,8 @@ export interface UseTextContentLoaderReturn<
   loading: Ref<boolean>;
   /** 当前读取进度百分比（0~100）；总字节数未知时不更新，原始进度通过 `onProgress` 上报 */
   currentProgress: Ref<number>;
-  /** 最近一次成功读取的文本结果：裸字符串，或对象来源的 `{ source, content }` 包装；尚未成功或已复位时为 `undefined` */
-  result: Ref<{ source: T; content: string } | string | undefined>;
+  /** 最近一次成功读取的文本结果；尚未成功或已复位时为 `undefined` */
+  result: Ref<string | undefined>;
   /** 最近一次进入加载流程的来源（含空源） */
   currentSource: Ref<T | string | Blob | ArrayBuffer | undefined>;
   /** 中断当前在途请求并使在途结果失效，同时复位加载态 */
@@ -80,7 +83,7 @@ export interface UseTextContentLoaderReturn<
  * 文本内容的来源加载 Hook。
  *
  * 基于 {@link useSourceLoader} 骨架完成代际竞态守卫、在途请求中断与生命周期管理；
- * 支持本地 `Blob`、`ArrayBuffer`、资源地址字符串或文本来源对象（`TextContentSource`）：
+ * 支持本地 `Blob`、`ArrayBuffer`、资源地址字符串或文本来源对象（`TextSource`）：
  * 对象来源既可读取 `source` 本体并按指定编码解码，也可直接使用内联 `content` 文本，并上报读取进度。
  * 自定义加载器 `contentLoader` 与各事件回调均经选项注入，回调仍在当前代际内执行。
  *
@@ -108,10 +111,7 @@ export function useTextContentLoader<
     reload,
     isCurrent,
     isMounted,
-  } = useSourceLoader<
-    T | string | Blob | ArrayBuffer,
-    { source: T; content: string } | string
-  >({
+  } = useSourceLoader<T | string | Blob | ArrayBuffer, string>({
     source: options.source,
     watchDeep: options.watchDeep,
     isEmptySource: (src) => {
@@ -135,10 +135,7 @@ export function useTextContentLoader<
     },
     onMounted: options.onMounted,
     onUnmounted: options.onUnmounted,
-    load: async (
-      source,
-      signal,
-    ): Promise<{ source: T; content: string } | string> => {
+    load: async (source, signal): Promise<string> => {
       if (
         isFunction(options.contentLoader) &&
         (isBlob(source) || isArrayBuffer(source) || isString(source))
@@ -184,25 +181,16 @@ export function useTextContentLoader<
         if (isNil(source.source)) {
           throw new Error("无效的文本来源：source 与 content 均未提供");
         } else if (isBlob(source?.source)) {
-          return {
-            source: source,
-            content: await readFromBlob(source?.source, fileEncoding),
-          };
+          return await readFromBlob(source?.source, fileEncoding);
         } else if (isArrayBuffer(source?.source)) {
-          return {
-            source: source,
-            content: readFromArrayBuffer(source?.source, fileEncoding),
-          };
+          return readFromArrayBuffer(source?.source, fileEncoding);
         } else if (isString(source?.source)) {
-          return {
-            source: source,
-            content: await readFromUrl(
-              source?.source,
-              fileEncoding,
-              handleProgress,
-              signal,
-            ),
-          };
+          return await readFromUrl(
+            source?.source,
+            fileEncoding,
+            handleProgress,
+            signal,
+          );
         }
       }
 

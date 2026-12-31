@@ -7,7 +7,7 @@ import type { FetchResponseError } from "@/types/common.ts";
 import { useTextContentLoader } from "@/hooks/useTextContentLoader.ts";
 import { NSpin } from "naive-ui";
 import "@/assets/css/pangju.css";
-import { isNotBlankString, isFiniteNumber } from "@pangju666/utils/predicate";
+import { isFiniteNumber } from "@pangju666/utils/predicate";
 
 const props = withDefaults(defineProps<MarkdownViewerProps>(), {
   viewerProps: undefined,
@@ -60,11 +60,7 @@ const { loading, isCurrent } = useTextContentLoader({
   },
   onReady: (result) => {
     if (isCurrent()) {
-      if (isNotBlankString(result)) {
-        content.value = result;
-      } else {
-        content.value = result?.content;
-      }
+      content.value = result;
 
       reportProgress("render", 0);
     }

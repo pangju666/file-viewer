@@ -25,10 +25,11 @@ export interface UseBinaryContentLoaderOptions<
   /** 自定义内容加载器，缺省走内置读取逻辑 */
   contentLoader?: BinaryContentLoader<T>;
   /**
-   * 内容就绪回调，入参为本次读取到的结果：裸字节缓冲，或对象来源的 `{ source, content }` 包装；仅当前代际触发
+   * 内容就绪回调，仅当前代际触发；`result` 为本次读取到的字节缓冲，`source` 为本次进入加载流程的来源。
    */
   onReady?: (
-    result: { source: T; content: ArrayBuffer } | ArrayBuffer,
+    result: ArrayBuffer,
+    source: T | string | Blob | ArrayBuffer,
   ) => void | Promise<void>;
   /** 加载出错回调，`error` 为错误对象或 `{ status, text }` 响应描述 */
   onError?: (error: Error | FetchResponseError) => void;
@@ -36,7 +37,7 @@ export interface UseBinaryContentLoaderOptions<
   onEmptySource?: () => void;
   /** 重置回调：每次切换来源、主动 `reload` 前调用，用于清理上一代遗留的内容与进度；首次挂载不触发，支持同步或异步实现 */
   onReset?: (source: T | string | Blob | ArrayBuffer) => void | Promise<void>;
-  /** 读取进度回调（分块读取时上报）；`totalSize` 为总字节数，未知时为 `NaN` */
+  /** 读取进度回调（可获取总字节数时上报）；`totalSize` 为总字节数 */
   onProgress?: (processedSize: number, totalSize: number) => void;
   /**
    * 挂载后、首次内容加载前的前置准备（如动态加载依赖模块）；
@@ -63,10 +64,8 @@ export interface UseBinaryContentLoaderReturn<
   loading: Ref<boolean>;
   /** 当前读取进度百分比（0~100）；总字节数未知时不更新，原始进度通过 `onProgress` 上报 */
   currentProgress: Ref<number>;
-  /**
-   * 最近一次成功读取的结果：裸字节缓冲，或对象来源的 `{ source, content }` 包装；尚未成功或已复位时为 `undefined`
-   */
-  result: Ref<{ source: T; content: ArrayBuffer } | ArrayBuffer | undefined>;
+  /** 最近一次成功读取的字节缓冲；尚未成功或已复位时为 `undefined` */
+  result: Ref<ArrayBuffer | undefined>;
   /** 最近一次进入加载流程的来源（含空源） */
   currentSource: Ref<T | string | Blob | ArrayBuffer | undefined>;
   /** 中断当前在途请求并使在途结果失效，同时复位加载态 */
@@ -83,7 +82,7 @@ export interface UseBinaryContentLoaderReturn<
  * 二进制内容的来源加载 Hook。
  *
  * 基于 {@link useSourceLoader} 骨架完成代际竞态守卫、在途请求中断与生命周期管理；
- * 支持本地 `Blob`、`ArrayBuffer`、资源地址字符串或二进制来源对象（`BinaryContentSource`），读取为字节缓冲并上报读取进度。
+ * 支持本地 `Blob`、`ArrayBuffer`、资源地址字符串或二进制来源对象（`BinarySource`），读取为字节缓冲并上报读取进度。
  * 自定义加载器 `contentLoader` 与各事件回调均经选项注入，回调仍在当前代际内执行。
  *
  * @param options 加载配置与事件回调
@@ -110,10 +109,7 @@ export function useBinaryContentLoader<
     reload,
     isCurrent,
     isMounted,
-  } = useSourceLoader<
-    T | string | Blob | ArrayBuffer,
-    { source: T; content: ArrayBuffer } | ArrayBuffer
-  >({
+  } = useSourceLoader<T | string | Blob | ArrayBuffer, ArrayBuffer>({
     source: options.source,
     watchDeep: options.watchDeep,
     isEmptySource: (src) => {
@@ -136,10 +132,7 @@ export function useBinaryContentLoader<
     },
     onMounted: options.onMounted,
     onUnmounted: options.onUnmounted,
-    load: async (
-      source,
-      signal,
-    ): Promise<{ source: T; content: ArrayBuffer } | ArrayBuffer> => {
+    load: async (source, signal): Promise<ArrayBuffer> => {
       if (isFunction(options.contentLoader)) {
         const loaderResult = await options.contentLoader(
           source,
@@ -159,17 +152,11 @@ export function useBinaryContentLoader<
         return await readFromUrl(source, handleProgress, signal);
       } else if (isPlainObject(source)) {
         if (isArrayBuffer(source?.source)) {
-          return { source: source, content: source.source };
+          return source.source;
         } else if (isBlob(source?.source)) {
-          return {
-            source: source,
-            content: await readFromBlob(source?.source),
-          };
+          return await readFromBlob(source?.source);
         } else if (isNotBlankString(source?.source)) {
-          return {
-            source: source,
-            content: await readFromUrl(source?.source, handleProgress, signal),
-          };
+          return await readFromUrl(source?.source, handleProgress, signal);
         }
       }
 

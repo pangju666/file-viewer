@@ -44,21 +44,29 @@ export interface UseTextLinesLoaderOptions<
    * @param lines 本批行内容（不含换行符，空行同样计入）
    * @param startLineIndex 本批首行行号（从 `0` 开始）
    * @param totalLines 截至本批累计已读行数，最后一批即真实总行数
+   * @param source 本次加载的来源，与进入加载流程时的来源一致
    */
   onBatch?: (
     lines: string[],
     startLineIndex: number,
     totalLines: number,
+    source?: T | string | Blob | ArrayBuffer,
   ) => void;
-  /** 全部读取完成回调，仅当前代际触发一次；`totalLines` 为本次读到的总行数 */
-  onReady?: (totalLines: number) => void;
+  /**
+   * 全部读取完成回调，仅当前代际触发一次；`totalLines` 为本次读到的总行数，
+   * `source` 为本次进入加载流程的来源。
+   */
+  onReady?: (
+    totalLines: number,
+    source?: T | string | Blob | ArrayBuffer,
+  ) => void;
   /** 加载出错回调，`error` 为错误对象或 `{ status, text }` 响应描述 */
   onError?: (error: Error | FetchResponseError) => void;
   /** 来源为空、未进入加载流程时触发的回调 */
   onEmptySource?: () => void;
   /** 重置回调：每次切换来源、主动 `reload` 前调用，用于清理上一代遗留的行数据；首次挂载不触发，支持同步或异步实现 */
   onReset?: (source: T | string | Blob | ArrayBuffer) => void | Promise<void>;
-  /** 读取进度回调（分块读取时上报）；`processedSize` 为已读取字节数，`totalSize` 为总字节数，未知时为 `NaN` */
+  /** 读取进度回调（可获取总字节数时上报）；`processedSize` 为已读取字节数，`totalSize` 为总字节数 */
   onProgress?: ProgressCallback;
   /**
    * 挂载后、首次内容加载前的前置准备（如动态加载依赖模块）；
@@ -187,7 +195,7 @@ export function useTextLinesLoader<
         }
         const startLineIndex = lineIndex;
         lineIndex += lines.length;
-        options.onBatch?.(lines, startLineIndex, lineIndex);
+        options.onBatch?.(lines, startLineIndex, lineIndex, source);
       };
 
       const emitAllBatches = (lines: string[]) => {
@@ -291,8 +299,8 @@ export function useTextLinesLoader<
 
       return Promise.reject();
     },
-    onReady: (meta) => {
-      options.onReady?.(meta.totalLines);
+    onReady: (meta, source) => {
+      options.onReady?.(meta.totalLines, source);
     },
     onError: options.onError,
   });
