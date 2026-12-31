@@ -461,9 +461,17 @@ export type CsvViewerProps = {
   ellipsis?: boolean;
   /** 固定列宽（单位 px），缺省 `undefined`（不固定列宽，宽度随内容）；设置后作为每列宽度，未设置且 `virtualScrollX` 开启时列宽兜底 `100` */
   columnWidth?: number;
-  /** 是否启用纵向行虚拟滚动，默认 `false`；开启后需通过 CSS 为组件设置固定容器高度，否则虚拟列表无法正确计算可视区 */
+  /**
+   * 是否启用纵向行虚拟滚动，默认 `false`；开启后需通过 CSS 为组件设置固定容器高度，否则虚拟列表无法正确计算可视区
+   *
+   * @see https://www.naiveui.com/zh-CN/components/data-table#virtual.vue
+   */
   virtualScroll?: boolean;
-  /** 是否启用横向滚动；开启后按 `columnWidth` 求和计算横向滚动宽度，默认 `false` */
+  /**
+   * 是否启用横向滚动；开启后按 `columnWidth` 求和计算横向滚动宽度，默认 `false`
+   *
+   * @see https://www.naiveui.com/zh-CN/components/data-table#virtual-x.vue
+   */
   virtualScrollX?: boolean;
   /** 虚拟滚动时的最小行高（单位 px），默认 `48` */
   minRowHeight?: number;

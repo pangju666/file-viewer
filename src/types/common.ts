@@ -199,6 +199,9 @@ export type FileItem = {
      */
     language?: string;
   };
+  /**
+   * CSV 预览专属配置，仅 `CsvViewer` 消费并透传至其来源对象。
+   */
   csv?: {
     /** 列分隔符，缺省 `","`；制表符分隔的 TSV 传 `"\t"` */
     separator?: string;

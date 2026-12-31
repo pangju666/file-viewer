@@ -413,8 +413,8 @@ const largeCsv = csvFixtures[csvFixtures.length - 1];
 | `singleColumn`        | `boolean`                                          | 缺省 undefined（naive 默认 `false`） | 是否隐藏行与行之间的横分割线（单元格 `border-bottom`）                                          |
 | `singleLine`          | `boolean`                                          | 缺省 undefined（naive 默认 `true`）  | 是否隐藏列与列之间的竖分割线（单元格 `border-right`）                                           |
 | `size`                | `"small" \| "medium" \| "large"`                   | 缺省 undefined（naive 默认 `medium`） | 表格尺寸档位                                                                                    |
-| `virtualScroll`       | `boolean`                                          | `false`  | 是否启用纵向行虚拟滚动；开启后需通过 CSS 为组件设置固定容器高度，否则虚拟列表无法正确计算可视区 |
-| `virtualScrollX`      | `boolean`                                          | `false`  | 是否启用横向滚动；开启后按 `columnWidth` 求和计算横向滚动宽度                                   |
+| `virtualScroll`       | `boolean`                                          | `false`  | 是否启用纵向行虚拟滚动；开启后需通过 CSS 为组件设置固定容器高度，否则虚拟列表无法正确计算可视区，详见 [Naive UI 纵向虚拟滚动](https://www.naiveui.com/zh-CN/components/data-table#virtual.vue) |
+| `virtualScrollX`      | `boolean`                                          | `false`  | 是否启用横向滚动；开启后按 `columnWidth` 求和计算横向滚动宽度，详见 [Naive UI 横向虚拟滚动](https://www.naiveui.com/zh-CN/components/data-table#virtual-x.vue) |
 | `columnWidth`         | `number`                                           | 未设置   | 固定列宽（单位 px）；设置后作为每列宽度，未设置且 `virtualScrollX` 开启时列宽兜底 `100`         |
 | `minRowHeight`        | `number`                                           | `48`     | 虚拟滚动时的最小行高（单位 px）                                                                 |
 | `heightForRow`        | `(rowData: object, index: number) => number`       | —        | 虚拟滚动时按行计算行高（单位 px）                                                               |
