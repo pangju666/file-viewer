@@ -207,8 +207,8 @@ export type UrlSource = {
   url: string;
 };
 
-/** 文本内容来源：可通过 `source` 提供文件本体（资源地址 / `Blob` / `ArrayBuffer`），或通过 `content` 提供内联文本；二者二选一，可附带文件编码。 */
-export type TextContentSource = {
+/** 文本来源：可通过 `source` 提供文件本体（资源地址 / `Blob` / `ArrayBuffer`），或通过 `content` 提供内联文本；二者二选一，可附带文件编码。 */
+export type TextSource = {
   /** 文件本体：资源地址（`string`）、本地 `Blob` 或 `ArrayBuffer`；与 `content` 二选一 */
   source?: Blob | string | ArrayBuffer;
   /** 内联文本内容；传入后直接作为预览文本，不再读取 `source`；与 `source` 二选一 */
@@ -217,8 +217,8 @@ export type TextContentSource = {
   fileEncoding?: string;
 };
 
-/** 二进制内容来源：本地 `Blob`、`ArrayBuffer` 或资源地址。 */
-export type BinaryContentSource = {
+/** 二进制来源：本地 `Blob`、`ArrayBuffer` 或资源地址。 */
+export type BinarySource = {
   /** 二进制文件本体：本地 `Blob`、`ArrayBuffer` 或资源地址（`string`） */
   source: Blob | string | ArrayBuffer;
 };
@@ -284,7 +284,7 @@ export type DxfViewerSource = Omit<DxfViewerLoadParams, "progressCbk"> & {
 /** DWG 图纸来源：携带二进制文件本体，可附加 DXF 透传配置与标题。 */
 export type DwgViewerSource = Omit<DxfViewerSource, "url"> &
   Omit<ImageViewerSource, "url"> &
-  BinaryContentSource;
+  BinarySource;
 
 /** 图片来源：在资源地址基础上附加标题。 */
 export type ImageViewerSource = UrlSource & {
@@ -378,13 +378,19 @@ export type CompressionViewerSource = {
 };
 
 /** 纯文本内容来源：在文本来源基础上附加代码语言。 */
-export type TextViewerSource = TextContentSource & {
+export type TextViewerSource = TextSource & {
   /**
    * 代码在 `highlight.js` 中的语言
    *
    * @see https://highlightjs.readthedocs.io/en/latest/supported-languages.html
    */
   language?: string;
+  extension?: string;
+};
+
+export type CsvViewerSource = TextSource & {
+  separator?: string;
+  hasHeader?: boolean;
 };
 
 /** 压缩包树形节点：在 naive-ui `TreeOption` 上附加文件及其类型信息。 */
@@ -423,15 +429,15 @@ export type XmlNodeTreeOption = TreeOption & {
  * @template T 来源类型
  * @param source 待读取的来源：`Blob`、`ArrayBuffer`、资源地址（`string`）或 `{ source }` 对象
  * @param fileEncoding 文件编码（由调用层兜底为 UTF-8）
- * @param onProgress 进度回调：`processedSize` 为已读取字节数，`totalSize` 为总字节数（未知为 `NaN`），分块读取时上报
+ * @param reportProgress 进度回调：`processedSize` 为已读取字节数，`totalSize` 为总字节数（未知为 `NaN`），分块读取时上报
  * @param signal 本次加载的中断信号；换代际 / 卸载 / 主动 abort 时触发，加载器应据此取消在途读取
  */
 export type TextContentLoader<
-  T extends TextContentSource | Blob | string | ArrayBuffer,
+  T extends TextSource | Blob | string | ArrayBuffer,
 > = (
   source: T | Blob | string | ArrayBuffer,
   fileEncoding: string,
-  onProgress: ProgressCallback,
+  reportProgress: ProgressCallback,
   signal?: AbortSignal,
 ) =>
   | { source: T; content: string }
@@ -446,20 +452,49 @@ export type TextContentLoader<
  *
  * @template T 来源类型
  * @param source 待读取的来源：`Blob`、`ArrayBuffer`、资源地址（`string`）或 `{ source }` 对象
- * @param onProgress 进度回调：`processedSize` 为已读取字节数，`totalSize` 为总字节数（未知为 `NaN`），分块读取时上报
+ * @param reportProgress 进度回调：`processedSize` 为已读取字节数，`totalSize` 为总字节数（未知为 `NaN`），分块读取时上报
  * @param signal 本次加载的中断信号；换代际 / 卸载 / 主动 abort 时触发，加载器应据此取消在途读取
  */
 export type BinaryContentLoader<
-  T extends BinaryContentSource | Blob | string | ArrayBuffer,
+  T extends BinarySource | Blob | string | ArrayBuffer,
 > = (
   source: T | Blob | string | ArrayBuffer,
-  onProgress: ProgressCallback,
+  reportProgress: ProgressCallback,
   signal: AbortSignal,
 ) =>
   | { source: T; content: ArrayBuffer }
   | Promise<{ source: T; content: ArrayBuffer }>
   | ArrayBuffer
   | Promise<ArrayBuffer>;
+
+/**
+ * 自定义行批处理器：读取来源并通过 `onBatch` 按批推送行内容，可异步。
+ *
+ * 处理器内部自行完成解码与切分；应监听 `signal`，在换代际、卸载或主动 abort 时取消在途读取并释放资源。
+ *
+ * @template T 来源类型
+ * @param source 待读取的来源：`Blob`、`ArrayBuffer`、资源地址（`string`）或 `{ source }` 对象
+ * @param fileEncoding 文件编码（由调用层兜底为 UTF-8）
+ * @param onBatch 批次回调：每读到一批行触发一次，入参依次为本批行内容、本批首行行号、累计已读行数
+ * @param reportProgress 进度回调：`processedSize` 为已读取字节数，`totalSize` 为总字节数（未知为 `NaN`）
+ * @param signal 本次加载的中断信号；换代际 / 卸载 / 主动 abort 时触发，处理器应据此取消在途读取
+ */
+export type TextLinesProcessor<
+  T extends TextSource | Blob | string | ArrayBuffer,
+> = (
+  source: T | Blob | string | ArrayBuffer,
+  fileEncoding: string,
+  onBatch: (
+    /** 本批行内容（不含换行符，空行同样计入） */
+    lines: string[],
+    /** 本批首行的行号（从 `0` 开始） */
+    startLineIndex: number,
+    /** 截至本批累计已读行数；最后一批即真实总行数 */
+    totalLines: number,
+  ) => void,
+  reportProgress: ProgressCallback,
+  signal?: AbortSignal,
+) => void | Promise<void>;
 
 /**
  * 下载/读取进度回调。

@@ -10,7 +10,7 @@ import {
 import { isFiniteNumber, isNotBlankString } from "@pangju666/utils/predicate";
 import type {
   BinaryContentLoader,
-  BinaryContentSource,
+  BinarySource,
   FetchResponseError,
   ProgressCallback,
 } from "@/types/common.ts";
@@ -18,7 +18,7 @@ import { readResponseBytes } from "@pangju666/utils/dom";
 
 /** {@link useBinaryContentLoader} 的配置与事件回调。 */
 export interface UseBinaryContentLoaderOptions<
-  T extends BinaryContentSource | string | Blob | ArrayBuffer,
+  T extends BinarySource | string | Blob | ArrayBuffer,
 > {
   /** 来源 getter（通常传 `() => props.source`） */
   source: () => T | string | Blob | ArrayBuffer;
@@ -57,7 +57,7 @@ export interface UseBinaryContentLoaderOptions<
 
 /** {@link useBinaryContentLoader} 的返回状态：读取结果、加载态与骨架中断 / 重载方法。 */
 export interface UseBinaryContentLoaderReturn<
-  T extends BinaryContentSource | string | Blob | ArrayBuffer,
+  T extends BinarySource | string | Blob | ArrayBuffer,
 > {
   /** 是否正在加载 */
   loading: Ref<boolean>;
@@ -90,7 +90,7 @@ export interface UseBinaryContentLoaderReturn<
  * @returns 读取结果、加载态与中断 / 重载方法
  */
 export function useBinaryContentLoader<
-  T extends BinaryContentSource | Blob | ArrayBuffer | string,
+  T extends BinarySource | Blob | ArrayBuffer | string,
 >(options: UseBinaryContentLoaderOptions<T>): UseBinaryContentLoaderReturn<T> {
   const currentProgress = ref<number>(0);
 

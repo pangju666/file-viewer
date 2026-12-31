@@ -1,6 +1,5 @@
 import { ref, type Ref } from "vue";
 import { useSourceLoader } from "@/hooks/useSourceLoader.ts";
-import { UTF_8_CHARSET } from "@/utils/constants.ts";
 import {
   isArrayBuffer,
   isBlob,
@@ -13,14 +12,14 @@ import type {
   FetchResponseError,
   ProgressCallback,
   TextContentLoader,
-  TextContentSource,
+  TextSource,
 } from "@/types/common.ts";
 import { isFiniteNumber, isNotBlankString } from "@pangju666/utils/predicate";
-import { readResponseBytes } from "@pangju666/utils/dom";
+import { readResponseBytes, UTF_8_CHARSET } from "@pangju666/utils/dom";
 
 /** {@link useTextContentLoader} 的配置与事件回调。 */
 export interface UseTextContentLoaderOptions<
-  T extends TextContentSource | string | Blob | ArrayBuffer,
+  T extends TextSource | string | Blob | ArrayBuffer,
 > {
   /** 来源 getter（通常传 `() => props.source`） */
   source: () => T | string | Blob | ArrayBuffer;
@@ -57,7 +56,7 @@ export interface UseTextContentLoaderOptions<
 
 /** {@link useTextContentLoader} 的返回状态：读取结果、加载态与骨架中断 / 重载方法。 */
 export interface UseTextContentLoaderReturn<
-  T extends TextContentSource | string | Blob | ArrayBuffer,
+  T extends TextSource | string | Blob | ArrayBuffer,
 > {
   /** 是否正在加载 */
   loading: Ref<boolean>;
@@ -89,7 +88,7 @@ export interface UseTextContentLoaderReturn<
  * @returns 读取结果、加载态与中断 / 重载方法
  */
 export function useTextContentLoader<
-  T extends TextContentSource | Blob | ArrayBuffer | string,
+  T extends TextSource | Blob | ArrayBuffer | string,
 >(options: UseTextContentLoaderOptions<T>): UseTextContentLoaderReturn<T> {
   const currentProgress = ref<number>(0);
 

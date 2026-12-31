@@ -6,12 +6,9 @@ import {
   type UseTextContentLoaderOptions,
   type UseTextContentLoaderReturn,
 } from "@/hooks/useTextContentLoader.ts";
-import type {
-  TextContentLoader,
-  TextContentSource,
-} from "@/types/common.ts";
+import type { TextContentLoader, TextSource } from "@/types/common.ts";
 
-type TextLoaderSource = TextContentSource | string | Blob;
+type TextLoaderSource = TextSource | string | Blob;
 
 /** 在最小包装组件的 setup 内调用 hook，返回句柄以便断言对外暴露的状态与方法 */
 function mountLoader(
@@ -41,13 +38,13 @@ describe("useTextContentLoader 对外能力", () => {
       "fetch",
       vi.fn(async () => new Response("hello", { status: 200 })),
     );
-    const source: TextContentSource = { source: "https://example.com/a.txt" };
+    const source: TextSource = { source: "https://example.com/a.txt" };
 
     const { loader } = mountLoader({}, source);
     await flushPromises();
 
     const loaded = loader.result.value as {
-      source: TextContentSource;
+      source: TextSource;
       content: string;
     };
     expect(loaded.content).toBe("hello");
@@ -87,7 +84,7 @@ describe("useTextContentLoader 对外能力", () => {
   it("对象来源（Blob）：按传入编码读取 Blob 内容", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
-    const source: TextContentSource = {
+    const source: TextSource = {
       source: new Blob(["utf8-content"], { type: "text/plain" }),
       fileEncoding: "utf-8",
     };
@@ -97,7 +94,7 @@ describe("useTextContentLoader 对外能力", () => {
 
     expect(fetchMock).not.toHaveBeenCalled();
     const loaded = loader.result.value as {
-      source: TextContentSource;
+      source: TextSource;
       content: string;
     };
     expect(loaded.content).toBe("utf8-content");
@@ -106,14 +103,14 @@ describe("useTextContentLoader 对外能力", () => {
   it("对象来源（内联 content）：直接作为 result，不发起请求", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
-    const source: TextContentSource = { content: "inline-content" };
+    const source: TextSource = { content: "inline-content" };
 
     const { loader } = mountLoader({}, source);
     await flushPromises();
 
     expect(fetchMock).not.toHaveBeenCalled();
     const loaded = loader.result.value as {
-      source: TextContentSource;
+      source: TextSource;
       content: string;
     };
     expect(loaded.content).toBe("inline-content");
@@ -125,7 +122,7 @@ describe("useTextContentLoader 对外能力", () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
     const contentLoader = vi.fn(async () => "from-loader");
-    const source: TextContentSource = { content: "inline-content" };
+    const source: TextSource = { content: "inline-content" };
 
     const { loader } = mountLoader({ contentLoader }, source);
     await flushPromises();
@@ -136,9 +133,11 @@ describe("useTextContentLoader 对外能力", () => {
   });
 
   it("对象来源同时给 content 与 source：优先使用 content，不读取 source", async () => {
-    const fetchMock = vi.fn(async () => new Response("remote", { status: 200 }));
+    const fetchMock = vi.fn(
+      async () => new Response("remote", { status: 200 }),
+    );
     vi.stubGlobal("fetch", fetchMock);
-    const source: TextContentSource = {
+    const source: TextSource = {
       source: "https://example.com/a.txt",
       content: "inline-content",
     };
@@ -148,7 +147,7 @@ describe("useTextContentLoader 对外能力", () => {
 
     expect(fetchMock).not.toHaveBeenCalled();
     const loaded = loader.result.value as {
-      source: TextContentSource;
+      source: TextSource;
       content: string;
     };
     expect(loaded.content).toBe("inline-content");
@@ -159,7 +158,7 @@ describe("useTextContentLoader 对外能力", () => {
       "fetch",
       vi.fn(async () => new Response("from-source", { status: 200 })),
     );
-    const source: TextContentSource = {
+    const source: TextSource = {
       source: "https://example.com/a.txt",
       content: "   ",
     };
@@ -168,7 +167,7 @@ describe("useTextContentLoader 对外能力", () => {
     await flushPromises();
 
     const loaded = loader.result.value as {
-      source: TextContentSource;
+      source: TextSource;
       content: string;
     };
     expect(loaded.content).toBe("from-source");
@@ -378,7 +377,7 @@ describe("useTextContentLoader 对外能力", () => {
 
     expect(fetchMock).not.toHaveBeenCalled();
     const loaded = loader.result.value as {
-      source: TextContentSource;
+      source: TextSource;
       content: string;
     };
     expect(loaded.content).toBe("é");
@@ -388,7 +387,7 @@ describe("useTextContentLoader 对外能力", () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
     const contentLoader = vi.fn(async () => "encoded");
-    const source: TextContentSource = {
+    const source: TextSource = {
       source: new Blob(["x"], { type: "text/plain" }),
       fileEncoding: "gbk",
     };

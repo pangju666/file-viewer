@@ -6,7 +6,7 @@ import { jsonFixtures } from "../fixtures/json.ts";
 import type {
   FetchResponseError,
   TextContentLoader,
-  TextContentSource,
+  TextSource,
 } from "@/types/common.ts";
 
 // 无效地址，用于演示 error 分支
@@ -24,7 +24,7 @@ const onModuleLoadFailed = (moduleName: string, error?: unknown): void =>
 const onEmptySource = (): void => logEvent("empty-source", undefined);
 
 // 自定义加载器：读取来源 JSON 后包裹一层自定义字段，验证 contentLoader 走通；返回值须为合法 JSON 文本
-const shallowLoader: TextContentLoader<TextContentSource> = async (
+const shallowLoader: TextContentLoader<TextSource> = async (
   source,
   fileEncoding,
   onProgress,
@@ -40,7 +40,7 @@ const shallowLoader: TextContentLoader<TextContentSource> = async (
       return await response.text();
     }
     if (isPlainObject(src)) {
-      return resolveText((src as TextContentSource).source);
+      return resolveText((src as TextSource).source);
     }
     return new TextDecoder(fileEncoding).decode(src as ArrayBuffer);
   };
@@ -247,7 +247,7 @@ const localJsonBlob = new Blob(
 | `source`        | `string \| Blob \| ArrayBuffer \| TextContentSource` | —                                                     | JSON 文本来源：地址字符串、本地 `Blob`/`ArrayBuffer`，或文本来源对象（字段见「来源 `source`」）                                                                                                                                   |
 | `showLoading`   | `boolean`                                            | `true`                                                | 是否在预览区显示加载遮罩                                                                                                                                                                                                          |
 | `loadingSize`   | `"small" \| "medium" \| "large" \| number`           | `"large"`                                             | 加载指示器尺寸，可选尺寸档位或像素数值                                                                                                                                                                                            |
-| `contentLoader` | `TextContentLoader<TextContentSource>`               | —                                                     | 自定义内容加载器：根据来源与编码读取并返回 JSON 文本，缺省走内置读取逻辑；返回的字符串 / `content` 须为合法 JSON，否则解析失败走 `error` 分支；返回对象形式 `{ source, content }` 可携带 `fileEncoding`，仅返回字符串无法携带编码 |
+| `contentLoader` | `TextContentLoader<TextSource>`                      | —                                                     | 自定义内容加载器：根据来源与编码读取并返回 JSON 文本，缺省走内置读取逻辑；返回的字符串 / `content` 须为合法 JSON，否则解析失败走 `error` 分支；返回对象形式 `{ source, content }` 可携带 `fileEncoding`，仅返回字符串无法携带编码 |
 | `viewerProps`   | `Omit<Vue3JsonViewerProps, "value">`                 | `{ copyable: true, expanded: true, expandDepth: 10 }` | 透传给 `vue3-json-viewer` 的属性，受控的 `value` 由组件内部绑定并剔除                                                                                                                                                             |
 
 ## 事件

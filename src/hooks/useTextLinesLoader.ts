@@ -1,0 +1,396 @@
+import { ref, type Ref } from "vue";
+import { useSourceLoader } from "@/hooks/useSourceLoader.ts";
+import {
+  isArrayBuffer,
+  isBlob,
+  isFunction,
+  isNil,
+  isPlainObject,
+} from "es-toolkit/predicate";
+import { isFiniteNumber, isNotBlankString } from "@pangju666/utils/predicate";
+import type {
+  FetchResponseError,
+  ProgressCallback,
+  TextSource,
+  TextLinesProcessor,
+} from "@/types/common.ts";
+import {
+  readBatchLinesFromResponse,
+  readLinesFromResponse,
+  readLinesFromStream,
+  UTF_8_CHARSET,
+  readBatchLinesFromStream,
+} from "@pangju666/utils/dom";
+
+/** {@link useTextLinesLoader} 的配置项与事件回调。 */
+export interface UseTextLinesLoaderOptions<
+  T extends TextSource | Blob | string | ArrayBuffer,
+> {
+  /** 来源 getter，通常传入 `() => props.source`，在每次加载前取最新值 */
+  source: () => T | string | Blob | ArrayBuffer;
+  /**
+   * 自定义行批处理器；读取来源并经 `onBatch` 按批推送行内容。
+   * 缺省时使用内置读取逻辑，分批方式由 `batchSize` 决定。
+   */
+  processor?: TextLinesProcessor<T>;
+  /**
+   * 每批行数阈值。传入且大于 `1` 时，一批最多 `batchSize` 行（按批读取）；
+   * 缺省或不大于 `1` 时每行单独成批（逐行读取）。
+   */
+  batchSize?: number;
+  /**
+   * 批次回调：每读到一批行触发一次，仅当前代际执行。
+   *
+   * @param lines 本批行内容（不含换行符，空行同样计入）
+   * @param startLineIndex 本批首行行号（从 `0` 开始）
+   * @param totalLines 截至本批累计已读行数，最后一批即真实总行数
+   */
+  onBatch?: (
+    lines: string[],
+    startLineIndex: number,
+    totalLines: number,
+  ) => void;
+  /** 全部读取完成回调，仅当前代际触发一次；`totalLines` 为本次读到的总行数 */
+  onReady?: (totalLines: number) => void;
+  /** 加载出错回调，`error` 为错误对象或 `{ status, text }` 响应描述 */
+  onError?: (error: Error | FetchResponseError) => void;
+  /** 来源为空、未进入加载流程时触发的回调 */
+  onEmptySource?: () => void;
+  /** 重置回调：每次切换来源、主动 `reload` 前调用，用于清理上一代遗留的行数据；首次挂载不触发，支持同步或异步实现 */
+  onReset?: (source: T | string | Blob | ArrayBuffer) => void | Promise<void>;
+  /** 读取进度回调（分块读取时上报）；`processedSize` 为已读取字节数，`totalSize` 为总字节数，未知时为 `NaN` */
+  onProgress?: ProgressCallback;
+  /**
+   * 挂载后、首次内容加载前的前置准备（如动态加载依赖模块）；
+   * 返回 `false` 中止本次内容加载，抛错时走 `onError` 并中止加载。缺省时不做前置准备。
+   *
+   * 前置准备完成前，来源变化触发的新代际会挂起等待；完成后仅对最新代际继续加载，
+   * 等待期间被取代的旧代际不会进入加载流程。
+   */
+  onMounted?: () => Promise<boolean>;
+  /** 卸载回调：在骨架中断在途请求之后调用，用于清理接入方持有的资源 */
+  onUnmounted?: () => void;
+  /**
+   * 来源 watch 是否深度监听，缺省 `true`。
+   * 来源为对象时，其内部字段（如编码）原地变化保持深监听；传 `false` 按引用浅比较。
+   */
+  watchDeep?: boolean;
+}
+
+/** {@link useTextLinesLoader} 的返回状态：读取进度、加载态与骨架中断 / 重载方法。 */
+export interface UseTextLinesLoaderReturn<
+  T extends TextSource | Blob | string | ArrayBuffer,
+> {
+  /** 是否正在加载 */
+  loading: Ref<boolean>;
+  /** 当前读取进度百分比（0~100）；总字节数未知时不更新，原始进度通过 `onProgress` 上报 */
+  currentProgress: Ref<number>;
+  /** 最近一次读取完成的元信息：`totalLines` 为总行数；尚未成功或已复位时为 `undefined` */
+  result: Ref<{ totalLines: number } | undefined>;
+  /** 最近一次进入加载流程的来源（含空源） */
+  currentSource: Ref<T | string | Blob | ArrayBuffer | undefined>;
+  /** 中断当前在途请求并使在途结果失效，同时复位加载态 */
+  abort: () => void;
+  /** 以当前来源重新发起一次加载（复用 `source` getter 的最新值） */
+  reload: () => void;
+  /** 判断当前代际是否仍有效；旧代在异步回调中据此丢弃过期写入 */
+  isCurrent: () => boolean;
+  /** 前置准备（`onMounted` 回调）是否已完成 */
+  isMounted: () => boolean;
+}
+
+/**
+ * 文本按行 / 按批读取 Hook。
+ *
+ * 基于 {@link useSourceLoader} 骨架完成代际竞态守卫、在途请求中断与生命周期管理；
+ * 支持本地 `Blob`、`ArrayBuffer`、资源地址字符串或文本来源对象（`TextSource`）。
+ * 读取过程中按批经 {@link UseTextLinesLoaderOptions.onBatch} 回传行内容、起始行号与累计行数，
+ * 全部读完后经 `onReady` 上报总行数。
+ *
+ * 与整段读取的 `useTextContentLoader` 不同，本 Hook 不保留完整文本；可经 `lineProcessor`
+ * 自定义读取与分批逻辑，通过 `batchSize` 调整每批行数。
+ *
+ * @template T 来源类型
+ * @param options 加载配置项与事件回调
+ * @returns 读取进度、加载态与中断 / 重载方法
+ */
+export function useTextLinesLoader<
+  T extends TextSource | Blob | string | ArrayBuffer,
+>(options: UseTextLinesLoaderOptions<T>): UseTextLinesLoaderReturn<T> {
+  const currentProgress = ref<number>(0);
+
+  const handleProgress = (processedSize: number, totalSize: number) => {
+    if (isFiniteNumber(totalSize)) {
+      const percentage = (processedSize / totalSize) * 100;
+      currentProgress.value = Math.min(Math.floor(percentage), 100);
+    }
+    options.onProgress?.(processedSize, totalSize);
+  };
+
+  let activeStream: ReadableStream<ArrayBuffer | Uint8Array> | undefined;
+  const cancelActiveStream = () => {
+    if (activeStream) {
+      void activeStream.cancel().catch(() => undefined);
+      activeStream = undefined;
+    }
+  };
+
+  const useBatch = isFiniteNumber(options.batchSize) && options.batchSize > 1;
+  const batchSize = options.batchSize;
+
+  const {
+    loading,
+    result,
+    currentSource,
+    abort,
+    reload,
+    isCurrent,
+    isMounted,
+  } = useSourceLoader<T | string | Blob | ArrayBuffer, { totalLines: number }>({
+    source: options.source,
+    watchDeep: options.watchDeep,
+    isEmptySource: (src) => {
+      if (isBlob(src) || isArrayBuffer(src)) {
+        return false;
+      }
+      if (isPlainObject(src)) {
+        const hasSource =
+          isBlob(src.source) ||
+          isArrayBuffer(src.source) ||
+          isNotBlankString(src.source);
+        const hasContent = isNotBlankString(src.content);
+        return !hasSource && !hasContent;
+      }
+      return !isNotBlankString(src);
+    },
+    onEmptySource: options.onEmptySource,
+    onReset: async (src) => {
+      cancelActiveStream();
+      currentProgress.value = 0;
+      await options.onReset?.(src);
+    },
+    onMounted: options.onMounted,
+    onUnmounted: () => {
+      cancelActiveStream();
+      options.onUnmounted?.();
+    },
+    load: async (
+      source,
+      signal,
+      isCurrent,
+    ): Promise<{ totalLines: number }> => {
+      let lineIndex = 0;
+
+      const emitBatch = (lines: string[]) => {
+        if (!isCurrent() || lines.length === 0) {
+          return;
+        }
+        const startLineIndex = lineIndex;
+        lineIndex += lines.length;
+        options.onBatch?.(lines, startLineIndex, lineIndex);
+      };
+
+      const emitAllBatches = (lines: string[]) => {
+        if (useBatch && isFiniteNumber(batchSize) && batchSize > 1) {
+          const size = batchSize;
+          for (let i = 0; i < lines.length; i += size) {
+            emitBatch(lines.slice(i, i + size));
+          }
+        } else {
+          for (const line of lines) {
+            emitBatch([line]);
+          }
+        }
+      };
+
+      let encoding: string = UTF_8_CHARSET;
+      if (
+        isPlainObject(source) &&
+        "fileEncoding" in source &&
+        isNotBlankString(source?.fileEncoding)
+      ) {
+        encoding = source.fileEncoding;
+      }
+
+      signal.addEventListener("abort", cancelActiveStream);
+
+      if (isFunction(options.processor)) {
+        await options.processor(
+          source,
+          encoding,
+          emitBatch,
+          handleProgress,
+          signal,
+        );
+        return { totalLines: lineIndex };
+      }
+
+      if (isArrayBuffer(source)) {
+        emitAllBatches(splitBufferLines(source, encoding));
+        return { totalLines: lineIndex };
+      }
+
+      if (isBlob(source)) {
+        await readFromBlob(source, encoding, emitBatch, {
+          useBatch,
+          batchSize,
+          onProgress: handleProgress,
+          registerStream: (stream) => {
+            activeStream = stream;
+          },
+        });
+        return { totalLines: lineIndex };
+      }
+
+      if (isNotBlankString(source)) {
+        await readFromUrl(source, encoding, emitBatch, signal, {
+          useBatch,
+          batchSize,
+          onProgress: handleProgress,
+          registerStream: (stream) => {
+            activeStream = stream;
+          },
+        });
+        return { totalLines: lineIndex };
+      }
+
+      if (isPlainObject(source)) {
+        if (isNotBlankString(source.content)) {
+          emitAllBatches(splitTextLines(source.content));
+          return { totalLines: lineIndex };
+        }
+
+        const content = source.source;
+        if (isNil(content)) {
+          throw new Error("无效的文本来源：source 与 content 均未提供");
+        } else if (isArrayBuffer(content)) {
+          emitAllBatches(splitBufferLines(content, encoding));
+          return { totalLines: lineIndex };
+        } else if (isBlob(content)) {
+          await readFromBlob(content, encoding, emitBatch, {
+            useBatch,
+            batchSize,
+            onProgress: handleProgress,
+            registerStream: (stream) => {
+              activeStream = stream;
+            },
+          });
+          return { totalLines: lineIndex };
+        } else if (isNotBlankString(content)) {
+          await readFromUrl(content, encoding, emitBatch, signal, {
+            useBatch,
+            batchSize,
+            onProgress: handleProgress,
+            registerStream: (stream) => {
+              activeStream = stream;
+            },
+          });
+          return { totalLines: lineIndex };
+        }
+      }
+
+      return Promise.reject();
+    },
+    onReady: (meta) => {
+      options.onReady?.(meta.totalLines);
+    },
+    onError: options.onError,
+  });
+
+  return {
+    loading,
+    currentProgress,
+    result,
+    currentSource,
+    abort,
+    reload,
+    isCurrent,
+    isMounted,
+  };
+}
+
+function splitTextLines(text: string): string[] {
+  const lines = text.split(/\r\n|\n/);
+  if (text.endsWith("\n") || text.endsWith("\r")) {
+    lines.pop();
+  }
+  return lines;
+}
+
+function splitBufferLines(buffer: ArrayBuffer, encoding: string): string[] {
+  return splitTextLines(new TextDecoder(encoding).decode(buffer));
+}
+
+async function readFromUrl(
+  url: string,
+  encoding: string,
+  emitBatch: (lines: string[]) => void,
+  signal: AbortSignal,
+  options: {
+    useBatch: boolean;
+    batchSize?: number;
+    onProgress: ProgressCallback;
+    registerStream: (stream: ReadableStream<Uint8Array>) => void;
+  },
+): Promise<void> {
+  const response = await fetch(url, {
+    redirect: "error",
+    signal,
+  });
+
+  if (!response.ok) {
+    throw { status: response.status, text: await response.text() };
+  }
+  if (isNil(response.body)) {
+    throw {
+      status: response.status,
+      text: "无法读取响应内容",
+    };
+  }
+
+  options.registerStream(response.body);
+
+  if (options.useBatch) {
+    await readBatchLinesFromResponse(response, emitBatch, {
+      encoding,
+      batchSize: options.batchSize,
+      onProgress: options.onProgress,
+    });
+  } else {
+    await readLinesFromResponse(response, (line) => emitBatch([line]), {
+      encoding,
+      onProgress: options.onProgress,
+    });
+  }
+}
+
+async function readFromBlob(
+  blob: Blob,
+  encoding: string,
+  emitBatch: (lines: string[]) => void,
+  options: {
+    useBatch: boolean;
+    batchSize?: number;
+    onProgress: ProgressCallback;
+    registerStream: (stream: ReadableStream<Uint8Array>) => void;
+  },
+): Promise<void> {
+  const stream = blob.stream();
+
+  options.registerStream(stream);
+
+  if (options.useBatch) {
+    await readBatchLinesFromStream(stream, emitBatch, {
+      encoding,
+      batchSize: options.batchSize,
+      onProgress: options.onProgress,
+      totalSize: blob.size,
+    });
+  } else {
+    await readLinesFromStream(stream, (line) => emitBatch([line]), {
+      encoding,
+      onProgress: options.onProgress,
+      totalSize: blob.size,
+    });
+  }
+}

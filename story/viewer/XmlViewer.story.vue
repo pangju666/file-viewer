@@ -6,7 +6,7 @@ import { xmlFixtures } from "../fixtures/xml.ts";
 import type {
   FetchResponseError,
   TextContentLoader,
-  TextContentSource,
+  TextSource,
 } from "@/types/common.ts";
 
 // 无效地址，用于演示 error 分支
@@ -28,7 +28,7 @@ const customRenderNode = (node: { tagName?: string }): string =>
   `[${node.tagName ?? "text"}]`;
 
 // 自定义加载器：读取来源 XML 文本并透传，验证 contentLoader 走通；不得向文档头部插入注释等非法内容
-const markedLoader: TextContentLoader<TextContentSource> = async (
+const markedLoader: TextContentLoader<TextSource> = async (
   source,
   fileEncoding,
   onProgress,
@@ -44,7 +44,7 @@ const markedLoader: TextContentLoader<TextContentSource> = async (
       return await response.text();
     }
     if (isPlainObject(src)) {
-      return resolveText((src as TextContentSource).source);
+      return resolveText((src as TextSource).source);
     }
     return new TextDecoder(fileEncoding).decode(src as ArrayBuffer);
   };
@@ -366,7 +366,7 @@ const localXmlBlob = new Blob(
 | `source`              | `string \| Blob \| ArrayBuffer \| TextContentSource` | —                       | XML 文本来源：地址字符串、本地 `Blob`/`ArrayBuffer`，或文本来源对象（字段见「来源 `source`」）                                                                                                                                       |
 | `showLoading`         | `boolean`                                            | `true`                  | 是否在预览区显示加载遮罩                                                                                                                                                                                                             |
 | `loadingSize`         | `"small" \| "medium" \| "large" \| number`           | `"large"`               | 加载指示器尺寸，可选尺寸档位或像素数值                                                                                                                                                                                               |
-| `contentLoader`       | `TextContentLoader<TextContentSource>`               | —                       | 自定义内容加载器：根据来源与编码读取并返回 XML 文本，缺省走内置读取逻辑；返回的字符串 / `content` 须为合法 XML，不要在文档头部插入注释等非法内容；返回对象形式 `{ source, content }` 可携带 `fileEncoding`，仅返回字符串无法携带编码 |
+| `contentLoader`       | `TextContentLoader<TextSource>`                      | —                       | 自定义内容加载器：根据来源与编码读取并返回 XML 文本，缺省走内置读取逻辑；返回的字符串 / `content` 须为合法 XML，不要在文档头部插入注释等非法内容；返回对象形式 `{ source, content }` 可携带 `fileEncoding`，仅返回字符串无法携带编码 |
 | `commentColor`        | `string`                                             | `#6a737d`               | 注释节点文字颜色                                                                                                                                                                                                                     |
 | `tagNameColor`        | `string`                                             | `rgb(207, 42, 42)`      | 标签名颜色（开标签、闭标签与自闭合标签）                                                                                                                                                                                             |
 | `tagContentColor`     | `string`                                             | `#000`                  | 标签内文本内容颜色                                                                                                                                                                                                                   |

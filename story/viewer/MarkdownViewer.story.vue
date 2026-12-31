@@ -6,7 +6,7 @@ import { markdownFixtures } from "../fixtures/markdown.ts";
 import type {
   FetchResponseError,
   TextContentLoader,
-  TextContentSource,
+  TextSource,
 } from "@/types/common.ts";
 
 // 无效地址，用于演示 error 分支
@@ -24,7 +24,7 @@ const onModuleLoadFailed = (moduleName: string, error?: unknown): void =>
 const onEmptySource = (): void => logEvent("empty-source", undefined);
 
 // 自定义加载器：读取来源文本后追加一段引用前言，验证 contentLoader 走通
-const prefixedLoader: TextContentLoader<TextContentSource> = async (
+const prefixedLoader: TextContentLoader<TextSource> = async (
   source,
   fileEncoding,
   onProgress,
@@ -40,7 +40,7 @@ const prefixedLoader: TextContentLoader<TextContentSource> = async (
       return await response.text();
     }
     if (isPlainObject(src)) {
-      return resolveText((src as TextContentSource).source);
+      return resolveText((src as TextSource).source);
     }
     return new TextDecoder(fileEncoding).decode(src as ArrayBuffer);
   };
@@ -269,7 +269,7 @@ const localMarkdownBlob = new Blob(
 | `loadingSize`   | `"small" \| "medium" \| "large" \| number`                 | `"large"` | 加载指示器尺寸，可选尺寸档位或像素数值                                                                                                                           |
 | `showCatalog`   | `boolean`                                                  | `true`    | 是否展示文章目录                                                                                                                                                 |
 | `catalogWidth`  | `number \| string`                                         | `350`     | 目录宽度（px 或合法 CSS 长度）                                                                                                                                   |
-| `contentLoader` | `TextContentLoader<TextContentSource>`                     | —         | 自定义内容加载器：根据来源与编码读取并返回 Markdown 文本，缺省走内置读取逻辑；返回对象形式 `{ source, content }` 可携带 `fileEncoding`，仅返回字符串无法携带编码 |
+| `contentLoader` | `TextContentLoader<TextSource>`                            | —         | 自定义内容加载器：根据来源与编码读取并返回 Markdown 文本，缺省走内置读取逻辑；返回对象形式 `{ source, content }` 可携带 `fileEncoding`，仅返回字符串无法携带编码 |
 | `viewerProps`   | `Omit<MdPreviewProps, "id" \| "modelValue" \| "editorId">` | —         | 透传给 `md-editor-v3` 的属性；正文 `modelValue` 由组件内部固定绑定并剔除编辑交互相关属性                                                                         |
 
 ## 事件

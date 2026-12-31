@@ -9,7 +9,7 @@ import type {
   PdfViewerSource,
   ModelViewerSource,
   CompressionViewerSource,
-  TextContentSource,
+  TextSource,
   TextContentLoader,
   TextViewerSource,
   DxfViewerSource,
@@ -20,6 +20,7 @@ import type {
   BinaryContentLoader,
   XmlNodeTreeOption,
   CompressionArchiveTreeOption,
+  CsvViewerSource,
 } from "@/types/common.ts";
 import type { DxfViewerOptions } from "dxf-viewer";
 import type Viewer from "viewerjs";
@@ -273,7 +274,7 @@ export type SphereImageViewerProps = {
  */
 export type JsonViewerProps = {
   /** 文件来源：本地 `Blob`、`ArrayBuffer`、资源地址字符串，或文本来源对象（`source` 为本地 `Blob`、`ArrayBuffer` 或资源地址，可附带 `fileEncoding` 编码） */
-  source: TextContentSource | string | Blob | ArrayBuffer;
+  source: TextSource | string | Blob | ArrayBuffer;
   /** 是否在预览区显示加载遮罩，默认 `true` */
   showLoading?: boolean;
   /** 加载指示器尺寸，可选 `"small"`、`"medium"`、`"large"` 或像素数值，默认 `"large"` */
@@ -283,7 +284,7 @@ export type JsonViewerProps = {
    * 返回值作为展示内容。默认 `undefined`（使用内置加载逻辑）。
    * 若需在结果中回传文件编码，需返回对象形式 `{ source: TextContentSource, content }`（`source` 可携带 `fileEncoding`）；仅返回字符串时无法携带编码。
    */
-  contentLoader?: TextContentLoader<TextContentSource>;
+  contentLoader?: TextContentLoader<TextSource>;
   /**
    * 透传给 `vue3-json-viewer` 的属性（剔除受控的 `value`）。
    *
@@ -302,7 +303,7 @@ export type JsonViewerProps = {
  */
 export type XmlViewerProps = {
   /** 文件来源：本地 `Blob`、`ArrayBuffer`、资源地址字符串，或文本来源对象（`source` 为本地 `Blob`、`ArrayBuffer` 或资源地址，可附带 `fileEncoding` 编码） */
-  source: TextContentSource | string | Blob | ArrayBuffer;
+  source: TextSource | string | Blob | ArrayBuffer;
   /** 是否在预览区显示加载遮罩，默认 `true` */
   showLoading?: boolean;
   /** 加载指示器尺寸，可选 `"small"`、`"medium"`、`"large"` 或像素数值，默认 `"large"` */
@@ -312,7 +313,7 @@ export type XmlViewerProps = {
    * 返回值作为展示内容。默认 `undefined`（使用内置加载逻辑）。
    * 若需在结果中回传文件编码，需返回对象形式 `{ source: TextContentSource, content }`（`source` 可携带 `fileEncoding`）；仅返回字符串时无法携带编码。
    */
-  contentLoader?: TextContentLoader<TextContentSource>;
+  contentLoader?: TextContentLoader<TextSource>;
   /** 注释节点的文字颜色，默认 `#6a737d` */
   commentColor?: string;
   /** 标签名颜色（开标签、闭标签与自闭合标签），默认 `rgb(207, 42, 42)` */
@@ -329,8 +330,6 @@ export type XmlViewerProps = {
   includeComments?: boolean;
   /** 是否启用树节点虚拟滚动，默认 `false`；设置为 `true` 时建议同时设置 `height`，为虚拟滚动提供固定容器高度 */
   virtualScroll?: boolean;
-  /** 树容器高度（px 数值或合法 CSS 长度），缺省时不限制高度 */
-  height?: string | number;
   /** 是否默认展开全部树节点，默认 `true` */
   defaultExpandAll?: boolean;
   /** 是否启用手风琴模式（同一时间仅展开一个同级节点），默认 `false` */
@@ -357,7 +356,7 @@ export type XmlViewerProps = {
  */
 export type MarkdownViewerProps = {
   /** 文件来源：本地 `Blob`、`ArrayBuffer`、资源地址字符串，或文本来源对象（`source` 为本地 `Blob`、`ArrayBuffer` 或资源地址，可附带 `fileEncoding` 编码） */
-  source: TextContentSource | string | Blob | ArrayBuffer;
+  source: TextSource | string | Blob | ArrayBuffer;
   /** 是否在预览区显示加载遮罩，默认 `true` */
   showLoading?: boolean;
   /** 加载指示器尺寸，可选 `"small"`、`"medium"`、`"large"` 或像素数值，默认 `"large"` */
@@ -380,7 +379,7 @@ export type MarkdownViewerProps = {
    * 返回值作为展示内容。默认 `undefined`（使用内置加载逻辑）。
    * 若需在结果中回传文件编码，需返回对象形式 `{ source: TextContentSource, content }`（`source` 可携带 `fileEncoding`）；仅返回字符串时无法携带编码。
    */
-  contentLoader?: TextContentLoader<TextContentSource>;
+  contentLoader?: TextContentLoader<TextSource>;
 };
 
 /**
@@ -412,6 +411,38 @@ export type TextViewerProps = {
    * 非响应式：在挂载后的依赖模块加载阶段读取，运行时变更不会重新加载对应 highlight.js 包。
    */
   hljsMode?: "all" | "register";
+};
+
+export type CsvViewerProps = {
+  source: CsvViewerSource | string | Blob | ArrayBuffer;
+  /** 是否在预览区显示加载遮罩，默认 `true` */
+  showLoading?: boolean;
+  /** 加载指示器尺寸，可选 `"small"`、`"medium"`、`"large"` 或像素数值，默认 `"large"` */
+  loadingSize?: "small" | "medium" | "large" | number;
+  contentLoader?: TextContentLoader<TextViewerSource>;
+  streamLoader?: (
+    source: TextViewerSource | Blob | string | ArrayBuffer,
+    fileEncoding: string,
+    onProgress: ProgressCallback,
+    signal?: AbortSignal,
+  ) =>
+    | { source: TextViewerSource; stream: ReadableStream<Uint8Array> }
+    | Promise<{ source: TextViewerSource; stream: ReadableStream<Uint8Array> }>
+    | ReadableStream<Uint8Array>
+    | Promise<ReadableStream<Uint8Array>>;
+  striped?: boolean;
+  bordered?: boolean;
+  singleColumn?: boolean;
+  singleLine?: boolean;
+  size?: "small" | "medium" | "large";
+  virtualScroll?: boolean;
+  virtualScrollX?: boolean;
+  columnWidth?: number;
+  minRowHeight?: number;
+  heightForRow?: (rowData: object, index: number) => number;
+  virtualScrollHeader?: boolean;
+  headerHeight?: number;
+  stream?: boolean;
 };
 
 /**

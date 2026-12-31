@@ -29,8 +29,9 @@ export type {
   FileDescription,
   FileItem,
   UrlSource,
-  TextContentSource,
-  BinaryContentSource,
+  TextSource,
+  BinarySource,
+  CsvViewerSource,
   AudioViewerSource,
   VideoViewerSource,
   DwgViewerSource,
@@ -46,7 +47,7 @@ export type {
   CompressionArchiveTreeOption,
   TextContentLoader,
   BinaryContentLoader,
-  LineStreamBatch,
+  TextLinesProcessor,
   ProgressCallback,
   FilePreviewInfo,
   FileCategory,
@@ -58,6 +59,7 @@ export type {
   DxfViewerProps,
   DwgViewerProps,
   ImageViewerProps,
+  CsvViewerProps,
   SphereImageViewerProps,
   JsonViewerProps,
   XmlViewerProps,
@@ -97,10 +99,10 @@ export type {
 export { useBinaryContentLoader } from "./hooks/useBinaryContentLoader.ts";
 
 export type {
-  UseLineStreamLoaderOptions,
-  UseLineStreamLoaderReturn,
-} from "./hooks/useLineStreamLoader.ts";
-export { useLineStreamLoader } from "./hooks/useLineStreamLoader.ts";
+  UseTextLinesLoaderOptions,
+  UseTextLinesLoaderReturn,
+} from "./hooks/useTextLinesLoader.ts";
+export { useTextLinesLoader } from "./hooks/useTextLinesLoader.ts";
 
 export {
   FileList,

@@ -6,12 +6,9 @@ import {
   type UseBinaryContentLoaderOptions,
   type UseBinaryContentLoaderReturn,
 } from "@/hooks/useBinaryContentLoader.ts";
-import type {
-  BinaryContentLoader,
-  BinaryContentSource,
-} from "@/types/common.ts";
+import type { BinaryContentLoader, BinarySource } from "@/types/common.ts";
 
-type BinaryLoaderSource = BinaryContentSource | Blob | string | ArrayBuffer;
+type BinaryLoaderSource = BinarySource | Blob | string | ArrayBuffer;
 
 /** 在最小包装组件的 setup 内调用 hook，返回句柄以便断言对外暴露的状态与方法 */
 function mountLoader(
@@ -271,14 +268,14 @@ describe("useBinaryContentLoader 对外能力", () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
     const data = new Uint8Array([11, 12]).buffer;
-    const source: BinaryContentSource = { source: data };
+    const source: BinarySource = { source: data };
 
     const { loader } = mountLoader({}, source);
     await flushPromises();
 
     expect(fetchMock).not.toHaveBeenCalled();
     const loaded = loader.result.value as {
-      source: BinaryContentSource;
+      source: BinarySource;
       content: ArrayBuffer;
     };
     expect(loaded.source).toEqual(source);
@@ -288,7 +285,7 @@ describe("useBinaryContentLoader 对外能力", () => {
   it("对象来源（Blob）：读取 Blob 字节后包装为 { source, content }，不发起请求", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
-    const source: BinaryContentSource = {
+    const source: BinarySource = {
       source: new Blob([new Uint8Array([13, 14])]),
     };
 
@@ -297,7 +294,7 @@ describe("useBinaryContentLoader 对外能力", () => {
 
     expect(fetchMock).not.toHaveBeenCalled();
     const loaded = loader.result.value as {
-      source: BinaryContentSource;
+      source: BinarySource;
       content: ArrayBuffer;
     };
     expect(loaded.source).toEqual(source);
@@ -311,13 +308,13 @@ describe("useBinaryContentLoader 对外能力", () => {
         async () => new Response(new Uint8Array([5, 6, 7]), { status: 200 }),
       ),
     );
-    const source: BinaryContentSource = { source: "https://example.com/a.bin" };
+    const source: BinarySource = { source: "https://example.com/a.bin" };
 
     const { loader } = mountLoader({}, source);
     await flushPromises();
 
     const loaded = loader.result.value as {
-      source: BinaryContentSource;
+      source: BinarySource;
       content: ArrayBuffer;
     };
     expect(loaded.source).toEqual(source);
@@ -348,7 +345,7 @@ describe("useBinaryContentLoader 对外能力", () => {
       vi.fn(async () => new Response(new Uint8Array([3, 4]))),
     );
     const onReady = vi.fn();
-    const source: BinaryContentSource = {
+    const source: BinarySource = {
       source: new Uint8Array([3, 4]).buffer,
     };
 
@@ -357,7 +354,7 @@ describe("useBinaryContentLoader 对外能力", () => {
 
     expect(onReady).toHaveBeenCalledTimes(1);
     const loaded = onReady.mock.lastCall?.[0] as {
-      source: BinaryContentSource;
+      source: BinarySource;
       content: ArrayBuffer;
     };
     expect(loaded.source).toEqual(source);
