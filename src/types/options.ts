@@ -439,7 +439,7 @@ export type MarkdownViewerProps = {
    *
    * @see https://imzbf.github.io/md-editor-v3/zh-CN/api#%F0%9F%94%96%20MdPreview%20Props
    */
-  viewerProps?: Omit<MdPreviewProps, "id" | "modelValue" | "editorId">;
+  viewerProps?: Partial<Omit<MdPreviewProps, "id" | "modelValue" | "editorId">>;
   /**
    * 自定义内容加载器：根据来源与文件编码读取并返回 `Markdown` 文本，可异步；
    * 返回值作为展示内容。默认 `undefined`（使用内置加载逻辑）。

@@ -217,14 +217,14 @@ function handleFetchProgress(processedSize: number, totalSize: number) {
   </div>
 </template>
 
-<style>
+<style lang="less" scoped>
 .markdown-viewer {
-  .md-editor {
+  :deep(.md-editor) {
     width: 100%;
     height: 100%;
   }
 
-  .md-editor-catalog-editor {
+  :deep(.md-editor-catalog-editor) {
     width: v-bind(catalogWidth);
   }
 }
