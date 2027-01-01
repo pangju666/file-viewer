@@ -1,8 +1,20 @@
 <script setup lang="ts">
+import { h } from "vue";
 import { logEvent } from "histoire/client";
+import { NButton, NIcon } from "naive-ui";
+import {
+  DownloadOutline,
+  FileTrayFullOutline,
+  Folder,
+  FolderOpenOutline,
+} from "@vicons/ionicons5";
 import CompressionViewer from "@/components/viewer/CompressionViewer.vue";
 import { compressionFixtures } from "../fixtures/compression.ts";
-import type { FetchResponseError, ProgressCallback } from "@/types/common.ts";
+import type {
+  CompressionArchiveTreeOption,
+  FetchResponseError,
+  ProgressCallback,
+} from "@/types/common.ts";
 // 与打包产物一致：把 worker bundle 作为资源地址导入，交给 libarchive.js 初始化
 import libarchiveWorkerUrl from "libarchive.js/dist/worker-bundle.js?url";
 
@@ -70,6 +82,41 @@ const fileLoader = async (
   return source instanceof File
     ? source
     : new File([source], "archive", { type: mimeType });
+};
+
+// 自定义文件类型探测：优先沿用文件自身 MIME，缺失时兜底为 octet-stream
+const detectFileType = (file: File): string =>
+  file.type || "application/octet-stream";
+
+// 自定义文件夹图标：折叠态用 Folder，展开态用 FolderOpenOutline
+const renderFolderIcon = (_entryName: string, isCollapse: boolean) =>
+  h(NIcon, null, {
+    default: () => h(isCollapse ? Folder : FolderOpenOutline),
+  });
+
+// 自定义文件图标
+const renderFileIcon = (_entryName: string, _file: File) =>
+  h(NIcon, null, {
+    default: () => h(FileTrayFullOutline),
+  });
+
+// 自定义节点后缀：仅叶子文件节点渲染下载按钮，点击回传自定义下载回调
+const renderSuffix = (option: CompressionArchiveTreeOption) => {
+  if (!option.isLeaf || !option.file) {
+    return undefined;
+  }
+  return h(
+    NButton,
+    {
+      text: true,
+      style: { fontSize: "24px", margin: "0 8px" },
+      onClick: (event: Event) => {
+        event?.stopPropagation();
+        onCustomDownload(option.file as File);
+      },
+    },
+    { default: () => h(NIcon, { component: DownloadOutline }) },
+  );
 };
 </script>
 
@@ -175,6 +222,50 @@ const fileLoader = async (
           :source="first.source as string"
           :archive-options="{ workerUrl: libarchiveWorkerUrl }"
           :file-loader="fileLoader"
+          @ready="onReady"
+          @error="onError"
+          @progress="onProgress"
+        />
+      </div>
+    </Variant>
+
+    <Variant title="关闭自动类型探测（autoDetectType=false）">
+      <div>
+        <compression-viewer
+          style="height: 500px"
+          :source="first.source as string"
+          :archive-options="{ workerUrl: libarchiveWorkerUrl }"
+          :auto-detect-type="false"
+          @ready="onReady"
+          @error="onError"
+          @progress="onProgress"
+        />
+      </div>
+    </Variant>
+
+    <Variant title="自定义文件类型探测（detectFileType）">
+      <div>
+        <compression-viewer
+          style="height: 500px"
+          :source="first.source as string"
+          :archive-options="{ workerUrl: libarchiveWorkerUrl }"
+          :detect-file-type="detectFileType"
+          @ready="onReady"
+          @error="onError"
+          @progress="onProgress"
+        />
+      </div>
+    </Variant>
+
+    <Variant title="自定义节点图标与后缀（renderFolderIcon / renderFileIcon / renderSuffix）">
+      <div>
+        <compression-viewer
+          style="height: 500px"
+          :source="first.source as string"
+          :archive-options="{ workerUrl: libarchiveWorkerUrl }"
+          :render-folder-icon="renderFolderIcon"
+          :render-file-icon="renderFileIcon"
+          :render-suffix="renderSuffix"
           @ready="onReady"
           @error="onError"
           @progress="onProgress"

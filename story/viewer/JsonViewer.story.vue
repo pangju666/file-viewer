@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { logEvent } from "histoire/client";
 import { isBlob, isPlainObject, isString } from "es-toolkit/predicate";
+import { ClipboardOutline } from "@vicons/ionicons5";
 import JsonViewer from "@/components/viewer/JsonViewer.vue";
 import { jsonFixtures } from "../fixtures/json.ts";
 import type {
@@ -434,6 +435,37 @@ const inlineJsonText =
           style="height: 480px"
           :source="first.source as string"
           :on-copy-success="onCopySuccess"
+          @ready="onReady"
+          @error="onError"
+          @progress="onProgress"
+          @empty-source="onEmptySource"
+        />
+      </div>
+    </Variant>
+
+    <Variant title="自定义复制按钮图标（copyIcon）">
+      <div>
+        <json-viewer
+          class="pangju-wh-100"
+          style="height: 480px"
+          :source="first.source as string"
+          :copy-icon="ClipboardOutline"
+          @ready="onReady"
+          @error="onError"
+          @progress="onProgress"
+          @empty-source="onEmptySource"
+        />
+      </div>
+    </Variant>
+
+    <Variant title="复制按钮位置偏移（copyButtonBottom + copyButtonLeft）">
+      <div>
+        <json-viewer
+          class="pangju-wh-100"
+          style="height: 480px"
+          :source="first.source as string"
+          :copy-button-bottom="24"
+          :copy-button-left="24"
           @ready="onReady"
           @error="onError"
           @progress="onProgress"

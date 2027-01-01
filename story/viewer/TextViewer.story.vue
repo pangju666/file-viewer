@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { logEvent } from "histoire/client";
 import { isBlob, isPlainObject, isString } from "es-toolkit/predicate";
+import { ClipboardOutline } from "@vicons/ionicons5";
 import TextViewer from "@/components/viewer/TextViewer.vue";
 import { textFixtures } from "../fixtures/text.ts";
 import type {
@@ -162,6 +163,58 @@ const inlineCodeText =
       </div>
     </Variant>
 
+    <Variant title="隐藏加载进度条（showProgressBar=false）">
+      <div class="pangju-wh-100" style="height: 240px">
+        <text-viewer
+          :source="localTextBlob"
+          :show-progress-bar="false"
+          @ready="onReady"
+          @error="onError"
+          @progress="onProgress"
+          @empty-source="onEmptySource"
+        />
+      </div>
+    </Variant>
+
+    <Variant title="自定义进度条高度（progressBarHeight=6）">
+      <div class="pangju-wh-100" style="height: 240px">
+        <text-viewer
+          :source="localTextBlob"
+          :progress-bar-height="6"
+          @ready="onReady"
+          @error="onError"
+          @progress="onProgress"
+          @empty-source="onEmptySource"
+        />
+      </div>
+    </Variant>
+
+    <Variant title="不去除代码首尾空白（trim=false）">
+      <div class="pangju-wh-100" style="height: 240px">
+        <text-viewer
+          :source="{ content: inlineCodeText, language: 'javascript' }"
+          :trim="false"
+          @ready="onReady"
+          @error="onError"
+          @progress="onProgress"
+          @empty-source="onEmptySource"
+        />
+      </div>
+    </Variant>
+
+    <Variant title="关闭自动语言检测（autoDetectLanguage=false）">
+      <div class="pangju-wh-100" style="height: 240px">
+        <text-viewer
+          :source="{ content: inlineCodeText }"
+          :auto-detect-language="false"
+          @ready="onReady"
+          @error="onError"
+          @progress="onProgress"
+          @empty-source="onEmptySource"
+        />
+      </div>
+    </Variant>
+
     <Variant title="内联文本（content）">
       <div class="pangju-wh-100" style="height: 200px">
         <text-viewer
@@ -192,6 +245,33 @@ const inlineCodeText =
         <text-viewer
           :source="localTextBlob"
           :on-copy-success="onCopySuccess"
+          @ready="onReady"
+          @error="onError"
+          @progress="onProgress"
+          @empty-source="onEmptySource"
+        />
+      </div>
+    </Variant>
+
+    <Variant title="自定义复制按钮图标（copyIcon）">
+      <div class="pangju-wh-100" style="height: 240px">
+        <text-viewer
+          :source="localTextBlob"
+          :copy-icon="ClipboardOutline"
+          @ready="onReady"
+          @error="onError"
+          @progress="onProgress"
+          @empty-source="onEmptySource"
+        />
+      </div>
+    </Variant>
+
+    <Variant title="复制按钮位置偏移（copyButtonBottom + copyButtonLeft）">
+      <div class="pangju-wh-100" style="height: 240px">
+        <text-viewer
+          :source="localTextBlob"
+          :copy-button-bottom="24"
+          :copy-button-left="24"
           @ready="onReady"
           @error="onError"
           @progress="onProgress"
@@ -270,7 +350,6 @@ const inlineCodeText =
 | `source`              | `string \| Blob \| ArrayBuffer \| TextViewerSource` | —             | 文本来源：地址字符串、本地 `Blob`/`ArrayBuffer`，或来源对象（字段见「来源 `source`」）                                                                          |
 | `showProgressBar`     | `boolean`                                           | `true`        | 是否显示加载进度条                                                                                                                                              |
 | `progressBarHeight`   | `number`                                            | 未设置        | 进度条高度（单位 px）                                                                                                                                           |
-| `loadingText`         | `string`                                            | `"加载中..."` | 加载进度条文案                                                                                                                                                  |
 | `contentLoader`       | `TextContentLoader<TextViewerSource>`               | —             | 自定义内容加载器：根据来源与编码读取并返回纯文本，缺省走内置读取逻辑；来源附加字段（`fileEncoding`、`language`、`extension`）从传入的 `source` 读取，不由返回值携带 |
 | `hljsMode`            | `"all" \| "register"`                               | `"all"`       | highlight.js 加载方式：`all` 全量包（内置全部语言），`register` 核心包 `lib/core`（按需注册语言）；**非响应式**，挂载后模块加载阶段读取，运行时变更不重新加载包 |
 | `showLineNumbers`     | `boolean`                                           | `true`        | 代码视图是否显示行号，仅代码视图生效                                                                                                                            |
@@ -292,4 +371,5 @@ const inlineCodeText =
 | `error`        | `error: Error \| FetchResponseError`         | 内容加载或解析失败，`error` 为错误对象或响应描述                                         |
 | `progress`     | `(processedSize: number, totalSize: number)` | 读取进度；`processedSize`/`totalSize` 为已读取与总大小（字节），`totalSize` 未知为 `NaN` |
 | `empty-source` | —                                            | 来源为空，未进入加载流程                                                                 |
+| `module-load-failed` | `(moduleName: string, error?: unknown)` | `highlight.js` 依赖模块加载失败，`moduleName` 为模块标识 |
 </docs>

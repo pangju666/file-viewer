@@ -180,6 +180,22 @@ const inlineMarkdownText =
       </div>
     </Variant>
 
+    <Variant title="透传 md-editor-v3 属性（viewerProps，代码折叠 + 行号）">
+      <div>
+        <markdown-viewer
+          class="pangju-wh-100"
+          style="height: 640px"
+          :source="first.source as string"
+          :viewer-props="{ codeFoldable: true, showCodeRowNumber: true }"
+          @ready="onReady"
+          @error="onError"
+          @progress="onProgress"
+          @module-load-failed="onModuleLoadFailed"
+          @empty-source="onEmptySource"
+        />
+      </div>
+    </Variant>
+
     <Variant title="小尺寸加载指示器（loadingSize=small）">
       <div>
         <markdown-viewer
