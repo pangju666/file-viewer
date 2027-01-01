@@ -3,12 +3,24 @@ import { h, ref, type VNode } from "vue";
 import type { JsonViewerProps } from "@/types/options.ts";
 import type { FetchResponseError, JsonTreeOption } from "@/types/common.ts";
 import { useTextContentLoader } from "@/hooks/useTextContentLoader.ts";
-import { NSpin, NScrollbar, NTree, type TreeOption, NEllipsis } from "naive-ui";
+import {
+  NSpin,
+  NScrollbar,
+  NTree,
+  NIcon,
+  NFloatButton,
+  NTooltip,
+  type TreeOption,
+  NEllipsis,
+} from "naive-ui";
 import JSON5 from "json5";
 import "@/assets/css/pangju.css";
+import { CopyOutline } from "@vicons/ionicons5";
 import { isFiniteNumber } from "@pangju666/utils/predicate";
 import { isFunction, isNil, isNotNil, isPrimitive } from "es-toolkit/predicate";
 import { nanoid } from "nanoid";
+import { copyToClipboard } from "@pangju666/utils/dom";
+import { message } from "@/utils/utils.ts";
 
 const props = withDefaults(defineProps<JsonViewerProps>(), {
   showLoading: true,
@@ -31,6 +43,9 @@ const props = withDefaults(defineProps<JsonViewerProps>(), {
   showArrayIndex: true,
   showDoubleQuotes: true,
   maxValueWidth: 240,
+  showCopy: true,
+  copyIcon: CopyOutline,
+  onCopySuccess: undefined,
 });
 
 const emits = defineEmits<{
@@ -51,7 +66,7 @@ const emits = defineEmits<{
   ): void;
 }>();
 
-const { loading, isCurrent } = useTextContentLoader({
+const { loading, isCurrent, result } = useTextContentLoader({
   source: () => props.source,
   contentLoader: props.contentLoader,
   onReady: (result, _source, isCurrent) => {
@@ -603,10 +618,37 @@ function renderArrayValues(values: unknown[]) {
       ]
     : valueNodes;
 }
+
+async function handleCopyButtonClick() {
+  if (isNotNil(result.value)) {
+    if (await copyToClipboard(result.value)) {
+      if (isFunction(props.onCopySuccess)) {
+        props.onCopySuccess();
+      } else {
+        message.success("复制成功");
+      }
+    }
+  }
+}
 </script>
 
 <template>
   <div>
+    <n-float-button
+      v-if="showCopy"
+      position="absolute"
+      right="15px"
+      top="15px"
+      style="z-index: 9999"
+      @click="handleCopyButtonClick"
+    >
+      <n-tooltip trigger="hover">
+        <template #trigger>
+          <n-icon :component="copyIcon" />
+        </template>
+        复制
+      </n-tooltip>
+    </n-float-button>
     <n-spin
       v-if="showLoading"
       :size="loadingSize"
@@ -615,21 +657,11 @@ function renderArrayValues(values: unknown[]) {
       content-class="pangju-wh-100"
       :show="loading || !isReady"
     >
-      <n-tree
-        v-if="virtualScroll"
-        virtual-scroll
-        class="pangju-wh-100"
-        :data="treeData"
-        :default-expand-all="defaultExpandAll"
-        :accordion="accordion"
-        :show-line="showLine"
-        block-node
-        expand-on-click
-        :render-label="renderLabel"
-        :indent="indent"
-      />
-      <n-scrollbar v-else class="pangju-wh-100" x-scrollable>
+      <slot :data="treeData">
         <n-tree
+          v-if="virtualScroll"
+          virtual-scroll
+          class="pangju-wh-100"
           :data="treeData"
           :default-expand-all="defaultExpandAll"
           :accordion="accordion"
@@ -639,24 +671,26 @@ function renderArrayValues(values: unknown[]) {
           :render-label="renderLabel"
           :indent="indent"
         />
-      </n-scrollbar>
+        <n-scrollbar v-else class="pangju-wh-100" x-scrollable>
+          <n-tree
+            :data="treeData"
+            :default-expand-all="defaultExpandAll"
+            :accordion="accordion"
+            :show-line="showLine"
+            block-node
+            expand-on-click
+            :render-label="renderLabel"
+            :indent="indent"
+          />
+        </n-scrollbar>
+      </slot>
     </n-spin>
     <div v-else class="pangju-wh-100">
-      <n-tree
-        v-if="virtualScroll"
-        virtual-scroll
-        class="pangju-wh-100"
-        :data="treeData"
-        :default-expand-all="defaultExpandAll"
-        :accordion="accordion"
-        :show-line="showLine"
-        block-node
-        expand-on-click
-        :render-label="renderLabel"
-        :indent="indent"
-      />
-      <n-scrollbar v-else class="pangju-wh-100" x-scrollable>
+      <slot :data="treeData">
         <n-tree
+          v-if="virtualScroll"
+          virtual-scroll
+          class="pangju-wh-100"
           :data="treeData"
           :default-expand-all="defaultExpandAll"
           :accordion="accordion"
@@ -666,7 +700,19 @@ function renderArrayValues(values: unknown[]) {
           :render-label="renderLabel"
           :indent="indent"
         />
-      </n-scrollbar>
+        <n-scrollbar v-else class="pangju-wh-100" x-scrollable>
+          <n-tree
+            :data="treeData"
+            :default-expand-all="defaultExpandAll"
+            :accordion="accordion"
+            :show-line="showLine"
+            block-node
+            expand-on-click
+            :render-label="renderLabel"
+            :indent="indent"
+          />
+        </n-scrollbar>
+      </slot>
     </div>
   </div>
 </template>

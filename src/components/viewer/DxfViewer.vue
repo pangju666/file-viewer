@@ -398,20 +398,19 @@ defineExpose({
 
 <template>
   <div>
-    <div v-if="showProgressBar" style="position: relative">
-      <n-progress
-        v-show="loading || !viewerReady"
-        class="pangju-progress-bar"
-        type="line"
-        :percentage="currentProgress"
-        indicator-placement="inside"
-        :height="progressBarHeight"
-        :processing="progressStatus === 'default'"
-        :status="progressStatus"
-      >
-        {{ progressText }}
-      </n-progress>
-    </div>
+    <n-progress
+      v-if="showProgressBar"
+      v-show="loading || !viewerReady"
+      class="pangju-progress-bar"
+      type="line"
+      :percentage="currentProgress"
+      indicator-placement="inside"
+      :height="progressBarHeight"
+      :processing="progressStatus === 'default'"
+      :status="progressStatus"
+    >
+      {{ progressText }}
+    </n-progress>
     <n-layout
       v-if="showLayerList"
       :has-sider="showLayerList"

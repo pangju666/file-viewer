@@ -327,6 +327,12 @@ export type JsonViewerProps = {
   showDoubleQuotes?: boolean;
   /** 文本值最大宽度（单位 px），默认 `240`；仅在非虚拟滚动下作为省略组件最大宽度，超出该宽度显示省略号 */
   maxValueWidth?: number;
+  /** 是否显示复制按钮（将当前预览文本复制到剪贴板），默认 `true` */
+  showCopy?: boolean;
+  /** 复制按钮图标组件，默认 `CopyOutline`（`@vicons/ionicons5`） */
+  copyIcon?: Component;
+  /** 复制成功后的回调；传入后替代内置“复制成功”消息提示，缺省时弹出内置成功提示 */
+  onCopySuccess?: () => void;
 };
 
 /**
@@ -387,6 +393,12 @@ export type XmlViewerProps = {
    * 标签文本内容最大宽度（单位 px），默认 `240`；仅未开启虚拟滚动时生效，开启虚拟滚动后宽度由虚拟列表布局控制。
    */
   maxContentWidth?: number;
+  /** 是否显示复制按钮（将当前预览文本复制到剪贴板），默认 `true` */
+  showCopy?: boolean;
+  /** 复制按钮图标组件，默认 `CopyOutline`（`@vicons/ionicons5`） */
+  copyIcon?: Component;
+  /** 复制成功后的回调；传入后替代内置“复制成功”消息提示，缺省时弹出内置成功提示 */
+  onCopySuccess?: () => void;
 };
 
 /**
@@ -447,6 +459,9 @@ export type TextViewerProps = {
    * 非响应式：在挂载后的依赖模块加载阶段读取，运行时变更不会重新加载对应 highlight.js 包。
    */
   hljsMode?: "all" | "register";
+  showCopy?: boolean;
+  copyIcon?: Component;
+  onCopySuccess: () => void;
 };
 
 /**

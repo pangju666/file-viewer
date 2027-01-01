@@ -638,23 +638,11 @@ const handleFetchProgress: ProgressCallback = (processedSize, totalSize) => {
       content-class="pangju-wh-100"
       :show="loading || !isReady"
     >
-      <n-tree
-        v-if="virtualScroll"
-        class="pangju-wh-100"
-        virtual-scroll
-        block-line
-        expand-on-click
-        :data="treeData"
-        :show-line="showLine"
-        :accordion="accordion"
-        :default-expand-all="defaultExpandAll"
-        :render-label="renderLabel"
-        :node-props="nodeProps"
-        :on-update:expanded-keys="updatePrefixWithExpand"
-        :indent="indent"
-      />
-      <n-scrollbar v-else class="pangju-wh-100" x-scrollable>
+      <slot :data="treeData">
         <n-tree
+          v-if="virtualScroll"
+          class="pangju-wh-100"
+          virtual-scroll
           block-line
           expand-on-click
           :data="treeData"
@@ -666,26 +654,28 @@ const handleFetchProgress: ProgressCallback = (processedSize, totalSize) => {
           :on-update:expanded-keys="updatePrefixWithExpand"
           :indent="indent"
         />
-      </n-scrollbar>
+        <n-scrollbar v-else class="pangju-wh-100" x-scrollable>
+          <n-tree
+            block-line
+            expand-on-click
+            :data="treeData"
+            :show-line="showLine"
+            :accordion="accordion"
+            :default-expand-all="defaultExpandAll"
+            :render-label="renderLabel"
+            :node-props="nodeProps"
+            :on-update:expanded-keys="updatePrefixWithExpand"
+            :indent="indent"
+          />
+        </n-scrollbar>
+      </slot>
     </n-spin>
     <div v-else class="pangju-wh-100">
-      <n-tree
-        v-if="virtualScroll"
-        class="pangju-wh-100"
-        virtual-scroll
-        block-line
-        expand-on-click
-        :data="treeData"
-        :show-line="showLine"
-        :accordion="accordion"
-        :default-expand-all="defaultExpandAll"
-        :render-label="renderLabel"
-        :node-props="nodeProps"
-        :on-update:expanded-keys="updatePrefixWithExpand"
-        :indent="indent"
-      />
-      <n-scrollbar v-else class="pangju-wh-100" x-scrollable>
+      <slot :data="treeData">
         <n-tree
+          v-if="virtualScroll"
+          class="pangju-wh-100"
+          virtual-scroll
           block-line
           expand-on-click
           :data="treeData"
@@ -697,7 +687,21 @@ const handleFetchProgress: ProgressCallback = (processedSize, totalSize) => {
           :on-update:expanded-keys="updatePrefixWithExpand"
           :indent="indent"
         />
-      </n-scrollbar>
+        <n-scrollbar v-else class="pangju-wh-100" x-scrollable>
+          <n-tree
+            block-line
+            expand-on-click
+            :data="treeData"
+            :show-line="showLine"
+            :accordion="accordion"
+            :default-expand-all="defaultExpandAll"
+            :render-label="renderLabel"
+            :node-props="nodeProps"
+            :on-update:expanded-keys="updatePrefixWithExpand"
+            :indent="indent"
+          />
+        </n-scrollbar>
+      </slot>
     </div>
   </div>
 </template>

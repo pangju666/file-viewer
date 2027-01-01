@@ -192,7 +192,7 @@ function handleProgress(processedSize: number, totalSize: number) {
 
 <template>
   <div ref="containerRef">
-    <div v-if="showProgressBar" style="position: relative">
+    <div v-if="showProgressBar" style="position: absolute">
       <n-progress
         v-show="loading"
         class="pangju-progress-bar"

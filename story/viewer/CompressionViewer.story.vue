@@ -182,6 +182,27 @@ const fileLoader = async (
       </div>
     </Variant>
 
+    <Variant title="自定义整树渲染（default 插槽）">
+      <div>
+        <compression-viewer
+          style="height: 500px"
+          :source="first.source as string"
+          :archive-options="{ workerUrl: libarchiveWorkerUrl }"
+          @ready="onReady"
+          @error="onError"
+          @progress="onProgress"
+        >
+          <template #default="{ data }">
+            <ul style="padding: 12px; margin: 0; list-style: none">
+              <li v-for="node in data" :key="node.entryName">
+                {{ node.entryName }}
+              </li>
+            </ul>
+          </template>
+        </compression-viewer>
+      </div>
+    </Variant>
+
     <Variant title="默认折叠节点（defaultExpandAll=false）">
       <div>
         <compression-viewer
@@ -382,6 +403,12 @@ const fileLoader = async (
 | `virtualScroll`    | `boolean`                                                                                  | `false`                                                | 是否启用树节点虚拟滚动；开启后需通过 CSS 为组件设置固定容器高度，否则虚拟列表无法正确计算可视区                                                                         |
 | `labelMaxWidth`    | `number`                                                                                   | `240`                                                  | 树节点名称文本的最大宽度（单位 px），主要用于限制长名称占用宽度、避免条目撑宽整行以配合横向滚动布局；仅在未开启虚拟滚动时生效，开启虚拟滚动后名称宽度由虚拟列表布局控制 |
 | `ellipsis`         | `boolean`                                                                                  | `true`                                                 | 是否开启树节点名称省略；开启 `virtualScroll` 时无论本项取值名称均按省略组件渲染，但不受 `labelMaxWidth` 宽度约束                                                        |
+
+## Slots
+
+| 插槽      | 作用域参数                             | 说明                                                                                            |
+| --------- | -------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `default` | `data: CompressionArchiveTreeOption[]` | 整树自定义渲染插槽；传入后替换内置树形展示，`data` 为解析后的顶层条目树节点数组，可据此自行渲染 |
 
 ## Events
 

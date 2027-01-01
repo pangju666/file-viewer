@@ -56,6 +56,10 @@ const localMarkdownBlob = new Blob(
   ],
   { type: "text/markdown; charset=utf-8" },
 );
+
+// 内联 Markdown 文本，通过 `content` 直接传入，无需 `source` 或网络请求
+const inlineMarkdownText =
+  "# 内联 Markdown\n\n通过 `content` 直接传入的 **Markdown** 文本，无需 `source` 或网络请求即可预览。";
 </script>
 
 <template>
@@ -136,6 +140,21 @@ const localMarkdownBlob = new Blob(
           class="pangju-wh-100"
           style="height: 640px"
           :source="localMarkdownBlob"
+          @ready="onReady"
+          @error="onError"
+          @progress="onProgress"
+          @module-load-failed="onModuleLoadFailed"
+          @empty-source="onEmptySource"
+        />
+      </div>
+    </Variant>
+
+    <Variant title="内联文本（content）">
+      <div>
+        <markdown-viewer
+          class="pangju-wh-100"
+          style="height: 320px"
+          :source="{ content: inlineMarkdownText }"
           @ready="onReady"
           @error="onError"
           @progress="onProgress"
@@ -255,10 +274,11 @@ const localMarkdownBlob = new Blob(
 
 类型为地址字符串、本地 `Blob`/`ArrayBuffer`，或文本来源对象 `TextSource`。
 
-| 字段           | 类型                            | 说明                                               |
-| -------------- | ------------------------------- | -------------------------------------------------- |
-| `source`       | `string \| Blob \| ArrayBuffer` | 文件本体：地址字符串、本地 `Blob` 或 `ArrayBuffer` |
-| `fileEncoding` | `string`                        | 文本编码，可选；缺省时按默认编码解析               |
+| 字段           | 类型                            | 说明                                                                      |
+| -------------- | ------------------------------- | ------------------------------------------------------------------------- |
+| `source`       | `string \| Blob \| ArrayBuffer` | 文件本体：地址字符串、本地 `Blob` 或 `ArrayBuffer`；与 `content` 二选一 |
+| `content`      | `string`                        | 内联文本内容；传入后直接作为预览文本，不再读取 `source`；与 `source` 二选一 |
+| `fileEncoding` | `string`                        | 文本解码编码，仅对 `source`（地址 / `Blob` / `ArrayBuffer`）生效；缺省按 UTF-8 解析 |
 
 ## Props
 

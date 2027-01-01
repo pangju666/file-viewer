@@ -28,6 +28,7 @@ const onProgress = (
   loadingProgress: number,
 ): void => logEvent("progress", { phase, loadingProgress });
 const onEmptySource = (): void => logEvent("empty-source", undefined);
+const onCopySuccess = (): void => logEvent("copy-success", undefined);
 
 // 自定义节点渲染：在键名外包裹一层方括号标记
 const customRenderLabel = (node: JsonTreeOption): string =>
@@ -81,6 +82,10 @@ const localJsonBlob = new Blob(
   ],
   { type: "application/json; charset=utf-8" },
 );
+
+// 内联 JSON 文本，通过 `content` 直接传入，无需 `source` 或网络请求
+const inlineJsonText =
+  '{"store":{"name":"Sample.Cat Store","sku":42,"tags":["demo","viewer"]}}';
 </script>
 
 <template>
@@ -131,6 +136,20 @@ const localJsonBlob = new Blob(
       </div>
     </Variant>
 
+    <Variant title="内联文本（content）">
+      <div>
+        <json-viewer
+          class="pangju-wh-100"
+          style="height: 320px"
+          :source="{ content: inlineJsonText }"
+          @ready="onReady"
+          @error="onError"
+          @progress="onProgress"
+          @empty-source="onEmptySource"
+        />
+      </div>
+    </Variant>
+
     <Variant title="自定义内容加载器（contentLoader）">
       <div>
         <json-viewer
@@ -173,6 +192,28 @@ const localJsonBlob = new Blob(
           @progress="onProgress"
           @empty-source="onEmptySource"
         />
+      </div>
+    </Variant>
+
+    <Variant title="自定义整树渲染（default 插槽）">
+      <div>
+        <json-viewer
+          class="pangju-wh-100"
+          style="height: 480px"
+          :source="first.source as string"
+          @ready="onReady"
+          @error="onError"
+          @progress="onProgress"
+          @empty-source="onEmptySource"
+        >
+          <template #default="{ data }">
+            <ul style="padding: 12px; margin: 0; list-style: none">
+              <li v-for="(node, index) in data" :key="index">
+                {{ node.keyName ?? "根节点" }}
+              </li>
+            </ul>
+          </template>
+        </json-viewer>
       </div>
     </Variant>
 
@@ -233,6 +274,18 @@ const localJsonBlob = new Blob(
           style="height: 480px"
           :source="localJsonBlob"
           :max-value-width="80"
+          @ready="onReady"
+          @error="onError"
+          @progress="onProgress"
+          @empty-source="onEmptySource"
+        />
+      </div>
+    </Variant>
+
+    <Variant title="横向滚动（窄容器，长条目 / 层级撑开横向滚动条）">
+      <div style="width: 360px; height: 480px">
+        <json-viewer
+          :source="localJsonBlob"
           @ready="onReady"
           @error="onError"
           @progress="onProgress"
@@ -359,6 +412,36 @@ const localJsonBlob = new Blob(
       </div>
     </Variant>
 
+    <Variant title="隐藏复制按钮（showCopy=false）">
+      <div>
+        <json-viewer
+          class="pangju-wh-100"
+          style="height: 480px"
+          :source="first.source as string"
+          :show-copy="false"
+          @ready="onReady"
+          @error="onError"
+          @progress="onProgress"
+          @empty-source="onEmptySource"
+        />
+      </div>
+    </Variant>
+
+    <Variant title="自定义复制成功回调（onCopySuccess）">
+      <div>
+        <json-viewer
+          class="pangju-wh-100"
+          style="height: 480px"
+          :source="first.source as string"
+          :on-copy-success="onCopySuccess"
+          @ready="onReady"
+          @error="onError"
+          @progress="onProgress"
+          @empty-source="onEmptySource"
+        />
+      </div>
+    </Variant>
+
     <Variant title="空地址（empty-source 事件）">
       <div>
         <json-viewer
@@ -418,10 +501,11 @@ const localJsonBlob = new Blob(
 
 类型为地址字符串、本地 `Blob`/`ArrayBuffer`，或文本来源对象 `TextSource`。
 
-| 字段           | 类型                            | 说明                                               |
-| -------------- | ------------------------------- | -------------------------------------------------- |
-| `source`       | `string \| Blob \| ArrayBuffer` | 文件本体：地址字符串、本地 `Blob` 或 `ArrayBuffer` |
-| `fileEncoding` | `string`                        | 文本编码，可选；缺省时按默认编码解析               |
+| 字段           | 类型                            | 说明                                                                                |
+| -------------- | ------------------------------- | ----------------------------------------------------------------------------------- |
+| `source`       | `string \| Blob \| ArrayBuffer` | 文件本体：地址字符串、本地 `Blob` 或 `ArrayBuffer`；与 `content` 二选一             |
+| `content`      | `string`                        | 内联文本内容；传入后直接作为预览文本，不再读取 `source`；与 `source` 二选一         |
+| `fileEncoding` | `string`                        | 文本解码编码，仅对 `source`（地址 / `Blob` / `ArrayBuffer`）生效；缺省按 UTF-8 解析 |
 
 ## Props
 
@@ -448,6 +532,15 @@ const localJsonBlob = new Blob(
 | `showArrayIndex`    | `boolean`                                     | `true`                  | 数组元素是否在键名位置显示索引序号                                                                            |
 | `showDoubleQuotes`  | `boolean`                                     | `true`                  | 字符串值是否包裹双引号展示                                                                                    |
 | `maxValueWidth`     | `number`                                      | `240`                   | 文本值最大宽度（单位 px）；仅在非虚拟滚动下作为省略组件最大宽度，超出该宽度显示省略号                         |
+| `showCopy`          | `boolean`                                     | `true`                  | 是否显示复制按钮（将当前预览文本复制到剪贴板）                                                                |
+| `copyIcon`          | `Component`                                   | `CopyOutline`           | 复制按钮图标组件（`@vicons/ionicons5`）                                                                       |
+| `onCopySuccess`     | `() => void`                                  | —                       | 复制成功后的回调；传入后替代内置“复制成功”消息提示，缺省时弹出内置成功提示                                    |
+
+## Slots
+
+| 插槽      | 作用域参数               | 说明                                                                                        |
+| --------- | ------------------------ | ------------------------------------------------------------------------------------------- |
+| `default` | `data: JsonTreeOption[]` | 整树自定义渲染插槽；传入后替换内置树形展示，`data` 为解析后的顶层树节点数组，可据此自行渲染 |
 
 ## Events
 
