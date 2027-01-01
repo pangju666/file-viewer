@@ -1,5 +1,6 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { describe, expect, it, vi } from "vitest";
+import { NDataTable } from "naive-ui";
 import CsvViewer from "@/components/viewer/CsvViewer.vue";
 import { UTF_8_CHARSET } from "@pangju666/utils/dom";
 import type { CsvViewerSource } from "@/types/common.ts";
@@ -230,10 +231,43 @@ describe("CsvViewer", () => {
     await flushPromises();
 
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(wrapper.text()).toContain("第10列");
-    expect(wrapper.text()).not.toContain("第11列");
+    expect(wrapper.text()).toContain("第11列");
+    expect(wrapper.text()).not.toContain("第12列");
     expect(wrapper.text()).toContain("line two, with \"quotes\" and a comma #0");
     expect(wrapper.emitted("ready")).toHaveLength(1);
+  });
+
+  it("设置 columnWidth 后按列宽求和计算横向滚动宽度", async () => {
+    stubFetch("never");
+    const wrapper = mount(CsvViewer, {
+      props: { source: { content: NO_HEADER_CSV }, columnWidth: 120 },
+    });
+    await flushPromises();
+
+    const table = wrapper.findComponent(NDataTable);
+    expect(table.props("scrollX")).toBe(360);
+  });
+
+  it("未设置 columnWidth 且未开 virtualScrollX 时不计算横向滚动宽度", async () => {
+    stubFetch("never");
+    const wrapper = mount(CsvViewer, {
+      props: { source: { content: NO_HEADER_CSV } },
+    });
+    await flushPromises();
+
+    const table = wrapper.findComponent(NDataTable);
+    expect(table.props("scrollX")).toBeUndefined();
+  });
+
+  it("未设置 columnWidth 但开启 virtualScrollX 时按兜底列宽 100 求和", async () => {
+    stubFetch("never");
+    const wrapper = mount(CsvViewer, {
+      props: { source: { content: NO_HEADER_CSV }, virtualScrollX: true },
+    });
+    await flushPromises();
+
+    const table = wrapper.findComponent(NDataTable);
+    expect(table.props("scrollX")).toBe(300);
   });
 
   it("linesProcessor 收到来源、读取配置与中断信号", async () => {

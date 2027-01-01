@@ -94,6 +94,10 @@ const heightCsvContent = `名称,备注\n${heightRows}`;
 
 // 万行样本，用于演示虚拟滚动
 const largeCsv = csvFixtures[csvFixtures.length - 1];
+
+// 按行返回行高（隔行交替），配合纵向虚拟滚动演示 heightForRow
+const rowHeight = (_rowData: object, index: number): number =>
+  index % 2 === 0 ? 56 : 40;
 </script>
 
 <template>
@@ -111,6 +115,7 @@ const largeCsv = csvFixtures[csvFixtures.length - 1];
         <csv-viewer
           style="height: 500px"
           class="pangju-wh-100"
+          :column-width="120"
           :source="toCsvSource(item)"
           @ready="onReady"
           @error="onError"
@@ -220,6 +225,21 @@ const largeCsv = csvFixtures[csvFixtures.length - 1];
       </div>
     </Variant>
 
+    <Variant title="自定义进度条高度（progressBarHeight）">
+      <div>
+        <csv-viewer
+          class="pangju-wh-100"
+          style="height: 320px"
+          :source="localCsvBlob"
+          :progress-bar-height="6"
+          @ready="onReady"
+          @error="onError"
+          @progress="onProgress"
+          @empty-source="onEmptySource"
+        />
+      </div>
+    </Variant>
+
     <Variant title="表格样式（striped + bordered + size=small）">
       <div>
         <csv-viewer
@@ -229,6 +249,37 @@ const largeCsv = csvFixtures[csvFixtures.length - 1];
           striped
           bordered
           size="small"
+          @ready="onReady"
+          @error="onError"
+          @progress="onProgress"
+          @empty-source="onEmptySource"
+        />
+      </div>
+    </Variant>
+
+    <Variant title="隐藏行 / 列分割线（singleColumn + singleLine）">
+      <div>
+        <csv-viewer
+          class="pangju-wh-100"
+          style="height: 320px"
+          :source="localCsvBlob"
+          :single-column="true"
+          :single-line="false"
+          @ready="onReady"
+          @error="onError"
+          @progress="onProgress"
+          @empty-source="onEmptySource"
+        />
+      </div>
+    </Variant>
+
+    <Variant title="分批大小（batchSize=20）">
+      <div>
+        <csv-viewer
+          class="pangju-wh-100"
+          style="height: 320px"
+          :source="{ content: inlineCsvText }"
+          :batch-size="20"
           @ready="onReady"
           @error="onError"
           @progress="onProgress"
@@ -284,13 +335,17 @@ const largeCsv = csvFixtures[csvFixtures.length - 1];
       </div>
     </Variant>
 
-    <Variant title="纵向虚拟滚动（virtualScroll=true，万行样本）">
+    <Variant title="纵向虚拟滚动（virtualScroll=true，固定表头与行高）">
       <div>
         <csv-viewer
           class="pangju-wh-100"
           style="height: 420px"
           :source="toCsvSource(largeCsv)"
           :virtual-scroll="true"
+          :virtual-scroll-header="true"
+          :header-height="48"
+          :min-row-height="48"
+          :height-for-row="rowHeight"
           @ready="onReady"
           @error="onError"
           @progress="onProgress"
@@ -299,7 +354,9 @@ const largeCsv = csvFixtures[csvFixtures.length - 1];
       </div>
     </Variant>
 
-    <Variant title="双向虚拟滚动（virtualScroll + virtualScrollX，万行 × 10 列）">
+    <Variant
+      title="双向虚拟滚动（virtualScroll + virtualScrollX，万行 × 10 列）"
+    >
       <div>
         <csv-viewer
           class="pangju-wh-100"
@@ -401,29 +458,29 @@ const largeCsv = csvFixtures[csvFixtures.length - 1];
 
 ## Props
 
-| 属性                  | 类型                                               | 默认值   | 说明                                                                                            |
-| --------------------- | -------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------- |
-| `source`              | `string \| Blob \| ArrayBuffer \| CsvViewerSource` | —        | CSV 来源：地址字符串、本地 `Blob`/`ArrayBuffer`，或来源对象（字段见「来源 `source`」）          |
-| `showProgressBar`     | `boolean`                                          | `true`   | 是否显示加载进度条                                                                              |
-| `progressBarHeight`   | `number`                                           | 未设置   | 进度条高度（单位 px）                                                                           |
-| `batchSize`           | `number`                                           | `100`    | 分批读取解析的行数，即每批推送到表格的数据量                                                    |
-| `linesProcessor`      | `TextLinesProcessor<CsvViewerSource>`              | —        | 自定义行批处理器：读取来源并经回调按批推送行内容，第二参携带编码、批次与引号识别配置；缺省走内置读取逻辑 |
-| `striped`             | `boolean`                                          | 缺省 undefined（naive 默认 `false`） | 是否显示斑马纹间隔行                                                                            |
-| `bordered`            | `boolean`                                          | 缺省 undefined（naive 默认 `true`）  | 是否显示表格边框                                                                                |
-| `singleColumn`        | `boolean`                                          | 缺省 undefined（naive 默认 `false`） | 是否隐藏行与行之间的横分割线（单元格 `border-bottom`）                                          |
-| `singleLine`          | `boolean`                                          | 缺省 undefined（naive 默认 `true`）  | 是否隐藏列与列之间的竖分割线（单元格 `border-right`）                                           |
-| `size`                | `"small" \| "medium" \| "large"`                   | 缺省 undefined（naive 默认 `medium`） | 表格尺寸档位                                                                                    |
-| `virtualScroll`       | `boolean`                                          | `false`  | 是否启用纵向行虚拟滚动；开启后需通过 CSS 为组件设置固定容器高度，否则虚拟列表无法正确计算可视区，详见 [Naive UI 纵向虚拟滚动](https://www.naiveui.com/zh-CN/components/data-table#virtual.vue) |
-| `virtualScrollX`      | `boolean`                                          | `false`  | 是否启用横向滚动；开启后按 `columnWidth` 求和计算横向滚动宽度，详见 [Naive UI 横向虚拟滚动](https://www.naiveui.com/zh-CN/components/data-table#virtual-x.vue) |
-| `columnWidth`         | `number`                                           | 未设置   | 固定列宽（单位 px）；设置后作为每列宽度，未设置且 `virtualScrollX` 开启时列宽兜底 `100`         |
-| `minRowHeight`        | `number`                                           | `48`     | 虚拟滚动时的最小行高（单位 px）                                                                 |
-| `heightForRow`        | `(rowData: object, index: number) => number`       | —        | 虚拟滚动时按行计算行高（单位 px）                                                               |
-| `virtualScrollHeader` | `boolean`                                          | `false`  | 虚拟滚动时是否固定表头                                                                          |
-| `headerHeight`        | `number`                                           | `48`     | 表头高度（单位 px），配合 `virtualScrollHeader` 使用                                            |
-| `maxHeight`           | `number \| string`                                 | 未设置   | 表格最大高度（单位 px 或 CSS 高度字符串）；仅 `flexHeight` 为 `false` 时生效                    |
-| `flexHeight`          | `boolean`                                          | `true`   | 表格是否撑满外层容器高度；为 `true` 时 `maxHeight` / `minHeight` 不生效                         |
-| `minHeight`           | `number \| string`                                 | 未设置   | 表格最小高度（单位 px 或 CSS 高度字符串）；仅 `flexHeight` 为 `false` 时生效                    |
-| `ellipsis`            | `boolean`                                          | `true`   | 是否开启单元格内容省略；为 `true` 时超出列宽的内容显示省略号并悬浮 tooltip                      |
+| 属性                  | 类型                                               | 默认值                                | 说明                                                                                                                                                                                           |
+| --------------------- | -------------------------------------------------- | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `source`              | `string \| Blob \| ArrayBuffer \| CsvViewerSource` | —                                     | CSV 来源：地址字符串、本地 `Blob`/`ArrayBuffer`，或来源对象（字段见「来源 `source`」）                                                                                                         |
+| `showProgressBar`     | `boolean`                                          | `true`                                | 是否显示加载进度条                                                                                                                                                                             |
+| `progressBarHeight`   | `number`                                           | 未设置                                | 进度条高度（单位 px）                                                                                                                                                                          |
+| `batchSize`           | `number`                                           | `100`                                 | 分批读取解析的行数，即每批推送到表格的数据量                                                                                                                                                   |
+| `linesProcessor`      | `TextLinesProcessor<CsvViewerSource>`              | —                                     | 自定义行批处理器：读取来源并经回调按批推送行内容，第二参携带编码、批次与引号识别配置；缺省走内置读取逻辑                                                                                       |
+| `striped`             | `boolean`                                          | 缺省 undefined（naive 默认 `false`）  | 是否显示斑马纹间隔行                                                                                                                                                                           |
+| `bordered`            | `boolean`                                          | 缺省 undefined（naive 默认 `true`）   | 是否显示表格边框                                                                                                                                                                               |
+| `singleColumn`        | `boolean`                                          | 缺省 undefined（naive 默认 `false`）  | 是否隐藏行与行之间的横分割线（单元格 `border-bottom`）                                                                                                                                         |
+| `singleLine`          | `boolean`                                          | 缺省 undefined（naive 默认 `true`）   | 是否隐藏列与列之间的竖分割线（单元格 `border-right`）                                                                                                                                          |
+| `size`                | `"small" \| "medium" \| "large"`                   | 缺省 undefined（naive 默认 `medium`） | 表格尺寸档位                                                                                                                                                                                   |
+| `virtualScroll`       | `boolean`                                          | `false`                               | 是否启用纵向行虚拟滚动；开启后需通过 CSS 为组件设置固定容器高度，否则虚拟列表无法正确计算可视区，详见 [Naive UI 纵向虚拟滚动](https://www.naiveui.com/zh-CN/components/data-table#virtual.vue) |
+| `virtualScrollX`      | `boolean`                                          | `false`                               | 是否启用横向虚拟滚动，透传给 naive-ui；未设置 `columnWidth` 时列宽兜底 `100` 并按 `100 × 列数` 计算横向滚动宽度，详见 [Naive UI 横向虚拟滚动](https://www.naiveui.com/zh-CN/components/data-table#virtual-x.vue)                                 |
+| `columnWidth`         | `number`                                           | 未设置                                | 固定列宽（单位 px）；设置后作为每列宽度，并自动按 `列宽 × 列数` 计算横向滚动宽度；未设置时若 `virtualScrollX` 开启，列宽兜底 `100`                                                                                                        |
+| `minRowHeight`        | `number`                                           | `48`                                  | 虚拟滚动时的最小行高（单位 px）                                                                                                                                                                |
+| `heightForRow`        | `(rowData: object, index: number) => number`       | —                                     | 虚拟滚动时按行计算行高（单位 px）                                                                                                                                                              |
+| `virtualScrollHeader` | `boolean`                                          | `false`                               | 虚拟滚动时是否固定表头                                                                                                                                                                         |
+| `headerHeight`        | `number`                                           | `48`                                  | 表头高度（单位 px），配合 `virtualScrollHeader` 使用                                                                                                                                           |
+| `maxHeight`           | `number \| string`                                 | 未设置                                | 表格最大高度（单位 px 或 CSS 高度字符串）；仅 `flexHeight` 为 `false` 时生效                                                                                                                   |
+| `flexHeight`          | `boolean`                                          | `true`                                | 表格是否撑满外层容器高度；为 `true` 时 `maxHeight` / `minHeight` 不生效                                                                                                                        |
+| `minHeight`           | `number \| string`                                 | 未设置                                | 表格最小高度（单位 px 或 CSS 高度字符串）；仅 `flexHeight` 为 `false` 时生效                                                                                                                   |
+| `ellipsis`            | `boolean`                                          | `true`                                | 是否开启单元格内容省略；为 `true` 时超出列宽的内容显示省略号并悬浮 tooltip                                                                                                                     |
 
 ## 事件
 

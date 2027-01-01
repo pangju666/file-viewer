@@ -7,7 +7,9 @@ import { computed, ref } from "vue";
 import "@/assets/css/pangju.css";
 import { isNotBlankString } from "@pangju666/utils/predicate";
 import { isNil, isNotNil, isPlainObject } from "es-toolkit/predicate";
-import { getProgressPercentage } from "@/utils/utils.ts";
+import { getProgressPercentage, parseCsvLine } from "@/utils/utils.ts";
+
+const defaultColumnWidth = 100 as const;
 
 const props = withDefaults(defineProps<CsvViewerProps>(), {
   showProgressBar: true,
@@ -80,7 +82,7 @@ const { loading, currentProgress, isCurrent } =
                 width: isNotNil(props.columnWidth)
                   ? props.columnWidth
                   : props.virtualScrollX
-                    ? 100
+                    ? defaultColumnWidth
                     : undefined,
               };
             });
@@ -95,7 +97,7 @@ const { loading, currentProgress, isCurrent } =
                 width: isNotNil(props.columnWidth)
                   ? props.columnWidth
                   : props.virtualScrollX
-                    ? 100
+                    ? defaultColumnWidth
                     : undefined,
               });
             }
@@ -156,13 +158,16 @@ const progressStatus = ref<
   "default" | "success" | "error" | "warning" | "info"
 >("default");
 
-const scrollX = computed(() =>
-  props.virtualScrollX &&
-  isNotNil(props.columnWidth) &&
-  columns.value.length > 0
-    ? props.columnWidth * columns.value.length
-    : undefined,
-);
+const scrollX = computed(() => {
+  if (columns.value.length > 0) {
+    if (isNotNil(props.columnWidth)) {
+      return props.columnWidth * columns.value.length;
+    } else if (props.virtualScrollX) {
+      return defaultColumnWidth * columns.value.length;
+    }
+  }
+  return undefined;
+});
 
 const tableMaxHeight = computed(() =>
   props.flexHeight ? undefined : props.maxHeight,
@@ -172,59 +177,14 @@ const tableMinHeight = computed(() =>
   props.flexHeight ? undefined : props.minHeight,
 );
 
+const dataTableClass = computed(() => (props.flexHeight ? "pangju-h-100" : ""));
+
 function handleProgress(processedSize: number, totalSize: number) {
   const percentage = getProgressPercentage(processedSize, totalSize);
   if (!Number.isNaN(percentage) && isCurrent()) {
     currentProgress.value = percentage;
     emits("progress", processedSize, totalSize);
   }
-}
-
-function parseCsvLine(line: string, separator: string): string[] {
-  const fields: string[] = [];
-  let field = "";
-  let inQuotes = false;
-  let i = 0;
-  const length = line.length;
-
-  while (i < length) {
-    const char = line[i];
-
-    if (inQuotes) {
-      if (char === '"') {
-        if (line[i + 1] === '"') {
-          field += '"';
-          i += 2;
-          continue;
-        }
-        inQuotes = false;
-        i += 1;
-        continue;
-      }
-      field += char;
-      i += 1;
-      continue;
-    }
-
-    if (char === '"') {
-      inQuotes = true;
-      i += 1;
-      continue;
-    }
-
-    if (char === separator) {
-      fields.push(field);
-      field = "";
-      i += 1;
-      continue;
-    }
-
-    field += char;
-    i += 1;
-  }
-
-  fields.push(field);
-  return fields;
 }
 </script>
 
@@ -244,11 +204,12 @@ function parseCsvLine(line: string, separator: string): string[] {
     </div>
     <slot :columns="columns" :data="tableData">
       <n-data-table
-        :class="props.flexHeight ? 'pangju-h-100' : ''"
+        :class="dataTableClass"
         :columns="columns"
         :data="tableData"
         :striped="striped"
         :virtual-scroll="virtualScroll"
+        :virtual-scroll-x="virtualScrollX"
         :bordered="bordered"
         :size="size"
         :single-column="singleColumn"
