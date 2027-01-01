@@ -18,16 +18,16 @@ import type {
   SphereImageViewerSource,
   DwgViewerSource,
   BinaryContentLoader,
-  XmlNodeTreeOption,
+  XmlTreeOption,
   CompressionArchiveTreeOption,
   CsvViewerSource,
   TextLinesProcessor,
+  JsonTreeOption,
 } from "@/types/common.ts";
 import type { DxfViewerOptions } from "dxf-viewer";
 import type Viewer from "viewerjs";
-import type { JsonViewerProps as Vue3JsonViewerProps } from "vue3-json-viewer";
 import type { MdPreviewProps } from "md-editor-v3";
-import type { Component, CSSProperties, VNodeChild } from "vue";
+import type { Component, VNodeChild } from "vue";
 import type { Lang, Region } from "@onlyoffice/doceditor-types";
 import type { ArchiveOptions } from "libarchive.js";
 import type {
@@ -208,7 +208,6 @@ export type DwgViewerProps = {
   /**
    * 自定义内容加载器：根据来源读取并返回二进制内容（`ArrayBuffer`），可异步；
    * 返回值作为 DWG 转换输入。默认 `undefined`（使用内置加载逻辑）。
-   * 来源附加字段（DXF 透传配置 `fonts`、`workerFactory`、`fileEncoding` 及标题 `title`）从传入的 `source` 读取，不由返回值携带。
    */
   contentLoader?: BinaryContentLoader<DwgViewerSource>;
   /**
@@ -219,10 +218,6 @@ export type DwgViewerProps = {
    * 透传给内嵌图片预览器（SVG 预览）的属性（剔除受控 `source`）。
    */
   imageViewerOptions?: Omit<ImageViewerProps, "source">;
-  /** 预览内容容器的自定义类名，缺省不附加 */
-  contentClass?: string;
-  /** 预览内容容器的自定义内联样式；可为 CSS 属性对象或样式字符串，缺省不附加 */
-  contentStyle?: CSSProperties | string;
 };
 
 /**
@@ -287,24 +282,51 @@ export type JsonViewerProps = {
   /**
    * 自定义内容加载器：根据来源与文件编码读取并返回 `JSON` 文本，可异步；
    * 返回值作为展示内容。默认 `undefined`（使用内置加载逻辑）。
-   * 来源附加字段（`fileEncoding`）从传入的 `source` 读取，不由返回值携带。
    */
   contentLoader?: TextContentLoader<TextSource>;
+  /** 括号、方括号与逗号等分隔符号颜色，默认 `rgb(118, 124, 130)` */
+  symbolColor?: string;
+  /** 键名颜色，默认 `#111111` */
+  keyColor?: string;
+  /** 数字值颜色，默认 `#4098fc` */
+  numberValueColor?: string;
+  /** 字符串值颜色，默认 `#42b983` */
+  stringValueColor?: string;
+  /** 布尔值（`true` / `false`）颜色，默认 `#fc1e70` */
+  booleanValueColor?: string;
+  /** `null` 值颜色，默认 `#e08331` */
+  nullValueColor?: string;
+  /** 是否将空对象 / 空数组及仅含原始值的简单数组合并进父节点一行展示，默认 `true`；为 `false` 时逐项展开为子节点 */
+  mergeText?: boolean;
+  /** 是否启用树节点虚拟滚动，默认 `false`；开启后需通过 CSS 为组件设置固定容器高度，否则虚拟列表无法正确计算可视区 */
+  virtualScroll?: boolean;
+  /** 是否默认展开全部树节点，默认 `true` */
+  defaultExpandAll?: boolean;
+  /** 是否启用手风琴模式（同一时间仅展开一个同级节点），默认 `false` */
+  accordion?: boolean;
+  /** 是否展示树节点之间的连接线，默认 `false` */
+  showLine?: boolean;
   /**
-   * 透传给 `vue3-json-viewer` 的属性（剔除受控的 `value`）。
+   * 树节点层级缩进宽度（单位 px），缺省时沿用 `n-tree` 默认值 `24`。
+   * 透传给树（`n-tree`）的 `indent` 属性。
    *
-   * 未传入时使用内置默认；一旦传入，将整体覆盖该默认配置。内置默认：
-   * - `copyable`：可复制，`true`；
-   * - `expanded`：默认展开，`true`；
-   * - `expandDepth`：展开深度，`10`。
-   *
-   * @see https://vjv-doc-qiuquanwu.vercel.app/#typescript%E6%94%AF%E6%8C%81
+   * @see https://www.naiveui.com/zh-CN/components/tree#Tree-Props
    */
-  viewerProps?: Omit<Vue3JsonViewerProps, "value">;
-  /** 预览内容容器的自定义类名，缺省不附加 */
-  contentClass?: string;
-  /** 预览内容容器的自定义内联样式；可为 CSS 属性对象或样式字符串，缺省不附加 */
-  contentStyle?: CSSProperties | string;
+  indent?: number;
+  /**
+   * 自定义树节点的渲染函数；传入后替换内置按类型渲染，返回该节点在树中展示的内容。缺省使用内置节点渲染。
+   *
+   * @param node 当前 JSON 树节点
+   */
+  renderLabel?: (node: JsonTreeOption) => VNodeChild;
+  /** 是否省略截断字符串、数字及合并展示的简单数组值，默认 `true`；为 `true` 且非虚拟滚动时，超出 `maxValueWidth` 宽度显示省略号 */
+  ellipsis?: boolean;
+  /** 数组元素是否在键名位置显示索引序号，默认 `true` */
+  showArrayIndex?: boolean;
+  /** 字符串值是否包裹双引号展示，默认 `true` */
+  showDoubleQuotes?: boolean;
+  /** 文本值最大宽度（单位 px），默认 `240`；仅在非虚拟滚动下作为省略组件最大宽度，超出该宽度显示省略号 */
+  maxValueWidth?: number;
 };
 
 /**
@@ -320,7 +342,6 @@ export type XmlViewerProps = {
   /**
    * 自定义内容加载器：根据来源与文件编码读取并返回 `XML` 文本，可异步；
    * 返回值作为展示内容。默认 `undefined`（使用内置加载逻辑）。
-   * 来源附加字段（`fileEncoding`）从传入的 `source` 读取，不由返回值携带。
    */
   contentLoader?: TextContentLoader<TextSource>;
   /** 注释节点的文字颜色，默认 `#6a737d` */
@@ -357,11 +378,15 @@ export type XmlViewerProps = {
    *
    * @param node 当前 XML 树节点
    */
-  renderNode?: (node: XmlNodeTreeOption) => VNodeChild;
-  /** 预览内容容器的自定义类名，缺省不附加 */
-  contentClass?: string;
-  /** 预览内容容器的自定义内联样式；可为 CSS 属性对象或样式字符串，缺省不附加 */
-  contentStyle?: CSSProperties | string;
+  renderLabel?: (node: XmlTreeOption) => VNodeChild;
+  /**
+   * 是否省略截断标签文本内容；为 `true`（或开启 `virtualScroll`）时用省略组件渲染，超出 `maxContentWidth` 宽度显示省略号，默认 `true`。
+   */
+  ellipsis?: boolean;
+  /**
+   * 标签文本内容最大宽度（单位 px），默认 `240`；仅未开启虚拟滚动时生效，开启虚拟滚动后宽度由虚拟列表布局控制。
+   */
+  maxContentWidth?: number;
 };
 
 /**
@@ -390,13 +415,8 @@ export type MarkdownViewerProps = {
   /**
    * 自定义内容加载器：根据来源与文件编码读取并返回 `Markdown` 文本，可异步；
    * 返回值作为展示内容。默认 `undefined`（使用内置加载逻辑）。
-   * 来源附加字段（`fileEncoding`）从传入的 `source` 读取，不由返回值携带。
    */
   contentLoader?: TextContentLoader<TextSource>;
-  /** 预览内容容器的自定义类名，缺省不附加 */
-  contentClass?: string;
-  /** 预览内容容器的自定义内联样式；可为 CSS 属性对象或样式字符串，缺省不附加 */
-  contentStyle?: CSSProperties | string;
 };
 
 /**
@@ -413,7 +433,6 @@ export type TextViewerProps = {
   loadingText?: string;
   /** 自定义内容加载器：根据来源与文件编码读取并返回纯文本，可异步；
    * 返回值作为展示内容。默认 `undefined`（使用内置加载逻辑）。
-   * 来源附加字段（`fileEncoding`、`language`）从传入的 `source` 读取，不由返回值携带。
    */
   contentLoader?: TextContentLoader<TextViewerSource>;
   /** 文本段落层级，取值 `1` / `2` / `3`（或其字符串形式），默认 `undefined`（缺省时不绑定，使用 `naive-ui` 段落自身默认层级）；仅普通段落视图生效 */
@@ -732,10 +751,17 @@ export type CompressionViewerProps = {
   showLine?: boolean;
   /** 是否启用树节点虚拟滚动，默认 `false`；开启后需通过 CSS 为组件设置固定容器高度，否则虚拟列表无法正确计算可视区 */
   virtualScroll?: boolean;
-  /** 预览内容容器的自定义类名，缺省不附加 */
-  contentClass?: string;
-  /** 预览内容容器的自定义内联样式；可为 CSS 属性对象或样式字符串，缺省不附加 */
-  contentStyle?: CSSProperties | string;
+  /**
+   * 树节点名称文本的最大宽度（单位 px），默认 `240`；仅在未开启虚拟滚动（`virtualScroll` 不为 `true`）时生效。
+   * 主要用于限制长名称占用的宽度，避免条目把整行撑宽、影响横向滚动布局，超出该宽度的部分显示省略号。
+   * 开启虚拟滚动时名称宽度由虚拟列表布局控制。
+   */
+  labelMaxWidth?: number;
+  /**
+   * 是否开启树节点名称省略，默认 `true`；为 `true` 时名称超出 `labelMaxWidth` 宽度后显示省略号。
+   * 注：开启 `virtualScroll` 时无论本项取值，名称均按省略组件渲染，但不受 `labelMaxWidth` 宽度约束。
+   */
+  ellipsis?: boolean;
 };
 
 /**
@@ -748,10 +774,6 @@ export type XmindViewerProps = {
   showLoading?: boolean;
   /** 加载指示器尺寸，可选 `"small"`、`"medium"`、`"large"` 或像素数值，默认 `"large"` */
   loadingSize?: "small" | "medium" | "large" | number;
-  /** 预览内容容器的自定义类名，缺省不附加 */
-  contentClass?: string;
-  /** 预览内容容器的自定义内联样式；可为 CSS 属性对象或样式字符串，缺省不附加 */
-  contentStyle?: CSSProperties | string;
   /**
    * 自定义内容加载器：根据来源读取并返回二进制内容（`ArrayBuffer`），可异步；
    * 返回值作为思维导图载入数据。默认 `undefined`（使用内置加载逻辑）。

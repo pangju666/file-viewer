@@ -5,6 +5,7 @@ import JsonViewer from "@/components/viewer/JsonViewer.vue";
 import { jsonFixtures } from "../fixtures/json.ts";
 import type {
   FetchResponseError,
+  JsonTreeOption,
   TextContentLoader,
   TextSource,
 } from "@/types/common.ts";
@@ -14,14 +15,23 @@ const brokenJson: string = "https://example.invalid/broken.json";
 
 const first = jsonFixtures[0];
 
+const fixtures = [...jsonFixtures];
+fixtures.pop();
+
+const large = jsonFixtures[2];
+
 const onReady = (): void => logEvent("ready", undefined);
 const onError = (error: Error | FetchResponseError): void =>
   logEvent("error", error);
-const onProgress = (phase: "fetch" | "parse", loadingProgress: number): void =>
-  logEvent("progress", { phase, loadingProgress });
-const onModuleLoadFailed = (moduleName: string, error?: unknown): void =>
-  logEvent("module-load-failed", { moduleName, error });
+const onProgress = (
+  phase: "fetch" | "parse" | "build",
+  loadingProgress: number,
+): void => logEvent("progress", { phase, loadingProgress });
 const onEmptySource = (): void => logEvent("empty-source", undefined);
+
+// 自定义节点渲染：在键名外包裹一层方括号标记
+const customRenderLabel = (node: JsonTreeOption): string =>
+  `[${node.keyName ?? "root"}]`;
 
 // 自定义加载器：读取来源 JSON 后包裹一层自定义字段，验证 contentLoader 走通；返回值须为合法 JSON 文本
 const shallowLoader: TextContentLoader<TextSource> = async (
@@ -50,9 +60,25 @@ const shallowLoader: TextContentLoader<TextSource> = async (
   return JSON.stringify({ custom: true, data });
 };
 
+// 含注释、未加引号键、单引号字符串与尾随逗号的有效 JSON5 文本
+const JSON5_SAMPLE = `{
+  // 这是一条 JSON5 注释
+  name: 'json5-demo',
+  version: 2,
+  active: true,
+  tags: ['alpha', 'beta',],
+  ratio: 0.5,
+  note: null,
+}`;
+
+// 自定义加载器：直接返回内联 JSON5 文本，演示标准 JSON 解析失败后回退 JSON5.parse
+const json5Loader: TextContentLoader<TextSource> = async () => JSON5_SAMPLE;
+
 // 本地 Blob 内容，直接传入无需发起网络请求
 const localJsonBlob = new Blob(
-  ['{"store":{"name":"Sample.Cat Store","sku":42,"tags":["demo","viewer"]}}'],
+  [
+    '{"store":{"name":"Sample.Cat Store","sku":42,"tags":["demo","viewer"], "single": ["test"], "singleObj":{"single": ["test"]}, "emptyArr": [], "emptyObj":{}}}',
+  ],
   { type: "application/json; charset=utf-8" },
 );
 </script>
@@ -60,7 +86,7 @@ const localJsonBlob = new Blob(
 <template>
   <Story title="JsonViewer JSON 预览" :layout="{ type: 'single' }" group="data">
     <Variant
-      v-for="(item, i) in jsonFixtures"
+      v-for="(item, i) in fixtures"
       :key="item.originalName"
       :title="`示例文件${i + 1}`"
     >
@@ -72,7 +98,6 @@ const localJsonBlob = new Blob(
           @ready="onReady"
           @error="onError"
           @progress="onProgress"
-          @module-load-failed="onModuleLoadFailed"
           @empty-source="onEmptySource"
         />
       </div>
@@ -87,7 +112,6 @@ const localJsonBlob = new Blob(
           @ready="onReady"
           @error="onError"
           @progress="onProgress"
-          @module-load-failed="onModuleLoadFailed"
           @empty-source="onEmptySource"
         />
       </div>
@@ -102,7 +126,6 @@ const localJsonBlob = new Blob(
           @ready="onReady"
           @error="onError"
           @progress="onProgress"
-          @module-load-failed="onModuleLoadFailed"
           @empty-source="onEmptySource"
         />
       </div>
@@ -118,27 +141,191 @@ const localJsonBlob = new Blob(
           @ready="onReady"
           @error="onError"
           @progress="onProgress"
-          @module-load-failed="onModuleLoadFailed"
           @empty-source="onEmptySource"
         />
       </div>
     </Variant>
 
-    <Variant title="查看器属性（viewerProps：折叠 + 关闭复制）">
+    <Variant title="JSON5 语法内容（注释 / 单引号 / 尾随逗号）">
       <div>
         <json-viewer
           class="pangju-wh-100"
           style="height: 320px"
           :source="first.source as string"
-          :viewer-props="{
-            copyable: false,
-            expanded: false,
-            expandDepth: 2,
-          }"
+          :content-loader="json5Loader"
           @ready="onReady"
           @error="onError"
           @progress="onProgress"
-          @module-load-failed="onModuleLoadFailed"
+          @empty-source="onEmptySource"
+        />
+      </div>
+    </Variant>
+
+    <Variant title="自定义节点渲染（renderLabel）">
+      <div>
+        <json-viewer
+          class="pangju-wh-100"
+          style="height: 480px"
+          :source="first.source as string"
+          :render-label="customRenderLabel"
+          @ready="onReady"
+          @error="onError"
+          @progress="onProgress"
+          @empty-source="onEmptySource"
+        />
+      </div>
+    </Variant>
+
+    <Variant title="自定义节点配色">
+      <div>
+        <json-viewer
+          class="pangju-wh-100"
+          style="height: 480px"
+          :source="first.source as string"
+          symbol-color="rgb(118, 124, 130)"
+          key-color="#111111"
+          number-value-color="#4098fc"
+          string-value-color="#42b983"
+          boolean-value-color="#fc1e70"
+          null-value-color="#e08331"
+          @ready="onReady"
+          @error="onError"
+          @progress="onProgress"
+          @empty-source="onEmptySource"
+        />
+      </div>
+    </Variant>
+
+    <Variant title="简单数组 / 空容器逐项展开（mergeText=false）">
+      <div>
+        <json-viewer
+          class="pangju-wh-100"
+          style="height: 480px"
+          :source="localJsonBlob"
+          :merge-text="false"
+          @ready="onReady"
+          @error="onError"
+          @progress="onProgress"
+          @empty-source="onEmptySource"
+        />
+      </div>
+    </Variant>
+
+    <Variant title="文本内容不省略（ellipsis=false）">
+      <div>
+        <json-viewer
+          class="pangju-wh-100"
+          style="height: 480px"
+          :source="localJsonBlob"
+          :ellipsis="false"
+          @ready="onReady"
+          @error="onError"
+          @progress="onProgress"
+          @empty-source="onEmptySource"
+        />
+      </div>
+    </Variant>
+
+    <Variant title="文本值窄宽度截断（maxValueWidth=80，未开启虚拟滚动）">
+      <div>
+        <json-viewer
+          class="pangju-wh-100"
+          style="height: 480px"
+          :source="localJsonBlob"
+          :max-value-width="80"
+          @ready="onReady"
+          @error="onError"
+          @progress="onProgress"
+          @empty-source="onEmptySource"
+        />
+      </div>
+    </Variant>
+
+    <Variant title="数组不显示索引、字符串不加引号">
+      <div>
+        <json-viewer
+          class="pangju-wh-100"
+          style="height: 480px"
+          :source="first.source as string"
+          :show-array-index="false"
+          :show-double-quotes="false"
+          @ready="onReady"
+          @error="onError"
+          @progress="onProgress"
+          @empty-source="onEmptySource"
+        />
+      </div>
+    </Variant>
+
+    <Variant title="手风琴模式（accordion=true）">
+      <div>
+        <json-viewer
+          class="pangju-wh-100"
+          style="height: 480px"
+          :source="first.source as string"
+          :accordion="true"
+          @ready="onReady"
+          @error="onError"
+          @progress="onProgress"
+          @empty-source="onEmptySource"
+        />
+      </div>
+    </Variant>
+
+    <Variant title="显示节点连接线（showLine=true）">
+      <div>
+        <json-viewer
+          class="pangju-wh-100"
+          style="height: 480px"
+          :source="first.source as string"
+          :show-line="true"
+          @ready="onReady"
+          @error="onError"
+          @progress="onProgress"
+          @empty-source="onEmptySource"
+        />
+      </div>
+    </Variant>
+
+    <Variant title="默认收起节点（defaultExpandAll=false）">
+      <div>
+        <json-viewer
+          class="pangju-wh-100"
+          style="height: 480px"
+          :source="first.source as string"
+          :default-expand-all="false"
+          @ready="onReady"
+          @error="onError"
+          @progress="onProgress"
+          @empty-source="onEmptySource"
+        />
+      </div>
+    </Variant>
+
+    <Variant title="自定义节点缩进（indent=32）">
+      <div>
+        <json-viewer
+          class="pangju-wh-100"
+          style="height: 480px"
+          :source="first.source as string"
+          :indent="32"
+          @ready="onReady"
+          @error="onError"
+          @progress="onProgress"
+          @empty-source="onEmptySource"
+        />
+      </div>
+    </Variant>
+
+    <Variant title="虚拟滚动（virtualScroll=true，需固定容器高度）">
+      <div>
+        <json-viewer
+          style="padding: 15px; height: 500px"
+          :source="large.source as string"
+          :virtual-scroll="true"
+          @ready="onReady"
+          @error="onError"
+          @progress="onProgress"
           @empty-source="onEmptySource"
         />
       </div>
@@ -154,7 +341,6 @@ const localJsonBlob = new Blob(
           @ready="onReady"
           @error="onError"
           @progress="onProgress"
-          @module-load-failed="onModuleLoadFailed"
           @empty-source="onEmptySource"
         />
       </div>
@@ -168,7 +354,6 @@ const localJsonBlob = new Blob(
           @ready="onReady"
           @error="onError"
           @progress="onProgress"
-          @module-load-failed="onModuleLoadFailed"
           @empty-source="onEmptySource"
         />
       </div>
@@ -183,7 +368,6 @@ const localJsonBlob = new Blob(
           @ready="onReady"
           @error="onError"
           @progress="onProgress"
-          @module-load-failed="onModuleLoadFailed"
           @empty-source="onEmptySource"
         />
       </div>
@@ -198,7 +382,6 @@ const localJsonBlob = new Blob(
           @ready="onReady"
           @error="onError"
           @progress="onProgress"
-          @module-load-failed="onModuleLoadFailed"
           @empty-source="onEmptySource"
         />
       </div>
@@ -209,7 +392,7 @@ const localJsonBlob = new Blob(
 <docs lang="md">
 # JsonViewer JSON 预览
 
-基于 [`vue3-json-viewer`](https://vjv-doc-qiuquanwu.vercel.app/#typescript%E6%94%AF%E6%8C%81) 的 JSON 预览组件，支持加载进度、文件编码、自定义内容加载器与查看器属性透传，并透传就绪、加载进度、错误与模块加载失败事件。
+将 JSON 文本解析后以树形结构展示的预览组件（基于 naive-ui 树组件）；标准 JSON 优先用 `JSON.parse`，解析失败后回退 `JSON5.parse`，兼容注释、单引号字符串、未加引号键、尾随逗号等 JSON5 语法。支持加载进度、文件编码、自定义内容加载器、节点配色与自定义节点渲染，并透传就绪、加载进度、错误与空来源事件。
 
 ## 基本用法
 
@@ -242,23 +425,36 @@ const localJsonBlob = new Blob(
 
 ## Props
 
-| 属性            | 类型                                          | 默认值                                                | 说明                                                                                            |
-| --------------- | --------------------------------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `source`        | `string \| Blob \| ArrayBuffer \| TextSource` | —                                                     | JSON 文本来源：地址字符串、本地 `Blob`/`ArrayBuffer`，或文本来源对象（字段见「来源 `source`」） |
-| `showLoading`   | `boolean`                                     | `true`                                                | 是否在预览区显示加载遮罩                                                                        |
-| `loadingSize`   | `"small" \| "medium" \| "large" \| number`    | `"large"`                                             | 加载指示器尺寸，可选尺寸档位或像素数值                                                          |
-| `contentLoader` | `TextContentLoader<TextSource>`               | —                                                     | 自定义内容加载器：根据来源与编码读取并返回 JSON 文本，缺省走内置读取逻辑                        |
-| `viewerProps`   | `Omit<Vue3JsonViewerProps, "value">`          | `{ copyable: true, expanded: true, expandDepth: 10 }` | 透传给 `vue3-json-viewer` 的属性，受控的 `value` 由组件内部绑定并剔除                           |
-| `contentClass`  | `string`                                      | —                                                     | 预览内容容器的自定义类名，缺省不附加                                                            |
-| `contentStyle`  | `CSSProperties \| string`                      | —                                                     | 预览内容容器的自定义内联样式，可为 CSS 属性对象或样式字符串，缺省不附加                          |
+| 属性                | 类型                                          | 默认值                  | 说明                                                                                                          |
+| ------------------- | --------------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `source`            | `string \| Blob \| ArrayBuffer \| TextSource` | —                       | JSON 文本来源：地址字符串、本地 `Blob`/`ArrayBuffer`，或文本来源对象（字段见「来源 `source`」）               |
+| `showLoading`       | `boolean`                                     | `true`                  | 是否在预览区显示加载遮罩                                                                                      |
+| `loadingSize`       | `"small" \| "medium" \| "large" \| number`    | `"large"`               | 加载指示器尺寸，可选尺寸档位或像素数值                                                                        |
+| `contentLoader`     | `TextContentLoader<TextSource>`               | —                       | 自定义内容加载器：根据来源与编码读取并返回 JSON 文本，缺省走内置读取逻辑                                      |
+| `symbolColor`       | `string`                                      | `rgb(118, 124, 130)`    | 括号、方括号与逗号等分隔符号颜色                                                                              |
+| `keyColor`          | `string`                                      | `#111111`               | 键名颜色                                                                                                      |
+| `numberValueColor`  | `string`                                      | `#4098fc`               | 数字值颜色                                                                                                    |
+| `stringValueColor`  | `string`                                      | `#42b983`               | 字符串值颜色                                                                                                  |
+| `booleanValueColor` | `string`                                      | `#fc1e70`               | 布尔值（`true` / `false`）颜色                                                                                |
+| `nullValueColor`    | `string`                                      | `#e08331`               | `null` 值颜色                                                                                                 |
+| `mergeText`         | `boolean`                                     | `true`                  | 是否将空对象 / 空数组及仅含原始值的简单数组合并进父节点一行展示；为 `false` 时逐项展开为子节点                |
+| `virtualScroll`     | `boolean`                                     | `false`                 | 是否启用树节点虚拟滚动；开启后需通过 CSS 为组件设置固定容器高度，否则虚拟列表无法正确计算可视区               |
+| `defaultExpandAll`  | `boolean`                                     | `true`                  | 是否默认展开全部树节点                                                                                        |
+| `accordion`         | `boolean`                                     | `false`                 | 是否启用手风琴模式（同一时间仅展开一个同级节点）                                                              |
+| `showLine`          | `boolean`                                     | `false`                 | 是否展示树节点之间的连接线                                                                                    |
+| `indent`            | `number`                                      | `24`（`n-tree` 默认值） | 树节点层级缩进宽度（单位 px）                                                                                 |
+| `renderLabel`       | `(node: JsonTreeOption) => VNodeChild`        | —                       | 自定义树节点渲染函数；传入后替换内置按类型渲染，返回该节点在树中展示的内容                                    |
+| `ellipsis`          | `boolean`                                     | `true`                  | 是否省略截断字符串、数字及合并展示的简单数组值；为 `true` 且非虚拟滚动时，超出 `maxValueWidth` 宽度显示省略号 |
+| `showArrayIndex`    | `boolean`                                     | `true`                  | 数组元素是否在键名位置显示索引序号                                                                            |
+| `showDoubleQuotes`  | `boolean`                                     | `true`                  | 字符串值是否包裹双引号展示                                                                                    |
+| `maxValueWidth`     | `number`                                      | `240`                   | 文本值最大宽度（单位 px）；仅在非虚拟滚动下作为省略组件最大宽度，超出该宽度显示省略号                         |
 
-## 事件
+## Events
 
-| 事件                 | 载荷                                                   | 说明                                                                                                                                                                                   |
-| -------------------- | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ready`              | —                                                      | 内容渲染完成后发出，同一来源仅触发一次                                                                                                                                                 |
-| `error`              | `error: Error \| FetchResponseError`                   | 内容加载或解析失败，`error` 为错误对象或响应描述                                                                                                                                       |
-| `progress`           | `(phase: "fetch" \| "parse", loadingProgress: number)` | 读取进度；`phase` 为当前阶段（`fetch` 读取文件 / `parse` 解析 JSON），`loadingProgress` 为该阶段百分比（0~100）；`fetch` 为连续读取百分比，`parse` 仅在阶段开始与结束上报 `0` 与 `100` |
-| `empty-source`       | —                                                      | 来源为空，未进入加载流程                                                                                                                                                               |
-| `module-load-failed` | `(moduleName: string, error?: unknown)`                | `vue3-json-viewer` 依赖模块加载失败，`moduleName` 为模块标识                                                                                                                           |
+| 事件           | 载荷                                                              | 说明                                                                                                                                                                                    |
+| -------------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ready`        | —                                                                 | 内容渲染完成后发出，同一来源仅触发一次                                                                                                                                                  |
+| `error`        | `error: Error \| FetchResponseError`                              | 内容加载或解析失败，`error` 为错误对象或响应描述                                                                                                                                        |
+| `progress`     | `(phase: "fetch" \| "parse" \| "build", loadingProgress: number)` | 读取进度；`phase` 为加载阶段，`loadingProgress` 为该阶段百分比；`fetch` 为地址下载连续进度（本地 `Blob`/`ArrayBuffer` 不触发），`parse`/`build` 拿不到分段进度，以 `0` 开始、`100` 结束 |
+| `empty-source` | —                                                                 | 来源为空，未进入加载流程                                                                                                                                                                |
 </docs>

@@ -1,24 +1,36 @@
 <script lang="ts" setup>
-import { computed, ref, shallowRef } from "vue";
+import { h, ref, type VNode } from "vue";
 import type { JsonViewerProps } from "@/types/options.ts";
-import { omit } from "es-toolkit/object";
-import type { FetchResponseError } from "@/types/common.ts";
+import type { FetchResponseError, JsonTreeOption } from "@/types/common.ts";
 import { useTextContentLoader } from "@/hooks/useTextContentLoader.ts";
-import { NSpin } from "naive-ui";
+import { NSpin, NScrollbar, NTree, type TreeOption, NEllipsis } from "naive-ui";
+import JSON5 from "json5";
 import "@/assets/css/pangju.css";
-import { isFiniteNumber, isNotBlankString } from "@pangju666/utils/predicate";
+import { isFiniteNumber } from "@pangju666/utils/predicate";
+import { isFunction, isNil, isNotNil, isPrimitive } from "es-toolkit/predicate";
+import { nanoid } from "nanoid";
 
 const props = withDefaults(defineProps<JsonViewerProps>(), {
   showLoading: true,
   loadingSize: "large",
-  viewerProps: () => ({
-    copyable: true,
-    expanded: true,
-    expandDepth: 10,
-  }),
   contentLoader: undefined,
-  contentClass: undefined,
-  contentStyle: undefined,
+  symbolColor: "rgb(118, 124, 130)",
+  keyColor: "#1F2225",
+  numberValueColor: "#2080F0",
+  stringValueColor: "#18A058",
+  booleanValueColor: "#D03050",
+  nullValueColor: "#F0A020",
+  mergeText: true,
+  defaultExpandAll: true,
+  accordion: false,
+  showLine: false,
+  virtualScroll: false,
+  indent: undefined,
+  ellipsis: true,
+  renderLabel: undefined,
+  showArrayIndex: true,
+  showDoubleQuotes: true,
+  maxValueWidth: 240,
 });
 
 const emits = defineEmits<{
@@ -28,52 +40,63 @@ const emits = defineEmits<{
   (e: "error", error: Error | FetchResponseError): void;
   /** 文件来源为空，未进入加载流程 */
   (e: "empty-source"): void;
-  /** 依赖模块加载失败，`moduleName` 为模块标识，`error` 为加载错误 */
-  (e: "module-load-failed", moduleName: string, error?: unknown): void;
   /**
-   * 读取进度。`phase` 为加载阶段：`fetch` 文件加载（下载/读取）、`parse` JSON 解析；
-   * `loadingProgress` 为该阶段进度：`fetch` 为连续读取百分比，`parse` 仅在阶段开始与结束上报 `0` 与 `100`。
+   * 读取进度。`phase` 为加载阶段：`fetch` 文件加载（下载/读取）、`parse` JSON / JSON5 解析、`build` 构建节点树；
+   * `loadingProgress` 为该阶段进度：`fetch` 为连续读取百分比，`parse` 与 `build` 仅在阶段开始与结束上报 `0` 与 `100`。
    */
-  (e: "progress", phase: "fetch" | "parse", loadingProgress: number): void;
+  (
+    e: "progress",
+    phase: "fetch" | "parse" | "build",
+    loadingProgress: number,
+  ): void;
 }>();
 
 const { loading, isCurrent } = useTextContentLoader({
   source: () => props.source,
   contentLoader: props.contentLoader,
-  onReady: (result) => {
+  onReady: (result, _source, isCurrent) => {
     if (!isCurrent()) {
       return;
     }
 
-    let json: Record<string, unknown>;
-    try {
-      if (isCurrent()) {
-        reportProgress("parse", 0);
-        json = JSON.parse(result);
-      } else {
-        return;
-      }
-    } catch (e) {
-      throw new Error("JSON解析失败", { cause: e });
+    let jsonData: Record<string, unknown>;
+    if (isCurrent()) {
+      reportProgress("parse", 0);
+      jsonData = parseJson(result);
+    } else {
+      return;
     }
 
     if (isCurrent()) {
-      jsonData.value = json;
+      reportProgress("parse", 100);
+    }
+
+    // eslint-disable-next-line no-useless-assignment
+    let treeOptions: JsonTreeOption[] = [];
+    if (isCurrent()) {
+      reportProgress("build", 0);
+      treeOptions = toTree(jsonData);
+    } else {
+      return;
+    }
+
+    if (isCurrent()) {
+      treeData.value = treeOptions;
       isReady.value = true;
 
-      reportProgress("parse", 100);
+      reportProgress("build", 100);
 
       emits("ready");
     }
   },
   onReset: () => {
-    jsonData.value = {};
+    treeData.value = [];
     isReady.value = false;
   },
   onError: (error) => {
     if (isCurrent()) {
       isReady.value = true;
-      jsonData.value = {};
+      treeData.value = [];
 
       emits("error", error);
     }
@@ -81,42 +104,146 @@ const { loading, isCurrent } = useTextContentLoader({
   onEmptySource: () => {
     if (isCurrent()) {
       isReady.value = true;
-      jsonData.value = {};
+      treeData.value = [];
 
       emits("empty-source");
-    }
-  },
-  onMounted: async () => {
-    try {
-      Vue3JsonViewer.value = (await import("vue3-json-viewer")).JsonViewer;
-      await import("vue3-json-viewer/dist/vue3-json-viewer.css");
-      return true;
-    } catch (e) {
-      emits("module-load-failed", "vue3-json-viewer", e);
-      return false;
     }
   },
   onProgress: handleFetchProgress,
 });
 
-const Vue3JsonViewer = shallowRef<unknown>();
-
 const loadingText = ref<string>();
 
 const isReady = ref<boolean>(false);
 
-const jsonData = ref<unknown>({});
+const treeData = ref<TreeOption[]>([]);
 
-const vueJsonViewerProps = computed(() =>
-  omit(props.viewerProps ?? {}, ["value" as never]),
-);
+function parseJson(content: string) {
+  try {
+    return JSON.parse(content);
+  } catch (e) {
+    try {
+      return JSON5.parse(content);
+    } catch {
+      throw new Error("不是有效的JSON内容", { cause: e });
+    }
+  }
+}
 
-const spinContentClass = computed(
-  () =>
-    `pangju-wh-100 "${isNotBlankString(props.contentClass) ? props.contentClass : ""}`,
-);
+function getPrimitiveType(
+  v: unknown,
+): "string" | "number" | "boolean" | "null" {
+  if (isNil(v)) {
+    return "null";
+  }
 
-function reportProgress(phase: "fetch" | "parse", loadingProgress: number) {
+  switch (typeof v) {
+    case "string":
+      return "string";
+    case "number":
+      return "number";
+    case "boolean":
+      return "boolean";
+    default:
+      return "null";
+  }
+}
+
+function isSimpleArray(value: unknown[]): boolean {
+  return value.every((item) => isPrimitive(item));
+}
+
+function toTree(
+  value: unknown,
+  keyName?: string,
+  index?: number,
+): JsonTreeOption[] {
+  if (isPrimitive(value)) {
+    return [
+      {
+        key: nanoid(),
+        keyName,
+        index,
+        value,
+        children: [],
+        isLeaf: true,
+        type: getPrimitiveType(value),
+      },
+    ];
+  }
+
+  const isArray = Array.isArray(value);
+
+  if (props.mergeText) {
+    const entries = isArray
+      ? (value as unknown[])
+      : Object.values(value as Record<string, unknown>);
+
+    if (entries.length === 0) {
+      return [
+        {
+          key: nanoid(),
+          keyName,
+          index,
+          value: isArray ? [] : {},
+          children: [],
+          isLeaf: true,
+          type: isArray ? "array-start" : "object-start",
+        },
+      ];
+    }
+
+    if (isArray && isSimpleArray(value as unknown[])) {
+      return [
+        {
+          key: nanoid(),
+          keyName,
+          index,
+          value: value as unknown[],
+          children: [],
+          isLeaf: true,
+          type: "array-start",
+        },
+      ];
+    }
+  }
+
+  const entryList = isArray
+    ? (value as unknown[]).map((item, i) => ({ k: undefined, v: item, i }))
+    : Object.entries(value as Record<string, unknown>).map(([k, v]) => ({
+        k,
+        v,
+        i: undefined,
+      }));
+
+  const startNode: JsonTreeOption = {
+    key: nanoid(),
+    keyName,
+    index,
+    children: [],
+    isLeaf: false,
+    type: isArray ? "array-start" : "object-start",
+  };
+
+  for (const { k, v, i } of entryList) {
+    startNode.children.push(...toTree(v, k, i));
+  }
+
+  const endNode: JsonTreeOption = {
+    key: nanoid(),
+    index,
+    children: [],
+    isLeaf: true,
+    type: isArray ? "array-end" : "object-end",
+  };
+
+  return [startNode, endNode];
+}
+
+function reportProgress(
+  phase: "fetch" | "parse" | "build",
+  loadingProgress: number,
+) {
   if (!isCurrent()) {
     return;
   }
@@ -130,6 +257,10 @@ function reportProgress(phase: "fetch" | "parse", loadingProgress: number) {
       loadingText.value = "正在解析文件...";
       emits("progress", "parse", loadingProgress);
       break;
+    case "build":
+      loadingText.value = "正在构建节点树...";
+      emits("progress", "build", loadingProgress);
+      break;
   }
 }
 
@@ -141,6 +272,337 @@ function handleFetchProgress(processedSize: number, totalSize: number) {
     );
   }
 }
+
+function renderLabel({ option }: { option: TreeOption }) {
+  const jsonOption = option as JsonTreeOption;
+
+  if (isFunction(props.renderLabel)) {
+    return props.renderLabel(jsonOption);
+  }
+
+  switch (jsonOption.type) {
+    case "object-start":
+      if (props.mergeText && jsonOption.children.length === 0) {
+        return h("span", [
+          renderKey(jsonOption),
+          h(
+            "span",
+            {
+              style: {
+                color: props.symbolColor,
+              },
+            },
+            "{ }",
+          ),
+        ]);
+      }
+
+      return h("span", [
+        renderKey(jsonOption),
+        h(
+          "span",
+          {
+            style: {
+              color: props.symbolColor,
+            },
+          },
+          "{",
+        ),
+      ]);
+    case "object-end":
+      return h(
+        "span",
+        {
+          style: {
+            color: props.symbolColor,
+          },
+        },
+        "}",
+      );
+    case "array-start":
+      if (props.mergeText && jsonOption.children.length === 0) {
+        return h(
+          "span",
+          {
+            style: "cursor: auto;user-select: text;",
+          },
+          [
+            renderKey(jsonOption),
+            h(
+              "span",
+              {
+                style: {
+                  color: props.symbolColor,
+                },
+              },
+              "[ ",
+            ),
+            ...(Array.isArray(jsonOption.value) && jsonOption.value.length > 0
+              ? renderArrayValues(jsonOption.value as unknown[])
+              : []),
+            h(
+              "span",
+              {
+                style: {
+                  color: props.symbolColor,
+                },
+              },
+              " ]",
+            ),
+          ],
+        );
+      }
+
+      return h("span", [
+        renderKey(jsonOption),
+        h(
+          "span",
+          {
+            style: {
+              color: props.symbolColor,
+            },
+          },
+          "[",
+        ),
+      ]);
+    case "array-end":
+      return h(
+        "span",
+        {
+          style: {
+            color: props.symbolColor,
+          },
+        },
+        "]",
+      );
+    case "string":
+      return h(
+        "span",
+        {
+          style: "cursor: auto;user-select: text;",
+        },
+        [
+          renderKey(jsonOption),
+          props.ellipsis
+            ? h(
+                NEllipsis,
+                {
+                  style: {
+                    color: props.stringValueColor,
+                    ...(!props.virtualScroll
+                      ? {
+                          "max-width": `${props.maxValueWidth}px`,
+                        }
+                      : {}),
+                  },
+                },
+                `${props.showDoubleQuotes ? '"' : ""}${jsonOption.value}${props.showDoubleQuotes ? '"' : ""}`,
+              )
+            : h(
+                "span",
+                {
+                  style: {
+                    color: props.stringValueColor,
+                  },
+                },
+                `${props.showDoubleQuotes ? '"' : ""}${jsonOption.value}${props.showDoubleQuotes ? '"' : ""}`,
+              ),
+        ],
+      );
+    case "number":
+      return h(
+        "span",
+        {
+          style: "cursor: auto;user-select: text;",
+        },
+        [
+          renderKey(jsonOption),
+          props.ellipsis
+            ? h(
+                NEllipsis,
+                {
+                  style: {
+                    color: props.numberValueColor,
+                    ...(!props.virtualScroll
+                      ? {
+                          "max-width": `${props.maxValueWidth}px`,
+                        }
+                      : {}),
+                  },
+                },
+                (jsonOption.value as number).toString(),
+              )
+            : h(
+                "span",
+                {
+                  style: {
+                    color: props.numberValueColor,
+                  },
+                },
+                (jsonOption.value as number).toString(),
+              ),
+        ],
+      );
+    case "boolean":
+      return h(
+        "span",
+        {
+          style: "cursor: auto;user-select: text",
+        },
+        [
+          renderKey(jsonOption),
+          h(
+            "span",
+            {
+              style: {
+                color: props.booleanValueColor,
+              },
+            },
+            jsonOption.value ? "true" : "false",
+          ),
+        ],
+      );
+    case "null":
+      return h(
+        "span",
+        {
+          style: "cursor: auto;user-select: text;",
+        },
+        [
+          renderKey(jsonOption),
+          h(
+            "span",
+            {
+              style: {
+                color: props.nullValueColor,
+              },
+            },
+            "null",
+          ),
+        ],
+      );
+    default:
+      break;
+  }
+}
+
+function renderKey(option: JsonTreeOption) {
+  return h(
+    "span",
+    {
+      style: {
+        color: props.keyColor,
+      },
+    },
+    isNotNil(option.keyName)
+      ? option.keyName + " : "
+      : isNotNil(option.index) && props.showArrayIndex
+        ? option.index + " : "
+        : "",
+  );
+}
+
+function renderArrayValues(values: unknown[]) {
+  const valueNodes: VNode[] = [];
+
+  for (let i = 0; i < values.length; i++) {
+    const value = values[i];
+    const type = getPrimitiveType(value);
+
+    switch (type) {
+      case "string":
+        valueNodes.push(
+          h(
+            "span",
+            {
+              style: {
+                color: props.stringValueColor,
+              },
+            },
+            `${props.showDoubleQuotes ? '"' : ""}${value}${props.showDoubleQuotes ? '"' : ""}`,
+          ),
+        );
+        break;
+      case "number":
+        valueNodes.push(
+          h(
+            "span",
+            {
+              style: {
+                color: props.numberValueColor,
+              },
+            },
+            (value as number).toString(),
+          ),
+        );
+        break;
+      case "boolean":
+        valueNodes.push(
+          h(
+            "span",
+            {
+              style: {
+                color: props.booleanValueColor,
+              },
+            },
+            value ? "true" : "false",
+          ),
+        );
+        break;
+      case "null":
+        valueNodes.push(
+          h(
+            "span",
+            {
+              style: {
+                color: props.nullValueColor,
+              },
+            },
+            "null",
+          ),
+        );
+        break;
+      default:
+        break;
+    }
+
+    if (i !== values.length - 1) {
+      valueNodes.push(
+        h(
+          "span",
+          {
+            style: {
+              color: props.symbolColor,
+            },
+          },
+          ", ",
+        ),
+      );
+    }
+  }
+
+  return props.ellipsis
+    ? [
+        h(
+          NEllipsis,
+          {
+            style: {
+              ...(!props.virtualScroll
+                ? {
+                    "max-width": `${props.maxValueWidth}px`,
+                  }
+                : {}),
+            },
+          },
+          {
+            default: () => h("span", valueNodes),
+            tooltip: () =>
+              h("div", { style: "text-align: center" }, values.join(", ")),
+          },
+        ),
+      ]
+    : valueNodes;
+}
 </script>
 
 <template>
@@ -150,32 +612,61 @@ function handleFetchProgress(processedSize: number, totalSize: number) {
       :size="loadingSize"
       class="pangju-wh-100"
       :description="loadingText"
-      :content-class="spinContentClass"
-      :content-style="contentStyle"
+      content-class="pangju-wh-100"
       :show="loading || !isReady"
     >
-      <div class="json-viewer pangju-wh-100">
-        <component
-          :is="Vue3JsonViewer"
-          v-if="Vue3JsonViewer"
-          v-bind="vueJsonViewerProps"
-          :value="jsonData"
-        ></component>
-      </div>
+      <n-tree
+        v-if="virtualScroll"
+        virtual-scroll
+        class="pangju-wh-100"
+        :data="treeData"
+        :default-expand-all="defaultExpandAll"
+        :accordion="accordion"
+        :show-line="showLine"
+        block-node
+        expand-on-click
+        :render-label="renderLabel"
+        :indent="indent"
+      />
+      <n-scrollbar v-else class="pangju-wh-100" x-scrollable>
+        <n-tree
+          :data="treeData"
+          :default-expand-all="defaultExpandAll"
+          :accordion="accordion"
+          :show-line="showLine"
+          block-node
+          expand-on-click
+          :render-label="renderLabel"
+          :indent="indent"
+        />
+      </n-scrollbar>
     </n-spin>
-    <div v-else class="json-viewer pangju-wh-100">
-      <component
-        :is="Vue3JsonViewer"
-        v-if="Vue3JsonViewer"
-        v-bind="vueJsonViewerProps"
-        :value="jsonData"
-      ></component>
+    <div v-else class="pangju-wh-100">
+      <n-tree
+        v-if="virtualScroll"
+        virtual-scroll
+        class="pangju-wh-100"
+        :data="treeData"
+        :default-expand-all="defaultExpandAll"
+        :accordion="accordion"
+        :show-line="showLine"
+        block-node
+        expand-on-click
+        :render-label="renderLabel"
+        :indent="indent"
+      />
+      <n-scrollbar v-else class="pangju-wh-100" x-scrollable>
+        <n-tree
+          :data="treeData"
+          :default-expand-all="defaultExpandAll"
+          :accordion="accordion"
+          :show-line="showLine"
+          block-node
+          expand-on-click
+          :render-label="renderLabel"
+          :indent="indent"
+        />
+      </n-scrollbar>
     </div>
   </div>
 </template>
-
-<style scoped lang="less">
-.json-viewer {
-  overflow: auto;
-}
-</style>

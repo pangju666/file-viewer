@@ -141,6 +141,7 @@
     "@pangju666/utils": "file:.yalc/@pangju666/utils",
     "@vicons/ionicons5": "^0.13.0",
     "es-toolkit": "^1.53.2",
+    "json5": "^2.2.3",
     "naive-ui": "^2.45.3",
     "nanoid": "^6.0.2"
   },

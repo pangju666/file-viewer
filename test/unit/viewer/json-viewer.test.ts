@@ -1,22 +1,26 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { describe, expect, it, vi } from "vitest";
+import { NEllipsis, NTree } from "naive-ui";
 import JsonViewer from "@/components/viewer/JsonViewer.vue";
+import type { JsonTreeOption } from "@/types/common.ts";
 import { UTF_8_CHARSET } from "@pangju666/utils/dom";
 
-const stubFetch = (
-  body: string,
-  init: { status?: number; contentType?: string } = {},
-) => {
-  const fetchMock = vi.fn(
-    async () =>
-      new Response(body, {
-        status: init.status ?? 200,
-        statusText: init.status === undefined ? "OK" : "Error",
-        headers: {
-          "Content-Type": init.contentType ?? "application/json",
-        },
-      }),
-  );
+type FetchInit = {
+  status?: number;
+  statusText?: string;
+  contentType?: string;
+};
+
+const stubFetch = (body: string, init: FetchInit = {}) => {
+  const response = () =>
+    new Response(body, {
+      status: init.status ?? 200,
+      statusText:
+        init.statusText ?? (init.status === undefined ? "OK" : "Error"),
+      headers: { "Content-Type": init.contentType ?? "application/json" },
+    });
+
+  const fetchMock = vi.fn(async () => response());
   vi.stubGlobal("fetch", fetchMock);
 
   return fetchMock;
@@ -24,18 +28,23 @@ const stubFetch = (
 
 const srcFixture = "https://example.com/a.json";
 
-// 等 onMounted 内动态 import("vue3-json-viewer") 完成、组件挂载，
-// 并冲干净加载 hook 内 fetch 的微任务后再返回
+// 含注释、未加引号键、单引号字符串与尾随逗号的有效 JSON5 文本
+const JSON5_SAMPLE = `{
+  // 这是一条 JSON5 注释
+  name: 'json5-demo',
+  version: 2,
+  active: true,
+  tags: ['alpha', 'beta',],
+  ratio: 0.5,
+  note: null,
+}`;
+
+// 挂载组件并冲干净加载 hook 内 fetch 的微任务；
+// 各用例按需等待 ready / 文本 / 错误事件，错误分支不会触发 ready
 const mountJson = async (props: Record<string, unknown> = {}) => {
   const wrapper = mount(JsonViewer, {
     props: { source: { source: srcFixture }, ...props },
   });
-  await vi.waitFor(
-    () => {
-      expect(wrapper.find(".jv-container").exists()).toBe(true);
-    },
-    { timeout: 5000, interval: 100 },
-  );
   await flushPromises();
   return wrapper;
 };
@@ -54,6 +63,7 @@ describe("JsonViewer", () => {
     await vi.waitFor(() => {
       expect(wrapper.text()).toContain("file-viewer");
     });
+    expect(wrapper.findComponent(NTree).exists()).toBe(true);
     expect(wrapper.emitted("ready")).toHaveLength(1);
     expect(wrapper.emitted("error")).toBeUndefined();
   });
@@ -71,7 +81,7 @@ describe("JsonViewer", () => {
       );
     });
     await vi.waitFor(() => {
-      expect(wrapper.find(".jv-code").text()).toContain("a");
+      expect(wrapper.text()).toContain("a");
     });
   });
 
@@ -90,6 +100,9 @@ describe("JsonViewer", () => {
     stubFetch("{}", { status: 404 });
     const wrapper = await mountJson();
 
+    await vi.waitFor(() => {
+      expect(wrapper.emitted("error")).toHaveLength(1);
+    });
     const [error] = wrapper.emitted("error")?.[0] ?? [];
     expect((error as { status: number }).status).toBe(404);
     expect(wrapper.emitted("ready")).toBeUndefined();
@@ -144,19 +157,39 @@ describe("JsonViewer", () => {
     });
 
     const [error] = wrapper.emitted("error")?.[0] ?? [];
-    expect((error as Error).message).toBe("JSON解析失败");
+    expect((error as Error).message).toBe("不是有效的JSON内容");
     expect(wrapper.emitted("ready")).toBeUndefined();
   });
 
-  it("关闭复制按钮（viewerProps.copyable 为 false）", async () => {
-    stubFetch('{"a":1}');
-    const copyableWrapper = await mountJson();
-    expect(copyableWrapper.find(".jv-button").exists()).toBe(true);
-
-    const plainWrapper = await mountJson({
-      viewerProps: { copyable: false },
+  it("JSON5 语法内容回退 JSON5.parse 解析并渲染", async () => {
+    const contentLoader = vi.fn(() => JSON5_SAMPLE);
+    const wrapper = await mountJson({
+      source: { source: srcFixture },
+      contentLoader,
     });
-    expect(plainWrapper.find(".jv-button").exists()).toBe(false);
+
+    await vi.waitFor(() => {
+      expect(wrapper.text()).toContain("json5-demo");
+    });
+    expect(wrapper.text()).toContain("alpha");
+    expect(wrapper.text()).toContain("beta");
+    expect(wrapper.emitted("ready")).toHaveLength(1);
+    expect(wrapper.emitted("error")).toBeUndefined();
+  });
+
+  it("renderLabel 自定义节点渲染并走通就绪流程", async () => {
+    stubFetch('{"name":"custom"}');
+    const renderLabel = vi.fn(
+      (node: JsonTreeOption) => `[${node.keyName ?? "root"}]`,
+    );
+    const wrapper = await mountJson({ renderLabel });
+
+    await vi.waitFor(() => {
+      expect(wrapper.text()).toContain("[name]");
+    });
+    expect(renderLabel).toHaveBeenCalled();
+    expect(wrapper.emitted("ready")).toHaveLength(1);
+    expect(wrapper.emitted("error")).toBeUndefined();
   });
 
   it("切换地址后重新加载", async () => {
@@ -242,15 +275,13 @@ describe("JsonViewer", () => {
 
   it("渲染嵌套对象结构", async () => {
     stubFetch('{"store":{"name":"Sample.Cat Store","sku":42}}');
-    const wrapper = await mountJson({
-      viewerProps: { expandDepth: 2 },
-    });
+    const wrapper = await mountJson();
 
     await vi.waitFor(() => {
       expect(wrapper.emitted("ready")).toHaveLength(1);
     });
     expect(wrapper.text()).toContain("Sample.Cat Store");
-    expect(wrapper.find(".jv-container").exists()).toBe(true);
+    expect(wrapper.findComponent(NTree).exists()).toBe(true);
     expect(wrapper.emitted("error")).toBeUndefined();
   });
 
@@ -329,5 +360,52 @@ describe("JsonViewer", () => {
     await vi.waitFor(() => {
       expect(wrapper.text()).toContain("blob-loader");
     });
+  });
+
+  it("加载过程按 fetch/parse/build 阶段上报进度", async () => {
+    const body = '{"name":"progress"}';
+    const fetchMock = vi.fn(
+      async () =>
+        new Response(body, {
+          status: 200,
+          headers: {
+            "Content-Type": "application/json",
+            "Content-Length": String(body.length),
+          },
+        }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const wrapper = mount(JsonViewer, {
+      props: { source: { source: srcFixture } },
+    });
+    await flushPromises();
+
+    const progressEvents = wrapper.emitted("progress") ?? [];
+    expect(progressEvents.length).toBeGreaterThan(0);
+    const phases = progressEvents.map(([phase]) => phase);
+    expect(phases).toContain("fetch");
+    expect(phases).toContain("parse");
+    expect(phases).toContain("build");
+    const [, loadingProgress] = progressEvents[0];
+    expect(loadingProgress).toBeTypeOf("number");
+  });
+
+  it("默认开启 ellipsis 时文本内容使用省略组件渲染", async () => {
+    stubFetch('{"name":"file-viewer"}');
+    const wrapper = await mountJson();
+    await vi.waitFor(() => {
+      expect(wrapper.text()).toContain("file-viewer");
+    });
+    expect(wrapper.findComponent(NEllipsis).exists()).toBe(true);
+  });
+
+  it("ellipsis=false 时文本内容不使用省略组件渲染", async () => {
+    stubFetch('{"name":"file-viewer"}');
+    const wrapper = await mountJson({ ellipsis: false });
+    await vi.waitFor(() => {
+      expect(wrapper.text()).toContain("file-viewer");
+    });
+    expect(wrapper.findComponent(NEllipsis).exists()).toBe(false);
   });
 });

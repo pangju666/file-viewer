@@ -55,7 +55,6 @@ npm install @pangju666/file-viewer
 | 3D 模型                         | `@babylonjs/core` `@babylonjs/lite` `@babylonjs/loaders` `@babylonjs/viewer` |
 | DXF 图纸                        | `three` `dxf-viewer`                                                         |
 | Markdown                        | `md-editor-v3`                                                               |
-| JSON                            | `vue3-json-viewer`                                                           |
 | Office / PDF（OnlyOffice 模式） | `@onlyoffice/document-editor-vue`                                            |
 
 > 运行时基础依赖（`vue`、`naive-ui` 等）已随包安装，`vue` 需作为宿主环境提供。

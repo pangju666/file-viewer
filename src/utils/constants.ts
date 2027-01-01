@@ -85,10 +85,14 @@ export const ONLY_OFFICE_SUPPORTED_PDF_EXTENSIONS = Object.freeze([
 /** JSON 文件的 MIME 类型列表。 */
 export const JSON_MIME_TYPES: string[] = Object.freeze([
   "application/json",
+  "application/json5",
 ]) as string[];
 
 /** JSON 文件的扩展名列表。 */
-export const JSON_EXTENSIONS: string[] = Object.freeze(["json"]) as string[];
+export const JSON_EXTENSIONS: string[] = Object.freeze([
+  "json",
+  "json5",
+]) as string[];
 
 /** HLS 播放列表的通用 MIME 类型列表。 */
 export const HLS_MIME_TYPES: string[] = Object.freeze([
@@ -491,6 +495,7 @@ export const MIME_TYPE_EXTENSION_MAP: Readonly<Map<string, string>> =
       ["text/tab-separated-values", "tsv"],
       [PDF_MIME_TYPE, "pdf"],
       ["application/json", "json"],
+      ["application/json5", "json5"],
       ["application/vnd.xmind.workbook", "xmind"],
       ["text/markdown", "md"],
       ["text/x-markdown", "md"],

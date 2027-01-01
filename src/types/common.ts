@@ -418,7 +418,7 @@ export type CompressionArchiveTreeOption = TreeOption & {
 };
 
 /** XML 树节点：在 naive-ui `TreeOption` 上附加 XML 节点的标签、属性、内容与类型信息。 */
-export type XmlNodeTreeOption = TreeOption & {
+export type XmlTreeOption = TreeOption & {
   /** 标签名；文本、注释节点无标签名，为 `undefined` */
   tagName?: string;
   /** 属性名值对，每项为 `[属性名, 属性值]` */
@@ -426,9 +426,25 @@ export type XmlNodeTreeOption = TreeOption & {
   /** 节点文字内容：文本/注释内容，或合并进标签的内部文本 */
   content?: string;
   /** 子节点列表 */
-  children: XmlNodeTreeOption[];
+  children: XmlTreeOption[];
   /** 节点类型：`open` 开标签、`closed` 闭标签、`self-closed` 自闭合标签、`content` 纯文本、`comment` XML 注释 */
   type: "open" | "closed" | "self-closed" | "content" | "comment";
+};
+
+export type JsonTreeOption = TreeOption & {
+  keyName?: string;
+  value?: unknown;
+  index?: number;
+  children: JsonTreeOption[];
+  type:
+    | "object-start"
+    | "object-end"
+    | "array-start"
+    | "array-end"
+    | "string"
+    | "number"
+    | "boolean"
+    | "null";
 };
 
 /**

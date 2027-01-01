@@ -50,6 +50,9 @@ importers:
       highlight.js:
         specifier: ^11.13.0
         version: 11.13.0
+      json5:
+        specifier: ^2.2.3
+        version: 2.2.3
       libarchive.js:
         specifier: ^2.0.2
         version: 2.0.2
