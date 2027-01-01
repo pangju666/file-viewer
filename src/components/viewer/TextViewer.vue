@@ -12,6 +12,7 @@ import {
 import { useTextContentLoader } from "@/hooks/useTextContentLoader.ts";
 import { ref } from "vue";
 import {
+  isFile,
   isFunction,
   isNil,
   isNotNil,
@@ -85,29 +86,34 @@ const { result, loading, currentProgress, isCurrent } =
       if (isCurrent()) {
         if (isPlainObject(source)) {
           let sourceLanguage: string | undefined;
-          if ("language" in source) {
+          if ("language" in source && isNotBlankString(source?.language)) {
             sourceLanguage = source?.language;
           }
 
-          if (!isNotBlankString(sourceLanguage) && props.autoDetectLanguage) {
+          if (isNil(sourceLanguage) && props.autoDetectLanguage) {
             let extension;
             if ("extension" in source) {
               extension = source.extension;
             }
-            if (
-              !isNotBlankString(extension) &&
-              "source" in source &&
-              isString(source?.source)
-            ) {
-              extension = getExtensionSync(source?.source);
+            if (!isNotBlankString(extension) && "source" in source) {
+              if (isString(source?.source)) {
+                extension = getExtensionSync(source?.source);
+              } else if (isFile(source?.source)) {
+                extension = getExtensionSync(source?.source.name);
+              }
             }
-
             sourceLanguage = extensionLanguageMap.get(extension);
           }
 
           language.value = sourceLanguage;
-        } else if (isString(source) && props.autoDetectLanguage) {
-          language.value = extensionLanguageMap.get(getExtensionSync(source));
+        } else if (props.autoDetectLanguage) {
+          if (isString(source)) {
+            language.value = extensionLanguageMap.get(getExtensionSync(source));
+          } else if (isFile(source)) {
+            language.value = extensionLanguageMap.get(
+              getExtensionSync((source as File).name),
+            );
+          }
         }
 
         isReady.value = true;

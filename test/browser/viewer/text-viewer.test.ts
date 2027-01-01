@@ -18,7 +18,7 @@ describe("TextViewer（浏览器挂载）", () => {
     );
     expect(wrapper.find(".text-viewer").exists()).toBe(true);
     await waitFor(() =>
-      expect(wrapper.find(".text-content").text()).toContain(
+      expect(wrapper.find(".__code__").text()).toContain(
         "Pine & Birch",
       ),
     );

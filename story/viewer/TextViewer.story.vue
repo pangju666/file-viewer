@@ -149,11 +149,11 @@ const inlineCodeText =
       </div>
     </Variant>
 
-    <Variant title="隐藏代码行号（showCodeLineNumbers=false）">
+    <Variant title="隐藏代码行号（showLineNumbers=false）">
       <div class="pangju-wh-100" style="height: 240px">
         <text-viewer
           :source="{ content: inlineCodeText, language: 'javascript' }"
-          :show-code-line-numbers="false"
+          :show-line-numbers="false"
           @ready="onReady"
           @error="onError"
           @progress="onProgress"
@@ -229,7 +229,7 @@ const inlineCodeText =
 <docs lang="md">
 # TextViewer 纯文本预览
 
-纯文本预览组件，支持文件编码、加载进度、自定义内容加载器与段落层级；组件内部按需加载 `highlight.js`，当来源携带 `language` 代码语言时，以代码视图（`n-code`）做语法高亮，否则以普通段落（`n-p`）渲染。透传就绪、加载进度、错误与空来源事件。
+纯文本预览组件，支持文件编码、加载进度与自定义内容加载器；组件内部按需加载 `highlight.js`，当来源携带 `language` 代码语言（或扩展名自动推断命中）时，以代码视图（`n-code`）做语法高亮，否则以普通段落（`pre.plain-text`）渲染。透传就绪、加载进度、错误与空来源事件。
 
 ## 基本用法
 
@@ -273,8 +273,8 @@ const inlineCodeText =
 | `loadingText`         | `string`                                            | `"加载中..."` | 加载进度条文案                                                                                                                                                  |
 | `contentLoader`       | `TextContentLoader<TextViewerSource>`               | —             | 自定义内容加载器：根据来源与编码读取并返回纯文本，缺省走内置读取逻辑；来源附加字段（`fileEncoding`、`language`、`extension`）从传入的 `source` 读取，不由返回值携带 |
 | `hljsMode`            | `"all" \| "register"`                               | `"all"`       | highlight.js 加载方式：`all` 全量包（内置全部语言），`register` 核心包 `lib/core`（按需注册语言）；**非响应式**，挂载后模块加载阶段读取，运行时变更不重新加载包 |
-| `showCodeLineNumbers` | `boolean`                                           | `true`        | 代码视图是否显示行号，仅代码视图生效                                                                                                                            |
-| `trimCode`            | `boolean`                                           | `true`        | 代码视图是否去除代码首尾空白，仅代码视图生效                                                                                                                    |
+| `showLineNumbers`     | `boolean`                                           | `true`        | 代码视图是否显示行号，仅代码视图生效                                                                                                                            |
+| `trim`                | `boolean`                                           | `true`        | 代码视图是否去除代码首尾空白，仅代码视图生效                                                                                                                    |
 | `autoDetectLanguage`  | `boolean`                                           | `true`        | 未显式指定 `language` 时，是否根据文件扩展名自动推断代码语言；为 `false` 时跳过自动推断，仅使用来源指定的语言                                                   |
 | `showCopy`            | `boolean`                                           | `true`        | 是否显示复制按钮（将当前预览文本复制到剪贴板）                                                                                                                  |
 | `copyIcon`            | `Component`                                         | `CopyOutline` | 复制按钮图标组件（`@vicons/ionicons5`）                                                                                                                         |

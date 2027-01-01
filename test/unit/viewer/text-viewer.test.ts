@@ -42,7 +42,7 @@ describe("TextViewer", () => {
       srcFixture,
       expect.objectContaining({ redirect: "error" }),
     );
-    expect(wrapper.find(".text-content").text()).toBe("hello world");
+    expect(wrapper.find(".__code__").text()).toBe("hello world");
     expect(wrapper.emitted("error")).toBeUndefined();
   });
 
@@ -73,7 +73,7 @@ describe("TextViewer", () => {
     const [processedSize, totalSize] = progressEvents[0];
     expect(totalSize).toBe(body.length);
     expect(processedSize).toBeGreaterThan(0);
-    expect(wrapper.find(".text-content").text()).toBe(body);
+    expect(wrapper.find(".__code__").text()).toBe(body);
   });
 
   it("加载对象地址时取 source 字段", async () => {
@@ -87,7 +87,7 @@ describe("TextViewer", () => {
       srcFixture,
       expect.objectContaining({ redirect: "error" }),
     );
-    expect(wrapper.find(".text-content").text()).toBe("encoded text");
+    expect(wrapper.find(".__code__").text()).toBe("encoded text");
   });
 
   it("空字符串地址发出 empty-source 且不发起请求", async () => {
@@ -130,7 +130,8 @@ describe("TextViewer", () => {
 
     const [error] = wrapper.emitted("error")?.[0] ?? [];
     expect((error as { status: number }).status).toBe(404);
-    expect(wrapper.find(".text-content").text()).toBe("");
+    expect(wrapper.find(".plain-text").exists()).toBe(false);
+    expect(wrapper.find(".n-code").exists()).toBe(false);
     expect(wrapper.emitted("ready")).toBeUndefined();
   });
 
@@ -167,7 +168,7 @@ describe("TextViewer", () => {
       expect.any(Function),
       expect.any(AbortSignal),
     );
-    expect(wrapper.find(".text-content").text()).toBe("loader text");
+    expect(wrapper.find(".__code__").text()).toBe("loader text");
     expect(wrapper.emitted("ready")).toHaveLength(1);
   });
 
@@ -189,7 +190,7 @@ describe("TextViewer", () => {
       expect.any(AbortSignal),
     );
     expect(wrapper.emitted("progress") ?? []).toContainEqual([50, 100]);
-    expect(wrapper.find(".text-content").text()).toBe("loader text");
+    expect(wrapper.find(".__code__").text()).toBe("loader text");
   });
 
   it("contentLoader 异步结果同样渲染", async () => {
@@ -199,7 +200,7 @@ describe("TextViewer", () => {
     });
     await flushPromises();
 
-    expect(wrapper.find(".text-content").text()).toBe("async loader text");
+    expect(wrapper.find(".__code__").text()).toBe("async loader text");
   });
 
   it("contentLoader 抛错时上报错误", async () => {
@@ -222,7 +223,7 @@ describe("TextViewer", () => {
       props: { source: { source: srcFixture } },
     });
     await flushPromises();
-    expect(wrapper.find(".text-content").text()).toBe("first");
+    expect(wrapper.find(".__code__").text()).toBe("first");
 
     fetchMock.mockImplementation(
       async () => new Response("second", { status: 200 }),
@@ -235,7 +236,7 @@ describe("TextViewer", () => {
       "https://example.com/b.txt",
       expect.objectContaining({ redirect: "error" }),
     );
-    expect(wrapper.find(".text-content").text()).toBe("second");
+    expect(wrapper.find(".__code__").text()).toBe("second");
     expect(wrapper.emitted("ready")).toHaveLength(2);
   });
 
@@ -250,7 +251,8 @@ describe("TextViewer", () => {
     await flushPromises();
 
     expect(wrapper.emitted("empty-source")).toHaveLength(1);
-    expect(wrapper.find(".text-content").text()).toBe("");
+    expect(wrapper.find(".plain-text").exists()).toBe(false);
+    expect(wrapper.find(".n-code").exists()).toBe(false);
   });
 
   it("Blob 入参直接读取文本，不发起请求", async () => {
@@ -260,8 +262,34 @@ describe("TextViewer", () => {
     await flushPromises();
 
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(wrapper.find(".text-content").text()).toBe("hello blob");
+    expect(wrapper.find(".plain-text").text()).toBe("hello blob");
     expect(wrapper.emitted("ready")).toHaveLength(1);
+  });
+
+  it("File 来源按文件名扩展名推断代码语言", async () => {
+    const file = new File(["# 标题内容"], "note.md", { type: "text/plain" });
+    const wrapper = mount(TextViewer, { props: { source: file } });
+    await vi.waitFor(
+      () => expect(wrapper.emitted("ready")).toHaveLength(1),
+      { timeout: 5000, interval: 100 },
+    );
+
+    expect(wrapper.find(".n-code").exists()).toBe(true);
+    expect(wrapper.find(".__code__").text()).toContain("标题内容");
+    expect(wrapper.emitted("error")).toBeUndefined();
+  });
+
+  it("对象来源中的 File 按文件名扩展名推断语言", async () => {
+    const file = new File(["对象内 File 文本"], "note.md", { type: "text/plain" });
+    const wrapper = mount(TextViewer, { props: { source: { source: file } } });
+    await vi.waitFor(
+      () => expect(wrapper.emitted("ready")).toHaveLength(1),
+      { timeout: 5000, interval: 100 },
+    );
+
+    expect(wrapper.find(".n-code").exists()).toBe(true);
+    expect(wrapper.find(".__code__").text()).toContain("对象内 File 文本");
+    expect(wrapper.emitted("error")).toBeUndefined();
   });
 
   it("Blob 入参时 contentLoader 收到 Blob 与 utf8 编码", async () => {
@@ -278,7 +306,7 @@ describe("TextViewer", () => {
       expect.any(Function),
       expect.any(AbortSignal),
     );
-    expect(wrapper.find(".text-content").text()).toBe("loader blob text");
+    expect(wrapper.find(".plain-text").text()).toBe("loader blob text");
   });
 
   it("非 utf-8 编码按指定编码解码响应体", async () => {
@@ -298,7 +326,7 @@ describe("TextViewer", () => {
     });
     await flushPromises();
 
-    expect(wrapper.find(".text-content").text()).toBe("gbk encoded text");
+    expect(wrapper.find(".__code__").text()).toBe("gbk encoded text");
     expect(wrapper.emitted("ready")).toHaveLength(1);
   });
 
@@ -316,7 +344,7 @@ describe("TextViewer", () => {
       expect.any(Function),
       expect.any(AbortSignal),
     );
-    expect(wrapper.find(".text-content").text()).toBe("async blob loader text");
+    expect(wrapper.find(".plain-text").text()).toBe("async blob loader text");
   });
 
   it("携带 language 时渲染代码视图", async () => {
@@ -331,20 +359,34 @@ describe("TextViewer", () => {
         interval: 100,
       },
     );
-    expect(wrapper.find(".n-p").exists()).toBe(false);
+    expect(wrapper.find(".plain-text").exists()).toBe(false);
   });
 
-  it("未携带 language 时回退普通段落", async () => {
+  it("未携带 language 且扩展名不命中时回退普通段落", async () => {
     stubFetch("plain text");
     const wrapper = mount(TextViewer, {
-      props: { source: { source: srcFixture } },
+      props: { source: { source: "https://example.com/doc" } },
     });
     await vi.waitFor(
-      () => expect(wrapper.find(".text-content").text()).toBe("plain text"),
+      () => expect(wrapper.find(".plain-text").text()).toBe("plain text"),
       { timeout: 5000, interval: 100 },
     );
 
-    expect(wrapper.find(".n-p").exists()).toBe(true);
+    expect(wrapper.find(".plain-text").exists()).toBe(true);
+    expect(wrapper.find(".n-code").exists()).toBe(false);
+  });
+
+  it("关闭自动检测时跳过扩展名推断，回退普通段落", async () => {
+    stubFetch("no detect text");
+    const wrapper = mount(TextViewer, {
+      props: { source: { source: srcFixture }, autoDetectLanguage: false },
+    });
+    await vi.waitFor(
+      () => expect(wrapper.find(".plain-text").text()).toBe("no detect text"),
+      { timeout: 5000, interval: 100 },
+    );
+
+    expect(wrapper.find(".plain-text").exists()).toBe(true);
     expect(wrapper.find(".n-code").exists()).toBe(false);
   });
 });
@@ -365,7 +407,7 @@ describe("TextViewer 真实远程样本", () => {
 
     await vi.waitFor(
       () => {
-        expect(wrapper.find(".text-content").text()).toContain("Section 1");
+        expect(wrapper.find(".__code__").text()).toContain("Section 1");
       },
       { timeout: 20000, interval: 300 },
     );
@@ -382,7 +424,7 @@ describe("TextViewer 真实远程样本", () => {
 
     await vi.waitFor(
       () => {
-        expect(wrapper.find(".text-content").text()).toContain(
+        expect(wrapper.find(".__code__").text()).toContain(
           "Sample Business Document",
         );
       },
