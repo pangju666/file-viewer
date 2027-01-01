@@ -159,3 +159,57 @@ export function getProgressPercentage(
   }
   return NaN;
 }
+
+/**
+ * 按分隔符解析单行 CSV 为字段数组：引号内的分隔符不作为分隔，连续两个双引号 `""` 转义为字面双引号。
+ *
+ * @param line 单行 CSV 文本（已按行拆分，不含换行符）
+ * @param separator 字段分隔符（单字符，如 `","`、`"\t"`、`";"`）
+ * @returns 解析后的字段数组，已剥离包裹引号并还原转义双引号
+ */
+export function parseCsvLine(line: string, separator: string): string[] {
+  const fields: string[] = [];
+  let field = "";
+  let inQuotes = false;
+  let i = 0;
+  const length = line.length;
+
+  while (i < length) {
+    const char = line[i];
+
+    if (inQuotes) {
+      if (char === '"') {
+        if (line[i + 1] === '"') {
+          field += '"';
+          i += 2;
+          continue;
+        }
+        inQuotes = false;
+        i += 1;
+        continue;
+      }
+      field += char;
+      i += 1;
+      continue;
+    }
+
+    if (char === '"') {
+      inQuotes = true;
+      i += 1;
+      continue;
+    }
+
+    if (char === separator) {
+      fields.push(field);
+      field = "";
+      i += 1;
+      continue;
+    }
+
+    field += char;
+    i += 1;
+  }
+
+  fields.push(field);
+  return fields;
+}

@@ -459,7 +459,7 @@ export type CsvViewerProps = {
   size?: "small" | "medium" | "large";
   /** 是否开启单元格内容省略；为 `true` 时超出列宽的内容显示省略号并悬浮 tooltip，默认 `true` */
   ellipsis?: boolean;
-  /** 固定列宽（单位 px），缺省 `undefined`（不固定列宽，宽度随内容）；设置后作为每列宽度，未设置且 `virtualScrollX` 开启时列宽兜底 `100` */
+  /** 固定列宽（单位 px），缺省 `undefined`（不固定列宽，宽度随内容）；设置后作为每列宽度，并自动按 `列宽 × 列数` 计算横向滚动宽度；未设置时若 `virtualScrollX` 开启，列宽兜底 `100` */
   columnWidth?: number;
   /**
    * 是否启用纵向行虚拟滚动，默认 `false`；开启后需通过 CSS 为组件设置固定容器高度，否则虚拟列表无法正确计算可视区
@@ -468,7 +468,8 @@ export type CsvViewerProps = {
    */
   virtualScroll?: boolean;
   /**
-   * 是否启用横向滚动；开启后按 `columnWidth` 求和计算横向滚动宽度，默认 `false`
+   * 是否启用横向虚拟滚动，默认 `false`；透传给 naive-ui 数据表格的 `virtual-scroll-x`；
+   * 未设置 `columnWidth` 时，列宽兜底 `100` 并按 `100 × 列数` 计算横向滚动宽度
    *
    * @see https://www.naiveui.com/zh-CN/components/data-table#virtual-x.vue
    */
