@@ -270,6 +270,17 @@ describe("CsvViewer", () => {
     expect(table.props("scrollX")).toBe(300);
   });
 
+  it("无列数时即使设置 columnWidth 或 virtualScrollX 也不计算横向滚动宽度", async () => {
+    stubFetch("never");
+    const wrapper = mount(CsvViewer, {
+      props: { source: { source: "" }, columnWidth: 120, virtualScrollX: true },
+    });
+    await flushPromises();
+
+    const table = wrapper.findComponent(NDataTable);
+    expect(table.props("scrollX")).toBeUndefined();
+  });
+
   it("linesProcessor 收到来源、读取配置与中断信号", async () => {
     const fetchMock = stubFetch("never");
     const processor = vi.fn(async (src, _options, onBatch) => {

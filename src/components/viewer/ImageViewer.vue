@@ -72,7 +72,7 @@ const { isCurrent, result } = useSourceLoader<
     return true;
   },
   load: (src) => getFileUrl(src) as string,
-  onReady: (result) => {
+  onReady: (result, _source, isCurrent) => {
     if (isNil(ViewerClass)) {
       emits("ready");
     } else {

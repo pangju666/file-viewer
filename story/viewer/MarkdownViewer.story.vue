@@ -271,8 +271,6 @@ const localMarkdownBlob = new Blob(
 | `catalogWidth`  | `number \| string`                                         | `350`     | 目录宽度（px 或合法 CSS 长度）                                                                      |
 | `contentLoader` | `TextContentLoader<TextSource>`                            | —         | 自定义内容加载器：根据来源与编码读取并返回 Markdown 文本，缺省走内置读取逻辑                        |
 | `viewerProps`   | `Omit<MdPreviewProps, "id" \| "modelValue" \| "editorId">` | —         | 透传给 `md-editor-v3` 的属性；正文 `modelValue` 由组件内部固定绑定并剔除编辑交互相关属性            |
-| `contentClass`  | `string`                                                    | —         | 预览内容容器的自定义类名，缺省不附加                                                              |
-| `contentStyle`  | `CSSProperties \| string`                                  | —         | 预览内容容器的自定义内联样式，可为 CSS 属性对象或样式字符串，缺省不附加                          |
 
 ## 事件
 

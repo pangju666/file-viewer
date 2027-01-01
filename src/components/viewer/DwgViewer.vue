@@ -25,8 +25,6 @@ const props = withDefaults(defineProps<DwgViewerProps>(), {
   loadingSize: "large",
   mode: "dxf",
   contentLoader: undefined,
-  contentClass: undefined,
-  contentStyle: undefined,
 });
 
 const emits = defineEmits<{
@@ -105,7 +103,7 @@ const { isCurrent, loading, currentSource } =
     },
     onProgress: (processedSize, totalSize) =>
       handleProgress("fetch", processedSize, totalSize),
-    onReady: (result) => {
+    onReady: (result, _source, isCurrent) => {
       if (isNil(libreDwg) || !isCurrent()) {
         viewerReady.value = true;
         return;
@@ -233,11 +231,6 @@ const imageSource = computed<ImageViewerSource>(() => {
   }
 });
 
-const spinContentClass = computed(
-  () =>
-    `pangju-wh-100 "${isNotBlankString(props.contentClass) ? props.contentClass : ""}`,
-);
-
 function releaseBlobUrl() {
   if (isNotBlankString(blobUrl.value)) {
     try {
@@ -322,8 +315,7 @@ function handleError(error?: Error) {
       :size="loadingSize"
       class="pangju-wh-100"
       :description="loadingText"
-      :content-class="spinContentClass"
-      :content-style="contentStyle"
+      content-class="pangju-wh-100"
       :show="loading || !viewerReady"
     >
       <div class="pangju-wh-100">

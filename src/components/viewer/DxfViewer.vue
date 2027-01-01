@@ -24,7 +24,7 @@ import {
 } from "es-toolkit/predicate";
 import { getProgressPercentage, hasFileUrl } from "@/utils/utils.ts";
 import { DEFAULT_DXF_VIEWER_OPTIONS } from "@/utils/constants.ts";
-import { isFiniteNumber, isNotBlankString } from "@pangju666/utils/predicate";
+import { isNotBlankString } from "@pangju666/utils/predicate";
 import { useSourceLoader } from "@/hooks/useSourceLoader.ts";
 import { UTF_8_CHARSET } from "@pangju666/utils/dom";
 
@@ -128,7 +128,7 @@ const { isCurrent, result } = useSourceLoader<
       workerFactory: isFunction(src.workerFactory) ? src.workerFactory : null,
     };
   },
-  onReady: async (result) => {
+  onReady: async (result, _source, isCurrent) => {
     if (isCurrent()) {
       if (currentEncoding !== result.fileEncoding) {
         currentEncoding = result.fileEncoding as string;
@@ -144,7 +144,7 @@ const { isCurrent, result } = useSourceLoader<
         initViewer(props.viewerOptions);
       }
 
-      if (isNotNil(viewer)) {
+      if (isNotNil(viewer) && isCurrent()) {
         await loadDxf(result);
       }
     }
@@ -206,7 +206,7 @@ watch(
         }
       }
 
-      if (isNotNil(result.value)) {
+      if (isNotNil(result.value) && isCurrent()) {
         loadDxf(result.value);
       }
     }
@@ -236,7 +236,7 @@ watch(
         }
       }
 
-      if (isNotNil(result.value)) {
+      if (isNotNil(result.value) && isCurrent()) {
         loadDxf(result.value);
       }
     }
@@ -310,7 +310,7 @@ function initViewer(options?: DxfViewerOptions) {
 }
 
 async function loadDxf(source: Exclude<DxfViewerSource, string>) {
-  if (!isCurrent() || isNil(viewer)) {
+  if (isNil(viewer)) {
     return;
   }
 

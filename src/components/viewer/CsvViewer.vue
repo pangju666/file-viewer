@@ -50,7 +50,7 @@ const { loading, currentProgress, isCurrent } =
     source: () => props.source,
     processor: props.linesProcessor,
     batchSize: props.batchSize,
-    onBatch: (lines, _startLineIndex, _totalLines, source) => {
+    onBatch: (lines, _startLineIndex, _totalLines, source, isCurrent) => {
       let hasHeader = false;
       let separator = ",";
       if (isPlainObject(source)) {
@@ -123,7 +123,7 @@ const { loading, currentProgress, isCurrent } =
         tableData.value.push(...rowsData);
       }
     },
-    onReady: () => {
+    onReady: (_result, _source, isCurrent) => {
       if (isCurrent()) {
         progressStatus.value = "success";
       }

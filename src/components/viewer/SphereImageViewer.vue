@@ -117,7 +117,7 @@ const { isCurrent, result } = useSourceLoader<
       return { panorama: source };
     }
   },
-  onReady: async (result) => {
+  onReady: async (result, _source, isCurrent) => {
     if (isCurrent()) {
       if (isNotNil(containerRef.value) && isNil(viewer)) {
         initViewer(

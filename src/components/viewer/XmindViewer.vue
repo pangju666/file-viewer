@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { computed, onUnmounted, ref, watch } from "vue";
+import { onUnmounted, ref, watch } from "vue";
 import type { XmindViewerProps } from "@/types/options.ts";
 import "@/assets/css/pangju.css";
 import { isNil, isNotNil } from "es-toolkit/predicate";
@@ -7,7 +7,7 @@ import type { FetchResponseError } from "@/types/common.ts";
 import { useBinaryContentLoader } from "@/hooks/useBinaryContentLoader.ts";
 import type { XMindEmbedViewer } from "xmind-embed-viewer";
 import { NSpin } from "naive-ui";
-import { isFiniteNumber, isNotBlankString } from "@pangju666/utils/predicate";
+import { isFiniteNumber } from "@pangju666/utils/predicate";
 
 const props = withDefaults(defineProps<XmindViewerProps>(), {
   showLoading: true,
@@ -16,8 +16,6 @@ const props = withDefaults(defineProps<XmindViewerProps>(), {
   viewerOptions: () => ({
     region: "cn",
   }),
-  contentClass: undefined,
-  contentStyle: undefined,
 });
 
 const emits = defineEmits<{
@@ -70,13 +68,15 @@ const { isCurrent, loading, result } = useBinaryContentLoader({
     }
   },
   onProgress: handleFetchProgress,
-  onReady: (result) => {
+  onReady: (result, _source, isCurrent) => {
     if (isNil(viewer)) {
       initViewer();
     }
 
-    viewerReady.value = true;
-    loadFile(result);
+    if (isCurrent()) {
+      viewerReady.value = true;
+      loadFile(result);
+    }
   },
   onError: (error) => {
     viewerReady.value = true;
@@ -104,7 +104,7 @@ watch(
       initViewer();
     }
 
-    if (isNotNil(result.value)) {
+    if (isNotNil(result.value) && isCurrent()) {
       loadFile(result.value);
     }
   },
@@ -113,11 +113,6 @@ watch(
 
 const loadingText = ref<string>("");
 const viewerReady = ref<boolean>(false);
-
-const spinContentClass = computed(
-  () =>
-    `pangju-wh-100 "${isNotBlankString(props.contentClass) ? props.contentClass : ""}`,
-);
 
 const handleViewerMapReady = () => {
   if (isCurrent()) {
@@ -128,7 +123,7 @@ const handleViewerMapReady = () => {
 };
 
 function loadFile(buffer: ArrayBuffer) {
-  if (isNotNil(viewer) && isCurrent()) {
+  if (isNotNil(viewer)) {
     reportProgress("render", 0);
     viewer.load(buffer);
   }
@@ -182,8 +177,7 @@ function initViewer() {
       :size="loadingSize"
       class="pangju-wh-100"
       :description="loadingText"
-      :content-class="spinContentClass"
-      :content-style="contentStyle"
+      content-class="pangju-wh-100"
       :show="loading || !viewerReady"
     >
       <div ref="containerRef" class="pangju-wh-100"></div>
