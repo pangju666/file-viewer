@@ -107,20 +107,22 @@ const { loading, currentProgress, isCurrent } =
           emits("ready");
         }
 
-        const rowsData = lines
-          .filter((line) => isNotBlankString(line))
-          .map((line) => {
-            const rowData: Record<string, string> = {};
-            parseCsvLine(line, separator).forEach((value, index) => {
-              rowData[`col-${index}`] = value;
+        if (columns.value.length > 0) {
+          const rowsData = lines
+            .filter((line) => isNotBlankString(line))
+            .map((line) => {
+              const rowData: Record<string, string> = {};
+              parseCsvLine(line, separator).forEach((value, index) => {
+                rowData[`col-${index}`] = value;
+              });
+              return rowData;
             });
-            return rowData;
-          });
-        if (headerFlag) {
-          rowsData.shift();
-        }
+          if (headerFlag) {
+            rowsData.shift();
+          }
 
-        tableData.value.push(...rowsData);
+          tableData.value.push(...rowsData);
+        }
       }
     },
     onReady: (_result, _source, isCurrent) => {

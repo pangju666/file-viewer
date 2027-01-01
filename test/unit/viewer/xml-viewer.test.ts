@@ -1,6 +1,6 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { describe, expect, it, vi } from "vitest";
-import { NTree } from "naive-ui";
+import { NEllipsis, NTree } from "naive-ui";
 import XmlViewer from "@/components/viewer/XmlViewer.vue";
 import { UTF_8_CHARSET } from "@pangju666/utils/dom";
 
@@ -135,17 +135,17 @@ describe("XmlViewer", () => {
     expect(wrapper.emitted("ready")).toBeUndefined();
   });
 
-  it("renderNode 自定义节点渲染并走通就绪流程", async () => {
+  it("renderLabel 自定义节点渲染并走通就绪流程", async () => {
     stubFetch(XML_SAMPLE);
-    const renderNode = vi.fn(
+    const renderLabel = vi.fn(
       (node: { tagName?: string }) => `[${node.tagName}]`,
     );
-    const wrapper = await mountXml({ renderNode });
+    const wrapper = await mountXml({ renderLabel });
 
     await vi.waitFor(() => {
       expect(wrapper.text()).toContain("[urlset]");
     });
-    expect(renderNode).toHaveBeenCalled();
+    expect(renderLabel).toHaveBeenCalled();
     expect(wrapper.emitted("ready")).toHaveLength(1);
     expect(wrapper.emitted("error")).toBeUndefined();
   });
@@ -315,5 +315,23 @@ describe("XmlViewer", () => {
     expect(phases).toContain("build");
     const [, loadingProgress] = progressEvents[0];
     expect(loadingProgress).toBeTypeOf("number");
+  });
+
+  it("默认开启 ellipsis 时文本内容使用省略组件渲染", async () => {
+    stubFetch(XML_SAMPLE);
+    const wrapper = await mountXml();
+    await vi.waitFor(() => {
+      expect(wrapper.text()).toContain("news/1");
+    });
+    expect(wrapper.findComponent(NEllipsis).exists()).toBe(true);
+  });
+
+  it("ellipsis=false 时文本内容不使用省略组件渲染", async () => {
+    stubFetch(XML_SAMPLE);
+    const wrapper = await mountXml({ ellipsis: false });
+    await vi.waitFor(() => {
+      expect(wrapper.text()).toContain("news/1");
+    });
+    expect(wrapper.findComponent(NEllipsis).exists()).toBe(false);
   });
 });

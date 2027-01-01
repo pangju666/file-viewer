@@ -1,15 +1,11 @@
 <script lang="ts" setup>
-import { ref, h, computed } from "vue";
+import { ref, h } from "vue";
 import type { XmlViewerProps } from "@/types/options.ts";
-import type { FetchResponseError, XmlNodeTreeOption } from "@/types/common.ts";
+import type { FetchResponseError, XmlTreeOption } from "@/types/common.ts";
 import { useTextContentLoader } from "@/hooks/useTextContentLoader.ts";
-import { NEllipsis, NSpin, NTree, type TreeOption } from "naive-ui";
+import { NEllipsis, NSpin, NTree, NScrollbar, type TreeOption } from "naive-ui";
 import "@/assets/css/pangju.css";
-import {
-  isNotEmptyString,
-  isFiniteNumber,
-  isNotBlankString,
-} from "@pangju666/utils/predicate";
+import { isNotEmptyString, isFiniteNumber } from "@pangju666/utils/predicate";
 import { nanoid } from "nanoid";
 import { isFunction, isNotNil } from "es-toolkit/predicate";
 
@@ -29,8 +25,8 @@ const props = withDefaults(defineProps<XmlViewerProps>(), {
   showLine: false,
   virtualScroll: false,
   indent: undefined,
-  contentClass: undefined,
-  contentStyle: undefined,
+  ellipsis: true,
+  maxContentWidth: 240,
 });
 
 const emits = defineEmits<{
@@ -54,7 +50,7 @@ const emits = defineEmits<{
 const { loading, isCurrent } = useTextContentLoader({
   source: () => props.source,
   contentLoader: props.contentLoader,
-  onReady: (result) => {
+  onReady: (result, _source, isCurrent) => {
     if (!isCurrent()) {
       return;
     }
@@ -71,7 +67,7 @@ const { loading, isCurrent } = useTextContentLoader({
     }
 
     // eslint-disable-next-line no-useless-assignment
-    let treeOptions: XmlNodeTreeOption[] = [];
+    let treeOptions: XmlTreeOption[] = [];
     if (isCurrent()) {
       reportProgress("build", 0);
       treeOptions = toTree(document);
@@ -118,23 +114,18 @@ const treeData = ref<TreeOption[]>([]);
 
 const isReady = ref<boolean>(false);
 
-const spinContentClass = computed(
-  () =>
-    `pangju-wh-100 "${isNotBlankString(props.contentClass) ? props.contentClass : ""}`,
-);
-
 function parseXml(content: string) {
   const xmlDocument = parser.parseFromString(content, "application/xml");
 
   const parserError = xmlDocument.querySelector("parsererror");
   if (parserError) {
-    throw new Error("XML解析失败");
+    throw new Error("不是有效的XML内容");
   }
 
   return xmlDocument;
 }
 
-function toTree(document: Document): XmlNodeTreeOption[] {
+function toTree(document: Document): XmlTreeOption[] {
   const options = [
     toTreeOption(
       document.documentElement,
@@ -161,8 +152,8 @@ function toTreeOption(
   node: Element,
   mergeText: boolean,
   includeComments: boolean,
-): XmlNodeTreeOption {
-  const item: XmlNodeTreeOption = {
+): XmlTreeOption {
+  const item: XmlTreeOption = {
     key: nanoid(),
     tagName: node.nodeName,
     attrs: [],
@@ -278,10 +269,10 @@ function renderAttrs(attrs: [string, string][]) {
 }
 
 function renderLabel({ option }: { option: TreeOption }) {
-  const xmlOption = option as XmlNodeTreeOption;
+  const xmlOption = option as XmlTreeOption;
 
-  if (isFunction(props.renderNode)) {
-    return props.renderNode(xmlOption);
+  if (isFunction(props.renderLabel)) {
+    return props.renderLabel(xmlOption);
   }
 
   switch (xmlOption.type) {
@@ -293,18 +284,12 @@ function renderLabel({ option }: { option: TreeOption }) {
         },
         [
           h("span", "<!-- "),
-          h(NEllipsis, xmlOption.content),
+          renderContent(xmlOption.content ?? "", false),
           h("span", " -->"),
         ],
       );
     case "content":
-      return h(
-        NEllipsis,
-        {
-          style: `color: ${props.tagContentColor}; cursor: auto;user-select: text`,
-        },
-        xmlOption.content,
-      );
+      return renderContent(xmlOption.content ?? "", true);
     case "self-closed":
       return h("span", { style: `color: ${props.tagNameColor}` }, [
         h("span", `<${xmlOption.tagName}`),
@@ -317,24 +302,20 @@ function renderLabel({ option }: { option: TreeOption }) {
         { style: `color: ${props.tagNameColor}` },
         `</${xmlOption.tagName}>`,
       );
-    default:
+    case "open":
       return h("span", { style: `color: ${props.tagNameColor}` }, [
         h("span", `<${xmlOption.tagName}`),
         renderAttrs(xmlOption.attrs),
         h("span", ">"),
         isNotNil(xmlOption.content) && props.mergeText
           ? [
-              h(
-                NEllipsis,
-                {
-                  style: `color: ${props.tagContentColor};cursor: auto;user-select: text`,
-                },
-                xmlOption.content,
-              ),
+              renderContent(xmlOption.content, true),
               h("span", `</${xmlOption.tagName}>`),
             ]
           : [...[]],
       ]);
+    default:
+      break;
   }
 }
 
@@ -370,6 +351,46 @@ function handleFetchProgress(processedSize: number, totalSize: number) {
     );
   }
 }
+
+function renderContent(content: string, useColor: boolean) {
+  if (props.ellipsis || props.virtualScroll) {
+    return h(
+      NEllipsis,
+      {
+        style: {
+          ...(useColor
+            ? {
+                color: props.tagContentColor,
+              }
+            : {}),
+          ...(!props.virtualScroll
+            ? {
+                "max-width": `${props.maxContentWidth}px`,
+              }
+            : {}),
+          cursor: "auto",
+          "user-select": "text",
+        },
+      },
+      content,
+    );
+  }
+  return h(
+    "span",
+    {
+      style: {
+        ...(useColor
+          ? {
+              color: props.tagContentColor,
+            }
+          : {}),
+        cursor: "auto",
+        "user-select": "text",
+      },
+    },
+    content,
+  );
+}
 </script>
 
 <template>
@@ -379,11 +400,23 @@ function handleFetchProgress(processedSize: number, totalSize: number) {
       :size="loadingSize"
       class="pangju-wh-100"
       :description="loadingText"
-      :content-class="spinContentClass"
-      :content-style="contentStyle"
+      content-class="pangju-wh-100"
       :show="loading || !isReady"
     >
-      <div :style="virtualScroll ? '' : 'overflow: auto'" class="pangju-wh-100">
+      <n-tree
+        v-if="virtualScroll"
+        class="pangju-wh-100"
+        virtual-scroll
+        :data="treeData"
+        :default-expand-all="defaultExpandAll"
+        :accordion="accordion"
+        :show-line="showLine"
+        block-node
+        expand-on-click
+        :render-label="renderLabel"
+        :indent="indent"
+      />
+      <n-scrollbar v-else class="pangju-wh-100" x-scrollable>
         <n-tree
           :data="treeData"
           :default-expand-all="defaultExpandAll"
@@ -392,18 +425,15 @@ function handleFetchProgress(processedSize: number, totalSize: number) {
           block-node
           expand-on-click
           :render-label="renderLabel"
-          :virtual-scroll="virtualScroll"
-          class="pangju-wh-100"
           :indent="indent"
         />
-      </div>
+      </n-scrollbar>
     </n-spin>
-    <div
-      v-else
-      :style="virtualScroll ? '' : 'overflow: auto'"
-      class="pangju-wh-100"
-    >
+    <div v-else class="pangju-wh-100">
       <n-tree
+        v-if="virtualScroll"
+        class="pangju-wh-100"
+        virtual-scroll
         :data="treeData"
         :default-expand-all="defaultExpandAll"
         :accordion="accordion"
@@ -411,10 +441,20 @@ function handleFetchProgress(processedSize: number, totalSize: number) {
         block-node
         expand-on-click
         :render-label="renderLabel"
-        :virtual-scroll="virtualScroll"
         :indent="indent"
-        class="pangju-wh-100"
       />
+      <n-scrollbar v-else class="pangju-wh-100" x-scrollable>
+        <n-tree
+          :data="treeData"
+          :default-expand-all="defaultExpandAll"
+          :accordion="accordion"
+          :show-line="showLine"
+          block-node
+          expand-on-click
+          :render-label="renderLabel"
+          :indent="indent"
+        />
+      </n-scrollbar>
     </div>
   </div>
 </template>

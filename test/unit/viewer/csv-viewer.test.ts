@@ -339,6 +339,24 @@ describe("CsvViewer", () => {
     expect(wrapper.emitted("ready")).toBeUndefined();
   });
 
+  it("首批无有效表头行时不建列、不推数据也不发 ready", async () => {
+    const processor = vi.fn(async (_source, _options, onBatch) => {
+      onBatch(["", "", ""], 0, 3);
+    });
+    const wrapper = mount(CsvViewer, {
+      props: {
+        source: { source: srcFixture, hasHeader: true },
+        linesProcessor: processor,
+      },
+    });
+    await flushPromises();
+
+    const table = wrapper.findComponent(NDataTable);
+    expect(table.props("columns")).toEqual([]);
+    expect(table.props("data")).toEqual([]);
+    expect(wrapper.emitted("ready")).toBeUndefined();
+  });
+
   it("切换来源后重新加载并清空旧表格", async () => {
     const fetchMock = stubFetch(NO_HEADER_CSV);
     const wrapper = mount(CsvViewer, {
