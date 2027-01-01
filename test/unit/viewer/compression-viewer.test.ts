@@ -325,6 +325,20 @@ describe("CompressionViewer", () => {
     expect(mocks.open.mock.calls[0][0]).toBeInstanceOf(File);
   });
 
+  it("对象 ArrayBuffer 描述规整为 File 后解析", async () => {
+    const buffer = new Uint8Array([0x50, 0x4b, 0x03, 0x04]).buffer;
+    const inner = new File(["hello"], "note.txt", { type: "text/plain" });
+    const reader = makeReader(false, { "note.txt": inner });
+    mocks.open.mockResolvedValueOnce(reader);
+
+    const wrapper = await mountCompression({
+      source: { source: buffer, mimeType: "application/zip" },
+    });
+
+    expect(wrapper.emitted("ready")).toHaveLength(1);
+    expect(mocks.open.mock.calls[0][0]).toBeInstanceOf(File);
+  });
+
   it("字符串地址遇到加密包时提示需要密码并关闭读取器", async () => {
     stubFetch(new Blob([new Uint8Array([0x50, 0x4b, 0x03, 0x04])]));
     const reader = makeReader(true);
@@ -519,6 +533,22 @@ describe("CompressionViewer", () => {
     mocks.open.mockResolvedValueOnce(reader);
 
     const wrapper = await mountCompression({ source: { source: blob } });
+
+    expect(wrapper.emitted("ready")).toHaveLength(1);
+    expect(mocks.open.mock.calls[0][0]).toBeInstanceOf(File);
+  });
+
+  it("裸 ArrayBuffer 规整为 File 后解析", async () => {
+    vi.mocked(detectFileType).mockResolvedValueOnce({
+      mime: "application/zip",
+      ext: "zip",
+    });
+    const buffer = new Uint8Array([0x50, 0x4b, 0x03, 0x04]).buffer;
+    const inner = new File(["hello"], "note.txt", { type: "text/plain" });
+    const reader = makeReader(false, { "note.txt": inner });
+    mocks.open.mockResolvedValueOnce(reader);
+
+    const wrapper = await mountCompression({ source: buffer });
 
     expect(wrapper.emitted("ready")).toHaveLength(1);
     expect(mocks.open.mock.calls[0][0]).toBeInstanceOf(File);

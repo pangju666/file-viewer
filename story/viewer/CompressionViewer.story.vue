@@ -86,7 +86,7 @@ const fileLoader = async (
     >
       <div>
         <compression-viewer
-          style="width: 500px; height: 500px"
+          style="height: 500px"
           :source="item.source as string"
           :archive-options="{ workerUrl: libarchiveWorkerUrl }"
           @ready="onReady"
@@ -101,7 +101,7 @@ const fileLoader = async (
     <Variant title="手风琴模式（accordion=true）">
       <div>
         <compression-viewer
-          style="width: 500px; height: 500px"
+          style="height: 500px"
           :source="first.source as string"
           :archive-options="{ workerUrl: libarchiveWorkerUrl }"
           :accordion="true"
@@ -115,7 +115,7 @@ const fileLoader = async (
     <Variant title="显示节点连接线（showLine=true）">
       <div>
         <compression-viewer
-          style="width: 500px; height: 500px"
+          style="height: 500px"
           :source="first.source as string"
           :archive-options="{ workerUrl: libarchiveWorkerUrl }"
           :show-line="true"
@@ -129,7 +129,7 @@ const fileLoader = async (
     <Variant title="隐藏加载遮罩（showLoading=false）">
       <div>
         <compression-viewer
-          style="width: 500px; height: 500px"
+          style="height: 500px"
           :source="first.source as string"
           :archive-options="{ workerUrl: libarchiveWorkerUrl }"
           :show-loading="false"
@@ -143,7 +143,7 @@ const fileLoader = async (
     <Variant title="加载指示器尺寸（loadingSize=medium）">
       <div>
         <compression-viewer
-          style="width: 500px; height: 500px"
+          style="height: 500px"
           :source="first.source as string"
           :archive-options="{ workerUrl: libarchiveWorkerUrl }"
           loading-size="medium"
@@ -157,7 +157,7 @@ const fileLoader = async (
     <Variant title="树节点缩进（indent=40）">
       <div>
         <compression-viewer
-          style="width: 500px; height: 500px"
+          style="height: 500px"
           :source="first.source as string"
           :archive-options="{ workerUrl: libarchiveWorkerUrl }"
           :indent="40"
@@ -171,7 +171,7 @@ const fileLoader = async (
     <Variant title="自定义文件加载器（fileLoader）">
       <div>
         <compression-viewer
-          style="width: 500px; height: 500px"
+          style="height: 500px"
           :source="first.source as string"
           :archive-options="{ workerUrl: libarchiveWorkerUrl }"
           :file-loader="fileLoader"
@@ -185,7 +185,7 @@ const fileLoader = async (
     <Variant title="默认折叠节点（defaultExpandAll=false）">
       <div>
         <compression-viewer
-          style="width: 500px; height: 500px"
+          style="height: 500px"
           :source="first.source as string"
           :archive-options="{ workerUrl: libarchiveWorkerUrl }"
           :default-expand-all="false"
@@ -199,7 +199,7 @@ const fileLoader = async (
     <Variant title="虚拟滚动（virtualScroll=true，需固定容器高度）">
       <div>
         <compression-viewer
-          style="width: 500px; height: 500px"
+          style="height: 500px"
           :source="visualScrollFixtures.source as string"
           :archive-options="{ workerUrl: libarchiveWorkerUrl }"
           :virtual-scroll="true"
@@ -210,10 +210,51 @@ const fileLoader = async (
       </div>
     </Variant>
 
+    <Variant title="节点名称窄宽度截断（labelMaxWidth=80，未开启虚拟滚动）">
+      <div>
+        <compression-viewer
+          style="height: 500px"
+          :source="first.source as string"
+          :archive-options="{ workerUrl: libarchiveWorkerUrl }"
+          :label-max-width="80"
+          @ready="onReady"
+          @error="onError"
+          @progress="onProgress"
+        />
+      </div>
+    </Variant>
+
+    <Variant title="节点名称不省略（ellipsis=false）">
+      <div>
+        <compression-viewer
+          style="height: 500px"
+          :source="first.source as string"
+          :archive-options="{ workerUrl: libarchiveWorkerUrl }"
+          :ellipsis="false"
+          @ready="onReady"
+          @error="onError"
+          @progress="onProgress"
+        />
+      </div>
+    </Variant>
+
+    <Variant title="横向滚动（窄容器，长条目/层级撑开横向滚动条）">
+      <div>
+        <compression-viewer
+          style="width: 150px; height: 500px"
+          :source="visualScrollFixtures.source as string"
+          :archive-options="{ workerUrl: libarchiveWorkerUrl }"
+          @ready="onReady"
+          @error="onError"
+          @progress="onProgress"
+        />
+      </div>
+    </Variant>
+
     <Variant title="隐藏内置下载按钮（showDownload=false）">
       <div>
         <compression-viewer
-          style="width: 500px; height: 500px"
+          style="height: 500px"
           :source="first.source as string"
           :archive-options="{ workerUrl: libarchiveWorkerUrl }"
           :show-download="false"
@@ -227,7 +268,7 @@ const fileLoader = async (
     <Variant title="自定义下载处理（customDownload）">
       <div>
         <compression-viewer
-          style="width: 500px; height: 500px"
+          style="height: 500px"
           :source="first.source as string"
           :archive-options="{ workerUrl: libarchiveWorkerUrl }"
           :custom-download="onCustomDownload"
@@ -241,7 +282,7 @@ const fileLoader = async (
     <Variant title="不支持格式（unsupported-type 事件）">
       <div>
         <compression-viewer
-          style="width: 500px; height: 500px"
+          style="height: 500px"
           :source="{
             source: unsupportedArchive.source as string,
             mimeType: unsupportedArchive.mimeType,
@@ -257,7 +298,7 @@ const fileLoader = async (
     <Variant title="加载失败（error 事件）">
       <div>
         <compression-viewer
-          style="width: 500px; height: 500px"
+          style="height: 500px"
           :source="brokenArchive"
           :archive-options="{ workerUrl: libarchiveWorkerUrl }"
           @ready="onReady"
@@ -270,7 +311,7 @@ const fileLoader = async (
     <Variant title="空地址（empty-source 事件）">
       <div>
         <compression-viewer
-          style="width: 500px; height: 500px"
+          style="height: 500px"
           :source="''"
           @ready="onReady"
           @error="onError"
@@ -320,27 +361,27 @@ const fileLoader = async (
 
 ## Props
 
-| 属性               | 类型                                                                                       | 默认值                                                 | 说明                                                                                                                        |
-| ------------------ | ------------------------------------------------------------------------------------------ | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
-| `source`           | `CompressionViewerSource \| Blob \| File \| ArrayBuffer \| string`                         | —                                                      | 压缩包来源：地址字符串、`File`、`Blob`、`ArrayBuffer` 或来源对象                                                            |
-| `showLoading`      | `boolean`                                                                                  | `true`                                                 | 是否在预览区显示加载遮罩                                                                                                    |
-| `loadingSize`      | `"small" \| "medium" \| "large" \| number`                                                 | `"large"`                                              | 加载指示器尺寸，可选尺寸档位或像素数值                                                                                      |
-| `indent`           | `number`                                                                                   | —                                                      | 树节点层级缩进宽度（单位 px），透传给树（`n-tree`）的 `indent` 属性，缺省沿用 `n-tree` 默认值 `24`                          |
-| `fileLoader`       | `(source: string \| Blob \| ArrayBuffer, mimeType?, onProgress?) => File \| Promise<File>` | —                                                      | 自定义压缩文件加载器；缺省走内置读取与规整逻辑                                                                              |
-| `defaultExpandAll` | `boolean`                                                                                  | `true`                                                 | 是否默认展开全部树节点                                                                                                      |
-| `showDownload`     | `boolean`                                                                                  | `true`                                                 | 是否显示文件节点内置的下载后缀按钮；`renderSuffix` 自定义后缀仍可覆盖                                                       |
-| `autoDetectType`   | `boolean`                                                                                  | `true`                                                 | 文件自身类型为空或为 `application/octet-stream` 时，是否自动探测 MIME                                                       |
-| `detectFileType`   | `(file: File) => string \| Promise<string>`                                                | —                                                      | 自定义文件类型探测函数；仅 `autoDetectType` 为 `true` 时生效，缺省用内置 magic bytes 嗅探                                   |
-| `customDownload`   | `(file: File) => void`                                                                     | —                                                      | 点击文件节点下载按钮时的自定义下载处理；缺省使用内置方式（创建临时 Object URL 下载）                                        |
-| `renderFolderIcon` | `(entryName, isCollapse) => VNodeChild`                                                    | 内置图标                                               | 自定义文件夹图标渲染函数                                                                                                    |
-| `renderFileIcon`   | `(entryName, file, mimeType?, extension?) => VNodeChild`                                   | 内置图标                                               | 自定义文件图标渲染函数                                                                                                      |
-| `renderSuffix`     | `(option: CompressionArchiveTreeOption) => VNodeChild`                                     | 文件节点内置下载按钮                                   | 自定义树节点后缀内容渲染函数；缺省为文件节点渲染下载按钮，非文件节点不渲染                                                  |
-| `archiveOptions`   | `ArchiveOptions`                                                                           | `{ workerUrl: "libarchive.js/dist/worker-bundle.js" }` | libarchive.js 初始化配置，用于指定 worker 脚本地址等参数，详见 [libarchive.js](https://www.npmjs.com/package/libarchive.js) |
-| `accordion`        | `boolean`                                                                                  | `false`                                                | 是否启用手风琴模式（同一时间仅展开一个同级节点）                                                                            |
-| `showLine`         | `boolean`                                                                                  | `false`                                                | 是否展示树节点之间的连接线                                                                                                  |
-| `virtualScroll`    | `boolean`                                                                                  | `false`                                                | 是否启用树节点虚拟滚动；开启后需通过 CSS 为组件设置固定容器高度，否则虚拟列表无法正确计算可视区                             |
-| `contentClass`     | `string`                                                                                   | —                                                      | 预览内容容器的自定义类名，缺省不附加                                                                                        |
-| `contentStyle`     | `CSSProperties \| string`                                                                  | —                                                      | 预览内容容器的自定义内联样式，可为 CSS 属性对象或样式字符串，缺省不附加                                                     |
+| 属性               | 类型                                                                                       | 默认值                                                 | 说明                                                                                                                                                                    |
+| ------------------ | ------------------------------------------------------------------------------------------ | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `source`           | `CompressionViewerSource \| Blob \| File \| ArrayBuffer \| string`                         | —                                                      | 压缩包来源：地址字符串、`File`、`Blob`、`ArrayBuffer` 或来源对象                                                                                                        |
+| `showLoading`      | `boolean`                                                                                  | `true`                                                 | 是否在预览区显示加载遮罩                                                                                                                                                |
+| `loadingSize`      | `"small" \| "medium" \| "large" \| number`                                                 | `"large"`                                              | 加载指示器尺寸，可选尺寸档位或像素数值                                                                                                                                  |
+| `indent`           | `number`                                                                                   | —                                                      | 树节点层级缩进宽度（单位 px），透传给树（`n-tree`）的 `indent` 属性，缺省沿用 `n-tree` 默认值 `24`                                                                      |
+| `fileLoader`       | `(source: string \| Blob \| ArrayBuffer, mimeType?, onProgress?) => File \| Promise<File>` | —                                                      | 自定义压缩文件加载器；缺省走内置读取与规整逻辑                                                                                                                          |
+| `defaultExpandAll` | `boolean`                                                                                  | `true`                                                 | 是否默认展开全部树节点                                                                                                                                                  |
+| `showDownload`     | `boolean`                                                                                  | `true`                                                 | 是否显示文件节点内置的下载后缀按钮；`renderSuffix` 自定义后缀仍可覆盖                                                                                                   |
+| `autoDetectType`   | `boolean`                                                                                  | `true`                                                 | 文件自身类型为空或为 `application/octet-stream` 时，是否自动探测 MIME                                                                                                   |
+| `detectFileType`   | `(file: File) => string \| Promise<string>`                                                | —                                                      | 自定义文件类型探测函数；仅 `autoDetectType` 为 `true` 时生效，缺省用内置 magic bytes 嗅探                                                                               |
+| `customDownload`   | `(file: File) => void`                                                                     | —                                                      | 点击文件节点下载按钮时的自定义下载处理；缺省使用内置方式（创建临时 Object URL 下载）                                                                                    |
+| `renderFolderIcon` | `(entryName, isCollapse) => VNodeChild`                                                    | 内置图标                                               | 自定义文件夹图标渲染函数                                                                                                                                                |
+| `renderFileIcon`   | `(entryName, file, mimeType?, extension?) => VNodeChild`                                   | 内置图标                                               | 自定义文件图标渲染函数                                                                                                                                                  |
+| `renderSuffix`     | `(option: CompressionArchiveTreeOption) => VNodeChild`                                     | 文件节点内置下载按钮                                   | 自定义树节点后缀内容渲染函数；缺省为文件节点渲染下载按钮，非文件节点不渲染                                                                                              |
+| `archiveOptions`   | `ArchiveOptions`                                                                           | `{ workerUrl: "libarchive.js/dist/worker-bundle.js" }` | libarchive.js 初始化配置，用于指定 worker 脚本地址等参数，详见 [libarchive.js](https://www.npmjs.com/package/libarchive.js)                                             |
+| `accordion`        | `boolean`                                                                                  | `false`                                                | 是否启用手风琴模式（同一时间仅展开一个同级节点）                                                                                                                        |
+| `showLine`         | `boolean`                                                                                  | `false`                                                | 是否展示树节点之间的连接线                                                                                                                                              |
+| `virtualScroll`    | `boolean`                                                                                  | `false`                                                | 是否启用树节点虚拟滚动；开启后需通过 CSS 为组件设置固定容器高度，否则虚拟列表无法正确计算可视区                                                                         |
+| `labelMaxWidth`    | `number`                                                                                   | `240`                                                  | 树节点名称文本的最大宽度（单位 px），主要用于限制长名称占用宽度、避免条目撑宽整行以配合横向滚动布局；仅在未开启虚拟滚动时生效，开启虚拟滚动后名称宽度由虚拟列表布局控制 |
+| `ellipsis`         | `boolean`                                                                                  | `true`                                                 | 是否开启树节点名称省略；开启 `virtualScroll` 时无论本项取值名称均按省略组件渲染，但不受 `labelMaxWidth` 宽度约束                                                        |
 
 ## Events
 

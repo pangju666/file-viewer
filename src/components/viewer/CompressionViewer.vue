@@ -2,6 +2,7 @@
 import {
   NButton,
   NEllipsis,
+  NScrollbar,
   NIcon,
   NSpin,
   NTree,
@@ -64,6 +65,8 @@ const props = withDefaults(defineProps<CompressionViewerProps>(), {
   autoDetectType: true,
   detectFileType: undefined,
   customDownload: undefined,
+  labelMaxWidth: 240,
+  ellipsis: true,
   renderFolderIcon: (entryName: string, isCollapse: boolean) =>
     h(NIcon, null, {
       default: () => h(isCollapse ? Folder : FolderOpenOutline),
@@ -76,8 +79,6 @@ const props = withDefaults(defineProps<CompressionViewerProps>(), {
   archiveOptions: () => ({
     workerUrl: "libarchive.js/dist/worker-bundle.js",
   }),
-  contentClass: undefined,
-  contentStyle: undefined,
 });
 
 const emits = defineEmits<{
@@ -154,7 +155,7 @@ const { isCurrent, loading } = useSourceLoader<
     }
     return Promise.reject();
   },
-  onReady: async (result, source) => {
+  onReady: async (result, source, isCurrent) => {
     if (!isCurrent()) {
       return Promise.reject();
     }
@@ -176,6 +177,7 @@ const { isCurrent, loading } = useSourceLoader<
 
       archives = await extract(
         result,
+        isCurrent,
         isPlainObject(source) && "password" in source
           ? source.password
           : undefined,
@@ -190,7 +192,7 @@ const { isCurrent, loading } = useSourceLoader<
     let treeOptions: CompressionArchiveTreeOption[] = [];
     if (isCurrent()) {
       reportProgress("build", 0);
-      await toTreeOption(treeOptions, archives);
+      await toTreeOption(treeOptions, archives, isCurrent);
     } else {
       return Promise.reject();
     }
@@ -223,13 +225,27 @@ const loadingText = ref<string>("");
 
 const isReady = ref<boolean>(false);
 
-const spinContentClass = computed(
-  () =>
-    `pangju-wh-100 "${isNotBlankString(props.contentClass) ? props.contentClass : ""}`,
-);
+const renderLabel = computed(() => {
+  if (props.ellipsis || props.virtualScroll) {
+    return (info: { option: TreeOption }) =>
+      h(
+        NEllipsis,
+        {
+          style: !props.virtualScroll
+            ? {
+                "max-width": `${props.labelMaxWidth}px`,
+              }
+            : {},
+        },
+        info.option.label,
+      );
+  }
+  return undefined;
+});
 
 async function extract(
   file: File,
+  isCurrent: () => boolean,
   password?: string,
 ): Promise<Record<string, unknown>> {
   if (isNil(ArchiveClass)) {
@@ -269,6 +285,7 @@ async function extract(
 async function toTreeOption(
   nodes: CompressionArchiveTreeOption[],
   archives: Record<string, unknown>,
+  isCurrent: () => boolean,
 ) {
   for (let entryName in archives) {
     const archive = archives[entryName];
@@ -286,7 +303,7 @@ async function toTreeOption(
         node.mimeType = node.file.type;
         node.extension = getExtensionSync(entryName);
         node.fileEncoding = getMimeTypeCharsetSync(node.mimeType);
-      } else if (props.autoDetectType) {
+      } else if (props.autoDetectType && isCurrent()) {
         if (isFunction(props.detectFileType)) {
           const mimeType = await props.detectFileType(node.file);
           node.mimeType = isNotBlankString(mimeType)
@@ -330,10 +347,13 @@ async function toTreeOption(
 
       setNodeSuffix(node);
 
-      await toTreeOption(
-        node.children as CompressionArchiveTreeOption[],
-        archive,
-      );
+      if (isCurrent()) {
+        await toTreeOption(
+          node.children as CompressionArchiveTreeOption[],
+          archive,
+          isCurrent,
+        );
+      }
     }
 
     nodes.push(node);
@@ -416,14 +436,6 @@ function updatePrefixWithExpand(
   }
 }
 
-function renderTreeLabel(info: {
-  option: TreeOption;
-  checked: boolean;
-  selected: boolean;
-}) {
-  return h(NEllipsis, info.option.label);
-}
-
 function nodeProps({ option }: { option: TreeOption }) {
   return {
     onClick() {
@@ -474,7 +486,7 @@ async function loadSource(
       file = await fetchFile(source?.source, source?.mimeType, signal);
     } else if (isFile(source?.source)) {
       file = source?.source;
-    } else if (isBlob(source?.source) || isArrayBuffer(source)) {
+    } else if (isBlob(source?.source) || isArrayBuffer(source?.source)) {
       if (isCurrent()) {
         reportProgress("parse", 0);
       }
@@ -623,48 +635,69 @@ const handleFetchProgress: ProgressCallback = (processedSize, totalSize) => {
       :size="loadingSize"
       class="pangju-wh-100"
       :description="loadingText"
-      :content-class="spinContentClass"
-      :content-style="contentStyle"
+      content-class="pangju-wh-100"
       :show="loading || !isReady"
     >
-      <div :style="virtualScroll ? '' : 'overflow: auto'" class="pangju-wh-100">
-        <n-tree
-          class="pangju-wh-100"
-          :virtual-scroll="virtualScroll"
-          block-line
-          ellipsis
-          expand-on-click
-          :data="treeData"
-          :show-line="showLine"
-          :accordion="accordion"
-          :default-expand-all="defaultExpandAll"
-          :render-label="renderTreeLabel"
-          :node-props="nodeProps"
-          :on-update:expanded-keys="updatePrefixWithExpand"
-          :indent="indent"
-        />
-      </div>
-    </n-spin>
-    <div
-      v-else
-      :style="virtualScroll ? '' : 'overflow: auto'"
-      class="pangju-wh-100"
-    >
       <n-tree
+        v-if="virtualScroll"
         class="pangju-wh-100"
-        :virtual-scroll="virtualScroll"
+        virtual-scroll
         block-line
-        ellipsis
         expand-on-click
         :data="treeData"
         :show-line="showLine"
         :accordion="accordion"
         :default-expand-all="defaultExpandAll"
-        :render-label="renderTreeLabel"
+        :render-label="renderLabel"
         :node-props="nodeProps"
         :on-update:expanded-keys="updatePrefixWithExpand"
         :indent="indent"
       />
+      <n-scrollbar v-else class="pangju-wh-100" x-scrollable>
+        <n-tree
+          block-line
+          expand-on-click
+          :data="treeData"
+          :show-line="showLine"
+          :accordion="accordion"
+          :default-expand-all="defaultExpandAll"
+          :render-label="renderLabel"
+          :node-props="nodeProps"
+          :on-update:expanded-keys="updatePrefixWithExpand"
+          :indent="indent"
+        />
+      </n-scrollbar>
+    </n-spin>
+    <div v-else class="pangju-wh-100">
+      <n-tree
+        v-if="virtualScroll"
+        class="pangju-wh-100"
+        virtual-scroll
+        block-line
+        expand-on-click
+        :data="treeData"
+        :show-line="showLine"
+        :accordion="accordion"
+        :default-expand-all="defaultExpandAll"
+        :render-label="renderLabel"
+        :node-props="nodeProps"
+        :on-update:expanded-keys="updatePrefixWithExpand"
+        :indent="indent"
+      />
+      <n-scrollbar v-else class="pangju-wh-100" x-scrollable>
+        <n-tree
+          block-line
+          expand-on-click
+          :data="treeData"
+          :show-line="showLine"
+          :accordion="accordion"
+          :default-expand-all="defaultExpandAll"
+          :render-label="renderLabel"
+          :node-props="nodeProps"
+          :on-update:expanded-keys="updatePrefixWithExpand"
+          :indent="indent"
+        />
+      </n-scrollbar>
     </div>
   </div>
 </template>
