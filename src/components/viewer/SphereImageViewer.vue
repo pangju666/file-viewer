@@ -122,12 +122,13 @@ const { isCurrent, result } = useSourceLoader<
       if (isNotNil(containerRef.value) && isNil(viewer)) {
         initViewer(
           containerRef.value,
+          isCurrent,
           props.viewerOptions,
           result,
           props.adapter,
         );
       } else {
-        await updateViewer(result);
+        await updateViewer(result, isCurrent);
       }
     }
   },
@@ -162,7 +163,13 @@ watch(
       isNotNil(result.value) &&
       isCurrent()
     ) {
-      initViewer(val, props.viewerOptions, result.value, props.adapter);
+      initViewer(
+        val,
+        isCurrent,
+        props.viewerOptions,
+        result.value,
+        props.adapter,
+      );
     }
   },
   { immediate: true },
@@ -171,15 +178,23 @@ watch(
 watch(
   () => props.viewerOptions,
   (val) => {
-    try {
-      viewer?.destroy();
-      viewer = null;
-    } catch (e) {
-      console.warn("旧的 Viewer 实例销毁失败", e);
-    }
+    if (isCurrent()) {
+      try {
+        viewer?.destroy();
+        viewer = null;
+      } catch (e) {
+        console.warn("旧的 Viewer 实例销毁失败", e);
+      }
 
-    if (isNotNil(containerRef.value) && isCurrent() && isNotNil(result.value)) {
-      initViewer(containerRef.value, val, result.value, props.adapter);
+      if (isNotNil(containerRef.value) && isNotNil(result.value)) {
+        initViewer(
+          containerRef.value,
+          isCurrent,
+          val,
+          result.value,
+          props.adapter,
+        );
+      }
     }
   },
   { deep: true },
@@ -188,21 +203,30 @@ watch(
 watch(
   () => props.adapter,
   (val) => {
-    try {
-      viewer?.destroy();
-      viewer = null;
-    } catch (e) {
-      console.warn("旧的 Viewer 实例销毁失败", e);
-    }
+    if (isCurrent()) {
+      try {
+        viewer?.destroy();
+        viewer = null;
+      } catch (e) {
+        console.warn("旧的 Viewer 实例销毁失败", e);
+      }
 
-    if (isNotNil(containerRef.value) && isCurrent() && isNotNil(result.value)) {
-      initViewer(containerRef.value, props.viewerOptions, result.value, val);
+      if (isNotNil(containerRef.value) && isNotNil(result.value)) {
+        initViewer(
+          containerRef.value,
+          isCurrent,
+          props.viewerOptions,
+          result.value,
+          val,
+        );
+      }
     }
   },
 );
 
 function initViewer(
   container: HTMLElement,
+  isCurrent: () => boolean,
   config?: Partial<UpdatableViewerConfig>,
   source?: SphereImageViewerSource,
   adapter?: AdapterConstructor | [AdapterConstructor, never],
@@ -241,11 +265,14 @@ function initViewer(
   }
 }
 
-async function updateViewer(source: SphereImageViewerSource) {
+async function updateViewer(
+  source: SphereImageViewerSource,
+  isCurrent: () => boolean,
+) {
   viewer?.setOptions(getViewerOptions(props.viewerOptions, source));
 
   const ready = await viewer?.setPanorama(source?.panorama);
-  if (ready) {
+  if (ready && isCurrent()) {
     emits("ready");
   }
 }

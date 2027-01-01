@@ -379,6 +379,49 @@ describe("CsvViewer", () => {
     expect(wrapper.emitted("ready")).toHaveLength(2);
   });
 
+  it("切源后旧代晚到批次不覆盖新代表格", async () => {
+    let resolveOld: () => void;
+    const oldPending = new Promise<void>((resolve) => {
+      resolveOld = resolve;
+    });
+    let callCount = 0;
+    const processor = vi.fn(async (_source, _options, onBatch) => {
+      callCount += 1;
+      if (callCount === 1) {
+        // 旧代批次挂起，待切源后再放行
+        await oldPending;
+        onBatch(["first,甲"], 0, 1);
+        return;
+      }
+      onBatch(["order_id,customer", "PB-new,乙"], 0, 2);
+    });
+
+    const wrapper = mount(CsvViewer, {
+      props: {
+        source: { source: srcFixture, hasHeader: true },
+        linesProcessor: processor,
+      },
+    });
+    await flushPromises();
+
+    // 首代处理器挂起中，切到新来源，新代批次立即推入表格
+    await wrapper.setProps({
+      source: { source: "https://example.com/other.csv", hasHeader: true },
+    });
+    await flushPromises();
+    await vi.waitFor(() => {
+      expect(wrapper.text()).toContain("乙");
+    });
+
+    // 旧代批次此时才放行，必须被代际守卫丢弃，不得覆盖新代表格
+    resolveOld!();
+    await flushPromises();
+
+    expect(wrapper.text()).toContain("乙");
+    expect(wrapper.text()).not.toContain("甲");
+    expect(wrapper.emitted("error")).toBeUndefined();
+  });
+
   /* jsdom 未实现 `Blob.prototype.stream`，本地 Blob 流式路径单测跳过，留待 browser 用例覆盖 */
   it.skip("裸 Blob 直接读取并渲染，不发起请求", async () => {
     const fetchMock = stubFetch("never");

@@ -255,6 +255,39 @@ describe("TextViewer", () => {
     expect(wrapper.find(".n-code").exists()).toBe(false);
   });
 
+  it("切源后旧代加载器晚到的结果不覆盖新代内容", async () => {
+    let resolveOld: (value: string) => void;
+    const oldPending = new Promise<string>((resolve) => {
+      resolveOld = resolve;
+    });
+    let callCount = 0;
+    const contentLoader = vi.fn(async () => {
+      callCount += 1;
+      return callCount === 1 ? oldPending : "second text";
+    });
+
+    const wrapper = mount(TextViewer, {
+      props: { source: { source: srcFixture }, contentLoader },
+    });
+    await flushPromises();
+
+    // 首代加载器挂起中，切到新来源，新代文本立即解析完成
+    await wrapper.setProps({ source: { source: "https://example.com/b.txt" } });
+    await flushPromises();
+    await vi.waitFor(() => {
+      expect(wrapper.text()).toContain("second text");
+    });
+
+    // 旧代结果此时才放行，必须被代际守卫丢弃，不得覆盖新代内容
+    resolveOld!("first text");
+    await flushPromises();
+
+    expect(wrapper.text()).toContain("second text");
+    expect(wrapper.text()).not.toContain("first text");
+    expect(wrapper.emitted("ready")).toHaveLength(1);
+    expect(wrapper.emitted("error")).toBeUndefined();
+  });
+
   it("Blob 入参直接读取文本，不发起请求", async () => {
     const fetchMock = stubFetch("never");
     const blob = new Blob(["hello blob"], { type: "text/plain" });

@@ -217,6 +217,39 @@ describe("JsonViewer", () => {
     expect(wrapper.emitted("ready")).toHaveLength(2);
   });
 
+  it("切源后旧代加载器晚到的结果不覆盖新代内容", async () => {
+    let resolveOld: (value: string) => void;
+    const oldPending = new Promise<string>((resolve) => {
+      resolveOld = resolve;
+    });
+    let callCount = 0;
+    const contentLoader = vi.fn(async () => {
+      callCount += 1;
+      return callCount === 1 ? oldPending : '{"second":2}';
+    });
+
+    const wrapper = await mountJson({ contentLoader });
+    await flushPromises();
+
+    // 首代加载器挂起中，切到新来源，新代立即解析完成
+    await wrapper.setProps({
+      source: { source: "https://example.com/b.json" },
+    });
+    await flushPromises();
+    await vi.waitFor(() => {
+      expect(wrapper.text()).toContain("second");
+    });
+
+    // 旧代结果此时才放行，必须被代际守卫丢弃，不得覆盖新代内容
+    resolveOld!('{"first":1}');
+    await flushPromises();
+
+    expect(wrapper.text()).toContain("second");
+    expect(wrapper.text()).not.toContain("first");
+    expect(wrapper.emitted("ready")).toHaveLength(1);
+    expect(wrapper.emitted("error")).toBeUndefined();
+  });
+
   it("切换到空地址时发出 empty-source", async () => {
     stubFetch('{"a":1}');
     const wrapper = await mountJson();

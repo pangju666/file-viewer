@@ -22,6 +22,7 @@ const sphereMocks = vi.hoisted(() => ({
   setPanoramas: [] as Array<unknown>,
   setOptionsList: [] as Array<Record<string, unknown>>,
   rejectError: undefined as unknown,
+  pendingPromise: undefined as Promise<boolean> | undefined,
 }));
 
 vi.mock("@photo-sphere-viewer/core", () => ({
@@ -45,6 +46,9 @@ vi.mock("@photo-sphere-viewer/core", () => ({
       sphereMocks.setPanoramas.push(panorama);
       if (sphereMocks.rejectError) {
         return Promise.reject(sphereMocks.rejectError);
+      }
+      if (sphereMocks.pendingPromise) {
+        return sphereMocks.pendingPromise;
       }
       return Promise.resolve(true);
     }
@@ -74,6 +78,7 @@ beforeEach(() => {
   sphereMocks.setPanoramas.length = 0;
   sphereMocks.setOptionsList.length = 0;
   sphereMocks.rejectError = undefined;
+  sphereMocks.pendingPromise = undefined;
 });
 
 describe("SphereImageViewer", () => {
@@ -301,6 +306,41 @@ describe("SphereImageViewer", () => {
 
       expect(wrapper.emitted("empty-source")).toHaveLength(1);
       expect(sphereMocks.setPanoramas).toContain("");
+    });
+
+    it("切源后旧代晚到的 setPanorama 就绪回调不重复发出 ready", async () => {
+      const thirdUrl =
+        "https://photo-sphere-viewer-data.netlify.app/assets/sphere-3.jpg";
+
+      let resolveOld: (value: boolean) => void;
+      const oldPending = new Promise<boolean>((resolve) => {
+        resolveOld = resolve;
+      });
+
+      const wrapper = await mountSphere();
+
+      // 第一次切源：本代 setPanorama 挂起，尚未发出 ready
+      sphereMocks.pendingPromise = oldPending;
+      await wrapper.setProps({ source: OTHER_SPHERE_URL });
+      await flushPromises();
+      await nextTick();
+      expect(wrapper.emitted("ready")).toBeUndefined();
+
+      // 第二次切源：新一代 setPanorama 立即就绪并发出 ready
+      sphereMocks.pendingPromise = undefined;
+      await wrapper.setProps({ source: thirdUrl });
+      await flushPromises();
+      await nextTick();
+      expect(wrapper.emitted("ready")).toHaveLength(1);
+
+      // 旧代挂起的 setPanorama 此时才就绪，必须被代际守卫拦截，不重复发出 ready
+      resolveOld!(true);
+      await flushPromises();
+      await nextTick();
+
+      expect(wrapper.emitted("ready")).toHaveLength(1);
+      expect(sphereMocks.setPanoramas).toContain(thirdUrl);
+      expect(wrapper.emitted("error")).toBeUndefined();
     });
   });
 

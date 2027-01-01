@@ -175,6 +175,38 @@ describe("MarkdownViewer", () => {
     expect(wrapper.emitted("error")).toBeUndefined();
   });
 
+  it("切源后旧代加载器晚到的结果不覆盖新代正文", async () => {
+    let resolveOld: (value: string) => void;
+    const oldPending = new Promise<string>((resolve) => {
+      resolveOld = resolve;
+    });
+    let callCount = 0;
+    const contentLoader = vi.fn(async () => {
+      callCount += 1;
+      return callCount === 1 ? oldPending : "# 第二篇";
+    });
+
+    const wrapper = await mountMarkdown({ contentLoader });
+    await flushPromises();
+
+    // 首代加载器挂起中，切到新来源，新代正文立即解析完成
+    await wrapper.setProps({
+      source: { source: "https://example.com/b.md" },
+    });
+    await flushPromises();
+    await vi.waitFor(() => {
+      expect(wrapper.find(".md-editor-preview").text()).toContain("第二篇");
+    });
+
+    // 旧代结果此时才放行，必须被代际守卫丢弃，不得覆盖新代正文
+    resolveOld!("# 第一篇");
+    await flushPromises();
+
+    expect(wrapper.find(".md-editor-preview").text()).toContain("第二篇");
+    expect(wrapper.find(".md-editor-preview").text()).not.toContain("第一篇");
+    expect(wrapper.emitted("error")).toBeUndefined();
+  });
+
   it("Blob 入参直接读取文本，不发起请求", async () => {
     const fetchMock = stubFetch("never");
     const blob = new Blob(["# Blob 标题"], { type: "text/markdown" });

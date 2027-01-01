@@ -207,6 +207,37 @@ describe("DwgViewer", () => {
       expect(mocks.create).toHaveBeenCalledTimes(1);
       expect(mocks.writeDxf).toHaveBeenCalledTimes(2);
     });
+
+    it("切源后旧代加载器晚到的字节不触发旧代转换", async () => {
+      const oldBuf = DWG_BYTES.buffer;
+      const newBuf = new Uint8Array([0x07, 0x08, 0x09]).buffer;
+      let resolveOld: (value: ArrayBuffer) => void;
+      const oldPending = new Promise<ArrayBuffer>((resolve) => {
+        resolveOld = resolve;
+      });
+      let callCount = 0;
+      const contentLoader = vi.fn(async () => {
+        callCount += 1;
+        return callCount === 1 ? oldPending : newBuf;
+      });
+
+      const wrapper = await mountDwg({ contentLoader });
+      await flushPromises();
+
+      // 首代加载器挂起中，切到新来源，新代字节完成一次转换
+      await wrapper.setProps({ source: "https://example.com/other.dwg" });
+      await flushPromises();
+      await nextTick();
+      expect(mocks.writeDxf).toHaveBeenCalledTimes(1);
+
+      // 旧代字节此时才放行，必须被代际守卫丢弃，不再触发旧代转换
+      resolveOld!(oldBuf);
+      await flushPromises();
+      await nextTick();
+
+      expect(mocks.writeDxf).toHaveBeenCalledTimes(1);
+      expect(wrapper.emitted("error")).toBeUndefined();
+    });
   });
 
   describe("插槽", () => {

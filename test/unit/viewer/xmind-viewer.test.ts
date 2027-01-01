@@ -226,6 +226,38 @@ describe("XmindViewer", () => {
     expect(mocks.instances[0].loaded).not.toBe(firstLoaded);
   });
 
+  it("切源后旧代加载器晚到的字节不载入查看器", async () => {
+    const oldBuf = new Uint8Array([0x01, 0x02]).buffer;
+    const newBuf = new Uint8Array([0x03, 0x04]).buffer;
+    let resolveOld: (value: ArrayBuffer) => void;
+    const oldPending = new Promise<ArrayBuffer>((resolve) => {
+      resolveOld = resolve;
+    });
+    let callCount = 0;
+    const contentLoader = vi.fn(async () => {
+      callCount += 1;
+      return callCount === 1 ? oldPending : newBuf;
+    });
+
+    const wrapper = await mountXmind({ contentLoader });
+    await flushPromises();
+
+    // 首代加载器挂起中，切到新来源，新代字节立即载入查看器
+    await wrapper.setProps({ source: "https://example.com/other.xmind" });
+    await flushPromises();
+    expect(mocks.instances[0].loaded).toBe(newBuf);
+
+    const loadCallsAfterNew = mocks.instances[0].loadCalls;
+
+    // 旧代字节此时才放行，必须被代际守卫丢弃，不得再次载入查看器
+    resolveOld!(oldBuf);
+    await flushPromises();
+
+    expect(mocks.instances[0].loaded).toBe(newBuf);
+    expect(mocks.instances[0].loadCalls).toBe(loadCallsAfterNew);
+    expect(wrapper.emitted("error")).toBeUndefined();
+  });
+
   it("已加载文件后置空来源，发出 empty-source 且不再载入文件", async () => {
     const wrapper = await mountXmind();
     const firstLoaded = mocks.instances[0].loaded;
