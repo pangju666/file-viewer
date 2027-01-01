@@ -32,7 +32,6 @@ export default defineConfig({
         "@videojs/html/media/hls-video",
         "@onlyoffice/document-editor-vue",
         "md-editor-v3",
-        "vue3-json-viewer",
         "libarchive.js",
         "@file-type/cfbf",
         "@file-type/xml",

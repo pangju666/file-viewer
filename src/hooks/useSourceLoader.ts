@@ -46,10 +46,17 @@ export interface UseSourceLoaderOptions<S, T> {
     isCurrent: () => boolean,
   ) => Promise<T> | T;
   /**
-   * 加载成功回调（仅当前代际触发）；
-   * `result` 为本次加载结果，`source` 为本次进入加载流程的来源。
+   * 加载成功回调（仅当前代际触发）。
+   *
+   * @param result 本次加载结果
+   * @param source 本次进入加载流程的来源
+   * @param isCurrent 判断当前代际是否仍有效的函数；旧代异步回调中据此丢弃过期写入
    */
-  onReady?: (result: T, source: S) => void | Promise<void>;
+  onReady?: (
+    result: T,
+    source: S,
+    isCurrent: () => boolean,
+  ) => void | Promise<void>;
   /** 加载出错回调；被中断或过期的错误不会冒泡 */
   onError?: (error: Error | FetchResponseError) => void;
   /**
@@ -64,7 +71,7 @@ export interface UseSourceLoaderOptions<S, T> {
    * 由骨架在 `load` 与 `onEmptySource` 之前统一触发，
    * 接入方无需在两处重复清理；支持同步或异步实现。
    *
-   * 注意：首次挂载不会触发，仅在来源发生变化或手动重载时触发。
+   * @remarks 首次挂载不会触发，仅在来源发生变化或手动重载时触发。
    */
   onReset?: (source: S) => void | Promise<void>;
   /**
@@ -159,7 +166,7 @@ export function useSourceLoader<S, T>(
 
     try {
       if (gen === generation && !signal?.aborted) {
-        await options.onReady?.(loaded, source);
+        await options.onReady?.(loaded, source, isCurrentGen);
       }
     } catch (e) {
       if (gen === generation && !signal?.aborted) {

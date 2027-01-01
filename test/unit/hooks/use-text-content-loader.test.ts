@@ -60,7 +60,7 @@ describe("useTextContentLoader 对外能力", () => {
     const { loader } = mountLoader({ onReady }, source);
     await flushPromises();
 
-    expect(onReady).toHaveBeenCalledWith("ready", source);
+    expect(onReady).toHaveBeenCalledWith("ready", source, expect.any(Function));
     expect(loader.currentSource.value).toEqual(source);
   });
 

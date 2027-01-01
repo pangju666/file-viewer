@@ -15,7 +15,7 @@ import type {
   ProgressCallback,
 } from "@/types/common.ts";
 import { readResponseBytes } from "@pangju666/utils/dom";
-import { getProgressPercentage, isEmptyBinarySource } from "@/utils/utils.ts";
+import { isEmptyBinarySource, getProgressPercentage } from "@/utils/utils.ts";
 
 /** {@link useBinaryContentLoader} 的配置与事件回调。 */
 export interface UseBinaryContentLoaderOptions<
@@ -26,20 +26,28 @@ export interface UseBinaryContentLoaderOptions<
   /** 自定义内容加载器，缺省走内置读取逻辑 */
   contentLoader?: BinaryContentLoader<T>;
   /**
-   * 内容就绪回调，仅当前代际触发；`result` 为本次读取到的字节缓冲，`source` 为本次进入加载流程的来源。
+   * 内容就绪回调，仅当前代际触发。
+   *
+   * @param result 本次读取到的字节缓冲
+   * @param source 本次进入加载流程的来源
+   * @param isCurrent 判断当前代际是否仍有效的函数；旧代异步回调中据此丢弃过期写入
    */
   onReady?: (
     result: ArrayBuffer,
     source: T | string | Blob | ArrayBuffer,
+    isCurrent: () => boolean,
   ) => void | Promise<void>;
   /** 加载出错回调，`error` 为错误对象或 `{ status, text }` 响应描述 */
   onError?: (error: Error | FetchResponseError) => void;
   /** 来源为空、未进入加载流程回调 */
   onEmptySource?: () => void;
-  /** 重置回调：每次切换来源、主动 `reload` 前调用，用于清理上一代遗留的内容与进度；首次挂载不触发，支持同步或异步实现 */
+  /** 重置回调：每次切换来源、主动 `reload` 前调用，用于清理上一代遗留的内容与进度
+   *
+   * @remarks 首次挂载不会触发，仅在来源发生变化或手动重载时触发。
+   */
   onReset?: (source: T | string | Blob | ArrayBuffer) => void | Promise<void>;
   /** 读取进度回调（可获取总字节数时上报）；`totalSize` 为总字节数 */
-  onProgress?: (processedSize: number, totalSize: number) => void;
+  onProgress?: ProgressCallback;
   /**
    * 挂载后、首次内容加载前的前置准备（如动态加载依赖模块）；
    * 返回 `false` 中止本次内容加载，抛错时走 `onError` 并中止加载。缺省时不做前置准备。

@@ -8,7 +8,6 @@ import type {
 import {
   isArrayBuffer,
   isBlob,
-  isFile,
   isFunction,
   isNotNil,
   isPlainObject,

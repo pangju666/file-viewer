@@ -85,7 +85,6 @@
     "three": "^0.186.0",
     "viewerjs": "^1.15.2",
     "vue": "^3.5.16",
-    "vue3-json-viewer": "^2.4.1",
     "xmind-embed-viewer": "^1.2.0"
   },
   "peerDependenciesMeta": {
@@ -132,9 +131,6 @@
       "optional": true
     },
     "viewerjs": {
-      "optional": true
-    },
-    "vue3-json-viewer": {
       "optional": true
     },
     "xmind-embed-viewer": {

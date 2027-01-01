@@ -54,7 +54,7 @@ describe("useSourceLoader", () => {
     await flushPromises();
 
     expect(load).toHaveBeenCalledTimes(1);
-    expect(onReady).toHaveBeenCalledWith("result-1", "src-a");
+    expect(onReady).toHaveBeenCalledWith("result-1", "src-a", expect.any(Function));
     expect(readyLoading).toBe(false);
     expect(loader.result.value).toBe("result-1");
     expect(loader.currentSource.value).toBe("src-a");
@@ -125,7 +125,7 @@ describe("useSourceLoader", () => {
     await flushPromises();
     expect(load).toHaveBeenCalledTimes(2);
     expect(onReady).toHaveBeenCalledTimes(1);
-    expect(onReady).toHaveBeenCalledWith("new-result", "src-b");
+    expect(onReady).toHaveBeenCalledWith("new-result", "src-b", expect.any(Function));
 
     old.resolve("old-result");
     await flushPromises();

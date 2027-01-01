@@ -46,26 +46,35 @@ export interface UseTextLinesLoaderOptions<
    * @param startLineIndex 本批首行行号（从 `0` 开始）
    * @param totalLines 截至本批累计已读行数，最后一批即真实总行数
    * @param source 本次加载的来源，与进入加载流程时的来源一致
+   * @param isCurrent 判断当前代际是否仍有效的函数；旧代异步回调中据此丢弃过期写入
    */
   onBatch?: (
     lines: string[],
     startLineIndex: number,
     totalLines: number,
-    source?: T | string | Blob | ArrayBuffer,
+    source: T | string | Blob | ArrayBuffer,
+    isCurrent: () => boolean,
   ) => void;
   /**
-   * 全部读取完成回调，仅当前代际触发一次；`totalLines` 为本次读到的总行数，
-   * `source` 为本次进入加载流程的来源。
+   * 全部读取完成回调，仅当前代际触发一次。
+   *
+   * @param totalLines 本次读到的总行数
+   * @param source 本次进入加载流程的来源
+   * @param isCurrent 判断当前代际是否仍有效的函数；旧代异步回调中据此丢弃过期写入
    */
   onReady?: (
     totalLines: number,
-    source?: T | string | Blob | ArrayBuffer,
+    source: T | string | Blob | ArrayBuffer,
+    isCurrent: () => boolean,
   ) => void;
   /** 加载出错回调，`error` 为错误对象或 `{ status, text }` 响应描述 */
   onError?: (error: Error | FetchResponseError) => void;
   /** 来源为空、未进入加载流程时触发的回调 */
   onEmptySource?: () => void;
-  /** 重置回调：每次切换来源、主动 `reload` 前调用，用于清理上一代遗留的行数据；首次挂载不触发，支持同步或异步实现 */
+  /** 重置回调：每次切换来源、主动 `reload` 前调用，用于清理上一代遗留的行数据
+   *
+   * @remarks 首次挂载不会触发，仅在来源发生变化或手动重载时触发。
+   */
   onReset?: (source: T | string | Blob | ArrayBuffer) => void | Promise<void>;
   /** 读取进度回调（可获取总字节数时上报）；`processedSize` 为已读取字节数，`totalSize` 为总字节数 */
   onProgress?: ProgressCallback;
@@ -188,7 +197,7 @@ export function useTextLinesLoader<
         }
         const startLineIndex = lineIndex;
         lineIndex += lines.length;
-        options.onBatch?.(lines, startLineIndex, lineIndex, source);
+        options.onBatch?.(lines, startLineIndex, lineIndex, source, isCurrent);
       };
 
       const emitAllBatches = (lines: string[]) => {
@@ -304,8 +313,8 @@ export function useTextLinesLoader<
 
       return Promise.reject();
     },
-    onReady: (meta, source) => {
-      options.onReady?.(meta.totalLines, source);
+    onReady: (meta, source, isCurrent) => {
+      options.onReady?.(meta.totalLines, source, isCurrent);
     },
     onError: options.onError,
   });
