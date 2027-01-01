@@ -776,3 +776,10 @@ export const DEFAULT_DXF_VIEWER_OPTIONS: DxfViewerOptions = Object.freeze({
 export const filenameNanoid = customAlphabet(
   "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ",
 );
+
+/** 离散式全局消息提示实例（`createDiscreteApi`），已配置亮色主题；无需包裹 `n-message-provider` 即可在组件外部调用 `success` / `error` / `info` 等方法 */
+export const { message } = createDiscreteApi(["message"], {
+  configProviderProps: {
+    theme: lightTheme,
+  },
+});

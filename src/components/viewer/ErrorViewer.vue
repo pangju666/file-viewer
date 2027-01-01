@@ -58,7 +58,7 @@ const safeHref = computed(() => {
 
 <style lang="less" scoped>
 .error-viewer {
-  padding: 0 15px;
+  padding: 0 16px;
   max-width: 100%;
 
   .descriptions {

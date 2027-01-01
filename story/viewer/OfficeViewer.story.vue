@@ -189,7 +189,7 @@ const onModuleLoadFailed = (moduleName: string, error?: unknown): void =>
 | `microsoftViewBaseUrl` | `string`                       | `"https://view.officeapps.live.com/op/embed.aspx"` | 微软在线预览地址基址，可替换为 `op/view.aspx` 等嵌入模式                                                                                 |
 | `onlyOfficeServerUrl`  | `string`                       | —                                                  | OnlyOffice 文档服务地址；`mode` 为 `onlyOffice` 时必填，未配置则无法使用 OnlyOffice 预览                                                 |
 
-## 事件
+## Events
 
 | 事件                 | 载荷                                              | 说明                                                               |
 | -------------------- | ------------------------------------------------- | ------------------------------------------------------------------ |

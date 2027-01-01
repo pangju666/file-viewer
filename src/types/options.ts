@@ -333,6 +333,14 @@ export type JsonViewerProps = {
   copyIcon?: Component;
   /** 复制成功后的回调；传入后替代内置“复制成功”消息提示，缺省时弹出内置成功提示 */
   onCopySuccess?: () => void;
+  /** 复制按钮距容器顶部偏移（单位 px 或合法 CSS 长度），透传给浮动按钮，默认 `16` */
+  copyButtonTop?: string | number;
+  /** 复制按钮距容器底部偏移（单位 px 或合法 CSS 长度），透传给浮动按钮，缺省 `undefined` */
+  copyButtonBottom?: string | number;
+  /** 复制按钮距容器左侧偏移（单位 px 或合法 CSS 长度），透传给浮动按钮，缺省 `undefined` */
+  copyButtonLeft?: string | number;
+  /** 复制按钮距容器右侧偏移（单位 px 或合法 CSS 长度），透传给浮动按钮，默认 `16` */
+  copyButtonRight?: string | number;
 };
 
 /**
@@ -399,6 +407,14 @@ export type XmlViewerProps = {
   copyIcon?: Component;
   /** 复制成功后的回调；传入后替代内置“复制成功”消息提示，缺省时弹出内置成功提示 */
   onCopySuccess?: () => void;
+  /** 复制按钮距容器顶部偏移（单位 px 或合法 CSS 长度），透传给浮动按钮，默认 `16` */
+  copyButtonTop?: string | number;
+  /** 复制按钮距容器底部偏移（单位 px 或合法 CSS 长度），透传给浮动按钮，缺省 `undefined` */
+  copyButtonBottom?: string | number;
+  /** 复制按钮距容器左侧偏移（单位 px 或合法 CSS 长度），透传给浮动按钮，缺省 `undefined` */
+  copyButtonLeft?: string | number;
+  /** 复制按钮距容器右侧偏移（单位 px 或合法 CSS 长度），透传给浮动按钮，默认 `16` */
+  copyButtonRight?: string | number;
 };
 
 /**
@@ -441,27 +457,36 @@ export type TextViewerProps = {
   showProgressBar?: boolean;
   /** 进度条高度（单位 px），默认未设置 */
   progressBarHeight?: number;
-  /** 加载遮罩文案，默认 `"加载中..."` */
-  loadingText?: string;
   /** 自定义内容加载器：根据来源与文件编码读取并返回纯文本，可异步；
    * 返回值作为展示内容。默认 `undefined`（使用内置加载逻辑）。
    */
   contentLoader?: TextContentLoader<TextViewerSource>;
-  /** 文本段落层级，取值 `1` / `2` / `3`（或其字符串形式），默认 `undefined`（缺省时不绑定，使用 `naive-ui` 段落自身默认层级）；仅普通段落视图生效 */
-  depth?: 1 | 2 | 3 | "1" | "2" | "3";
   /** 代码视图是否显示行号，默认 `true`；仅代码视图生效 */
-  showCodeLineNumbers?: boolean;
+  showLineNumbers?: boolean;
   /** 代码视图是否去除代码首尾空白，默认 `true`；仅代码视图生效 */
-  trimCode?: boolean;
+  trim?: boolean;
   /**
    * highlight.js 加载方式：`all` 加载全量包（内置全部语言）；`register` 加载核心包 `lib/core`（按需自行注册语言）；默认 `all`。
    *
    * 非响应式：在挂载后的依赖模块加载阶段读取，运行时变更不会重新加载对应 highlight.js 包。
    */
   hljsMode?: "all" | "register";
+  /** 是否显示复制按钮（将当前预览文本复制到剪贴板），默认 `true` */
   showCopy?: boolean;
+  /** 复制按钮图标组件，默认 `CopyOutline`（`@vicons/ionicons5`） */
   copyIcon?: Component;
-  onCopySuccess: () => void;
+  /** 复制成功后的回调；传入后替代内置“复制成功”消息提示，缺省时弹出内置成功提示 */
+  onCopySuccess?: () => void;
+  /** 复制按钮距容器顶部偏移（单位 px 或合法 CSS 长度），透传给浮动按钮，默认 `16` */
+  copyButtonTop?: string | number;
+  /** 复制按钮距容器底部偏移（单位 px 或合法 CSS 长度），透传给浮动按钮，缺省 `undefined` */
+  copyButtonBottom?: string | number;
+  /** 复制按钮距容器左侧偏移（单位 px 或合法 CSS 长度），透传给浮动按钮，缺省 `undefined` */
+  copyButtonLeft?: string | number;
+  /** 复制按钮距容器右侧偏移（单位 px 或合法 CSS 长度），透传给浮动按钮，默认 `16` */
+  copyButtonRight?: string | number;
+  /** 未显式指定 `language` 时，是否根据文件扩展名自动推断代码语言，默认 `true`；为 `false` 时跳过自动推断，仅使用来源指定的语言 */
+  autoDetectLanguage?: boolean;
 };
 
 /**

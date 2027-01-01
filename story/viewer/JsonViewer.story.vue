@@ -535,6 +535,10 @@ const inlineJsonText =
 | `showCopy`          | `boolean`                                     | `true`                  | 是否显示复制按钮（将当前预览文本复制到剪贴板）                                                                |
 | `copyIcon`          | `Component`                                   | `CopyOutline`           | 复制按钮图标组件（`@vicons/ionicons5`）                                                                       |
 | `onCopySuccess`     | `() => void`                                  | —                       | 复制成功后的回调；传入后替代内置“复制成功”消息提示，缺省时弹出内置成功提示                                    |
+| `copyButtonTop`     | `string \| number`                            | `16`                    | 复制按钮距容器顶部偏移（单位 px 或合法 CSS 长度），透传给浮动按钮                                             |
+| `copyButtonBottom`  | `string \| number`                            | 未设置                  | 复制按钮距容器底部偏移（单位 px 或合法 CSS 长度），透传给浮动按钮                                             |
+| `copyButtonLeft`    | `string \| number`                            | 未设置                  | 复制按钮距容器左侧偏移（单位 px 或合法 CSS 长度），透传给浮动按钮                                             |
+| `copyButtonRight`   | `string \| number`                            | `16`                    | 复制按钮距容器右侧偏移（单位 px 或合法 CSS 长度），透传给浮动按钮                                             |
 
 ## Slots
 

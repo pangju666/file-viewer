@@ -392,6 +392,7 @@ export type TextViewerSource = TextSource & {
    * @see https://highlightjs.readthedocs.io/en/latest/supported-languages.html
    */
   language?: string;
+  /** 文件扩展名（不含前导点）；未显式指定 `language` 且开启自动检测时，按该扩展名推断代码语言；缺省时从 `source` 地址解析 */
   extension?: string;
 };
 
@@ -431,11 +432,17 @@ export type XmlTreeOption = TreeOption & {
   type: "open" | "closed" | "self-closed" | "content" | "comment";
 };
 
+/** JSON 树节点：在 naive-ui `TreeOption` 上附加 JSON 节点的键名、取值、数组下标、子节点列表与类型信息。 */
 export type JsonTreeOption = TreeOption & {
+  /** 对象属性名；数组元素节点无属性名，为 `undefined` */
   keyName?: string;
+  /** 节点对应的原始 JSON 值；容器（对象 / 数组）起止节点可能不携带值 */
   value?: unknown;
+  /** 在父级数组中的下标；对象属性节点无下标，为 `undefined` */
   index?: number;
+  /** 子节点列表 */
   children: JsonTreeOption[];
+  /** 节点类型：`object-start` / `object-end` 对象起止、`array-start` / `array-end` 数组起止、`string` / `number` / `boolean` / `null` 原始值 */
   type:
     | "object-start"
     | "object-end"

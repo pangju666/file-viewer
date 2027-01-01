@@ -20,6 +20,7 @@ import { isFiniteNumber } from "@pangju666/utils/predicate";
 import { isFunction, isNil, isNotNil, isPrimitive } from "es-toolkit/predicate";
 import { nanoid } from "nanoid";
 import { copyToClipboard } from "@pangju666/utils/dom";
+import { message } from "@/utils/constants.ts";
 
 const props = withDefaults(defineProps<JsonViewerProps>(), {
   showLoading: true,
@@ -45,6 +46,10 @@ const props = withDefaults(defineProps<JsonViewerProps>(), {
   showCopy: true,
   copyIcon: CopyOutline,
   onCopySuccess: undefined,
+  copyButtonRight: 16,
+  copyButtonTop: 16,
+  copyButtonBottom: undefined,
+  copyButtonLeft: undefined,
 });
 
 const emits = defineEmits<{
@@ -623,6 +628,8 @@ async function handleCopyButtonClick() {
     if (await copyToClipboard(result.value)) {
       if (isFunction(props.onCopySuccess)) {
         props.onCopySuccess();
+      } else {
+        message.success("复制成功");
       }
     }
   }
@@ -634,8 +641,10 @@ async function handleCopyButtonClick() {
     <n-float-button
       v-if="showCopy"
       position="absolute"
-      right="15px"
-      top="15px"
+      :right="copyButtonRight"
+      :top="copyButtonTop"
+      :bottom="copyButtonBottom"
+      :left="copyButtonLeft"
       style="z-index: 9999"
       @click="handleCopyButtonClick"
     >

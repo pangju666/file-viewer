@@ -235,7 +235,7 @@ function handleAudioError(e: Event) {
   justify-content: center;
   align-items: center;
   flex-direction: column;
-  padding: 15px;
+  padding: 16px;
 
   .title {
     font-size: 24px;

@@ -174,7 +174,7 @@ const onModuleLoadFailed = (moduleName: string, error?: unknown): void =>
 | `pdfjsViewBaseUrl`    | `string`                    | `"https://mozilla.github.io/pdf.js/web/viewer.html"` | pdf.js viewer 地址基址，可指向项目内相对路径（如 `/pdfjs/web/viewer.html`）或自有部署地址                                                |
 | `onlyOfficeServerUrl` | `string`                    | —                                                    | OnlyOffice 文档服务地址；`mode` 为 `onlyOffice` 时必填，未配置则无法使用 OnlyOffice 预览                                                 |
 
-## 事件
+## Events
 
 | 事件                 | 载荷                                              | 说明                                                                 |
 | -------------------- | ------------------------------------------------- | -------------------------------------------------------------------- |
