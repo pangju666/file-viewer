@@ -19,7 +19,6 @@ import { nanoid } from "nanoid";
 import { isFunction, isNotNil } from "es-toolkit/predicate";
 import { CopyOutline } from "@vicons/ionicons5";
 import { copyToClipboard } from "@pangju666/utils/dom";
-import { message } from "@/utils/utils.ts";
 
 const props = withDefaults(defineProps<XmlViewerProps>(), {
   showLoading: true,
@@ -412,8 +411,6 @@ async function handleCopyButtonClick() {
     if (await copyToClipboard(result.value)) {
       if (isFunction(props.onCopySuccess)) {
         props.onCopySuccess();
-      } else {
-        message.success("复制成功");
       }
     }
   }

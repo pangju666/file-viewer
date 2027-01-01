@@ -15,7 +15,6 @@ import {
 } from "es-toolkit/predicate";
 import { isFiniteNumber, isNotBlankString } from "@pangju666/utils/predicate";
 import { OCTET_STREAM_MIME_TYPE } from "@pangju666/utils/file";
-import { createDiscreteApi, lightTheme } from "naive-ui";
 
 /**
  * 从字符串或带 `url` 的对象中提取可访问的文件地址。
@@ -213,9 +212,3 @@ export function parseCsvLine(line: string, separator: string): string[] {
   fields.push(field);
   return fields;
 }
-
-export const { message } = createDiscreteApi(["message"], {
-  configProviderProps: {
-    theme: lightTheme,
-  },
-});

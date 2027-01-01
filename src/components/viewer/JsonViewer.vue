@@ -20,7 +20,6 @@ import { isFiniteNumber } from "@pangju666/utils/predicate";
 import { isFunction, isNil, isNotNil, isPrimitive } from "es-toolkit/predicate";
 import { nanoid } from "nanoid";
 import { copyToClipboard } from "@pangju666/utils/dom";
-import { message } from "@/utils/utils.ts";
 
 const props = withDefaults(defineProps<JsonViewerProps>(), {
   showLoading: true,
@@ -624,8 +623,6 @@ async function handleCopyButtonClick() {
     if (await copyToClipboard(result.value)) {
       if (isFunction(props.onCopySuccess)) {
         props.onCopySuccess();
-      } else {
-        message.success("复制成功");
       }
     }
   }

@@ -3,6 +3,7 @@ import type { FileCategory } from "@/types/common.ts";
 import { customAlphabet } from "nanoid";
 import type Viewer from "viewerjs";
 import type { DxfViewerOptions } from "dxf-viewer";
+import { createDiscreteApi, lightTheme } from "naive-ui";
 
 /** Markdown 文件的 MIME 类型列表。 */
 export const MARKDOWN_MIM_TYPES: string[] = Object.freeze([
