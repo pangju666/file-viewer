@@ -4,6 +4,7 @@ import { customAlphabet } from "nanoid";
 import type Viewer from "viewerjs";
 import type { DxfViewerOptions } from "dxf-viewer";
 import { createDiscreteApi, lightTheme } from "naive-ui";
+import type { PdfjsViewerAttributes } from "@/types/options.ts";
 
 /** Markdown 文件的 MIME 类型列表。 */
 export const MARKDOWN_MIM_TYPES: string[] = Object.freeze([
@@ -476,11 +477,13 @@ export const TEXT_EXTENSIONS: string[] = Object.freeze([
   "txt",
 ]) as string[];
 
+/** CSV / TSV 表格的 MIME 类型列表。 */
 export const CSV_MIME_TYPES: string[] = Object.freeze([
   "text/tab-separated-values",
   "text/csv",
 ]) as string[];
 
+/** CSV / TSV 表格的扩展名列表。 */
 export const CSV_EXTENSIONS: string[] = Object.freeze([
   "csv",
   "tsv",
@@ -771,6 +774,99 @@ export const DEFAULT_DXF_VIEWER_OPTIONS: DxfViewerOptions = Object.freeze({
     wireframeMesh: true,
   },
 });
+
+/**
+ * `libarchive.js` worker 脚本的国际 CDN 地址（jsDelivr）。
+ *
+ * @see https://www.npmjs.com/package/libarchive.js
+ */
+export const LIBARCHIVE_CDN_WORKER_URL =
+  "https://cdn.jsdelivr.net/npm/libarchive.js@2.0.2/dist/worker-bundle.js" as const;
+
+/**
+ * `libarchive.js` worker 脚本的国内镜像 CDN 地址（jsdmirror）。
+ *
+ * @see https://www.npmjs.com/package/libarchive.js
+ */
+export const LIBARCHIVE_CN_CDN_WORKER_URL =
+  "https://cdn.jsdmirror.com/npm/libarchive.js@2.0.2/dist/worker-bundle.js" as const;
+
+/**
+ * `@missing-elements/pdfjs-viewer` 运行资源的国际 CDN 地址集合（jsDelivr）
+ *
+ * @see https://missing-elements.github.io/pdfjs-viewer/#attributes
+ */
+export const PDFJS_VIEWER_CDN_OPTIONS: PdfjsViewerAttributes = Object.freeze({
+  localeSrcTemplate:
+    "https://cdn.jsdelivr.net/gh/mozilla-l10n/firefox-l10n@main/{locale}/toolkit/toolkit/pdfviewer/viewer.ftl",
+  workSrc:
+    "https://cdn.jsdelivr.net/npm/@missing-elements/pdfjs-viewer@4.6.1/dist/pdf.worker.min.mjs",
+  rendererSrc:
+    "https://cdn.jsdelivr.net/npm/@missing-elements/pdfjs-viewer@4.6.1/dist/pdf.renderer.min.mjs",
+  pdfjsLibSrc:
+    "https://cdn.jsdelivr.net/npm/@missing-elements/pdfjs-viewer@4.6.1/dist/pdf.mjs",
+  sandboxBundleUrl:
+    "https://cdn.jsdelivr.net/npm/@missing-elements/pdfjs-viewer@4.6.1/dist/pdf.sandbox.mjs",
+  viewerSrc:
+    "https://cdn.jsdelivr.net/npm/@missing-elements/pdfjs-viewer@4.6.1/dist/viewer.mjs",
+  viewerCssSrc:
+    "https://cdn.jsdelivr.net/npm/@missing-elements/pdfjs-viewer@4.6.1/dist/viewer.css",
+  themeCssSrc:
+    "https://cdn.jsdelivr.net/npm/@missing-elements/pdfjs-viewer@4.6.1/dist/paper-and-ink.css",
+  wasmUrl:
+    "https://cdn.jsdelivr.net/npm/@missing-elements/pdfjs-viewer@4.6.1/dist/wasm/",
+  imageResourcesUrl:
+    "https://cdn.jsdelivr.net/npm/@missing-elements/pdfjs-viewer@4.6.1/dist/images/",
+  iccUrl:
+    "https://cdn.jsdelivr.net/npm/@missing-elements/pdfjs-viewer@4.6.1/dist/iccs/",
+  cMapUrl:
+    "https://cdn.jsdelivr.net/npm/@missing-elements/pdfjs-viewer@4.6.1/dist/cmaps/",
+  standardFontDataUrl:
+    "https://cdn.jsdelivr.net/npm/@missing-elements/pdfjs-viewer@4.6.1/dist/standard_fonts/",
+});
+
+/**
+ * `@missing-elements/pdfjs-viewer` 运行资源的国内镜像 CDN 地址集合（jsdmirror）
+ *
+ * @see https://missing-elements.github.io/pdfjs-viewer/#attributes
+ */
+export const PDFJS_VIEWER_CN_CDN_OPTIONS: PdfjsViewerAttributes = Object.freeze(
+  {
+    localeSrcTemplate:
+      "https://cdn.jsdmirror.com/gh/mozilla-l10n/firefox-l10n@main/{locale}/toolkit/toolkit/pdfviewer/viewer.ftl",
+    workSrc:
+      "https://cdn.jsdmirror.com/npm/@missing-elements/pdfjs-viewer@4.6.1/dist/pdf.worker.min.mjs",
+    rendererSrc:
+      "https://cdn.jsdmirror.com/npm/@missing-elements/pdfjs-viewer@4.6.1/dist/pdf.renderer.min.mjs",
+    pdfjsLibSrc:
+      "https://cdn.jsdmirror.com/npm/@missing-elements/pdfjs-viewer@4.6.1/dist/pdf.mjs",
+    sandboxBundleUrl:
+      "https://cdn.jsdmirror.com/npm/@missing-elements/pdfjs-viewer@4.6.1/dist/pdf.sandbox.mjs",
+    viewerSrc:
+      "https://cdn.jsdmirror.com/npm/@missing-elements/pdfjs-viewer@4.6.1/dist/viewer.mjs",
+    viewerCssSrc:
+      "https://cdn.jsdmirror.com/npm/@missing-elements/pdfjs-viewer@4.6.1/dist/viewer.css",
+    themeCssSrc:
+      "https://cdn.jsdmirror.com/npm/@missing-elements/pdfjs-viewer@4.6.1/dist/paper-and-ink.css",
+    wasmUrl:
+      "https://cdn.jsdmirror.com/npm/@missing-elements/pdfjs-viewer@4.6.1/dist/wasm/",
+    imageResourcesUrl:
+      "https://cdn.jsdmirror.com/npm/@missing-elements/pdfjs-viewer@4.6.1/dist/images/",
+    iccUrl:
+      "https://cdn.jsdmirror.com/npm/@missing-elements/pdfjs-viewer@4.6.1/dist/iccs/",
+    cMapUrl:
+      "https://cdn.jsdmirror.com/npm/@missing-elements/pdfjs-viewer@4.6.1/dist/cmaps/",
+    standardFontDataUrl:
+      "https://cdn.jsdmirror.com/npm/@missing-elements/pdfjs-viewer@4.6.1/dist/standard_fonts/",
+  },
+);
+
+/**
+ * `@missing-elements/pdfjs-viewer` 界面语言代码（`zh-CN`）
+ *
+ * @see https://missing-elements.github.io/pdfjs-viewer/#attr-locale
+ */
+export const PDFJS_VIEWER_CN_LOCALE = "zh-CN" as const;
 
 /** 生成随机文件名的 nanoid 生成器，字符集为数字与大小写英文字母 */
 export const filenameNanoid = customAlphabet(

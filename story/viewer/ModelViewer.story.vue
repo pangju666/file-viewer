@@ -8,7 +8,7 @@ import type { FileItem, ModelViewerSource } from "@/types/common.ts";
 const missingModel: string =
   "https://modelviewer.dev/shared-assets/models/not-exists.glb";
 
-const first = modelFixtures[0];
+const first = modelFixtures[8];
 
 const toModelSource = (item: FileItem): ModelViewerSource => ({
   url: item.source as string,

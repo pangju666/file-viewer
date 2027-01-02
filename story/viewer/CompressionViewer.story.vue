@@ -15,7 +15,7 @@ import type {
   FetchResponseError,
   ProgressCallback,
 } from "@/types/common.ts";
-// 与打包产物一致：把 worker bundle 作为资源地址导入，交给 libarchive.js 初始化
+// 示例把 worker bundle 作为打包资源地址导入，覆盖组件默认的 CDN worker 地址
 import libarchiveWorkerUrl from "libarchive.js/dist/worker-bundle.js?url";
 
 // 无效地址，用于演示 error 分支
@@ -488,7 +488,7 @@ const renderSuffix = (option: CompressionArchiveTreeOption) => {
 | `renderFolderIcon` | `(entryName, isCollapse) => VNodeChild`                                                    | 内置图标                                               | 自定义文件夹图标渲染函数                                                                                                                                                |
 | `renderFileIcon`   | `(entryName, file, mimeType?, extension?) => VNodeChild`                                   | 内置图标                                               | 自定义文件图标渲染函数                                                                                                                                                  |
 | `renderSuffix`     | `(option: CompressionArchiveTreeOption) => VNodeChild`                                     | 文件节点内置下载按钮                                   | 自定义树节点后缀内容渲染函数；缺省为文件节点渲染下载按钮，非文件节点不渲染                                                                                              |
-| `archiveOptions`   | `ArchiveOptions`                                                                           | `{ workerUrl: "libarchive.js/dist/worker-bundle.js" }` | libarchive.js 初始化配置，用于指定 worker 脚本地址等参数，详见 [libarchive.js](https://www.npmjs.com/package/libarchive.js)                                             |
+| `archiveOptions`   | `ArchiveOptions`                                                                           | `{ workerUrl: LIBARCHIVE_CN_CDN_WORKER_URL }`           | libarchive.js 初始化配置，用于指定 worker 脚本地址等参数，详见 [libarchive.js](https://www.npmjs.com/package/libarchive.js)                                             |
 | `accordion`        | `boolean`                                                                                  | `false`                                                | 是否启用手风琴模式（同一时间仅展开一个同级节点）                                                                                                                        |
 | `showLine`         | `boolean`                                                                                  | `false`                                                | 是否展示树节点之间的连接线                                                                                                                                              |
 | `virtualScroll`    | `boolean`                                                                                  | `false`                                                | 是否启用树节点虚拟滚动；开启后需通过 CSS 为组件设置固定容器高度，否则虚拟列表无法正确计算可视区                                                                         |

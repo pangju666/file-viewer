@@ -28,6 +28,7 @@ import {
   isNotNil,
   isArrayBuffer,
   isPlainObject,
+  isString,
 } from "es-toolkit/predicate";
 import {
   detectFileType,
@@ -47,6 +48,7 @@ import "@/assets/css/pangju.css";
 import type { ArchiveReader } from "libarchive.js/dist/build/compiled/archive-reader";
 import {
   filenameNanoid,
+  LIBARCHIVE_CN_CDN_WORKER_URL,
   SUPPORTED_COMPRESSION_EXTENSIONS,
   SUPPORTED_COMPRESSION_MIME_TYPES,
 } from "@/utils/constants.ts";
@@ -77,7 +79,7 @@ const props = withDefaults(defineProps<CompressionViewerProps>(), {
     }),
   renderSuffix: undefined,
   archiveOptions: () => ({
-    workerUrl: "libarchive.js/dist/worker-bundle.js",
+    workerUrl: LIBARCHIVE_CN_CDN_WORKER_URL,
   }),
 });
 
@@ -463,7 +465,7 @@ async function loadSource(
 ): Promise<File> {
   let file: File | undefined;
 
-  if (isNotBlankString(source)) {
+  if (isString(source)) {
     if (isCurrent()) {
       reportProgress("fetch", 0);
     }
@@ -479,7 +481,7 @@ async function loadSource(
       reportProgress("parse", 100);
     }
   } else if (isPlainObject(source)) {
-    if (isNotBlankString(source?.source)) {
+    if (isString(source?.source)) {
       if (isCurrent()) {
         reportProgress("fetch", 0);
       }

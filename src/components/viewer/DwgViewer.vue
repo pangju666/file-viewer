@@ -2,7 +2,7 @@
 import { computed, onUnmounted, ref } from "vue";
 import type { DwgViewerProps } from "@/types/options.ts";
 import "@/assets/css/pangju.css";
-import { isNil, isPlainObject } from "es-toolkit/predicate";
+import { isNil, isNotNil, isPlainObject } from "es-toolkit/predicate";
 import type { Dwg_File_Type, LibreDwgEx } from "@mlightcad/libredwg-web";
 import { isFiniteNumber, isNotBlankString } from "@pangju666/utils/predicate";
 import DxfViewer from "@/components/viewer/DxfViewer.vue";
@@ -232,7 +232,7 @@ const imageSource = computed<ImageViewerSource>(() => {
 });
 
 function releaseBlobUrl() {
-  if (isNotBlankString(blobUrl.value)) {
+  if (isNotNil(blobUrl.value)) {
     try {
       URL.revokeObjectURL(blobUrl.value);
     } catch (e) {

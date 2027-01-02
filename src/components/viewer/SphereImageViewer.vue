@@ -9,6 +9,7 @@ import {
   isNotNil,
   isPlainObject,
   isEmptyObject,
+  isString,
 } from "es-toolkit/predicate";
 import type {
   AdapterConstructor,
@@ -292,7 +293,7 @@ function getViewerOptions(
       : undefined,
     downloadUrl: isNotBlankString(source?.downloadUrl)
       ? source?.downloadUrl
-      : isNotBlankString(source?.panorama)
+      : isString(source?.panorama)
         ? source?.panorama
         : undefined,
   };
