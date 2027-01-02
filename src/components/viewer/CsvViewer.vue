@@ -50,7 +50,8 @@ const { loading, currentProgress, isCurrent } =
     source: () => props.source,
     processor: props.linesProcessor,
     batchSize: props.batchSize,
-    onBatch: (lines, _startLineIndex, _totalLines, source, isCurrent) => {
+    respectQuotes: true,
+    onBatch: ({ lines }, source, _signal, isCurrent) => {
       let hasHeader = false;
       let separator = ",";
       if (isPlainObject(source)) {

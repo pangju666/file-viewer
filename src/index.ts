@@ -15,6 +15,7 @@ import DwgViewer from "@/components/viewer/DwgViewer.vue";
 import XmindViewer from "@/components/viewer/XmindViewer.vue";
 import XmlViewer from "@/components/viewer/XmlViewer.vue";
 import CsvViewer from "@/components/viewer/CsvViewer.vue";
+import CodeViewer from "@/components/viewer/CodeViewer.vue";
 import SphereImageViewer from "@/components/viewer/SphereImageViewer.vue";
 import FileViewer from "@/components/FileViewer.vue";
 import FilePreview from "@/components/FilePreview.vue";
@@ -42,7 +43,7 @@ export type {
   PdfViewerSource,
   ModelViewerSource,
   CompressionViewerSource,
-  TextViewerSource,
+  CodeViewerSource,
   XmlTreeOption,
   JsonTreeOption,
   CompressionArchiveTreeOption,
@@ -66,6 +67,7 @@ export type {
   XmlViewerProps,
   MarkdownViewerProps,
   TextViewerProps,
+  CodeViewerProps,
   ModelViewerProps,
   OfficeViewerProps,
   PdfViewerProps,
@@ -125,6 +127,7 @@ export {
   DwgViewer,
   XmindViewer,
   CsvViewer,
+  CodeViewer,
   SphereImageViewer,
 };
 
@@ -148,6 +151,7 @@ export default (app: App): void => {
   app.component("PdfViewer", PdfViewer);
   app.component("DwgViewer", DwgViewer);
   app.component("CsvViewer", CsvViewer);
+  app.component("CodeViewer", CodeViewer);
   app.component("XmindViewer", XmindViewer);
   app.component("TextViewer", TextViewer);
   app.component("VideoViewer", VideoViewer);

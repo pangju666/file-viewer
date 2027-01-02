@@ -284,7 +284,7 @@ describe("CsvViewer", () => {
   it("linesProcessor 收到来源、读取配置与中断信号", async () => {
     const fetchMock = stubFetch("never");
     const processor = vi.fn(async (src, _options, onBatch) => {
-      onBatch(["apple,banana", "cherry,date"], 0, 2);
+      onBatch(["apple,banana", "cherry,date"]);
     });
     const source: CsvViewerSource = { source: srcFixture, fileEncoding: "gbk" };
 
@@ -313,7 +313,7 @@ describe("CsvViewer", () => {
     const processor = vi.fn(
       async (_source, _options, onBatch, reportProgress) => {
         reportProgress?.(50, 100);
-        onBatch(["apple,banana"], 0, 1);
+        onBatch(["apple,banana"]);
       },
     );
     const wrapper = mount(CsvViewer, {
@@ -341,7 +341,7 @@ describe("CsvViewer", () => {
 
   it("首批无有效表头行时不建列、不推数据也不发 ready", async () => {
     const processor = vi.fn(async (_source, _options, onBatch) => {
-      onBatch(["", "", ""], 0, 3);
+      onBatch(["", "", ""]);
     });
     const wrapper = mount(CsvViewer, {
       props: {
@@ -390,10 +390,10 @@ describe("CsvViewer", () => {
       if (callCount === 1) {
         // 旧代批次挂起，待切源后再放行
         await oldPending;
-        onBatch(["first,甲"], 0, 1);
+        onBatch(["first,甲"]);
         return;
       }
-      onBatch(["order_id,customer", "PB-new,乙"], 0, 2);
+      onBatch(["order_id,customer", "PB-new,乙"]);
     });
 
     const wrapper = mount(CsvViewer, {

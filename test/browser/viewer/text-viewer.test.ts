@@ -1,14 +1,15 @@
 import { flushPromises } from "@vue/test-utils";
 import { describe, expect, it, vi } from "vitest";
 import TextViewer from "@/components/viewer/TextViewer.vue";
-import { textFixtures } from "../../fixtures/text.ts";
 import { mountBrowser, waitFor } from "../mount.ts";
 
 describe("TextViewer（浏览器挂载）", () => {
-  it("本地文本样本加载后渲染内容并发出 ready", async () => {
-    const sample = textFixtures[0].source as string;
+  it("内联文本加载后逐行渲染并发出 ready", async () => {
     const wrapper = await mountBrowser(TextViewer, {
-      props: { source: { source: sample } },
+      props: {
+        source: { content: "Pine & Birch — Sample Text File" },
+        delayMs: 0,
+      },
     });
     await flushPromises();
 
@@ -16,12 +17,8 @@ describe("TextViewer（浏览器挂载）", () => {
       () => expect(wrapper.emitted("ready")).toHaveLength(1),
       { timeout: 5000 },
     );
-    expect(wrapper.find(".text-viewer").exists()).toBe(true);
-    await waitFor(() =>
-      expect(wrapper.find(".__code__").text()).toContain(
-        "Pine & Birch",
-      ),
-    );
+    expect(wrapper.find(".n-log").exists()).toBe(true);
+    await waitFor(() => expect(wrapper.text()).toContain("Pine & Birch"));
   });
 
   it("空地址发出 empty-source，不抛错误", async () => {
@@ -36,12 +33,15 @@ describe("TextViewer（浏览器挂载）", () => {
     expect(wrapper.emitted("error")).toBeUndefined();
   });
 
-  it("contentLoader 抛错时上报 error，不触发 ready", async () => {
-    const contentLoader = vi.fn(() => {
-      throw new Error("loader failed");
+  it("行批处理器抛错时上报 error，不触发 ready", async () => {
+    const linesProcessor = vi.fn(() => {
+      throw new Error("processor failed");
     });
     const wrapper = await mountBrowser(TextViewer, {
-      props: { source: { source: "https://example.com/a.txt" }, contentLoader },
+      props: {
+        source: { source: "https://example.com/a.txt" },
+        linesProcessor,
+      },
     });
     await flushPromises();
 

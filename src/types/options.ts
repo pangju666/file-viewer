@@ -11,7 +11,6 @@ import type {
   CompressionViewerSource,
   TextSource,
   TextContentLoader,
-  TextViewerSource,
   DxfViewerSource,
   ProgressCallback,
   FilePreviewInfo,
@@ -23,6 +22,7 @@ import type {
   CsvViewerSource,
   TextLinesProcessor,
   JsonTreeOption,
+  CodeViewerSource,
 } from "@/types/common.ts";
 import type { DxfViewerOptions } from "dxf-viewer";
 import type Viewer from "viewerjs";
@@ -500,11 +500,11 @@ export type MarkdownViewerProps = {
 };
 
 /**
- * 纯文本预览配置，对应 `TextViewer` 组件的属性。
+ * 代码预览配置，对应 `CodeViewer` 组件的属性。
  */
-export type TextViewerProps = {
+export type CodeViewerProps = {
   /** 文件来源：本地 `Blob`、`ArrayBuffer`、资源地址字符串，或纯文本来源对象（在 `TextSource` 基础上可附带 `language` 代码语言） */
-  source: TextViewerSource | string | Blob | ArrayBuffer;
+  source: CodeViewerSource | string | Blob | ArrayBuffer;
   /** 是否显示加载进度条，默认 `true` */
   showProgressBar?: boolean;
   /** 进度条高度（单位 px），默认未设置 */
@@ -512,10 +512,10 @@ export type TextViewerProps = {
   /** 自定义内容加载器：根据来源与文件编码读取并返回纯文本，可异步；
    * 返回值作为展示内容。默认 `undefined`（使用内置加载逻辑）。
    */
-  contentLoader?: TextContentLoader<TextViewerSource>;
-  /** 代码视图是否显示行号，默认 `true`；仅代码视图生效 */
+  contentLoader?: TextContentLoader<CodeViewerSource>;
+  /** 是否显示行号，默认 `true` */
   showLineNumbers?: boolean;
-  /** 代码视图是否去除代码首尾空白，默认 `true`；仅代码视图生效 */
+  /** 是否去除首尾空白，默认 `true` */
   trim?: boolean;
   /**
    * highlight.js 加载方式：`all` 加载全量包（内置全部语言）；`register` 加载核心包 `lib/core`（按需自行注册语言）；默认 `all`。
@@ -542,6 +542,52 @@ export type TextViewerProps = {
 };
 
 /**
+ * 纯文本预览配置，对应 `TextViewer` 组件的属性。
+ */
+export type TextViewerProps = {
+  /** 文件来源：本地 `Blob`、`ArrayBuffer`、资源地址字符串，或文本来源对象 `TextSource`（经 `source` 提供文件本体或 `content` 提供内联文本，可附带 `fileEncoding` 编码） */
+  source: TextSource | string | Blob | ArrayBuffer;
+  /** 是否显示加载进度条，默认 `true` */
+  showProgressBar?: boolean;
+  /** 进度条高度（单位 px），默认未设置 */
+  progressBarHeight?: number;
+  /** 自定义行批处理器：读取文本来源（`TextSource`、`Blob`、`ArrayBuffer` 或资源地址字符串）并经回调按批推送行内容，可异步 */
+  linesProcessor?: TextLinesProcessor<TextSource>;
+  /** 透传给 NLog 的可视行数（`rows`），默认 `100` */
+  batchSize?: number;
+  /**
+   * highlight.js 加载方式：`all` 加载全量高亮包（内置全部语言）；`register` 加载核心包 `lib/core`（按需自行注册语言）；`none` 不加载高亮依赖；默认 `none`。
+   *
+   * 非响应式：在挂载后的依赖模块加载阶段读取，运行时变更不会重新加载对应 highlight.js 包。
+   */
+  hljsMode?: "all" | "register" | "none";
+  /** 代码语言标识，透传给 NLog 的 `language`，默认 `Plaintext` */
+  language?: string;
+  /** 是否去除首尾空白，默认 `true` */
+  trim?: boolean;
+  /** 日志字号（单位 px），透传给 NLog 的 `font-size`，默认 `16` */
+  fontSize?: number;
+  /** 日志行高（倍数），透传给 NLog 的 `line-height`，默认 `1.5` */
+  lineHeight?: number;
+  /** 每批行推入渲染前的延迟（毫秒），用于分批渲染节流，默认 `500`；换代际中断时该延迟随 `AbortSignal` 取消 */
+  delayMs?: number;
+  /** 是否显示复制按钮（将当前预览文本复制到剪贴板），默认 `true` */
+  showCopy?: boolean;
+  /** 复制按钮图标组件，默认 `CopyOutline`（`@vicons/ionicons5`） */
+  copyIcon?: Component;
+  /** 复制成功后的回调；传入后替代内置“复制成功”消息提示，缺省时弹出内置成功提示 */
+  onCopySuccess?: () => void;
+  /** 复制按钮距容器顶部偏移（单位 px 或合法 CSS 长度），透传给浮动按钮，默认 `16` */
+  copyButtonTop?: string | number;
+  /** 复制按钮距容器底部偏移（单位 px 或合法 CSS 长度），透传给浮动按钮，缺省 `undefined` */
+  copyButtonBottom?: string | number;
+  /** 复制按钮距容器左侧偏移（单位 px 或合法 CSS 长度），透传给浮动按钮，缺省 `undefined` */
+  copyButtonLeft?: string | number;
+  /** 复制按钮距容器右侧偏移（单位 px 或合法 CSS 长度），透传给浮动按钮，默认 `16` */
+  copyButtonRight?: string | number;
+};
+
+/**
  * CSV 表格预览配置，对应 `CsvViewer` 组件的属性。
  */
 export type CsvViewerProps = {
@@ -553,10 +599,7 @@ export type CsvViewerProps = {
   progressBarHeight?: number;
   /** 分批读取解析的行数，即每批推送到表格的数据量，默认 `100` */
   batchSize?: number;
-  /**
-   * 自定义行批处理器：读取来源并经回调按批推送行内容，可异步；
-   * 第二参携带文件编码、批次与引号识别配置；缺省 `undefined`（使用内置读取逻辑），分批数量由 `batchSize` 决定。
-   */
+  /** 自定义行批处理器：读取 CSV 来源并经回调按批推送行内容，可异步 */
   linesProcessor?: TextLinesProcessor<CsvViewerSource>;
   /** 是否显示斑马纹间隔行，缺省 `undefined`（不绑定，使用 naive-ui 数据表格自身默认 `false`） */
   striped?: boolean;
@@ -626,42 +669,43 @@ export type ModelViewerProps = {
 export type OfficeViewerProps = {
   /** 文件来源：地址字符串或 Office 来源对象 */
   source: OfficeViewerSource | string;
-  /** 是否显示标题，默认 `true` */
-  showTitle?: boolean;
-  /** 容器 id，默认 `"only-office-editor"` */
-  id?: string;
-  /**
-   * OnlyOffice 加密签名，默认 `undefined`（无鉴权）
-   *
-   * @see https://api.onlyoffice.com/zh-CN/docs/docs-api/usage-api/config#token
-   */
-  token?: string;
-  /** 预览方式：微软在线预览或 OnlyOffice，默认 `"microsoft"`；选择 `onlyOffice` 时需配合 `onlyOfficeServerUrl` 使用 */
+  /** 预览方式：微软在线预览或 OnlyOffice，默认 `"microsoft"`；`onlyOffice` 需在 `onlyOfficeOptions` 中配置文档服务地址 */
   mode?: "microsoft" | "onlyOffice";
-  /**
-   * 地区，默认 `"zh-CN"`
-   *
-   * @see https://api.onlyoffice.com/zh-CN/docs/docs-api/usage-api/config/editor#region
-   */
-  region?: Region;
-  /**
-   * 界面语言，默认 `"zh"`
-   *
-   * @see https://api.onlyoffice.com/zh-CN/docs/docs-api/usage-api/config/editor#lang
-   */
-  lang?: Lang;
   /**
    * 微软在线预览地址基址，默认 `"https://view.officeapps.live.com/op/embed.aspx"`
    *
    * @see https://www.microsoft.com/en-us/copilot/blog/2013/04/10/office-web-viewer-view-office-documents-in-a-browser/
    */
   microsoftViewBaseUrl?: string;
-  /**
-   * OnlyOffice 文档服务地址；`mode` 为 `onlyOffice` 时必填，未配置则无法使用 OnlyOffice 文档服务，默认 `undefined`（未配置）
-   *
-   * @see https://github.com/ONLYOFFICE/DocumentServer
-   */
-  onlyOfficeServerUrl?: string;
+  /** OnlyOffice 模式专属配置集合，仅 `mode` 为 `onlyOffice` 时生效 */
+  onlyOfficeOptions?: {
+    /** OnlyOffice 编辑器容器 id，默认 `"only-office-document-editor"` */
+    id?: string;
+    /**
+     * OnlyOffice 文档服务地址；`mode` 为 `onlyOffice` 时必填，未配置则无法加载 OnlyOffice 文档服务
+     *
+     * @see https://github.com/ONLYOFFICE/DocumentServer
+     */
+    onlyOfficeServerUrl: string;
+    /**
+     * OnlyOffice 加密签名，默认 `undefined`（无鉴权）
+     *
+     * @see https://api.onlyoffice.com/zh-CN/docs/docs-api/usage-api/config#token
+     */
+    token?: string;
+    /**
+     * 地区，默认 `"zh-CN"`
+     *
+     * @see https://api.onlyoffice.com/zh-CN/docs/docs-api/usage-api/config/editor#region
+     */
+    region?: Region;
+    /**
+     * 界面语言，默认 `"zh"`
+     *
+     * @see https://api.onlyoffice.com/zh-CN/docs/docs-api/usage-api/config/editor#lang
+     */
+    lang?: Lang;
+  };
 };
 
 /**

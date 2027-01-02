@@ -43,17 +43,22 @@ export interface UseTextLinesLoaderOptions<
   /**
    * 批次回调：每读到一批行触发一次，仅当前代际执行。
    *
-   * @param lines 本批行内容（不含换行符，空行同样计入）
-   * @param startLineIndex 本批首行行号（从 `0` 开始）
-   * @param totalLines 截至本批累计已读行数，最后一批即真实总行数
+   * @param batch 本批批次信息
+   * @param batch.lines 本批行内容（不含换行符，空行同样计入）
+   * @param batch.startLineIndex 本批首行行号（从 `0` 开始）
+   * @param batch.totalLines 截至本批累计已读行数，最后一批即真实总行数
    * @param source 本次加载的来源，与进入加载流程时的来源一致
+   * @param signal 本次加载对应的中止信号，批次读取流程可据此监听来源中断
    * @param isCurrent 判断当前代际是否仍有效的函数；旧代异步回调中据此丢弃过期写入
    */
   onBatch?: (
-    lines: string[],
-    startLineIndex: number,
-    totalLines: number,
+    batch: {
+      lines: string[];
+      startLineIndex: number;
+      totalLines: number;
+    },
     source: T | string | Blob | ArrayBuffer,
+    signal: AbortSignal,
     isCurrent: () => boolean,
   ) => void;
   /**
@@ -198,7 +203,16 @@ export function useTextLinesLoader<
         }
         const startLineIndex = lineIndex;
         lineIndex += lines.length;
-        options.onBatch?.(lines, startLineIndex, lineIndex, source, isCurrent);
+        options.onBatch?.(
+          {
+            lines,
+            startLineIndex,
+            totalLines: lineIndex,
+          },
+          source,
+          signal,
+          isCurrent,
+        );
       };
 
       const emitAllBatches = (lines: string[]) => {

@@ -45,9 +45,9 @@ describe("useTextLinesLoader 对外能力", () => {
     const { loader } = mountLoader({ onBatch, onReady }, source);
     await flushPromises();
 
-    expect(onBatch).toHaveBeenNthCalledWith(1, ["line1"], 0, 1, source, expect.any(Function));
-    expect(onBatch).toHaveBeenNthCalledWith(2, ["line2"], 1, 2, source, expect.any(Function));
-    expect(onBatch).toHaveBeenNthCalledWith(3, ["line3"], 2, 3, source, expect.any(Function));
+    expect(onBatch).toHaveBeenNthCalledWith(1, { lines: ["line1"], startLineIndex: 0, totalLines: 1 }, source, expect.any(AbortSignal), expect.any(Function));
+    expect(onBatch).toHaveBeenNthCalledWith(2, { lines: ["line2"], startLineIndex: 1, totalLines: 2 }, source, expect.any(AbortSignal), expect.any(Function));
+    expect(onBatch).toHaveBeenNthCalledWith(3, { lines: ["line3"], startLineIndex: 2, totalLines: 3 }, source, expect.any(AbortSignal), expect.any(Function));
     expect(onReady).toHaveBeenCalledTimes(1);
     expect(onReady).toHaveBeenCalledWith(3, source, expect.any(Function));
     expect(loader.result.value).toEqual({ totalLines: 3 });
@@ -68,8 +68,8 @@ describe("useTextLinesLoader 对外能力", () => {
     await flushPromises();
 
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(onBatch).toHaveBeenNthCalledWith(1, ["a"], 0, 1, source, expect.any(Function));
-    expect(onBatch).toHaveBeenNthCalledWith(2, ["b"], 1, 2, source, expect.any(Function));
+    expect(onBatch).toHaveBeenNthCalledWith(1, { lines: ["a"], startLineIndex: 0, totalLines: 1 }, source, expect.any(AbortSignal), expect.any(Function));
+    expect(onBatch).toHaveBeenNthCalledWith(2, { lines: ["b"], startLineIndex: 1, totalLines: 2 }, source, expect.any(AbortSignal), expect.any(Function));
     expect(onReady).toHaveBeenCalledWith(2, source, expect.any(Function));
     expect(loader.result.value).toEqual({ totalLines: 2 });
   });
@@ -85,8 +85,8 @@ describe("useTextLinesLoader 对外能力", () => {
     await flushPromises();
 
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(onBatch).toHaveBeenNthCalledWith(1, ["x"], 0, 1, buffer, expect.any(Function));
-    expect(onBatch).toHaveBeenNthCalledWith(2, ["y"], 1, 2, buffer, expect.any(Function));
+    expect(onBatch).toHaveBeenNthCalledWith(1, { lines: ["x"], startLineIndex: 0, totalLines: 1 }, buffer, expect.any(AbortSignal), expect.any(Function));
+    expect(onBatch).toHaveBeenNthCalledWith(2, { lines: ["y"], startLineIndex: 1, totalLines: 2 }, buffer, expect.any(AbortSignal), expect.any(Function));
     expect(onReady).toHaveBeenCalledWith(2, buffer, expect.any(Function));
     expect(loader.result.value).toEqual({ totalLines: 2 });
   });
@@ -105,8 +105,8 @@ describe("useTextLinesLoader 对外能力", () => {
     await flushPromises();
 
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(onBatch).toHaveBeenNthCalledWith(1, ["c1"], 0, 1, source, expect.any(Function));
-    expect(onBatch).toHaveBeenNthCalledWith(2, ["c2"], 1, 2, source, expect.any(Function));
+    expect(onBatch).toHaveBeenNthCalledWith(1, { lines: ["c1"], startLineIndex: 0, totalLines: 1 }, source, expect.any(AbortSignal), expect.any(Function));
+    expect(onBatch).toHaveBeenNthCalledWith(2, { lines: ["c2"], startLineIndex: 1, totalLines: 2 }, source, expect.any(AbortSignal), expect.any(Function));
     expect(onReady).toHaveBeenCalledWith(2, source, expect.any(Function));
     expect(loader.result.value).toEqual({ totalLines: 2 });
   });
@@ -125,8 +125,8 @@ describe("useTextLinesLoader 对外能力", () => {
     await flushPromises();
 
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(onBatch).toHaveBeenNthCalledWith(1, ['"a\nb"'], 0, 1, source, expect.any(Function));
-    expect(onBatch).toHaveBeenNthCalledWith(2, ["c"], 1, 2, source, expect.any(Function));
+    expect(onBatch).toHaveBeenNthCalledWith(1, { lines: ['"a\nb"'], startLineIndex: 0, totalLines: 1 }, source, expect.any(AbortSignal), expect.any(Function));
+    expect(onBatch).toHaveBeenNthCalledWith(2, { lines: ["c"], startLineIndex: 1, totalLines: 2 }, source, expect.any(AbortSignal), expect.any(Function));
     expect(onReady).toHaveBeenCalledWith(2, source, expect.any(Function));
     expect(loader.result.value).toEqual({ totalLines: 2 });
   });
@@ -148,9 +148,9 @@ describe("useTextLinesLoader 对外能力", () => {
     await flushPromises();
 
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(onBatch).toHaveBeenNthCalledWith(1, ['"a'], 0, 1, source, expect.any(Function));
-    expect(onBatch).toHaveBeenNthCalledWith(2, ['b"'], 1, 2, source, expect.any(Function));
-    expect(onBatch).toHaveBeenNthCalledWith(3, ["c"], 2, 3, source, expect.any(Function));
+    expect(onBatch).toHaveBeenNthCalledWith(1, { lines: ['"a'], startLineIndex: 0, totalLines: 1 }, source, expect.any(AbortSignal), expect.any(Function));
+    expect(onBatch).toHaveBeenNthCalledWith(2, { lines: ['b"'], startLineIndex: 1, totalLines: 2 }, source, expect.any(AbortSignal), expect.any(Function));
+    expect(onBatch).toHaveBeenNthCalledWith(3, { lines: ["c"], startLineIndex: 2, totalLines: 3 }, source, expect.any(AbortSignal), expect.any(Function));
     expect(onReady).toHaveBeenCalledWith(3, source, expect.any(Function));
   });
 
@@ -166,8 +166,8 @@ describe("useTextLinesLoader 对外能力", () => {
     await flushPromises();
 
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(onBatch).toHaveBeenNthCalledWith(1, ['"a\nb"'], 0, 1, buffer, expect.any(Function));
-    expect(onBatch).toHaveBeenNthCalledWith(2, ["c"], 1, 2, buffer, expect.any(Function));
+    expect(onBatch).toHaveBeenNthCalledWith(1, { lines: ['"a\nb"'], startLineIndex: 0, totalLines: 1 }, buffer, expect.any(AbortSignal), expect.any(Function));
+    expect(onBatch).toHaveBeenNthCalledWith(2, { lines: ["c"], startLineIndex: 1, totalLines: 2 }, buffer, expect.any(AbortSignal), expect.any(Function));
     expect(onReady).toHaveBeenCalledWith(2, buffer, expect.any(Function));
     expect(loader.result.value).toEqual({ totalLines: 2 });
   });
@@ -186,8 +186,8 @@ describe("useTextLinesLoader 对外能力", () => {
     const { loader } = mountLoader({ onBatch, onReady }, source);
     await flushPromises();
 
-    expect(onBatch).toHaveBeenNthCalledWith(1, ["r1"], 0, 1, source, expect.any(Function));
-    expect(onBatch).toHaveBeenNthCalledWith(2, ["r2"], 1, 2, source, expect.any(Function));
+    expect(onBatch).toHaveBeenNthCalledWith(1, { lines: ["r1"], startLineIndex: 0, totalLines: 1 }, source, expect.any(AbortSignal), expect.any(Function));
+    expect(onBatch).toHaveBeenNthCalledWith(2, { lines: ["r2"], startLineIndex: 1, totalLines: 2 }, source, expect.any(AbortSignal), expect.any(Function));
     expect(onReady).toHaveBeenCalledWith(2, source, expect.any(Function));
     expect(loader.result.value).toEqual({ totalLines: 2 });
   });
@@ -204,8 +204,8 @@ describe("useTextLinesLoader 对外能力", () => {
     await flushPromises();
 
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(onBatch).toHaveBeenNthCalledWith(1, ["b1"], 0, 1, source, expect.any(Function));
-    expect(onBatch).toHaveBeenNthCalledWith(2, ["b2"], 1, 2, source, expect.any(Function));
+    expect(onBatch).toHaveBeenNthCalledWith(1, { lines: ["b1"], startLineIndex: 0, totalLines: 1 }, source, expect.any(AbortSignal), expect.any(Function));
+    expect(onBatch).toHaveBeenNthCalledWith(2, { lines: ["b2"], startLineIndex: 1, totalLines: 2 }, source, expect.any(AbortSignal), expect.any(Function));
   });
 
   it("空字符串来源：不进入加载，不触发批次与就绪回调", async () => {
@@ -386,9 +386,9 @@ describe("useTextLinesLoader 对外能力", () => {
     const { loader } = mountLoader({ onBatch, onReady }, source);
     await flushPromises();
 
-    expect(onBatch).toHaveBeenNthCalledWith(1, ["a"], 0, 1, source, expect.any(Function));
-    expect(onBatch).toHaveBeenNthCalledWith(2, [""], 1, 2, source, expect.any(Function));
-    expect(onBatch).toHaveBeenNthCalledWith(3, ["b"], 2, 3, source, expect.any(Function));
+    expect(onBatch).toHaveBeenNthCalledWith(1, { lines: ["a"], startLineIndex: 0, totalLines: 1 }, source, expect.any(AbortSignal), expect.any(Function));
+    expect(onBatch).toHaveBeenNthCalledWith(2, { lines: [""], startLineIndex: 1, totalLines: 2 }, source, expect.any(AbortSignal), expect.any(Function));
+    expect(onBatch).toHaveBeenNthCalledWith(3, { lines: ["b"], startLineIndex: 2, totalLines: 3 }, source, expect.any(AbortSignal), expect.any(Function));
     expect(onReady).toHaveBeenCalledWith(3, source, expect.any(Function));
     expect(loader.result.value).toEqual({ totalLines: 3 });
   });
@@ -419,8 +419,8 @@ describe("useTextLinesLoader 对外能力", () => {
         respectQuotes: true,
       }),
     );
-    expect(onBatch).toHaveBeenNthCalledWith(1, ["l1"], 0, 1, source, expect.any(Function));
-    expect(onBatch).toHaveBeenNthCalledWith(2, ["l2", "l3"], 1, 3, source, expect.any(Function));
+    expect(onBatch).toHaveBeenNthCalledWith(1, { lines: ["l1"], startLineIndex: 0, totalLines: 1 }, source, expect.any(AbortSignal), expect.any(Function));
+    expect(onBatch).toHaveBeenNthCalledWith(2, { lines: ["l2", "l3"], startLineIndex: 1, totalLines: 3 }, source, expect.any(AbortSignal), expect.any(Function));
     expect(onReady).toHaveBeenCalledWith(3, source, expect.any(Function));
     expect(loader.result.value).toEqual({ totalLines: 3 });
   });
@@ -471,7 +471,7 @@ describe("useTextLinesLoader 对外能力", () => {
       }),
     );
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(onBatch).toHaveBeenCalledWith(["buf"], 0, 1, buffer, expect.any(Function));
+    expect(onBatch).toHaveBeenCalledWith({ lines: ["buf"], startLineIndex: 0, totalLines: 1 }, buffer, expect.any(AbortSignal), expect.any(Function));
     expect(onReady).toHaveBeenCalledWith(1, buffer, expect.any(Function));
     expect(loader.result.value).toEqual({ totalLines: 1 });
   });
@@ -488,8 +488,8 @@ describe("useTextLinesLoader 对外能力", () => {
     const { loader } = mountLoader({ onBatch, onReady, batchSize: 2 }, source);
     await flushPromises();
 
-    expect(onBatch).toHaveBeenNthCalledWith(1, ["a", "b"], 0, 2, source, expect.any(Function));
-    expect(onBatch).toHaveBeenNthCalledWith(2, ["c", "d"], 2, 4, source, expect.any(Function));
+    expect(onBatch).toHaveBeenNthCalledWith(1, { lines: ["a", "b"], startLineIndex: 0, totalLines: 2 }, source, expect.any(AbortSignal), expect.any(Function));
+    expect(onBatch).toHaveBeenNthCalledWith(2, { lines: ["c", "d"], startLineIndex: 2, totalLines: 4 }, source, expect.any(AbortSignal), expect.any(Function));
     expect(onReady).toHaveBeenCalledWith(4, source, expect.any(Function));
     expect(loader.result.value).toEqual({ totalLines: 4 });
   });
@@ -508,8 +508,8 @@ describe("useTextLinesLoader 对外能力", () => {
     await flushPromises();
 
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(onBatch).toHaveBeenNthCalledWith(1, ["a", "b"], 0, 2, buffer, expect.any(Function));
-    expect(onBatch).toHaveBeenNthCalledWith(2, ["c"], 2, 3, buffer, expect.any(Function));
+    expect(onBatch).toHaveBeenNthCalledWith(1, { lines: ["a", "b"], startLineIndex: 0, totalLines: 2 }, buffer, expect.any(AbortSignal), expect.any(Function));
+    expect(onBatch).toHaveBeenNthCalledWith(2, { lines: ["c"], startLineIndex: 2, totalLines: 3 }, buffer, expect.any(AbortSignal), expect.any(Function));
     expect(onReady).toHaveBeenCalledWith(3, buffer, expect.any(Function));
     expect(loader.result.value).toEqual({ totalLines: 3 });
   });
@@ -528,8 +528,8 @@ describe("useTextLinesLoader 对外能力", () => {
     await flushPromises();
 
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(onBatch).toHaveBeenNthCalledWith(1, ["a", "b"], 0, 2, source, expect.any(Function));
-    expect(onBatch).toHaveBeenNthCalledWith(2, ["c"], 2, 3, source, expect.any(Function));
+    expect(onBatch).toHaveBeenNthCalledWith(1, { lines: ["a", "b"], startLineIndex: 0, totalLines: 2 }, source, expect.any(AbortSignal), expect.any(Function));
+    expect(onBatch).toHaveBeenNthCalledWith(2, { lines: ["c"], startLineIndex: 2, totalLines: 3 }, source, expect.any(AbortSignal), expect.any(Function));
     expect(onReady).toHaveBeenCalledWith(3, source, expect.any(Function));
     expect(loader.result.value).toEqual({ totalLines: 3 });
   });
@@ -549,8 +549,8 @@ describe("useTextLinesLoader 对外能力", () => {
     await flushPromises();
 
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(onBatch).toHaveBeenNthCalledWith(1, ["a", "b"], 0, 2, source, expect.any(Function));
-    expect(onBatch).toHaveBeenNthCalledWith(2, ["c"], 2, 3, source, expect.any(Function));
+    expect(onBatch).toHaveBeenNthCalledWith(1, { lines: ["a", "b"], startLineIndex: 0, totalLines: 2 }, source, expect.any(AbortSignal), expect.any(Function));
+    expect(onBatch).toHaveBeenNthCalledWith(2, { lines: ["c"], startLineIndex: 2, totalLines: 3 }, source, expect.any(AbortSignal), expect.any(Function));
     expect(onReady).toHaveBeenCalledWith(3, source, expect.any(Function));
     expect(loader.result.value).toEqual({ totalLines: 3 });
   });

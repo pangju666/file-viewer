@@ -53,7 +53,7 @@ const csvProcessor: TextLinesProcessor<CsvViewerSource> = async (
   };
 
   const lines = (await resolveText(source)).split(/\r\n|\r|\n/);
-  onBatch(lines, 0, lines.length);
+  onBatch(lines);
 };
 
 // 本地 CSV 内容，直接传入无需发起网络请求（逗号分隔）

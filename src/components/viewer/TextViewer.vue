@@ -1,39 +1,21 @@
 <script lang="ts" setup>
 import type { TextViewerProps } from "@/types/options.ts";
-import type { FetchResponseError, TextViewerSource } from "@/types/common.ts";
-import {
-  NProgress,
-  NCode,
-  NScrollbar,
-  NTooltip,
-  NIcon,
-  NFloatButton,
-} from "naive-ui";
-import { useTextContentLoader } from "@/hooks/useTextContentLoader.ts";
+import type { FetchResponseError, TextSource } from "@/types/common.ts";
+import { NProgress, NLog, NTooltip, NIcon, NFloatButton } from "naive-ui";
 import { ref } from "vue";
-import {
-  isFile,
-  isFunction,
-  isNil,
-  isNotNil,
-  isPlainObject,
-  isString,
-} from "es-toolkit/predicate";
+import { isFunction, isNotNil } from "es-toolkit/predicate";
 import "@/assets/css/pangju.css";
 import type { HLJSApi } from "highlight.js";
-import { isNotBlankString } from "@pangju666/utils/predicate";
 import { CopyOutline } from "@vicons/ionicons5";
 import { copyToClipboard } from "@pangju666/utils/dom";
-import { getExtensionSync } from "@pangju666/utils/file";
 import { message } from "@/utils/constants.ts";
+import { useTextLinesLoader } from "@/hooks/useTextLinesLoader";
+import { delay } from "es-toolkit/promise";
 
 const props = withDefaults(defineProps<TextViewerProps>(), {
   showProgressBar: true,
   progressBarHeight: undefined,
-  contentLoader: undefined,
-  showLineNumbers: true,
   trim: true,
-  hljsMode: "all",
   showCopy: true,
   copyIcon: CopyOutline,
   onCopySuccess: undefined,
@@ -41,7 +23,13 @@ const props = withDefaults(defineProps<TextViewerProps>(), {
   copyButtonTop: 16,
   copyButtonBottom: undefined,
   copyButtonLeft: undefined,
-  autoDetectLanguage: true,
+  linesProcessor: undefined,
+  batchSize: 100,
+  delayMs: 500,
+  hljsMode: "none",
+  language: "Plaintext",
+  fontSize: 16,
+  lineHeight: 1.5,
 });
 
 const emits = defineEmits<{
@@ -57,111 +45,88 @@ const emits = defineEmits<{
   (e: "module-load-failed", moduleName: string, error?: unknown): void;
 }>();
 
-const { result, loading, currentProgress, isCurrent } =
-  useTextContentLoader<TextViewerSource>({
-    source: () => props.source,
-    contentLoader: props.contentLoader,
-    onMounted: async () => {
+const { loading, currentProgress, isCurrent } = useTextLinesLoader<TextSource>({
+  source: () => props.source,
+  processor: props.linesProcessor,
+  batchSize: props.batchSize,
+  respectQuotes: false,
+  onMounted: async () => {
+    try {
+      if (props.hljsMode === "register") {
+        hljs = (await import("highlight.js/lib/core")).default;
+      } else if (props.hljsMode === "all") {
+        hljs = (await import("highlight.js")).default;
+      }
+      hasHlJs.value = true;
+    } catch (e) {
+      hasHlJs.value = false;
+
+      emits("module-load-failed", "highlight.js", e);
+    }
+    return true;
+  },
+  onBatch: async ({ lines }, _source, signal, isCurrent) => {
+    if (isCurrent()) {
       try {
-        if (props.hljsMode === "register") {
-          hljs = (await import("highlight.js/lib/core")).default;
-        } else {
-          hljs = (await import("highlight.js")).default;
-        }
+        await delay(props.delayMs, { signal });
+      } catch {
+        return;
+      }
 
-        if (props.autoDetectLanguage) {
-          hljs.listLanguages().forEach((languageName) => {
-            const language = (hljs as HLJSApi).getLanguage(languageName);
-            for (const alias of language?.aliases ?? []) {
-              extensionLanguageMap.set(alias, languageName);
-            }
-          });
-        }
-      } catch (e) {
-        emits("module-load-failed", "highlight.js", e);
-      }
-      return true;
-    },
-    onReady: (_result, source, isCurrent) => {
       if (isCurrent()) {
-        if (isPlainObject(source)) {
-          let sourceLanguage: string | undefined;
-          if ("language" in source && isNotBlankString(source?.language)) {
-            sourceLanguage = source?.language;
-          }
-
-          if (isNil(sourceLanguage) && props.autoDetectLanguage) {
-            let extension;
-            if ("extension" in source) {
-              extension = source.extension;
-            }
-            if (!isNotBlankString(extension) && "source" in source) {
-              if (isString(source?.source)) {
-                extension = getExtensionSync(source?.source);
-              } else if (isFile(source?.source)) {
-                extension = getExtensionSync(source?.source.name);
-              }
-            }
-            sourceLanguage = extensionLanguageMap.get(extension);
-          }
-
-          language.value = sourceLanguage;
-        } else if (props.autoDetectLanguage) {
-          if (isString(source)) {
-            language.value = extensionLanguageMap.get(getExtensionSync(source));
-          } else if (isFile(source)) {
-            language.value = extensionLanguageMap.get(
-              getExtensionSync((source as File).name),
-            );
-          }
-        }
-
-        isReady.value = true;
-        emits("ready");
+        contentLines.value.push(...lines);
       }
-    },
-    onReset: () => {
-      isReady.value = false;
-      language.value = undefined;
-      progressStatus.value = "default";
-    },
-    onError: (error) => {
-      if (isCurrent()) {
-        progressStatus.value = "error";
-        emits("error", error);
-      }
-    },
-    onEmptySource: () => {
-      if (isCurrent()) {
-        emits("empty-source");
-      }
-    },
-    onProgress: (processedSize, totalSize) => {
-      if (isCurrent()) {
-        emits("progress", processedSize, totalSize);
-      }
-    },
-  });
+    }
+  },
+  onReady: (_result, _source, isCurrent) => {
+    if (isCurrent()) {
+      emits("ready");
+    }
+  },
+  onReset: () => {
+    contentLines.value = [];
+    progressStatus.value = "default";
+  },
+  onError: (error) => {
+    if (isCurrent()) {
+      progressStatus.value = "error";
+      emits("error", error);
+    }
+  },
+  onEmptySource: () => {
+    if (isCurrent()) {
+      emits("empty-source");
+    }
+  },
+  onProgress: (processedSize, totalSize) => {
+    if (isCurrent()) {
+      emits("progress", processedSize, totalSize);
+    }
+  },
+});
 
 let hljs: HLJSApi | undefined;
 
-let isReady = ref<boolean>(false);
+const hasHlJs = ref<boolean | undefined>();
 
 const progressStatus = ref<
   "default" | "success" | "error" | "warning" | "info"
 >("default");
 
-const extensionLanguageMap = new Map();
-
-const language = ref<string | undefined>();
+const contentLines = ref<string[]>([]);
 
 async function handleCopyButtonClick() {
-  if (isNotNil(result.value)) {
-    if (await copyToClipboard(result.value)) {
+  if (contentLines.value.length > 0) {
+    let content = "";
+    for (let contentLine of contentLines.value) {
+      content += contentLine + "\n";
+    }
+
+    if (await copyToClipboard(content)) {
       if (isFunction(props.onCopySuccess)) {
         props.onCopySuccess();
       } else {
-        message.success("复制成功");
+        message.success("复制成功", { closable: true });
       }
     }
   }
@@ -199,27 +164,17 @@ async function handleCopyButtonClick() {
         复制
       </n-tooltip>
     </n-float-button>
-    <n-scrollbar class="pangju-wh-100" x-scrollable>
-      <n-code
-        v-if="isReady && isNotNil(language)"
-        :code="result"
-        :hljs="hljs"
-        :show-line-numbers="showLineNumbers"
-        :trim="trim"
-        :language="language"
-      >
-      </n-code>
-      <pre v-else-if="isReady && isNil(language)" class="plain-text">
-        {{ result }}
-      </pre>
-    </n-scrollbar>
+    <n-log
+      v-if="isNotNil(hasHlJs)"
+      ref="logInstRef"
+      style="width: 100%; height: 100%"
+      :rows="batchSize"
+      :lines="contentLines"
+      :language="language"
+      :line-height="lineHeight"
+      :hljs="hljs"
+      :trim="trim"
+      :font-size="fontSize"
+    />
   </div>
 </template>
-
-<style scoped lang="less">
-.plain-text {
-  padding: 8px;
-  white-space: pre-wrap;
-  overflow-wrap: break-word;
-}
-</style>

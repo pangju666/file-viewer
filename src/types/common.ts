@@ -401,8 +401,8 @@ export type CompressionViewerSource = BinarySource & {
   password?: string;
 };
 
-/** 纯文本内容来源：在文本来源基础上附加代码语言。 */
-export type TextViewerSource = TextSource & {
+/** 代码内容来源：在文本来源基础上附加代码语言。 */
+export type CodeViewerSource = TextSource & {
   /**
    * 代码在 `highlight.js` 中的语言
    *
@@ -479,7 +479,7 @@ export type JsonTreeOption = TreeOption & {
  * @template T 来源类型
  * @param source 待读取的来源：`Blob`、`ArrayBuffer`、资源地址（`string`）或 `{ source }` 对象
  * @param fileEncoding 文件编码（由调用层兜底为 UTF-8）
- * @param reportProgress 进度回调：`processedSize` 为已读取字节数，`totalSize` 为总字节数（未知为 `NaN`），分块读取时上报
+ * @param onProgress 进度回调：`processedSize` 为已读取字节数，`totalSize` 为总字节数（未知为 `NaN`），分块读取时上报
  * @param signal 本次加载的中断信号；换代际 / 卸载 / 主动 abort 时触发，加载器应据此取消在途读取
  */
 export type TextContentLoader<
@@ -487,7 +487,7 @@ export type TextContentLoader<
 > = (
   source: T | Blob | string | ArrayBuffer,
   fileEncoding: string,
-  reportProgress: ProgressCallback,
+  onProgress: ProgressCallback,
   signal?: AbortSignal,
 ) => string | Promise<string>;
 
@@ -498,14 +498,14 @@ export type TextContentLoader<
  *
  * @template T 来源类型
  * @param source 待读取的来源：`Blob`、`ArrayBuffer`、资源地址（`string`）或 `{ source }` 对象
- * @param reportProgress 进度回调：`processedSize` 为已读取字节数，`totalSize` 为总字节数（未知为 `NaN`），分块读取时上报
+ * @param onProgress 进度回调：`processedSize` 为已读取字节数，`totalSize` 为总字节数（未知为 `NaN`），分块读取时上报
  * @param signal 本次加载的中断信号；换代际 / 卸载 / 主动 abort 时触发，加载器应据此取消在途读取
  */
 export type BinaryContentLoader<
   T extends BinarySource | Blob | string | ArrayBuffer,
 > = (
   source: T | Blob | string | ArrayBuffer,
-  reportProgress: ProgressCallback,
+  onProgress: ProgressCallback,
   signal: AbortSignal,
 ) => ArrayBuffer | Promise<ArrayBuffer>;
 
@@ -520,8 +520,8 @@ export type BinaryContentLoader<
  * @param options.fileEncoding 文件编码（由调用层兜底为 UTF-8）
  * @param options.batchSize 每批行数阈值（不大于 `1` 时每行单独成批）
  * @param options.respectQuotes 是否识别双引号包裹，引号内换行不作为行分隔
- * @param onBatch 批次回调：每读到一批行触发一次，入参依次为本批行内容、本批首行行号、累计已读行数
- * @param reportProgress 进度回调：`processedSize` 为已读取字节数，`totalSize` 为总字节数（未知为 `NaN`）
+ * @param onBatch 批次回调：每读到一批行触发一次，入参为本批行内容；起始行号与累计行数由调用层内部累计
+ * @param onProgress 进度回调：`processedSize` 为已读取字节数，`totalSize` 为总字节数（未知为 `NaN`）
  * @param signal 本次加载的中断信号；换代际 / 卸载 / 主动 abort 时触发，处理器应据此取消在途读取
  */
 export type TextLinesProcessor<
@@ -536,13 +536,8 @@ export type TextLinesProcessor<
   onBatch: (
     /** 本批行内容（不含换行符，空行同样计入） */
     lines: string[],
-    /** 本批首行的行号（从 `0` 开始） */
-    startLineIndex: number,
-    /** 截至本批累计已读行数；最后一批即真实总行数 */
-    totalLines: number,
   ) => void,
-  reportProgress: ProgressCallback,
-
+  onProgress: ProgressCallback,
   signal?: AbortSignal,
 ) => void | Promise<void>;
 
