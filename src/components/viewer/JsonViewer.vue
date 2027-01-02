@@ -629,7 +629,7 @@ async function handleCopyButtonClick() {
       if (isFunction(props.onCopySuccess)) {
         props.onCopySuccess();
       } else {
-        message.success("复制成功");
+        message.success("复制成功", { closable: true });
       }
     }
   }

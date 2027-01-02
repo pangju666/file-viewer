@@ -107,10 +107,15 @@ const getIframeSrc = (wrapper: Awaited<ReturnType<typeof mountOffice>>) =>
 const getConfig = (wrapper: Awaited<ReturnType<typeof mountOffice>>) =>
   findEditor(wrapper).props("config") as ConfigShape;
 
-const onlyOfficeProps = (source: OfficeProps["source"]) => ({
+const baseOnlyOfficeOptions = { onlyOfficeServerUrl: ONLY_OFFICE_SERVER };
+
+const onlyOfficeProps = (
+  source: OfficeProps["source"],
+  extraOptions: Record<string, unknown> = {},
+) => ({
   source,
   mode: "onlyOffice",
-  onlyOfficeServerUrl: ONLY_OFFICE_SERVER,
+  onlyOfficeOptions: { ...baseOnlyOfficeOptions, ...extraOptions },
 });
 
 const expectViewerUrl = (source: string, base = DEFAULT_BASE) =>
@@ -181,10 +186,9 @@ describe("OfficeViewer（onlyOffice 模式）", () => {
   });
 
   it("透传 id 与文档基础配置", async () => {
-    const wrapper = await mountOffice({
-      ...onlyOfficeProps(SRC),
-      id: "office-editor-test",
-    });
+    const wrapper = await mountOffice(
+      onlyOfficeProps(SRC, { id: "office-editor-test" }),
+    );
 
     expect(findEditor(wrapper).props("id")).toBe("office-editor-test");
 
@@ -200,10 +204,12 @@ describe("OfficeViewer（onlyOffice 模式）", () => {
     });
   });
 
-  it("默认 id 为 only-office-editor", async () => {
+  it("默认 id 为 only-office-document-editor", async () => {
     const wrapper = await mountOffice(onlyOfficeProps(SRC));
 
-    expect(findEditor(wrapper).props("id")).toBe("only-office-editor");
+    expect(findEditor(wrapper).props("id")).toBe(
+      "only-office-document-editor",
+    );
   });
 
   it.each(mimeTypeCases)(
@@ -248,11 +254,9 @@ describe("OfficeViewer（onlyOffice 模式）", () => {
   });
 
   it("自定义 lang 与 region 透传到 editorConfig", async () => {
-    const wrapper = await mountOffice({
-      ...onlyOfficeProps(SRC),
-      lang: "en",
-      region: "en-US",
-    });
+    const wrapper = await mountOffice(
+      onlyOfficeProps(SRC, { lang: "en", region: "en-US" }),
+    );
 
     expect(getConfig(wrapper).editorConfig).toMatchObject({
       lang: "en",
@@ -281,11 +285,12 @@ describe("OfficeViewer（onlyOffice 模式）", () => {
   });
 
   it("title 与非空 token 透传到配置", async () => {
-    const wrapper = await mountOffice({
-      ...onlyOfficeProps(SRC),
-      source: { url: SRC, title: "季度报告.docx", mimeType: "application/msword" },
-      token: "jwt-token",
-    });
+    const wrapper = await mountOffice(
+      onlyOfficeProps(
+        { url: SRC, title: "季度报告.docx", mimeType: "application/msword" },
+        { token: "jwt-token" },
+      ),
+    );
 
     const config = getConfig(wrapper);
     expect(config.document.title).toBe("季度报告.docx");
@@ -293,11 +298,12 @@ describe("OfficeViewer（onlyOffice 模式）", () => {
   });
 
   it("title 与 token 为空时不写入配置", async () => {
-    const wrapper = await mountOffice({
-      ...onlyOfficeProps(SRC),
-      source: { url: SRC, title: "   ", mimeType: "application/msword" },
-      token: "",
-    });
+    const wrapper = await mountOffice(
+      onlyOfficeProps(
+        { url: SRC, title: "   ", mimeType: "application/msword" },
+        { token: "" },
+      ),
+    );
 
     const config = getConfig(wrapper);
     expect(config.document.title).toBeUndefined();

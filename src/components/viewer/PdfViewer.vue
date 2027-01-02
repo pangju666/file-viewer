@@ -52,13 +52,14 @@ const props = withDefaults(defineProps<PdfViewerProps>(), {
 const emits = defineEmits<{
   /** PDF 预览就绪 */
   (e: "ready"): void;
-  /** 文档加载出错，`errorDescription` 为可读错误描述，`errorCode` 为错误码 */
+  /**
+   * 文档加载出错，`error` 为错误载荷，可能为：
+   * - `Error`：加载或初始化阶段抛出的普通错误；
+   * - 对象：OnlyOffice 回传错误，`errorDescription` 为可读描述，`errorCode` 为错误码。
+   */
   (
     e: "error",
-    error?:
-      | Error
-      | FetchResponseError
-      | { errorDescription?: string; errorCode?: number },
+    error?: Error | { errorDescription?: string; errorCode?: number },
   ): void;
   /** 文件来源为空，未进入加载流程 */
   (e: "empty-source"): void;
@@ -294,7 +295,7 @@ const { isCurrent, result } = useSourceLoader<
     }
   },
   onError: (error) => {
-    if (isCurrent()) {
+    if (isCurrent() && isError(error)) {
       emits("error", error);
     }
   },

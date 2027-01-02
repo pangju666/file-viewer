@@ -308,7 +308,7 @@ const onModuleLoadFailed = (moduleName: string, error?: unknown): void =>
 | 事件                 | 载荷                                                                               | 说明                                                                     |
 | -------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
 | `ready`              | —                                                                                  | 文档加载完成（pdfjs 查看器就绪 / OnlyOffice `onAppReady`）后发出         |
-| `error`              | `Error \| FetchResponseError \| { errorDescription?: string; errorCode?: number }` | 加载失败；对象载荷中 `errorDescription` 为可读描述，`errorCode` 为错误码 |
+| `error`              | `Error \| FetchResponseError \| { errorDescription?: string; errorCode?: number }` | 加载失败；载荷为 `Error` 普通错误、`FetchResponseError` 响应错误（`status` 状态码、`text` 响应体）或 OnlyOffice 对象（`errorDescription` 可读描述、`errorCode` 错误码） |
 | `empty-source`       | —                                                                                  | 来源为空，未进入加载流程                                                 |
 | `unsupported-type`   | —                                                                                  | 文件类型不被当前预览方式支持                                             |
 | `module-load-failed` | `(moduleName: string, error?: unknown)`                                            | 依赖模块加载失败，`moduleName` 为模块标识                                |

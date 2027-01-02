@@ -4,8 +4,6 @@ import type { OfficeViewerProps } from "@/types/options.ts";
 import type {
   Config,
   ErrorEvent,
-  Lang,
-  Region,
   DocumentType,
   FileType,
 } from "@onlyoffice/doceditor-types";
@@ -18,8 +16,9 @@ import {
 import { getExtensionSync } from "@pangju666/utils/file";
 import { isNil, isNotNil, isPlainObject } from "es-toolkit/predicate";
 import { isNotBlankString } from "@pangju666/utils/predicate";
-import type { OfficeViewerSource, PdfViewerSource } from "@/types/common.ts";
+import type { OfficeViewerSource } from "@/types/common.ts";
 import {
+  MICROSOFT_OFFICE_EXTENSIONS,
   ONLY_OFFICE_SUPPORTED_CELL_MIME_TYPES,
   ONLY_OFFICE_SUPPORTED_DIAGRAM_MIME_TYPES,
   ONLY_OFFICE_SUPPORTED_OFFICE_EXTENSIONS,
@@ -27,16 +26,19 @@ import {
   ONLY_OFFICE_SUPPORTED_WORD_MIME_TYPES,
 } from "@/utils/constants.ts";
 
+const UNKNOWN_FILE_TYPE = "unknown";
+
+const DEFAULT_ONLY_OFFICE_LANG = "zh";
+
+const DEFAULT_ONLY_OFFICE_REGION = "zh-CN";
+
+const DEFAULT_ONLY_OFFICE_ID = "only-office-document-editor";
+
 const props = withDefaults(defineProps<OfficeViewerProps>(), {
-  token: undefined,
-  id: "only-office-editor",
-  region: "zh-CN",
-  lang: "zh",
   mode: "microsoft",
-  showTitle: true,
-  onlyOfficeServerUrl: undefined,
   //microsoftViewBaseUrl: "https://view.officeapps.live.com/op/view.aspx",
   microsoftViewBaseUrl: "https://view.officeapps.live.com/op/embed.aspx",
+  onlyOfficeOptions: undefined,
 });
 
 const emits = defineEmits<{
@@ -63,11 +65,16 @@ watch(
       return;
     }
 
+    fileType.value = getFileType(newVal);
+
     if (props.mode === "onlyOffice") {
       documentType.value = getDocumentType(newVal);
-      fileType.value = getFileType(newVal);
-
       if (isNil(fileType.value) && isNil(documentType.value)) {
+        emits("unsupported-type");
+        return;
+      }
+    } else {
+      if (fileType.value === UNKNOWN_FILE_TYPE) {
         emits("unsupported-type");
         return;
       }
@@ -82,7 +89,7 @@ onMounted(async () => {
   }
 
   if (props.mode === "onlyOffice") {
-    if (!isNotBlankString(props.onlyOfficeServerUrl)) {
+    if (!isNotBlankString(props.onlyOfficeOptions?.onlyOfficeServerUrl)) {
       console.error(
         "[OfficeViewer] 未配置 OnlyOffice 服务器地址 (onlyOfficeServerUrl)。",
       );
@@ -90,12 +97,14 @@ onMounted(async () => {
       return;
     }
 
-    documentType.value = getDocumentType(props.source);
-    fileType.value = getFileType(props.source);
+    if (isNotNil(props.source)) {
+      documentType.value = getDocumentType(props.source);
+      fileType.value = getFileType(props.source);
 
-    if (isNil(fileType.value) && isNil(documentType.value)) {
-      emits("unsupported-type");
-      return;
+      if (isNil(fileType.value) && isNil(documentType.value)) {
+        emits("unsupported-type");
+        return;
+      }
     }
 
     try {
@@ -126,29 +135,24 @@ const microsoftViewUrl = computed(() => {
 const onlyOfficeMode = computed(
   () =>
     props.mode === "onlyOffice" &&
-    isNotBlankString(props.onlyOfficeServerUrl) &&
     hasFileUrl(props.source) &&
     (isNotNil(fileType.value) || isNotNil(documentType.value)),
 );
 
-const fileKey = computed(() => {
-  if (isPlainObject(props.source) && isNotBlankString(props.source?.key)) {
-    return props.source?.key;
-  }
-  return nanoid();
-});
-
 const onlyOfficeConfig = computed<Config>(() => ({
   documentType: documentType.value,
-  token: isNotBlankString(props.token) ? props.token : undefined,
+  token: isNotBlankString(props.onlyOfficeOptions?.token)
+    ? props.onlyOfficeOptions.token
+    : undefined,
   type: "embedded",
   document: {
     fileType: fileType.value as FileType,
-    key: fileKey.value,
+    key:
+      isPlainObject(props.source) && isNotBlankString(props.source?.key)
+        ? props.source?.key
+        : nanoid(),
     title:
-      props.showTitle &&
-      isPlainObject(props.source) &&
-      isNotBlankString(props.source?.title)
+      isPlainObject(props.source) && isNotBlankString(props.source?.title)
         ? props.source?.title
         : undefined,
     url: getFileUrl(props.source) ?? "",
@@ -169,8 +173,8 @@ const onlyOfficeConfig = computed<Config>(() => ({
         visible: false,
       },
     },
-    lang: props.lang as Lang,
-    region: props.region as Region,
+    lang: props.onlyOfficeOptions?.lang ?? DEFAULT_ONLY_OFFICE_LANG,
+    region: props.onlyOfficeOptions?.region ?? DEFAULT_ONLY_OFFICE_REGION,
     mode: "view",
   },
   events: {
@@ -182,6 +186,12 @@ const onlyOfficeConfig = computed<Config>(() => ({
     },
   },
 }));
+
+const onlyOfficeDocumentId = computed(() =>
+  isNotBlankString(props.onlyOfficeOptions?.id)
+    ? (props.onlyOfficeOptions?.id as string)
+    : DEFAULT_ONLY_OFFICE_ID,
+);
 
 function getDocumentType(
   source: OfficeViewerSource | string,
@@ -206,27 +216,53 @@ function getDocumentType(
   return undefined;
 }
 
-function getFileType(source: PdfViewerSource | string): string | undefined {
+function getFileType(source: OfficeViewerSource | string): string | undefined {
   if (isNotBlankString(source)) {
     const extension = getExtensionSync(source);
-    return ONLY_OFFICE_SUPPORTED_OFFICE_EXTENSIONS.includes(extension ?? "")
-      ? extension
-      : undefined;
+    if (props.mode === "onlyOffice") {
+      return ONLY_OFFICE_SUPPORTED_OFFICE_EXTENSIONS.includes(extension ?? "")
+        ? extension
+        : undefined;
+    } else if (isNotNil(extension)) {
+      return MICROSOFT_OFFICE_EXTENSIONS.includes(extension)
+        ? extension
+        : UNKNOWN_FILE_TYPE;
+    }
   } else if (isPlainObject(source)) {
     if (isNotBlankString(source?.extension)) {
-      return ONLY_OFFICE_SUPPORTED_OFFICE_EXTENSIONS.includes(source?.extension)
-        ? source?.extension
-        : undefined;
+      if (props.mode === "onlyOffice") {
+        return ONLY_OFFICE_SUPPORTED_OFFICE_EXTENSIONS.includes(
+          source?.extension,
+        )
+          ? source?.extension
+          : undefined;
+      } else if (isNotNil(source?.extension)) {
+        return MICROSOFT_OFFICE_EXTENSIONS.includes(source?.extension)
+          ? source?.extension
+          : UNKNOWN_FILE_TYPE;
+      }
     } else if (isNotBlankString(source?.mimeType)) {
       const extension = getExtensionByMimeType(source?.mimeType);
-      return ONLY_OFFICE_SUPPORTED_OFFICE_EXTENSIONS.includes(extension ?? "")
-        ? extension
-        : undefined;
+      if (props.mode === "onlyOffice") {
+        return ONLY_OFFICE_SUPPORTED_OFFICE_EXTENSIONS.includes(extension ?? "")
+          ? extension
+          : undefined;
+      } else if (isNotNil(extension)) {
+        return ONLY_OFFICE_SUPPORTED_OFFICE_EXTENSIONS.includes(extension)
+          ? extension
+          : UNKNOWN_FILE_TYPE;
+      }
     } else if (isNotBlankString(source?.url)) {
       const extension = getExtensionSync(source?.url);
-      return ONLY_OFFICE_SUPPORTED_OFFICE_EXTENSIONS.includes(extension ?? "")
-        ? extension
-        : undefined;
+      if (props.mode === "onlyOffice") {
+        return ONLY_OFFICE_SUPPORTED_OFFICE_EXTENSIONS.includes(extension ?? "")
+          ? extension
+          : undefined;
+      } else if (isNotNil(extension)) {
+        return ONLY_OFFICE_SUPPORTED_OFFICE_EXTENSIONS.includes(extension)
+          ? extension
+          : UNKNOWN_FILE_TYPE;
+      }
     }
   }
   return undefined;
@@ -234,13 +270,14 @@ function getFileType(source: PdfViewerSource | string): string | undefined {
 </script>
 
 <template>
-  <div style="overflow: hidden">
+  <div>
     <component
       :is="DocumentEditor"
       v-if="onlyOfficeMode && DocumentEditor"
-      :id="id"
-      :document-server-url="onlyOfficeServerUrl ?? ''"
+      :id="onlyOfficeDocumentId"
+      :document-server-url="onlyOfficeOptions?.onlyOfficeServerUrl"
       :config="onlyOfficeConfig"
+      class="pangju-wh-100"
     />
     <iframe
       v-else-if="mode !== 'onlyOffice' && microsoftViewUrl"

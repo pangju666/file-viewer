@@ -65,7 +65,7 @@ describe("OfficeViewer（onlyOffice 错误分支）", () => {
       props: {
         source: { url: officeFixtures[0].source, mimeType: "application/octet-stream" },
         mode: "onlyOffice",
-        onlyOfficeServerUrl,
+        onlyOfficeOptions: { onlyOfficeServerUrl },
       },
     });
     await flushPromises();
@@ -86,7 +86,7 @@ describe.skipIf(!isOnlyOfficeServerEnabled)(
         props: {
           source: { url: sample.source, mimeType: sample.mimeType },
           mode: "onlyOffice",
-          onlyOfficeServerUrl,
+          onlyOfficeOptions: { onlyOfficeServerUrl },
         },
       });
       await flushPromises();

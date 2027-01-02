@@ -27,8 +27,10 @@ const onModuleLoadFailed = (moduleName: string, error?: unknown): void =>
       :key="item.originalName"
       :title="`${item.name}（${item.originalName}）`"
     >
-      <div class="pangju-wh-100" style="height: 620px">
+      <div>
         <office-viewer
+          class="pangju-wh-100"
+          style="height: 620px"
           :source="item.source"
           @ready="onReady"
           @error="onError"
@@ -40,8 +42,10 @@ const onModuleLoadFailed = (moduleName: string, error?: unknown): void =>
     </Variant>
 
     <Variant title="对象地址（OfficeViewerSource）">
-      <div class="pangju-wh-100" style="height: 620px">
+      <div>
         <office-viewer
+          class="pangju-wh-100"
+          style="height: 620px"
           :source="{
             url: officeFixtures[1].source,
             mimeType: officeFixtures[1].mimeType,
@@ -57,8 +61,10 @@ const onModuleLoadFailed = (moduleName: string, error?: unknown): void =>
     </Variant>
 
     <Variant title="自定义微软在线预览基址（op/view.aspx）">
-      <div class="pangju-wh-100" style="height: 620px">
+      <div>
         <office-viewer
+          class="pangju-wh-100"
+          style="height: 620px"
           :source="officeFixtures[0].source"
           microsoft-view-base-url="https://view.officeapps.live.com/op/view.aspx"
           @ready="onReady"
@@ -71,8 +77,10 @@ const onModuleLoadFailed = (moduleName: string, error?: unknown): void =>
     </Variant>
 
     <Variant title="空地址（empty-source 事件）">
-      <div class="pangju-wh-100" style="height: 320px">
+      <div>
         <office-viewer
+          class="pangju-wh-100"
+          style="height: 620px"
           :source="''"
           @ready="onReady"
           @error="onError"
@@ -84,8 +92,10 @@ const onModuleLoadFailed = (moduleName: string, error?: unknown): void =>
     </Variant>
 
     <Variant title="地址不可用（error 事件）">
-      <div class="pangju-wh-100" style="height: 320px">
+      <div>
         <office-viewer
+          class="pangju-wh-100"
+          style="height: 620px"
           :source="brokenOffice"
           @ready="onReady"
           @error="onError"
@@ -97,11 +107,35 @@ const onModuleLoadFailed = (moduleName: string, error?: unknown): void =>
     </Variant>
 
     <Variant title="OnlyOffice 模式（服务地址取 .env.local 配置）">
-      <div class="pangju-wh-100" style="height: 320px">
+      <div>
         <office-viewer
+          class="pangju-wh-100"
+          style="height: 620px"
           :source="officeFixtures[0].source"
           mode="onlyOffice"
-          :only-office-server-url="onlyOfficeServerUrl"
+          :only-office-options="{
+            onlyOfficeServerUrl,
+            id: 'story-office-editor',
+            lang: 'zh',
+            region: 'zh-CN',
+          }"
+          @ready="onReady"
+          @error="onError"
+          @empty-source="onEmptySource"
+          @unsupported-type="onUnsupportedType"
+          @module-load-failed="onModuleLoadFailed"
+        />
+      </div>
+    </Variant>
+
+    <Variant title="OnlyOffice 未配置服务地址（告警分支）">
+      <div>
+        <office-viewer
+          class="pangju-wh-100"
+          style="height: 620px"
+          :source="officeFixtures[0].source"
+          mode="onlyOffice"
+          :only-office-options="{ onlyOfficeServerUrl: '' }"
           @ready="onReady"
           @error="onError"
           @empty-source="onEmptySource"
@@ -151,8 +185,7 @@ const onModuleLoadFailed = (moduleName: string, error?: unknown): void =>
     title: '报告.doc',
   }"
   mode="onlyOffice"
-  :only-office-server-url="onlyOfficeServerUrl"
-  token="your-jwt-token"
+  :only-office-options="{ onlyOfficeServerUrl, token: 'your-jwt-token' }"
   @ready="onReady"
   @error="onError"
 />
@@ -177,17 +210,22 @@ const onModuleLoadFailed = (moduleName: string, error?: unknown): void =>
 
 ## Props
 
-| 属性                   | 类型                           | 默认值                                             | 说明                                                                                                                                     |
-| ---------------------- | ------------------------------ | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `source`               | `string \| OfficeViewerSource` | —                                                  | Office 来源：地址字符串或来源对象（字段见「来源 `source`」），需保证 `mimeType` 非空或可解析到扩展名                                     |
-| `showTitle`            | `boolean`                      | `true`                                             | 是否在 OnlyOffice 预览区显示标题                                                                                                         |
-| `id`                   | `string`                       | `"only-office-editor"`                             | OnlyOffice 编辑器容器 id                                                                                                                 |
-| `token`                | `string`                       | —                                                  | OnlyOffice 加密签名；缺省为无鉴权，详见 [OnlyOffice Config token](https://api.onlyoffice.com/zh-CN/docs/docs-api/usage-api/config#token) |
-| `mode`                 | `"microsoft" \| "onlyOffice"`  | `"microsoft"`                                      | 预览方式；选择 `onlyOffice` 时需配合 `onlyOfficeServerUrl` 使用                                                                          |
-| `region`               | `Region`                       | `"zh-CN"`                                          | OnlyOffice 地区，详见 [editor region](https://api.onlyoffice.com/zh-CN/docs/docs-api/usage-api/config/editor#region)                     |
-| `lang`                 | `Lang`                         | `"zh"`                                             | OnlyOffice 界面语言，详见 [editor lang](https://api.onlyoffice.com/zh-CN/docs/docs-api/usage-api/config/editor#lang)                     |
-| `microsoftViewBaseUrl` | `string`                       | `"https://view.officeapps.live.com/op/embed.aspx"` | 微软在线预览地址基址，可替换为 `op/view.aspx` 等嵌入模式                                                                                 |
-| `onlyOfficeServerUrl`  | `string`                       | —                                                  | OnlyOffice 文档服务地址；`mode` 为 `onlyOffice` 时必填，未配置则无法使用 OnlyOffice 预览                                                 |
+| 属性                   | 类型                                                   | 默认值                                             | 说明                                                                                                 |
+| ---------------------- | ------------------------------------------------------ | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `source`               | `string \| OfficeViewerSource`                         | —                                                  | Office 来源：地址字符串或来源对象（字段见「来源 `source`」），需保证 `mimeType` 非空或可解析到扩展名 |
+| `mode`                 | `"microsoft" \| "onlyOffice"`                          | `"microsoft"`                                      | 预览方式；选择 `onlyOffice` 时需在 `onlyOfficeOptions` 中配置文档服务地址                            |
+| `microsoftViewBaseUrl` | `string`                                               | `"https://view.officeapps.live.com/op/embed.aspx"` | 微软在线预览地址基址，可替换为 `op/view.aspx` 等嵌入模式；**仅 microsoft 模式生效**                  |
+| `onlyOfficeOptions`    | `{ id?, onlyOfficeServerUrl, token?, region?, lang? }` | —                                                  | OnlyOffice 专属配置集合，**仅 `mode` 为 `onlyOffice` 时生效**，子字段见下表                          |
+
+### `onlyOfficeOptions` 子字段
+
+| 字段                  | 类型     | 默认值                          | 说明                                                                                                                                          |
+| --------------------- | -------- | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                  | `string` | `"only-office-document-editor"` | OnlyOffice 编辑器容器 id                                                                                                                      |
+| `onlyOfficeServerUrl` | `string` | —                               | OnlyOffice 文档服务地址；`mode` 为 `onlyOffice` 时必填，未配置则无法加载，详见 [DocumentServer](https://github.com/ONLYOFFICE/DocumentServer) |
+| `token`               | `string` | —（无鉴权）                     | OnlyOffice 加密签名，详见 [Config token](https://api.onlyoffice.com/zh-CN/docs/docs-api/usage-api/config#token)                               |
+| `region`              | `Region` | `"zh-CN"`                       | OnlyOffice 地区，详见 [editor region](https://api.onlyoffice.com/zh-CN/docs/docs-api/usage-api/config/editor#region)                          |
+| `lang`                | `Lang`   | `"zh"`                          | OnlyOffice 界面语言，详见 [editor lang](https://api.onlyoffice.com/zh-CN/docs/docs-api/usage-api/config/editor#lang)                          |
 
 ## Events
 

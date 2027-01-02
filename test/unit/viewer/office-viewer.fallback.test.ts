@@ -32,7 +32,7 @@ describe("OfficeViewer 兜底分支（OnlyOffice 编辑器模块加载失败）"
     const wrapper = await mountOffice({
       source: docxSource,
       mode: "onlyOffice",
-      onlyOfficeServerUrl: ONLY_OFFICE_SERVER,
+      onlyOfficeOptions: { onlyOfficeServerUrl: ONLY_OFFICE_SERVER },
     });
 
     expect(wrapper.findComponent({ name: "DocumentEditor" }).exists()).toBe(false);
