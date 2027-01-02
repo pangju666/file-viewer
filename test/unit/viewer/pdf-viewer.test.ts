@@ -16,13 +16,35 @@ vi.mock("@onlyoffice/document-editor-vue", () => ({
   },
 }));
 
+// pdfjs-viewer 为浏览器自定义元素，单测环境不加载真实实现，仅让 onMounted 内的动态 import 成功。
+vi.mock("@missing-elements/pdfjs-viewer", () => ({}));
+
 import PdfViewer from "@/components/viewer/PdfViewer.vue";
 import type { PdfViewerSource } from "@/types/common.ts";
 import { pdfFixtures } from "../../fixtures/pdf.ts";
 
-const DEFAULT_BASE = "https://mozilla.github.io/pdf.js/web/viewer.html";
 const SRC = pdfFixtures[0].source;
 const ONLY_OFFICE_SERVER = "https://onlyoffice.example.com";
+
+// pdfjs-viewer-element 是浏览器自定义元素，jsdom 不加载真实实现；这里注册一个桩元素，
+// 其 initPromise 解析出带 open 桩方法的查看器应用，让组件 watch 能拿到 viewerApp 并赋值
+// pdfjsViewer，使实例判空与文件类型校验路径可在单测中被覆盖。
+// open 保持 pending：await 不会完成，从而不自发发出 ready，与旧版 jsdom 下 viewerApp 为空、
+// 不进入 open-ready 链路的行为对齐；文件类型校验发生在 open 之前，不受影响。
+const pdfjsViewerApp = {
+  open: vi.fn(() => new Promise(() => {})),
+};
+
+if (customElements.get("pdfjs-viewer-element") === undefined) {
+  customElements.define(
+    "pdfjs-viewer-element",
+    class extends HTMLElement {
+      initPromise: Promise<{ viewerApp: typeof pdfjsViewerApp }> = Promise.resolve(
+        { viewerApp: pdfjsViewerApp },
+      );
+    },
+  );
+}
 
 type ConfigShape = {
   documentType?: string;
@@ -52,7 +74,6 @@ type PdfProps = { source: PdfViewerSource | string } & Record<string, unknown>;
 
 const mountPdf = async (props: PdfProps) => {
   const wrapper = mount(PdfViewer, { props });
-  // 等 onMounted 内的动态 import 冲完微任务，DocumentEditor 才会被赋值并渲染
   await flushPromises();
   await nextTick();
   return wrapper;
@@ -61,72 +82,83 @@ const mountPdf = async (props: PdfProps) => {
 const findEditor = (wrapper: Awaited<ReturnType<typeof mountPdf>>) =>
   wrapper.findComponent({ name: "DocumentEditor" });
 
-const getIframeSrc = (wrapper: Awaited<ReturnType<typeof mountPdf>>) =>
-  wrapper.find("iframe").attributes("src");
-
 const getConfig = (wrapper: Awaited<ReturnType<typeof mountPdf>>) =>
   findEditor(wrapper).props("config") as ConfigShape;
+
+const findPdfjsElement = (wrapper: Awaited<ReturnType<typeof mountPdf>>) =>
+  wrapper.find("pdfjs-viewer-element");
 
 const onlyOfficeProps = (source: PdfProps["source"]) => ({
   source,
   mode: "onlyOffice",
-  onlyOfficeServerUrl: ONLY_OFFICE_SERVER,
+  onlyOfficeOptions: { onlyOfficeServerUrl: ONLY_OFFICE_SERVER },
 });
 
-const expectViewerUrl = (source: string, base = DEFAULT_BASE) =>
-  `${base}?file=${encodeURIComponent(source)}`;
-
 describe("PdfViewer（pdfjs 模式）", () => {
-  it("默认模式下渲染 pdf.js viewer，并把地址拼进 file 参数", async () => {
+  it("默认模式下渲染 pdfjs 查看器元素，不渲染编辑器", async () => {
     const wrapper = await mountPdf({ source: SRC });
 
-    expect(wrapper.find("iframe").exists()).toBe(true);
-    expect(getIframeSrc(wrapper)).toBe(expectViewerUrl(SRC));
+    expect(findPdfjsElement(wrapper).exists()).toBe(true);
     expect(findEditor(wrapper).exists()).toBe(false);
     expect(wrapper.emitted("error")).toBeUndefined();
   });
 
-  it.each(pdfFixtures)("渲染 $originalName 的预览地址", async ({ source }) => {
-    const wrapper = await mountPdf({ source: source });
+  it.each(pdfFixtures)("渲染 $originalName 的 pdfjs 查看器", async ({ source }) => {
+    const wrapper = await mountPdf({ source });
 
-    expect(getIframeSrc(wrapper)).toBe(expectViewerUrl(source));
+    expect(findPdfjsElement(wrapper).exists()).toBe(true);
   });
 
-  it("对象地址取 url 字段", async () => {
-    const wrapper = await mountPdf({ source: { url: SRC } });
+  it("对象来源取 source 字段并透传默认 locale", async () => {
+    const wrapper = await mountPdf({
+      source: { source: SRC, mimeType: "application/pdf" },
+    });
 
-    expect(getIframeSrc(wrapper)).toBe(expectViewerUrl(SRC));
+    const element = findPdfjsElement(wrapper);
+    expect(element.exists()).toBe(true);
+    expect(element.attributes("locale")).toBe("zh-CN");
   });
 
-  it("自定义 pdfjsViewBaseUrl 生效", async () => {
-    const base = "https://example.com/pdfjs/viewer.html";
-    const wrapper = await mountPdf({ source: SRC, pdfjsViewBaseUrl: base });
+  it("传入 pdfjsViewerAttributes 时透传到查看器元素", async () => {
+    const wrapper = await mountPdf({
+      source: SRC,
+      pdfjsViewerAttributes: { locale: "en", zoom: "page-fit" },
+    });
 
-    expect(getIframeSrc(wrapper)).toBe(expectViewerUrl(SRC, base));
+    const element = findPdfjsElement(wrapper);
+    expect(element.attributes("locale")).toBe("en");
+    expect(element.attributes("zoom")).toBe("page-fit");
   });
 
-  it("地址中的空格、中文与查询符被完整编码", async () => {
-    const tricky = "https://example.com/中文 文件.pdf?q=a&b=1#page=2";
-    const wrapper = await mountPdf({ source: tricky });
+  it("未知 MIME 类型判为 unsupported-type，不渲染查看器", async () => {
+    const wrapper = await mountPdf({
+      source: { source: SRC, mimeType: "application/octet-stream" },
+    });
 
-    expect(getIframeSrc(wrapper)).toBe(expectViewerUrl(tricky));
+    expect(wrapper.emitted("unsupported-type")).toHaveLength(1);
+    expect(wrapper.emitted("error")).toBeUndefined();
   });
 
-  it("iframe load 后抛出 ready", async () => {
-    const wrapper = await mountPdf({ source: SRC });
+  it.each(["", "   "])("空字符串地址 %j 发出 empty-source", async (source) => {
+    const wrapper = await mountPdf({ source });
 
-    await wrapper.find("iframe").trigger("load");
+    expect(wrapper.emitted("empty-source")).toHaveLength(1);
+    expect(wrapper.emitted("error")).toBeUndefined();
+  });
 
-    expect(wrapper.emitted("ready")).toHaveLength(1);
+  it("空对象来源发出 empty-source", async () => {
+    const wrapper = await mountPdf({ source: { source: "" } });
+
+    expect(wrapper.emitted("empty-source")).toHaveLength(1);
   });
 });
 
 describe("PdfViewer（onlyOffice 模式）", () => {
-  it("配置服务器地址后渲染 DocumentEditor 而不是 iframe", async () => {
+  it("配置服务器地址后渲染 DocumentEditor 而不是 pdfjs 查看器", async () => {
     const wrapper = await mountPdf(onlyOfficeProps(SRC));
 
     expect(findEditor(wrapper).exists()).toBe(true);
-    expect(wrapper.find("iframe").exists()).toBe(false);
+    expect(findPdfjsElement(wrapper).exists()).toBe(false);
     expect(findEditor(wrapper).props("documentServerUrl")).toBe(
       ONLY_OFFICE_SERVER,
     );
@@ -135,7 +167,10 @@ describe("PdfViewer（onlyOffice 模式）", () => {
   it("透传 id 与文档基础配置", async () => {
     const wrapper = await mountPdf({
       ...onlyOfficeProps(SRC),
-      id: "pdf-editor-test",
+      onlyOfficeOptions: {
+        id: "pdf-editor-test",
+        onlyOfficeServerUrl: ONLY_OFFICE_SERVER,
+      },
     });
 
     expect(findEditor(wrapper).props("id")).toBe("pdf-editor-test");
@@ -173,8 +208,11 @@ describe("PdfViewer（onlyOffice 模式）", () => {
   it("自定义 lang 与 region 透传到 editorConfig", async () => {
     const wrapper = await mountPdf({
       ...onlyOfficeProps(SRC),
-      lang: "en",
-      region: "en-US",
+      onlyOfficeOptions: {
+        lang: "en",
+        region: "en-US",
+        onlyOfficeServerUrl: ONLY_OFFICE_SERVER,
+      },
     });
 
     expect(getConfig(wrapper).editorConfig).toMatchObject({
@@ -183,9 +221,9 @@ describe("PdfViewer（onlyOffice 模式）", () => {
     });
   });
 
-  it("对象地址上的 key 作为文档 key", async () => {
+  it("对象来源上的 key 作为文档 key", async () => {
     const wrapper = await mountPdf(
-      onlyOfficeProps({ url: SRC, key: "doc-key-001" }),
+      onlyOfficeProps({ source: SRC, key: "doc-key-001" }),
     );
 
     expect(getConfig(wrapper).document.key).toBe("doc-key-001");
@@ -202,8 +240,11 @@ describe("PdfViewer（onlyOffice 模式）", () => {
   it("title 与非空 token 透传到配置", async () => {
     const wrapper = await mountPdf({
       ...onlyOfficeProps(SRC),
-      source: { url: SRC, title: "季度报告.pdf" },
-      token: "jwt-token",
+      source: { source: SRC, title: "季度报告.pdf" },
+      onlyOfficeOptions: {
+        token: "jwt-token",
+        onlyOfficeServerUrl: ONLY_OFFICE_SERVER,
+      },
     });
 
     const config = getConfig(wrapper);
@@ -214,8 +255,11 @@ describe("PdfViewer（onlyOffice 模式）", () => {
   it("title 与 token 为空时不写入配置", async () => {
     const wrapper = await mountPdf({
       ...onlyOfficeProps(SRC),
-      source: { url: SRC, title: "   " },
-      token: "",
+      source: { source: SRC, title: "   " },
+      onlyOfficeOptions: {
+        token: "",
+        onlyOfficeServerUrl: ONLY_OFFICE_SERVER,
+      },
     });
 
     const config = getConfig(wrapper);
@@ -238,7 +282,9 @@ describe("PdfViewer（onlyOffice 模式）", () => {
       data: { errorDescription: "下载失败", errorCode: 3 },
     });
 
-    expect(wrapper.emitted("error")).toEqual([["下载失败", 3]]);
+    expect(wrapper.emitted("error")).toEqual([
+      [{ errorDescription: "下载失败", errorCode: 3 }],
+    ]);
   });
 
   it("onError 缺少 data 时不抛错误事件", async () => {
@@ -249,84 +295,137 @@ describe("PdfViewer（onlyOffice 模式）", () => {
     expect(wrapper.emitted("error")).toBeUndefined();
   });
 
+  it("未知 MIME 类型判为 unsupported-type，不渲染编辑器", async () => {
+    const wrapper = await mountPdf(
+      onlyOfficeProps({ source: SRC, mimeType: "application/octet-stream" }),
+    );
+
+    expect(wrapper.emitted("unsupported-type")).toHaveLength(1);
+    expect(wrapper.emitted("error")).toBeUndefined();
+  });
+});
+
+describe("PdfViewer（地址与模式边界）", () => {
   it("缺少服务器地址时告警且不渲染任何预览", async () => {
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
     const wrapper = await mountPdf({ source: SRC, mode: "onlyOffice" });
 
-    expect(errorSpy).toHaveBeenCalledWith(
-      "[PdfViewer] 未配置 OnlyOffice 服务器地址 (onlyOfficeServerUrl)。",
-    );
-    expect(wrapper.emitted("error")).toEqual([
-      ["未配置文档预览服务地址，无法加载文档"],
-    ]);
+    const error = wrapper.emitted("error")?.[0]?.[0];
+    expect(error).toBeInstanceOf(Error);
+    expect((error as Error).message).toBe("未配置文档预览服务地址，无法加载文档");
     expect(findEditor(wrapper).exists()).toBe(false);
-    expect(wrapper.find("iframe").exists()).toBe(false);
+    expect(findPdfjsElement(wrapper).exists()).toBe(false);
 
     errorSpy.mockRestore();
   });
-
-  it("地址为空时不渲染编辑器，发出 empty-source", async () => {
-    const wrapper = await mountPdf(onlyOfficeProps(""));
-
-    expect(findEditor(wrapper).exists()).toBe(false);
-    expect(wrapper.find("iframe").exists()).toBe(false);
-    expect(wrapper.emitted("empty-source")).toHaveLength(1);
-    expect(wrapper.emitted("unsupported-type")).toBeUndefined();
-    expect(wrapper.emitted("error")).toBeUndefined();
-  });
-});
-
-describe("PdfViewer（地址校验）", () => {
-  it.each(["", "   "])(
-    "字符串地址 %j 初始为空时不渲染 iframe 并发出 empty-source",
-    async (source) => {
-      const wrapper = await mountPdf({ source });
-
-      expect(wrapper.find("iframe").exists()).toBe(false);
-      expect(wrapper.emitted("empty-source")).toHaveLength(1);
-      expect(wrapper.emitted("error")).toBeUndefined();
-    },
-  );
-
-  it.each([{ url: "" }, { url: "   " }])(
-    "对象地址 %o 初始为空时不渲染 iframe 并发出 empty-source",
-    async (source) => {
-      const wrapper = await mountPdf({ source });
-
-      expect(wrapper.find("iframe").exists()).toBe(false);
-      expect(wrapper.emitted("empty-source")).toHaveLength(1);
-      expect(wrapper.emitted("error")).toBeUndefined();
-    },
-  );
 
   it("地址从有效切到空时发出 empty-source", async () => {
     const wrapper = await mountPdf({ source: SRC });
     expect(wrapper.emitted("error")).toBeUndefined();
 
     await wrapper.setProps({ source: "" });
+    await flushPromises();
+    await nextTick();
 
-    expect(wrapper.find("iframe").exists()).toBe(false);
     expect(wrapper.emitted("empty-source")).toHaveLength(1);
   });
 
-  it("地址从空切到有效时渲染并更新 iframe", async () => {
-    const wrapper = await mountPdf({ source: "" });
-    expect(wrapper.find("iframe").exists()).toBe(false);
+  it.each(["", "   "])("字符串地址 %j 初始为空时发出 empty-source", async (source) => {
+    const wrapper = await mountPdf({ source });
 
-    await wrapper.setProps({ source: pdfFixtures[2].source });
+    expect(wrapper.emitted("empty-source")).toHaveLength(1);
+    expect(wrapper.emitted("error")).toBeUndefined();
+  });
+});
+
+describe("PdfViewer（竞态与切源守卫）", () => {
+  const SRC_B = pdfFixtures[1].source;
+
+  it("OnlyOffice 连续切源，编辑器配置落到最新来源", async () => {
+    const wrapper = await mountPdf(onlyOfficeProps(SRC));
+    expect(getConfig(wrapper).document.url).toBe(SRC);
+
+    await wrapper.setProps({ source: SRC_B });
+    await flushPromises();
     await nextTick();
 
-    expect(getIframeSrc(wrapper)).toBe(expectViewerUrl(pdfFixtures[2].source));
+    expect(getConfig(wrapper).document.url).toBe(SRC_B);
+    expect(wrapper.emitted("error")).toBeUndefined();
   });
 
-  it("切换有效地址后 iframe 指向新的文件", async () => {
-    const wrapper = await mountPdf({ source: pdfFixtures[0].source });
+  it("切源后旧代的 onAppReady 回调被丢弃，不再触发 ready", async () => {
+    const wrapper = await mountPdf(onlyOfficeProps(SRC));
+    const oldEvents = getConfig(wrapper).events;
 
-    await wrapper.setProps({ source: pdfFixtures[1].source });
+    await wrapper.setProps({ source: SRC_B });
+    await flushPromises();
     await nextTick();
 
-    expect(getIframeSrc(wrapper)).toBe(expectViewerUrl(pdfFixtures[1].source));
+    // 旧代回调在换代际后调用，必须被代际守卫丢弃
+    oldEvents.onAppReady();
+    expect(wrapper.emitted("ready")).toBeUndefined();
+  });
+
+  it("切源后旧代的 onError 回调被丢弃，不再触发 error", async () => {
+    const wrapper = await mountPdf(onlyOfficeProps(SRC));
+    const oldEvents = getConfig(wrapper).events;
+
+    await wrapper.setProps({ source: SRC_B });
+    await flushPromises();
+    await nextTick();
+
+    oldEvents.onError({ data: { errorDescription: "旧代失败", errorCode: 9 } });
+    expect(wrapper.emitted("error")).toBeUndefined();
+  });
+
+  it("有效来源切到空源：仅发出 empty-source，不残留 ready/error", async () => {
+    const wrapper = await mountPdf({ source: SRC });
+
+    await wrapper.setProps({ source: "" });
+    await flushPromises();
+    await nextTick();
+
+    expect(wrapper.emitted("empty-source")).toHaveLength(1);
+    expect(wrapper.emitted("ready")).toBeUndefined();
+    expect(wrapper.emitted("error")).toBeUndefined();
+  });
+
+  it("类型不支持后切到有效来源：新代正常加载，不重复报 unsupported-type", async () => {
+    const wrapper = await mountPdf(
+      onlyOfficeProps({ source: SRC, mimeType: "application/octet-stream" }),
+    );
+    expect(wrapper.emitted("unsupported-type")).toHaveLength(1);
+
+    await wrapper.setProps({ source: SRC_B });
+    await flushPromises();
+    await nextTick();
+
+    expect(getConfig(wrapper).document.url).toBe(SRC_B);
+    expect(wrapper.emitted("unsupported-type")).toHaveLength(1);
+    expect(wrapper.emitted("error")).toBeUndefined();
+  });
+
+  it("切到空源时复位 OnlyOffice 编辑器配置", async () => {
+    const wrapper = await mountPdf(onlyOfficeProps(SRC));
+    expect(getConfig(wrapper).document.url).toBe(SRC);
+
+    await wrapper.setProps({ source: "" });
+    await flushPromises();
+    await nextTick();
+
+    expect(getConfig(wrapper)).toEqual({});
+  });
+
+  it("pdfjs 模式连续切源不抛错，查看器元素保持复用", async () => {
+    const wrapper = await mountPdf({ source: SRC });
+    expect(findPdfjsElement(wrapper).exists()).toBe(true);
+
+    await wrapper.setProps({ source: SRC_B });
+    await flushPromises();
+    await nextTick();
+
+    expect(findPdfjsElement(wrapper).exists()).toBe(true);
     expect(wrapper.emitted("error")).toBeUndefined();
   });
 });

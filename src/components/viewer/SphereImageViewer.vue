@@ -119,8 +119,12 @@ const { isCurrent, result } = useSourceLoader<
     }
   },
   onReady: async (result, _source, isCurrent) => {
+    if (isNil(containerRef.value)) {
+      return;
+    }
+
     if (isCurrent()) {
-      if (isNotNil(containerRef.value) && isNil(viewer)) {
+      if (isNil(viewer)) {
         initViewer(
           containerRef.value,
           isCurrent,
@@ -141,11 +145,13 @@ const { isCurrent, result } = useSourceLoader<
 });
 
 onUnmounted(() => {
-  try {
-    viewer?.destroy();
-    viewer = null;
-  } catch (e) {
-    console.warn("Viewer 实例销毁失败", e);
+  if (isNotNil(viewer)) {
+    try {
+      viewer?.destroy();
+      viewer = null;
+    } catch (e) {
+      console.warn("Viewer 实例销毁失败", e);
+    }
   }
 });
 
@@ -164,13 +170,19 @@ watch(
       isNotNil(result.value) &&
       isCurrent()
     ) {
-      initViewer(
-        val,
-        isCurrent,
-        props.viewerOptions,
-        result.value,
-        props.adapter,
-      );
+      try {
+        initViewer(
+          val,
+          isCurrent,
+          props.viewerOptions,
+          result.value,
+          props.adapter,
+        );
+      } catch (e) {
+        if (isError(e)) {
+          emits("error", e);
+        }
+      }
     }
   },
   { immediate: true },
@@ -180,21 +192,29 @@ watch(
   () => props.viewerOptions,
   (val) => {
     if (isCurrent()) {
-      try {
-        viewer?.destroy();
-        viewer = null;
-      } catch (e) {
-        console.warn("旧的 Viewer 实例销毁失败", e);
+      if (isNotNil(viewer)) {
+        try {
+          viewer?.destroy();
+          viewer = null;
+        } catch (e) {
+          console.warn("旧的 Viewer 实例销毁失败", e);
+        }
       }
 
       if (isNotNil(containerRef.value) && isNotNil(result.value)) {
-        initViewer(
-          containerRef.value,
-          isCurrent,
-          val,
-          result.value,
-          props.adapter,
-        );
+        try {
+          initViewer(
+            containerRef.value,
+            isCurrent,
+            val,
+            result.value,
+            props.adapter,
+          );
+        } catch (e) {
+          if (isError(e)) {
+            emits("error", e);
+          }
+        }
       }
     }
   },
@@ -205,21 +225,29 @@ watch(
   () => props.adapter,
   (val) => {
     if (isCurrent()) {
-      try {
-        viewer?.destroy();
-        viewer = null;
-      } catch (e) {
-        console.warn("旧的 Viewer 实例销毁失败", e);
+      if (isNotNil(viewer)) {
+        try {
+          viewer?.destroy();
+          viewer = null;
+        } catch (e) {
+          console.warn("旧的 Viewer 实例销毁失败", e);
+        }
       }
 
       if (isNotNil(containerRef.value) && isNotNil(result.value)) {
-        initViewer(
-          containerRef.value,
-          isCurrent,
-          props.viewerOptions,
-          result.value,
-          val,
-        );
+        try {
+          initViewer(
+            containerRef.value,
+            isCurrent,
+            props.viewerOptions,
+            result.value,
+            val,
+          );
+        } catch (e) {
+          if (isError(e)) {
+            emits("error", e);
+          }
+        }
       }
     }
   },

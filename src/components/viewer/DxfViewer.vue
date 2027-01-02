@@ -81,11 +81,13 @@ const { isCurrent, result } = useSourceLoader<
     const encoding = getFileEncoding(src);
 
     if (currentEncoding !== encoding) {
-      try {
-        viewer?.Destroy();
-        viewer = null;
-      } catch (e) {
-        console.warn("旧的 DxfViewer 实例销毁失败", e);
+      if (isNotNil(viewer)) {
+        try {
+          viewer?.Destroy();
+          viewer = null;
+        } catch (e) {
+          console.warn("旧的 DxfViewer 实例销毁失败", e);
+        }
       }
     } else {
       try {
@@ -129,14 +131,20 @@ const { isCurrent, result } = useSourceLoader<
     };
   },
   onReady: async (result, _source, isCurrent) => {
+    if (isNil(containerRef.value)) {
+      return;
+    }
+
     if (isCurrent()) {
       if (currentEncoding !== result.fileEncoding) {
         currentEncoding = result.fileEncoding as string;
-        try {
-          viewer?.Destroy();
-          viewer = null;
-        } catch (e) {
-          console.warn("旧的 DxfViewer 实例销毁失败", e);
+        if (isNotNil(viewer)) {
+          try {
+            viewer?.Destroy();
+            viewer = null;
+          } catch (e) {
+            console.warn("旧的 DxfViewer 实例销毁失败", e);
+          }
         }
       }
 
@@ -159,11 +167,13 @@ const { isCurrent, result } = useSourceLoader<
 });
 
 onUnmounted(() => {
-  try {
-    viewer?.Destroy();
-    viewer = null;
-  } catch (e) {
-    console.warn("DxfViewer 实例销毁失败", e);
+  if (isNotNil(viewer)) {
+    try {
+      viewer?.Destroy();
+      viewer = null;
+    } catch (e) {
+      console.warn("DxfViewer 实例销毁失败", e);
+    }
   }
 });
 
@@ -219,11 +229,13 @@ watch(
   (val) => {
     if (isCurrent()) {
       if (isNotNil(DxfViewerClass) && isNotNil(containerRef.value)) {
-        try {
-          viewer?.Destroy();
-          viewer = null;
-        } catch (e) {
-          console.warn("旧的 DxfViewer 实例销毁失败", e);
+        if (isNotNil(viewer)) {
+          try {
+            viewer?.Destroy();
+            viewer = null;
+          } catch (e) {
+            console.warn("旧的 DxfViewer 实例销毁失败", e);
+          }
         }
 
         try {

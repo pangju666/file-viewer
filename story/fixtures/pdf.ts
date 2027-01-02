@@ -1,19 +1,16 @@
 import type { FileItem } from "@/types/common.ts";
 
-/**
- * PDF 在线预览样本。
- *
- * pdf.js viewer 与 OnlyOffice 预览只接受可访问的 URL 字符串，
- * 不支持 Blob，因此这里把 `source` 收窄为 `string`。
- */
-type PdfFixture = Omit<FileItem, "source"> & { source: string };
+export type StoryFileItem = FileItem & {
+  extension: string;
+};
 
-export const pdfFixtures: PdfFixture[] = [
+export const pdfFixtures: StoryFileItem[] = [
   {
     name: "Sample A4 PDF",
     originalName: "sample-a4.pdf",
     mimeType: "application/pdf",
     source: "https://disk.sample.cat/samples/pdf/sample-a4.pdf",
+    extension: "pdf",
   },
   {
     name: "sample-document-60-pages",
@@ -21,6 +18,7 @@ export const pdfFixtures: PdfFixture[] = [
     mimeType: "application/pdf",
     source:
       "https://pnb-freetoolsforweb.s3.us-east-2.amazonaws.com/samples/documents/pdf/sample-document-60-pages.pdf",
+    extension: "pdf",
   },
   {
     name: "sample-document-password-protected",
@@ -28,6 +26,7 @@ export const pdfFixtures: PdfFixture[] = [
     mimeType: "application/pdf",
     source:
       "https://pnb-freetoolsforweb.s3.us-east-2.amazonaws.com/samples/documents/pdf/sample-document-password-protected.pdf",
-    password: "test",
+    pdf: { password: "test" },
+    extension: "pdf",
   },
 ];

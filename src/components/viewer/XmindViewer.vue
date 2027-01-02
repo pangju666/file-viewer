@@ -2,7 +2,7 @@
 import { onUnmounted, ref, watch } from "vue";
 import type { XmindViewerProps } from "@/types/options.ts";
 import "@/assets/css/pangju.css";
-import { isNil, isNotNil } from "es-toolkit/predicate";
+import { isError, isNil, isNotNil } from "es-toolkit/predicate";
 import type { FetchResponseError } from "@/types/common.ts";
 import { useBinaryContentLoader } from "@/hooks/useBinaryContentLoader.ts";
 import type { XMindEmbedViewer } from "xmind-embed-viewer";
@@ -69,6 +69,10 @@ const { isCurrent, loading, result } = useBinaryContentLoader({
   },
   onProgress: handleFetchProgress,
   onReady: (result, _source, isCurrent) => {
+    if (isNil(containerRef.value)) {
+      return;
+    }
+
     if (isNil(viewer)) {
       initViewer();
     }
@@ -100,12 +104,24 @@ const containerRef = ref<HTMLDivElement>();
 watch(
   () => containerRef.value,
   () => {
-    if (isNil(viewer)) {
-      initViewer();
+    try {
+      if (isNil(viewer)) {
+        initViewer();
+      }
+    } catch (e) {
+      if (isError(e)) {
+        emits("error", e);
+      }
     }
 
-    if (isNotNil(result.value) && isCurrent()) {
-      loadFile(result.value);
+    try {
+      if (isNotNil(result.value) && isCurrent()) {
+        loadFile(result.value);
+      }
+    } catch (e) {
+      if (isError(e) && isCurrent()) {
+        emits("error", e);
+      }
     }
   },
   { immediate: true },

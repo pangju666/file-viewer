@@ -208,6 +208,17 @@ export type FileItem = {
     /** 首行是否作为表头，缺省 `false`（列名按"第 N 列"生成）；为 `true` 时首行作为表头并从数据行中剔除 */
     hasHeader?: boolean;
   };
+  /**
+   * PDF 预览专属配置，仅 `PdfViewer` 消费并透传至其来源对象。
+   */
+  pdf?: {
+    /** 请求 PDF 地址时附加的 HTTP 请求头；仅 pdfjs 模式、且地址来源生效 */
+    httpHeaders?: Record<string, unknown> | undefined;
+    /** 跨域请求是否携带凭证（Cookie / 认证信息），缺省按浏览器默认行为；仅 pdfjs 模式、且地址来源生效 */
+    withCredentials?: boolean;
+    /** 加密 PDF 的打开密码；仅 pdfjs 模式生效 */
+    password?: string;
+  };
 };
 
 /** 仅含资源地址的最小来源描述。 */
@@ -348,16 +359,22 @@ export type OfficeViewerSource = UrlSource & {
   title?: string;
 };
 
-/** PDF 文档来源：在资源地址基础上附加 MIME 类型、文档标识 `key` 与标题。 */
-export type PdfViewerSource = UrlSource & {
-  /** 文件扩展名；前导点可有可无，大小写不敏感 */
+/** PDF 文档来源：在二进制来源（`source` 字段）基础上附加 MIME 类型、扩展名、文档标识 `key`、标题，以及请求头、凭证与打开密码。其中 `key` / `title` 仅 OnlyOffice 模式生效，`httpHeaders` / `withCredentials` / `password` 仅 pdfjs 模式生效。 */
+export type PdfViewerSource = BinarySource & {
+  /** 文件扩展名；前导点可有可无、大小写不敏感。传入后用于校验文件类型是否被支持；未传时从地址 / 文件名解析，解析不到时按 PDF 处理 */
   extension?: string;
-  /** 文件 MIME 类型 */
+  /** 文件 MIME 类型；类型判定优先级高于 `extension`。传入后用于校验文件类型是否被支持；未传时按地址 / 文件名解析，解析不到时按 PDF 处理 */
   mimeType?: string;
-  /** 文档唯一标识，缺失时由组件自动生成 */
+  /** 文档唯一标识，缺失时由组件自动生成；仅 OnlyOffice 模式生效（作为文档 `key`） */
   key?: string;
-  /** 文档标题，展示在预览区；缺省时不展示标题 */
+  /** 文档标题，展示在预览区；缺省时不展示标题，仅 OnlyOffice 模式生效 */
   title?: string;
+  /** 请求 PDF 地址时附加的 HTTP 请求头；仅 pdfjs 模式、且地址来源生效 */
+  httpHeaders?: Record<string, unknown> | undefined;
+  /** 跨域请求是否携带凭证（Cookie / 认证信息），缺省按浏览器默认行为；仅 pdfjs 模式、且地址来源生效 */
+  withCredentials?: boolean;
+  /** 加密 PDF 的打开密码；仅 pdfjs 模式生效 */
+  password?: string;
 };
 
 /**

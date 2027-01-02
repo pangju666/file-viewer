@@ -121,6 +121,58 @@ export type BabylonViewerAttributes = {
 };
 
 /**
+ * `pdfjs-viewer-element` 元素的原生属性，对应 PdfViewer 的 `pdfjsViewerAttributes` 属性。
+ *
+ * @see https://missing-elements.github.io/pdfjs-viewer/#attributes
+ */
+export type PdfjsViewerAttributes = {
+  /** 显示的页码，默认 `undefined`（不指定，沿用阅读器当前页） */
+  page?: number;
+  /** 缩放级别：`auto`、`page-fit`、`page-width`、`page-actual`，或百分比数值（如 `200` 表示 200%），默认 `undefined` */
+  zoom?: "auto" | "page-fit" | "page-width" | "page-actual" | number;
+  /** 侧边栏模式：`none` 关闭、`thumbs` 缩略图、`bookmarks` 书签、`attachments` 附件、`layers` 图层，默认 `none` */
+  pageMode?: "none" | "thumbs" | "bookmarks" | "attachments" | "layers";
+  /** 需要搜索并高亮的文本，默认 `undefined` */
+  search?: string;
+  /** 是否将 `search` 作为整段短语匹配（`true`），而非按分词逐词匹配，默认 `undefined`（按分词匹配） */
+  phrase?: boolean;
+  /** 界面配色主题：`AUTOMATIC` 跟随系统配色，`LIGTH` / `DARK` 强制浅色 / 深色，默认 `AUTOMATIC` */
+  viewerCssTheme?: "AUTOMATIC" | "LIGTH" | "DARK";
+  /** 界面语言代码（如 `de`、`ja`、`pt-BR`、`zh-CN`），取值须在 PDF.js 语言列表内，不在列表内则被忽略，未设置时回退英文 */
+  locale?: string;
+  /** 语言包文件 URL，含 `{locale}` 占位符（替换为语言目录名，如 `pt-BR`），用于自托管语言包；查看器构建及 `locale` 变更时读取 */
+  localeSrcTemplate?: string;
+  /** 内部 `iframe` 的无障碍名称，用于描述文档，默认 `PDF viewer window` */
+  iframeTitle?: string;
+  /** 包内 `dist` 运行时文件与 PDF.js 数据文件夹的基础 URL；打包器未自动产出文件、需走 CDN 或自托管时配置，默认 `pdfjs-viewer-element.js` 所在目录 */
+  assetsBase?: string;
+  /** PDF.js worker 模块 URL，须与打包的 PDF.js 版本一致，默认随包内置 `pdf.worker.min.mjs` */
+  workerSrc?: string;
+  /** PDF.js 渲染 worker 模块 URL，仅在启用 worker 渲染时使用，须与打包的 PDF.js 版本一致，默认随包内置 `pdf.renderer.min.mjs` */
+  rendererSrc?: string;
+  /** PDF.js 核心库模块 URL，默认随包内置 `pdf.mjs` */
+  pdfjsLibSrc?: string;
+  /** PDF.js 查看器模块 URL，默认随包内置 `viewer.mjs` */
+  viewerSrc?: string;
+  /** PDF.js 查看器样式表 URL，默认随包内置 `viewer.css` */
+  viewerCssSrc?: string;
+  /** Paper & Ink 主题样式表 URL，默认随包内置 `paper-and-ink.css` */
+  themeCssSrc?: string;
+  /** CMap 文件夹地址，部分中文（CJK）文本需要，默认 `viewer.mjs` 旁的 `cmaps/` */
+  cMapUrl?: string;
+  /** 标准字体文件夹地址，用于使用未嵌入基础字体的 PDF，默认 `viewer.mjs` 旁的 `standard_fonts/` */
+  standardFontDataUrl?: string;
+  /** WASM 文件夹地址，含 JPEG 2000 / JBIG2 图像解码器及脚本沙箱运行引擎，默认 `viewer.mjs` 旁的 `wasm/` */
+  wasmUrl?: string;
+  /** ICC 色彩配置文件夹地址，默认 `viewer.mjs` 旁的 `iccs/` */
+  iccUrl?: string;
+  /** 批注图标文件夹（`annotation-*.svg`），默认 `viewer.mjs` 旁的 `images/` */
+  imageResourcesUrl?: string;
+  /** 脚本沙箱模块，运行 PDF 内 JavaScript（如表单计算），默认 `pdf.mjs` 旁的 `pdf.sandbox.mjs` */
+  sandboxBundleUrl?: string;
+};
+
+/**
  * 音频预览配置，对应 `AudioViewer` 组件的属性。
  */
 export type AudioViewerProps = {
@@ -616,48 +668,41 @@ export type OfficeViewerProps = {
  * PDF 预览配置，对应 `PdfViewer` 组件的属性。
  */
 export type PdfViewerProps = {
-  /** 文件来源：地址字符串或 PDF 来源对象 */
-  source: PdfViewerSource | string;
-  /** 是否显示标题，默认 `true` */
-  showTitle?: boolean;
-  /** 容器 id，默认 `"only-office-pdf-editor"` */
-  id?: string;
-  /**
-   * OnlyOffice 加密签名，默认 `undefined`（无鉴权）
-   *
-   * @see https://api.onlyoffice.com/zh-CN/docs/docs-api/usage-api/config#token
-   */
-  token?: string;
-  /** 预览方式：pdf.js 或 OnlyOffice，默认 `"pdfjs"`；选择 `onlyOffice` 时需配合 `onlyOfficeServerUrl` 使用 */
+  /** 文件来源：地址字符串、本地 `Blob`、`File`、`ArrayBuffer` 或 PDF 来源对象 */
+  source: PdfViewerSource | string | Blob | File | ArrayBuffer;
+  /** 预览方式：`pdfjs` 为内置 pdf.js 查看器，`onlyOffice` 为 OnlyOffice 文档服务，默认 `"pdfjs"`；`onlyOffice` 模式需在 `onlyOfficeOptions` 中配置文档服务地址 */
   mode?: "pdfjs" | "onlyOffice";
-  /**
-   * 地区，默认 `"zh-CN"`
-   *
-   * @see https://api.onlyoffice.com/zh-CN/docs/docs-api/usage-api/config/editor#region
-   */
-  region?: Region;
-  /**
-   * 界面语言，默认 `"zh"`
-   *
-   * @see https://api.onlyoffice.com/zh-CN/docs/docs-api/usage-api/config/editor#lang
-   */
-  lang?: Lang;
-  /**
-   * pdf.js 预览地址基址，默认 `"https://mozilla.github.io/pdf.js/web/viewer.html"`
-   *
-   * 可指向项目内相对路径或自有部署地址，例如：
-   * - `/pdfjs/web/viewer.html`
-   * - `http://127.0.0.1/pdfjs/web/viewer.html`
-   *
-   * @see https://mozilla.github.io/pdf.js/getting_started/
-   */
-  pdfjsViewBaseUrl?: string;
-  /**
-   * OnlyOffice 文档服务地址；`mode` 为 `onlyOffice` 时必填，未配置则无法使用 OnlyOffice 文档服务，默认 `undefined`（未配置）
-   *
-   * @see https://github.com/ONLYOFFICE/DocumentServer
-   */
-  onlyOfficeServerUrl?: string;
+  /** OnlyOffice 模式专属配置集合，仅 `mode` 为 `onlyOffice` 时生效 */
+  onlyOfficeOptions?: {
+    /** OnlyOffice 编辑器容器 id，默认 `"only-office-pdf-editor"` */
+    id?: string;
+    /**
+     * OnlyOffice 文档服务地址；`mode` 为 `onlyOffice` 时必填，未配置则无法加载 OnlyOffice 文档服务
+     *
+     * @see https://github.com/ONLYOFFICE/DocumentServer
+     */
+    onlyOfficeServerUrl: string;
+    /**
+     * OnlyOffice 加密签名，默认 `undefined`（无鉴权）
+     *
+     * @see https://api.onlyoffice.com/zh-CN/docs/docs-api/usage-api/config#token
+     */
+    token?: string;
+    /**
+     * 地区，默认 `"zh-CN"`
+     *
+     * @see https://api.onlyoffice.com/zh-CN/docs/docs-api/usage-api/config/editor#region
+     */
+    region?: Region;
+    /**
+     * 界面语言，默认 `"zh"`
+     *
+     * @see https://api.onlyoffice.com/zh-CN/docs/docs-api/usage-api/config/editor#lang
+     */
+    lang?: Lang;
+  };
+  /** `pdfjs` 模式下传给 `pdfjs-viewer-element` 的原生属性；默认使用中文语言与国内 CDN 资源集合，可整体覆盖 */
+  pdfjsViewerAttributes?: PdfjsViewerAttributes;
 };
 
 /**
@@ -777,7 +822,7 @@ export type CompressionViewerProps = {
    */
   renderSuffix?: (option: CompressionArchiveTreeOption) => VNodeChild;
   /**
-   * libarchive.js 初始化配置，默认 `{ workerUrl: "libarchive.js/dist/worker-bundle.js" }`。
+   * libarchive.js 初始化配置，默认 { workerUrl: {@link LIBARCHIVE_CN_CDN_WORKER_URL} }（国内镜像 CDN worker 脚本）。
    * 用于指定 worker 脚本地址等初始化参数。
    *
    * 非响应式：在查看器初始化阶段读取，运行时变更不会自动应用到已打开的归档。

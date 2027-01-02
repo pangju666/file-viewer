@@ -22,7 +22,7 @@ const mountPdf = async (props: Record<string, unknown>) => {
 };
 
 const pdfSource = {
-  url: "https://example.com/a.pdf",
+  source: "https://example.com/a.pdf",
   extension: "pdf",
 };
 
@@ -31,7 +31,7 @@ describe("PdfViewer 兜底分支（OnlyOffice 编辑器模块加载失败）", (
     const wrapper = await mountPdf({
       source: pdfSource,
       mode: "onlyOffice",
-      onlyOfficeServerUrl: ONLY_OFFICE_SERVER,
+      onlyOfficeOptions: { onlyOfficeServerUrl: ONLY_OFFICE_SERVER },
     });
 
     expect(wrapper.findComponent({ name: "DocumentEditor" }).exists()).toBe(false);

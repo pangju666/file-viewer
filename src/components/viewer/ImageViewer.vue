@@ -76,24 +76,27 @@ const { isCurrent, result } = useSourceLoader<
     if (isNil(ViewerClass)) {
       emits("ready");
     } else {
-      if (isCurrent()) {
-        if (isNotNil(containerRef.value)) {
-          addImage(result);
+      if (isNil(containerRef.value)) {
+        return;
+      }
 
-          viewer?.update();
-          viewer?.view(0);
-        }
+      if (isCurrent()) {
+        addImage(result);
+        viewer?.update();
+        viewer?.view(0);
       }
     }
   },
 });
 
 onUnmounted(() => {
-  try {
-    viewer?.destroy();
-    viewer = null;
-  } catch (e) {
-    console.warn("Viewer 实例销毁失败", e);
+  if (isNotNil(viewer)) {
+    try {
+      viewer?.destroy();
+      viewer = null;
+    } catch (e) {
+      console.warn("Viewer 实例销毁失败", e);
+    }
   }
 });
 
@@ -119,15 +122,21 @@ watch(
   () => containerRef.value,
   (val) => {
     if (isNotNil(val)) {
-      if (isCurrent() && isNotNil(result.value)) {
-        addImage(result.value);
-      }
+      try {
+        if (isCurrent() && isNotNil(result.value)) {
+          addImage(result.value);
+        }
 
-      if (isNotNil(ViewerClass) && isNil(viewer)) {
-        viewer = new ViewerClass(
-          val,
-          getViewerOptions(props.showTitle, props.viewerOptions),
-        );
+        if (isNotNil(ViewerClass) && isNil(viewer)) {
+          viewer = new ViewerClass(
+            val,
+            getViewerOptions(props.showTitle, props.viewerOptions),
+          );
+        }
+      } catch (e) {
+        if (isError(e)) {
+          emits("error", e);
+        }
       }
     }
   },
@@ -138,11 +147,13 @@ watch(
   () => props.viewerOptions,
   (val) => {
     if (isNotNil(ViewerClass) && isNotNil(containerRef.value)) {
-      try {
-        viewer?.destroy();
-        viewer = null;
-      } catch (e) {
-        console.warn("旧的 Viewer 实例销毁失败", e);
+      if (isNotNil(viewer)) {
+        try {
+          viewer?.destroy();
+          viewer = null;
+        } catch (e) {
+          console.warn("旧的 Viewer 实例销毁失败", e);
+        }
       }
 
       try {
@@ -164,11 +175,13 @@ watch(
   () => props.showTitle,
   (val) => {
     if (isNotNil(ViewerClass) && isNotNil(containerRef.value)) {
-      try {
-        viewer?.destroy();
-        viewer = null;
-      } catch (e) {
-        console.warn("旧的 Viewer 实例销毁失败", e);
+      if (isNotNil(viewer)) {
+        try {
+          viewer?.destroy();
+          viewer = null;
+        } catch (e) {
+          console.warn("旧的 Viewer 实例销毁失败", e);
+        }
       }
 
       try {
