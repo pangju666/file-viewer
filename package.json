@@ -74,6 +74,7 @@
     "@babylonjs/viewer": "^9.38.1",
     "@file-type/cfbf": "^0.2.2",
     "@file-type/xml": "^1.2.0",
+    "@missing-elements/pdfjs-viewer": "^4.6.1",
     "@mlightcad/libredwg-web": "^0.9.17",
     "@onlyoffice/document-editor-vue": "^1.7.0",
     "@photo-sphere-viewer/core": "^5.15.1",
@@ -101,6 +102,9 @@
       "optional": true
     },
     "@file-type/xml": {
+      "optional": true
+    },
+    "@missing-elements/pdfjs-viewer": {
       "optional": true
     },
     "@mlightcad/libredwg-web": {

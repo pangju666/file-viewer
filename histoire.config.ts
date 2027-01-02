@@ -1,5 +1,6 @@
 import { HstVue } from "@histoire/plugin-vue";
 import { defineConfig } from "histoire";
+import { pdfjsViewerData } from "@missing-elements/pdfjs-viewer/vite";
 
 export default defineConfig({
   routerMode: "hash",
@@ -12,6 +13,7 @@ export default defineConfig({
     resolve: {
       dedupe: ["three"],
     },
+    plugins: [pdfjsViewerData()],
     optimizeDeps: {
       include: [
         "three",
@@ -38,6 +40,7 @@ export default defineConfig({
         "@file-type/xml",
         "highlight.js",
         "@photo-sphere-viewer/cubemap-adapter",
+        "@missing-elements/pdfjs-viewer",
       ],
     },
   },

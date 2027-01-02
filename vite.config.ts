@@ -34,6 +34,7 @@ const customElements = new Set([
   "hls-audio",
   "hls-video",
   "babylon-viewer",
+  "pdfjs-viewer-element",
 ]);
 
 const browserProject = (

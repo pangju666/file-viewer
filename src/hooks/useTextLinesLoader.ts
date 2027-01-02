@@ -6,6 +6,7 @@ import {
   isFunction,
   isNil,
   isPlainObject,
+  isString,
 } from "es-toolkit/predicate";
 import { isFiniteNumber, isNotBlankString } from "@pangju666/utils/predicate";
 import type {
@@ -129,7 +130,7 @@ export interface UseTextLinesLoaderReturn<
  * 读取过程中按批经 {@link UseTextLinesLoaderOptions.onBatch} 回传行内容、起始行号与累计行数，
  * 全部读完后经 `onReady` 上报总行数。
  *
- * 与整段读取的 `useTextContentLoader` 不同，本 Hook 不保留完整文本；可经 `lineProcessor`
+ * 与整段读取的 `useTextContentLoader` 不同，该 Hook 不保留完整文本；可经 `processor`
  * 自定义读取与分批逻辑，通过 `batchSize` 调整每批行数。
  *
  * @template T 来源类型
@@ -259,7 +260,7 @@ export function useTextLinesLoader<
         return { totalLines: lineIndex };
       }
 
-      if (isNotBlankString(source)) {
+      if (isString(source)) {
         await readFromUrl(source, encoding, emitBatch, signal, {
           useBatch,
           batchSize,
@@ -297,7 +298,7 @@ export function useTextLinesLoader<
             },
           });
           return { totalLines: lineIndex };
-        } else if (isNotBlankString(content)) {
+        } else if (isString(content)) {
           await readFromUrl(content, encoding, emitBatch, signal, {
             useBatch,
             batchSize,

@@ -6,8 +6,8 @@ import {
   isFunction,
   isNil,
   isPlainObject,
+  isString,
 } from "es-toolkit/predicate";
-import { isNotBlankString } from "@pangju666/utils/predicate";
 import type {
   BinaryContentLoader,
   BinarySource,
@@ -146,14 +146,14 @@ export function useBinaryContentLoader<
         return source;
       } else if (isBlob(source)) {
         return await readFromBlob(source);
-      } else if (isNotBlankString(source)) {
+      } else if (isString(source)) {
         return await readFromUrl(source, handleProgress, signal);
       } else if (isPlainObject(source)) {
         if (isArrayBuffer(source?.source)) {
           return source.source;
         } else if (isBlob(source?.source)) {
           return await readFromBlob(source?.source);
-        } else if (isNotBlankString(source?.source)) {
+        } else if (isString(source?.source)) {
           return await readFromUrl(source?.source, handleProgress, signal);
         }
       }
