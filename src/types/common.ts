@@ -191,7 +191,7 @@ export type FileItem = {
   /**
    * 纯文本预览专属配置，仅 `TextViewer` 消费并透传至其来源对象。
    */
-  text?: {
+  code?: {
     /**
      * 代码在 `highlight.js` 中的语言；携带时以代码视图做语法高亮，缺省按普通段落渲染
      *
@@ -560,7 +560,15 @@ export type ProgressCallback = (
  */
 export type FilePreviewInfo = Pick<
   FileItem,
-  "cover" | "id" | "media" | "sphere" | "compression" | "dxf" | "text" | "csv"
+  | "cover"
+  | "id"
+  | "media"
+  | "sphere"
+  | "compression"
+  | "dxf"
+  | "code"
+  | "csv"
+  | "pdf"
 > & {
   /** 当前可访问的资源地址；嗅探阶段可能由原始地址转换为 Object URL */
   url: string;
